@@ -203,7 +203,11 @@ public sealed class DecisionTokenizer : IDisposable
         Span<PathNode> path = length <= 128 ? stackalloc PathNode[length + 1] : new PathNode[length + 1];
         path.Fill(new(double.NegativeInfinity, 0, 0));
         path[0] = default;
+#if NET8_0
+        var lookup = _pieces.StringKeysFor();
+#else
         var lookup = _pieces.GetAlternateLookup<ReadOnlySpan<char>>();
+#endif
         for (int start = 0; start < text.Length; start++)
         {
             double score = path[start].Score;
@@ -234,7 +238,11 @@ public sealed class DecisionTokenizer : IDisposable
         Span<Symbol> symbols = text.Length <= 64 ? stackalloc Symbol[3 * text.Length] : new Symbol[Utf8.GetByteCount(text)];
         Span<byte> bytes = stackalloc byte[4];
         int length = 0;
+#if NET8_0
+        var lookup = _vocab.StringKeysFor();
+#else
         var lookup = _vocab.GetAlternateLookup<ReadOnlySpan<char>>();
+#endif
         for (int p = 0; p < text.Length;)
         {
             ct.ThrowIfCancellationRequested(); int n = char.IsHighSurrogate(text[p]) ? 2 : 1;

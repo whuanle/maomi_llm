@@ -56,13 +56,13 @@ internal sealed class PaddleCtcRecognitionSession : ModelSession, IOcrRecognitio
             }, new ConstantState(constants, outer)), state);
     }
 
-    private readonly ref struct ConstantState(FixedGraphConstants constants, RunState state)
+    internal readonly ref struct ConstantState(FixedGraphConstants constants, RunState state)
     {
         internal readonly FixedGraphConstants Constants = constants;
         internal readonly RunState State = state;
     }
 
-    private ref struct RunState(PaddleCtcRecognitionSession session, ImageView image, CancellationToken token, ref OcrRecResult? result)
+    internal ref struct RunState(PaddleCtcRecognitionSession session, ImageView image, CancellationToken token, ref OcrRecResult? result)
     {
         internal PaddleCtcRecognitionSession Session = session;
         internal ImageView Image = image;

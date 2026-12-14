@@ -44,7 +44,7 @@ public sealed class BertEmbeddingAdapter : ModelAdapter<BertEmbeddingProfile, Be
         {
             var (name, shape) = specs[i];
             ct.ThrowIfCancellationRequested();
-            if (!lookup.TryGetValue(name, out var tensor) || !tensor.Dimensions.SequenceEqual(shape.Reverse().Select(x => (ulong)x)))
+            if (!lookup.TryGetValue(name, out var tensor) || !tensor.Dimensions.SequenceEqual(shape.AsEnumerable().Reverse().Select(x => (ulong)x)))
                 context.Diagnostics.Add(EngineError.InvalidModelSchema, name, null, "BERT weight name/shape mismatch.");
             else if (tensor.SourceDtype != definition.WeightDtype || tensor.Type != (definition.WeightDtype == "F32" ? 0U : 1U))
                 context.Diagnostics.Add(EngineError.UnsupportedTensorType, name, null, "Weight dtype differs from the pinned source.");

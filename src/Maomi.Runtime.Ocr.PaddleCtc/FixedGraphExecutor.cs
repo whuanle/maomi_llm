@@ -83,7 +83,7 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
         else if (lease is not null) lease.WithTensorBytes(value.TensorSlot, 0, checked(value.Elements * 4), static (bytes, s) => { s.Set(MemoryMarshal.Cast<byte, float>(bytes)); s.Owner.Bind(s); }, state);
         else state.Context.WithTensorBytes(value.TensorSlot, 0, checked(value.Elements * 4), static (bytes, s) => { s.Set(MemoryMarshal.Cast<byte, float>(bytes)); s.Owner.Bind(s); }, state);
     }
-    private ref struct Binding
+    internal ref struct Binding
     {
         internal FixedGraphExecutor Owner;
         internal Span<byte> Arena;

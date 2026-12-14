@@ -139,11 +139,17 @@ internal sealed partial class CompiledGraph
                 next.Op == Op.Add && next.Inputs[0].Slot == n.Output &&
                 next.Inputs[1].Shape is [var width] && width == n.Shape[^1] &&
                 !constants[next.Inputs[1].Slot].IsEmpty)
-                (_linear ??= new bool[code.Length])[i] = true;
+            {
+                _linear ??= new bool[code.Length];
+                _linear[i] = true;
+            }
             TryFuseSwish(i);
             int x = n.Inputs[0].Slot;
             if (n.Op == Op.HardSigmoid && Product(i + 1, x, n.Output))
-                (_gates ??= new Gate?[code.Length])[i] = new(i + 1, n.Alpha, n.Beta);
+            {
+                _gates ??= new Gate?[code.Length];
+                _gates[i] = new(i + 1, n.Alpha, n.Beta);
+            }
             if (n.Op != Op.Div || i + 3 >= code.Length) continue;
             var erf = code[i + 1];
             var add = code[i + 2];
@@ -154,7 +160,10 @@ internal sealed partial class CompiledGraph
             var shift = Constant(add.Inputs[1]);
             if (divisor.Length == 1 && divisor[0] != 0 && float.IsFinite(divisor[0]) &&
                 shift.Length == 1 && float.IsFinite(shift[0]))
-                (_gates ??= new Gate?[code.Length])[i] = new(i + 3, divisor[0], shift[0]);
+            {
+                _gates ??= new Gate?[code.Length];
+                _gates[i] = new(i + 3, divisor[0], shift[0]);
+            }
         }
     }
 

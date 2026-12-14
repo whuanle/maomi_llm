@@ -33,7 +33,7 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
     public override InferenceOperation<MarianTranslationResult> CreateOperation(string input)
     { ArgumentNullException.ThrowIfNull(input); return new Operation(this, input); }
 
-    private sealed class Operation(MarianTranslationProgram program, string input) : InferenceOperation<MarianTranslationResult>
+    internal sealed class Operation(MarianTranslationProgram program, string input) : InferenceOperation<MarianTranslationResult>
     {
         private string? _input = input;
         private int[]? _source;
@@ -52,7 +52,7 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
                 throw new InvalidOperationException("Each translation requires an empty sequence. Reset the idle session before submitting a new source.");
             InferenceStep<MarianTranslationResult> result = default;
             var state = new StepState(context, this, program, cancellationToken, ref result);
-            context.WithConstants<MarianConstants, StepState>(static (constants, s) =>
+            context.WithConstants(static (MarianConstants constants, StepState s) =>
                 s.Context.WithWorkspace(0, MarianBuffers.Bytes, static (arena, inner) =>
                 {
                     var s = inner.State; var operation = s.Operation; var tokenizer = inner.Constants.Tokenizer;
@@ -98,7 +98,7 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
             program._trace?.Checkpoint(MarianTranslationCheckpoint.Disposed, 0);
         }
     }
-    private readonly ref struct StepState(InferenceContext context, Operation operation, MarianTranslationProgram program,
+    internal readonly ref struct StepState(InferenceContext context, Operation operation, MarianTranslationProgram program,
         CancellationToken ct, ref InferenceStep<MarianTranslationResult> result)
     {
         internal readonly InferenceContext Context = context;
@@ -107,6 +107,6 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
         internal readonly CancellationToken Ct = ct;
         internal readonly ref InferenceStep<MarianTranslationResult> Result = ref result;
     }
-    private readonly ref struct ConstantState(MarianConstants constants, StepState state)
+    internal readonly ref struct ConstantState(MarianConstants constants, StepState state)
     { internal readonly MarianConstants Constants = constants; internal readonly StepState State = state; }
 }

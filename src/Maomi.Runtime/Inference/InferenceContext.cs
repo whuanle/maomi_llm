@@ -20,16 +20,49 @@ public readonly ref struct InferenceContext
     public CancellationToken CancellationToken { get { _scope.Check(); return _scope.Work.Stop.Token; } }
     public bool HasCache { get { _scope.Check(); return _scope.Work.Transaction is not null; } }
     public InferenceCache Cache { get { _scope.Check(); if (!HasCache) throw new InvalidOperationException("Session has no KV layout."); return new(_scope); } }
-    public void WithTensorBytes<TArg>(int tensorIndex, long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument) where TArg : allows ref struct
+    public void WithTensorBytes<TArg>(int tensorIndex, long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument)
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
     { _scope.Check(); _scope.Session.Lease!.WithTensorBytes(tensorIndex, offset, count, action, argument); }
     public void WithConstants<TConstants, TArg>(ModelConstantsAction<TConstants, TArg> action, TArg argument)
-        where TConstants : LoadedModelConstants where TArg : allows ref struct
+        where TConstants : LoadedModelConstants
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
     { _scope.Check(); _scope.Session.Lease!.WithConstants(action, argument); }
-    public void WithWorkspace<TArg>(int offset, int count, SpanAction<byte, TArg> action, TArg argument) where TArg : allows ref struct
+    public void WithWorkspace<TArg>(int offset, int count, SpanAction<byte, TArg> action, TArg argument)
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
     {
         _scope.Check(); ArgumentNullException.ThrowIfNull(action);
+        action(WorkspaceBytes(offset, count), argument);
+    }
+
+#if NET8_0
+    internal ModelLease.ReadScope HoldConstants<T>(out T value) where T : LoadedModelConstants
+    {
+        _scope.Check();
+        return _scope.Session.Lease!.HoldConstants(out value);
+    }
+
+    internal ModelLease.TensorRead BorrowTensor(int slot, long offset, int count)
+    {
+        _scope.Check();
+        return _scope.Session.Lease!.BorrowTensor(slot, offset, count);
+    }
+
+    internal Span<byte> BorrowWorkspace(int offset, int count)
+    {
+        _scope.Check();
+        return WorkspaceBytes(offset, count);
+    }
+#endif
+    private Span<byte> WorkspaceBytes(int offset, int count)
+    {
         if (offset < 0 || count < 0 || offset > _scope.Work.WorkspaceBytes || count > _scope.Work.WorkspaceBytes - offset) throw new ArgumentOutOfRangeException(nameof(offset));
-        action(_scope.Workspace.AsSpan(offset, count), argument);
+        return _scope.Workspace.AsSpan(offset, count);
     }
 }
 

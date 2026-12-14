@@ -88,7 +88,7 @@ public sealed class OnnxTop1Session : IDisposable
         UsesPackedWeights = weights != null;
     }
 
-    private readonly ref struct Request(OnnxTop1Session session, ReadOnlySpan<float> source,
+    internal readonly ref struct Request(OnnxTop1Session session, ReadOnlySpan<float> source,
         Span<int> indexBuffer, Span<float> scoreBuffer, bool skipBlank)
     {
         private readonly ReadOnlySpan<float> input = source;

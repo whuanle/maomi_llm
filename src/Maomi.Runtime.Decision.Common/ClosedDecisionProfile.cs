@@ -136,6 +136,6 @@ public sealed class DecisionModelConstants : LoadedModelConstants
         catch { tokenizer?.Dispose(); throw; }
     }
     public override void Dispose() { _tokenizer?.Dispose(); _tokenizer = null; _vectors = []; _cos = []; _sin = []; }
-    private ref struct TokenizerBuild(string hash, CancellationToken token, ref DecisionTokenizer? result)
+    internal ref struct TokenizerBuild(string hash, CancellationToken token, ref DecisionTokenizer? result)
     { internal string Hash = hash; internal CancellationToken Token = token; internal ref DecisionTokenizer? Result = ref result; }
 }

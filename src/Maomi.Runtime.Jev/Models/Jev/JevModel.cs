@@ -37,7 +37,7 @@ internal sealed class JevModel
         return result!;
     }
 
-    private ref struct EventState(JevModel model, ReadOnlySpan<sbyte> features, ReadOnlySpan<byte> bytes,
+    internal ref struct EventState(JevModel model, ReadOnlySpan<sbyte> features, ReadOnlySpan<byte> bytes,
         string? text, ReadOnlySpan<sbyte> previous, ref JevResult? result)
     {
         internal JevModel Model = model;
@@ -52,10 +52,10 @@ internal sealed class JevModel
     { Scheduler.Execute(new EncodeState(this,structuredFeatures,default,fileName,input),static (s,ct) => JevFeatureEncoder.Encode(s.Model,s.Features,s.Text!,s.Input,ct),cancellationToken); }
     internal JevResult Forward(ReadOnlySpan<sbyte> input, ReadOnlySpan<sbyte> previousState, CancellationToken cancellationToken = default)
     { JevResult? result=null; Scheduler.Execute(new ForwardState(this,input,previousState,ref result),static(s,ct)=>s.Result=JevScalarKernel.Forward(s.Model,s.Input,s.Previous,ct),cancellationToken); return result!; }
-    private readonly ref struct EncodeState(JevModel model,ReadOnlySpan<sbyte> features,ReadOnlySpan<byte> bytes,string? text,Span<sbyte> input) {
+    internal readonly ref struct EncodeState(JevModel model,ReadOnlySpan<sbyte> features,ReadOnlySpan<byte> bytes,string? text,Span<sbyte> input) {
         internal readonly JevModel Model=model; internal readonly ReadOnlySpan<sbyte> Features=features; internal readonly ReadOnlySpan<byte> Bytes=bytes; internal readonly string? Text=text; internal readonly Span<sbyte> Input=input;
     }
-    private ref struct ForwardState(JevModel model,ReadOnlySpan<sbyte> input,ReadOnlySpan<sbyte> previous,ref JevResult? result) {
+    internal ref struct ForwardState(JevModel model,ReadOnlySpan<sbyte> input,ReadOnlySpan<sbyte> previous,ref JevResult? result) {
         internal JevModel Model=model; internal ReadOnlySpan<sbyte> Input=input,Previous=previous; internal ref JevResult? Result=ref result;
     }
 }

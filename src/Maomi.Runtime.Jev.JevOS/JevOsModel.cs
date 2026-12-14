@@ -237,14 +237,14 @@ internal readonly ref struct JevOsModel(InferenceContext scope, CpuKernelDispatc
         }
     }
     private static EngineException Nonfinite() => new(EngineError.InvalidModelSchema, "Nonfinite model computation.", "weights");
-    private readonly ref struct Projection(CpuKernelDispatch kernels, ReadOnlySpan<float> input, Span<float> output, Span<float> tile, int rows, int outputs, bool foldGate, uint type, CancellationToken token, JevOsParallelProjection? parallel)
+    internal readonly ref struct Projection(CpuKernelDispatch kernels, ReadOnlySpan<float> input, Span<float> output, Span<float> tile, int rows, int outputs, bool foldGate, uint type, CancellationToken token, JevOsParallelProjection? parallel)
     {
         internal readonly uint Type = type;
         internal readonly JevOsParallelProjection? Parallel = parallel;
         internal readonly CpuKernelDispatch Kernels = kernels; internal readonly ReadOnlySpan<float> Input = input; internal readonly Span<float> Output = output;
         internal readonly Span<float> Tile = tile; internal readonly int Rows = rows, Outputs = outputs; internal readonly bool FoldGate = foldGate; internal readonly CancellationToken Token = token;
     }
-    private readonly ref struct Head(CpuKernelDispatch kernels, ReadOnlySpan<float> input, Span<float> output, int stride, CancellationToken token, uint type = 8)
+    internal readonly ref struct Head(CpuKernelDispatch kernels, ReadOnlySpan<float> input, Span<float> output, int stride, CancellationToken token, uint type = 8)
     {
         internal readonly CpuKernelDispatch Kernels = kernels; internal readonly ReadOnlySpan<float> Input = input; internal readonly Span<float> Output = output;
         internal readonly uint Type = type; internal readonly int Stride = stride; internal readonly CancellationToken Token = token;

@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><PackageId>Maomi.Runtime.Embedding.MpNet</PackageId><Version>0.1.0-alpha.1</Version><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile><Description>Native CPU MpNet embedding compatibility with Core sessions and tasks.</Description></PropertyGroup>
+  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.Runtime.Embedding.MpNet</PackageId><Version>0.1.0-alpha.1</Version><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile><Description>Native CPU MpNet embedding compatibility with Core sessions and tasks.</Description></PropertyGroup>
   <ItemGroup><ProjectReference Include="../Maomi.Runtime.Embedding.Encoders/Maomi.Runtime.Embedding.Encoders.csproj"/><None Include="README.md" Pack="true" PackagePath="/"/><None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/"/></ItemGroup>
 </Project>

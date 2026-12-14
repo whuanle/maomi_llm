@@ -29,7 +29,7 @@ public sealed class EncoderAdapter : ModelAdapter<EncoderProfile, EncoderConstan
         {
             ct.ThrowIfCancellationRequested(); var s=Definition.Specs[i];
             if(!lookup.TryGetValue(s.Name,out var t) || t.SourceDtype!=s.Dtype ||
-                !t.Dimensions.SequenceEqual(s.Shape.Reverse().Select(x=>(ulong)x)))
+                !t.Dimensions.SequenceEqual(s.Shape.AsEnumerable().Reverse().Select(x=>(ulong)x)))
                 context.Diagnostics.Add(EngineError.InvalidModelSchema,s.Name,null,"Pinned native tensor name/shape/dtype mismatch.");
             else bindings[i]=t;
         }

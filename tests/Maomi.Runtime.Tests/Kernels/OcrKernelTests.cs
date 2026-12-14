@@ -213,11 +213,15 @@ internal static class OcrKernelTests
         var x = new float[4 * 4 * 80];
         var y = new float[x.Length];
         var w = new float[4 * 4 * 9];
+        // Prepare shapes outside the measurement. Tier 0 on .NET 8 can allocate
+        // when materializing constant ReadOnlySpan literals at the call site.
+        int[] shape = [1,4,4,80], three = [4,4,3,3], five = [4,1,5,5], one = [4,4,1,1];
+        int[] padOne = [1,1,1,1], padTwo = [2,2,2,2], noPad = [0,0,0,0], unit = [1,1];
         void Run()
         {
-            ConvolutionKernels.Conv(x, [1,4,4,80], w, [4,4,3,3], [], y, [1,4,4,80], [1,1], [1,1,1,1], [1,1], 1, mode: CpuKernelMode.Avx2);
-            ConvolutionKernels.Conv(x, [1,4,4,80], w.AsSpan(0, 100), [4,1,5,5], [], y, [1,4,4,80], [1,1], [2,2,2,2], [1,1], 4, mode: CpuKernelMode.Avx2);
-            ConvolutionKernels.Conv(x, [1,4,4,80], w.AsSpan(0, 16), [4,4,1,1], [], y, [1,4,4,80], [1,1], [0,0,0,0], [1,1], 1, mode: CpuKernelMode.Avx2);
+            ConvolutionKernels.Conv(x, shape, w, three, [], y, shape, unit, padOne, unit, 1, mode: CpuKernelMode.Avx2);
+            ConvolutionKernels.Conv(x, shape, w.AsSpan(0, 100), five, [], y, shape, unit, padTwo, unit, 4, mode: CpuKernelMode.Avx2);
+            ConvolutionKernels.Conv(x, shape, w.AsSpan(0, 16), one, [], y, shape, unit, noPad, unit, 1, mode: CpuKernelMode.Avx2);
         }
         for (int i = 0; i < 10; i++) Run();
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -258,10 +262,11 @@ internal static class OcrKernelTests
     private static void Allocation(TestContext _)
     {
         float[] x = [1,2,3,4], w = [2], y = new float[4]; int[] sx = [1,1,2,2], sw = [1,1,1,1], st = [1,1], pad = [0,0,0,0];
+        float[] scales = [1,1,1,1];
         void Run()
         {
             ConvolutionKernels.Conv(x,sx,w,sw,[],y,sx,st,pad,st,1);
-            NchwKernels.ResizeNearest(x,sx,y,sx,[1,1,1,1]);
+            NchwKernels.ResizeNearest(x,sx,y,sx,scales);
             NchwKernels.AveragePool(x,sx,y,sx,st,st,pad,false);
         }
         for (int i = 0; i < 10; i++) Run();

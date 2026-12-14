@@ -44,7 +44,7 @@ public sealed class MiniLmEmbeddingProgram : InferenceProgram<string, EmbeddingR
         return new Operation(this, input);
     }
 
-    private sealed class Operation(MiniLmEmbeddingProgram program, string input) : InferenceOperation<EmbeddingResult>
+    internal sealed class Operation(MiniLmEmbeddingProgram program, string input) : InferenceOperation<EmbeddingResult>
     {
         public override InferenceStep<EmbeddingResult> ExecuteStep(InferenceContext context, CancellationToken cancellationToken)
         {
@@ -53,7 +53,7 @@ public sealed class MiniLmEmbeddingProgram : InferenceProgram<string, EmbeddingR
                 throw new EngineException(EngineError.UnsupportedProfile, "MiniLM requires its validated profile and no KV cache.", "inference");
             EmbeddingResult? output = null;
             var state = new RunState(context, program, input, cancellationToken, ref output);
-            context.WithConstants<BertConstants, RunState>(static (constants, s) =>
+            context.WithConstants(static (BertConstants constants, RunState s) =>
                 s.Context.WithWorkspace(0, BertBuffers.CapacityBytes, static (bytes, inner) =>
                 {
                     var run = inner.Run; var constants = inner.Constants;
@@ -72,9 +72,9 @@ public sealed class MiniLmEmbeddingProgram : InferenceProgram<string, EmbeddingR
             return InferenceStep<EmbeddingResult>.Complete(output ?? throw new InvalidOperationException("No MiniLM result."));
         }
     }
-    private readonly ref struct ConstantState(BertConstants constants, RunState run)
+    internal readonly ref struct ConstantState(BertConstants constants, RunState run)
     { internal readonly BertConstants Constants = constants; internal readonly RunState Run = run; }
-    private readonly ref struct RunState(InferenceContext context, MiniLmEmbeddingProgram program, string input,
+    internal readonly ref struct RunState(InferenceContext context, MiniLmEmbeddingProgram program, string input,
         CancellationToken ct, ref EmbeddingResult? output)
     {
         internal readonly InferenceContext Context = context;

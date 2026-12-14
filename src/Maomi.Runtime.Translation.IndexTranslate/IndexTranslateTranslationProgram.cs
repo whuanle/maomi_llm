@@ -76,7 +76,7 @@ public sealed partial class IndexTranslateTranslationProgram : InferenceProgram<
         ? new(_scheduler, _projectionThreads, segmented: true, minimumMacs: 2048 * 512) : null;
 
     private enum Stage { Prefill, Decoder, Publish, Disposed }
-    private sealed class Operation(IndexTranslateTranslationProgram program, IndexTranslateTranslationRequest request)
+    internal sealed class Operation(IndexTranslateTranslationProgram program, IndexTranslateTranslationRequest request)
         : InferenceOperation<IndexTranslateTranslationResult>
     {
         private readonly ParallelAttention? _attention = program.CreateAttention();
@@ -100,7 +100,7 @@ public sealed partial class IndexTranslateTranslationProgram : InferenceProgram<
                 throw new InvalidOperationException("Reset the idle IndexTranslate session before an independent translation.");
             InferenceStep<IndexTranslateTranslationResult> result = default;
             var state = new StepState(this, context, cancellationToken, ref result);
-            context.WithConstants<IndexTranslateConstants, StepState>(static (constants, step) =>
+            context.WithConstants(static (IndexTranslateConstants constants, StepState step) =>
             {
                 if (step.Operation._stage == Stage.Publish) step.Result = step.Operation.Publish(constants, step);
                 else step.Context.WithWorkspace(0, IndexTranslateBuffers.Bytes, static (arena, state) =>
@@ -195,7 +195,7 @@ public sealed partial class IndexTranslateTranslationProgram : InferenceProgram<
         }
         return best;
     }
-    private readonly ref struct StepState(Operation operation, InferenceContext context, CancellationToken token,
+    internal readonly ref struct StepState(Operation operation, InferenceContext context, CancellationToken token,
         ref InferenceStep<IndexTranslateTranslationResult> result)
     {
         internal readonly Operation Operation = operation;
@@ -203,7 +203,7 @@ public sealed partial class IndexTranslateTranslationProgram : InferenceProgram<
         internal readonly CancellationToken Token = token;
         internal readonly ref InferenceStep<IndexTranslateTranslationResult> Result = ref result;
     }
-    private readonly ref struct ForwardState(IndexTranslateConstants constants, StepState step)
+    internal readonly ref struct ForwardState(IndexTranslateConstants constants, StepState step)
     {
         internal readonly IndexTranslateConstants Constants = constants;
         internal readonly StepState Step = step;

@@ -37,7 +37,7 @@ public sealed class JevOsInferenceProgram : InferenceProgram<JevOsRequest, JevOs
     public override InferenceOperation<JevOsOutput> CreateOperation(JevOsRequest input)
     { ArgumentNullException.ThrowIfNull(input); return new Operation(input, _kernels, _scheduler); }
 
-    private sealed class Operation(JevOsRequest request, CpuKernelDispatch kernels, CpuScheduler? scheduler) : InferenceOperation<JevOsOutput>
+    internal sealed class Operation(JevOsRequest request, CpuKernelDispatch kernels, CpuScheduler? scheduler) : InferenceOperation<JevOsOutput>
     {
         private readonly JevOsParallelProjection? _parallel = scheduler == null || request.Kind == JevOsRequestKind.Tokenize
             ? null : new(scheduler, kernels);
@@ -71,7 +71,7 @@ public sealed class JevOsInferenceProgram : InferenceProgram<JevOsRequest, JevOs
             JevOsResult? result = null;
             if (_batch is not null) return ExecuteBatch(context, _tokens, _batch, cancellationToken);
             if (_next == 0) _prefix = JevOsPrefix.Create(_tokens);
-            context.WithConstants<JevOsConstants, ForwardState>(static (constants, state) =>
+            context.WithConstants(static (JevOsConstants constants, ForwardState state) =>
                 state.Context.WithWorkspace(0, JevOsBuffers.BytesFor(state.Ids.Length), static (bytes, args) =>
                     args.Result = new JevOsModel(args.Context, args.Kernels, args.Parallel).Forward(args.Constants, bytes, args.Ids, args.Diagnostics, args.Prefix, args.Token),
                     new ComputeState(state.Context, state.Kernels, constants, state.Ids, state.Diagnostics, state.Prefix, state.Parallel, state.Token, ref state.Result)),
@@ -103,7 +103,7 @@ public sealed class JevOsInferenceProgram : InferenceProgram<JevOsRequest, JevOs
                 lengths[i] = row.Length;
                 offset += row.Length;
             }
-            context.WithConstants<JevOsConstants, BatchStep>(static (constants, step) =>
+            context.WithConstants(static (JevOsConstants constants, BatchStep step) =>
                 step.Context.WithWorkspace(0, JevOsBuffers.BytesFor(step.Ids.Length), static (arena, s) =>
                     new JevOsModel(s.Context, s.Kernels, s.Parallel).Forward(s.Constants!, arena, s.Ids, false, null, s.Token,
                         s.Lengths, s.Results.AsSpan(s.Start, s.Lengths.Length)), new BatchStep(step.Context, step.Kernels,
@@ -114,7 +114,7 @@ public sealed class JevOsInferenceProgram : InferenceProgram<JevOsRequest, JevOs
                 : InferenceStep<JevOsOutput>.Complete(new() { Batch = Array.AsReadOnly(results) });
         }
 
-        private readonly ref struct BatchStep(InferenceContext context, CpuKernelDispatch kernels, JevOsParallelProjection? parallel,
+        internal readonly ref struct BatchStep(InferenceContext context, CpuKernelDispatch kernels, JevOsParallelProjection? parallel,
             JevOsConstants? constants, int[] ids, int[] lengths, JevOsResult[] results, int start, CancellationToken token)
         {
             internal readonly InferenceContext Context = context;
@@ -132,14 +132,14 @@ public sealed class JevOsInferenceProgram : InferenceProgram<JevOsRequest, JevOs
             _prefix = null; _request = null; _tokens = null; _probabilities = null;
         }
         private readonly record struct TokenizeState(JevOsRequest Input, int[][] Tokens, CancellationToken Token);
-        private ref struct ForwardState(InferenceContext context, CpuKernelDispatch kernels, int[] ids, bool diagnostics, JevOsPrefix? prefix, JevOsParallelProjection? parallel, CancellationToken token, ref JevOsResult? result)
+        internal ref struct ForwardState(InferenceContext context, CpuKernelDispatch kernels, int[] ids, bool diagnostics, JevOsPrefix? prefix, JevOsParallelProjection? parallel, CancellationToken token, ref JevOsResult? result)
         {
             internal JevOsParallelProjection? Parallel = parallel;
             internal JevOsPrefix? Prefix = prefix;
             internal InferenceContext Context = context; internal CpuKernelDispatch Kernels = kernels; internal int[] Ids = ids;
             internal bool Diagnostics = diagnostics; internal CancellationToken Token = token; internal ref JevOsResult? Result = ref result;
         }
-        private ref struct ComputeState(InferenceContext context, CpuKernelDispatch kernels, JevOsConstants constants, int[] ids, bool diagnostics, JevOsPrefix? prefix, JevOsParallelProjection? parallel, CancellationToken token, ref JevOsResult? result)
+        internal ref struct ComputeState(InferenceContext context, CpuKernelDispatch kernels, JevOsConstants constants, int[] ids, bool diagnostics, JevOsPrefix? prefix, JevOsParallelProjection? parallel, CancellationToken token, ref JevOsResult? result)
         {
             internal JevOsParallelProjection? Parallel = parallel;
             internal JevOsPrefix? Prefix = prefix;

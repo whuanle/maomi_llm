@@ -50,14 +50,32 @@ public abstract class ModelSession : IDisposable
     // synchronous callback arguments and cannot be stored or handed to an asynchronous task.
     /// <summary>Borrows only this session's lease-owned arena while its operation gate is held by the current thread.</summary>
     protected void WithWorkspaceBytes<TArg>(WorkspaceArena workspace, int offset, int count,
-        SpanAction<byte, TArg> action, TArg argument) where TArg : allows ref struct
+        SpanAction<byte, TArg> action, TArg argument)
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
+    {
+        CheckWorkspaceThread();
+        _lease.WithWorkspaceBytes(workspace, offset, count, action, argument);
+    }
+
+#if NET8_0
+    internal ModelLease.ReadScope HoldWorkspace(WorkspaceArena workspace, int offset, int count, out Span<byte> bytes)
+    {
+        CheckWorkspaceThread();
+        var hold = _lease.Hold();
+        try { bytes = workspace.GetOwnedSpan(_lease, offset, count); return hold; }
+        catch { hold.Dispose(); throw; }
+    }
+#endif
+
+    private void CheckWorkspaceThread()
     {
         lock (_gate)
         {
             if (_operationThread != Environment.CurrentManagedThreadId)
                 throw new InvalidOperationException("Workspace borrowing requires the session operation gate.");
         }
-        _lease.WithWorkspaceBytes(workspace, offset, count, action, argument);
     }
 
     /// <summary>Closes admission, waits for another thread's operation, and releases the lease exactly once. Same-thread disposal is deferred.</summary>

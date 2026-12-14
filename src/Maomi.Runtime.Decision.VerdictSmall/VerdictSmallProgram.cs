@@ -16,7 +16,7 @@ public sealed class VerdictSmallProgram(CpuKernelDispatch kernels) : InferencePr
     private readonly CpuScheduler? _scheduler;
     internal VerdictSmallProgram(LoadedModel model) : this(model.Kernels) => _scheduler = model.CpuScheduler;
     public override InferenceOperation<DecisionOutput> CreateOperation(DecisionWork input) => new Operation(input, kernels, _scheduler);
-    private sealed class Operation(DecisionWork work, CpuKernelDispatch kernels, CpuScheduler? scheduler) : InferenceOperation<DecisionOutput>
+    internal sealed class Operation(DecisionWork work, CpuKernelDispatch kernels, CpuScheduler? scheduler) : InferenceOperation<DecisionOutput>
     {
         internal readonly CpuScheduler? Scheduler = scheduler;
         private DecisionWork? _work = work;
@@ -33,7 +33,7 @@ public sealed class VerdictSmallProgram(CpuKernelDispatch kernels) : InferencePr
             if (_tokens is null)
             {
                 DecisionOutput? tokenOutput = null;
-                context.WithConstants<DecisionModelConstants, InitializeState>(static (constants, s) =>
+                context.WithConstants(static (DecisionModelConstants constants, InitializeState s) =>
                 {
                     var input = s.Operation._work!;
                     if (input.Request is null) { s.Output = new(Tokens: Array.AsReadOnly(constants.Encode(input.Text!, input.AddSpecial, input.MaxTokens, s.Token))); return; }
@@ -54,7 +54,7 @@ public sealed class VerdictSmallProgram(CpuKernelDispatch kernels) : InferencePr
                 return tokenOutput is null ? InferenceStep<DecisionOutput>.Yield() : InferenceStep<DecisionOutput>.Complete(tokenOutput);
             }
             float[]? vector = null;
-            context.WithConstants<DecisionModelConstants, ForwardState>(static (constants, s) =>
+            context.WithConstants(static (DecisionModelConstants constants, ForwardState s) =>
                 s.Context.WithWorkspace(0, ScratchBytes(s.Operation._tokens![s.Operation._next].Length), static (bytes, a) =>
                     a.Vector = new VerdictSmallModel(a.Context, a.Kernels, a.Operation.Scheduler).Forward(a.Profile, a.Constants, bytes, a.Operation._tokens![a.Operation._next],
                         a.Operation._next == 0 ? a.Operation._traces : null, a.Token),
@@ -102,11 +102,11 @@ public sealed class VerdictSmallProgram(CpuKernelDispatch kernels) : InferencePr
             return q.Instructions.Length == 0 ? body : q.Instructions + " " + body;
         }
         public override void Dispose() { _work = null; _texts = null; _tokens = null; _vectors = null; _traces = null; }
-        private ref struct InitializeState(Operation operation, CancellationToken token, ref DecisionOutput? output)
+        internal ref struct InitializeState(Operation operation, CancellationToken token, ref DecisionOutput? output)
         { internal Operation Operation = operation; internal CancellationToken Token = token; internal ref DecisionOutput? Output = ref output; }
-        private ref struct ForwardState(InferenceContext context, ClosedDecisionProfile profile, CpuKernelDispatch kernels, Operation operation, CancellationToken token, ref float[]? vector)
+        internal ref struct ForwardState(InferenceContext context, ClosedDecisionProfile profile, CpuKernelDispatch kernels, Operation operation, CancellationToken token, ref float[]? vector)
         { internal InferenceContext Context = context; internal ClosedDecisionProfile Profile = profile; internal CpuKernelDispatch Kernels = kernels; internal Operation Operation = operation; internal CancellationToken Token = token; internal ref float[]? Vector = ref vector; }
-        private ref struct ComputeState(InferenceContext context, ClosedDecisionProfile profile, DecisionModelConstants constants, CpuKernelDispatch kernels, Operation operation, CancellationToken token, ref float[]? vector)
+        internal ref struct ComputeState(InferenceContext context, ClosedDecisionProfile profile, DecisionModelConstants constants, CpuKernelDispatch kernels, Operation operation, CancellationToken token, ref float[]? vector)
         { internal InferenceContext Context = context; internal ClosedDecisionProfile Profile = profile; internal DecisionModelConstants Constants = constants; internal CpuKernelDispatch Kernels = kernels; internal Operation Operation = operation; internal CancellationToken Token = token; internal ref float[]? Vector = ref vector; }
     }
 }

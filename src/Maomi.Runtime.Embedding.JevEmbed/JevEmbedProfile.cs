@@ -38,7 +38,7 @@ internal sealed class JevEmbedProfile(JevEmbedSpec spec, GgufTensorInfo[] bindin
             ct.ThrowIfCancellationRequested(); var s = specs[i]; var tensor = byName.GetValueOrDefault(s.Name);
             uint type = i == spec.TokenizerSlot ? 24U : 0;
             ulong elements = 1; foreach (int axis in s.Shape) elements = checked(elements * (ulong)axis);
-            if (tensor is null || tensor.Type != type || !tensor.Dimensions.SequenceEqual(s.Shape.Reverse().Select(x => (ulong)x)) || tensor.ByteLength != elements * (type == 24 ? 1UL : 4UL)) Invalid(s.Name);
+            if (tensor is null || tensor.Type != type || !tensor.Dimensions.SequenceEqual(s.Shape.AsEnumerable().Reverse().Select(x => (ulong)x)) || tensor.ByteLength != elements * (type == 24 ? 1UL : 4UL)) Invalid(s.Name);
             else bindings[i] = tensor;
         }
         if (issues.Count != before) return null;

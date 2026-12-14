@@ -119,7 +119,7 @@ internal sealed class FixedGraphPlanProfile : ValidatedModelProfile
                 {
                     Fields(binding, "tensor", "logical_shape", "source_dtype"); string name = binding.GetProperty("tensor").GetString()!;
                     var tensor = doc.Tensors.SingleOrDefault(t => t.Name == name) ?? throw new InvalidDataException("Missing tensor.");
-                    if (!tensorNames.Add(name) || count <= 0 || tensor.Type != 0 || tensor.ByteLength != checked((ulong)count * 4) || !tensor.Dimensions.SequenceEqual((shape.Length == 0 ? new[] { 1 } : shape).Reverse().Select(v => (ulong)v))) Invalid("Float binding.");
+                    if (!tensorNames.Add(name) || count <= 0 || tensor.Type != 0 || tensor.ByteLength != checked((ulong)count * 4) || !tensor.Dimensions.SequenceEqual((shape.Length == 0 ? new[] { 1 } : shape).AsEnumerable().Reverse().Select(v => (ulong)v))) Invalid("Float binding.");
                     AppendWeight(context, tensor, hash, chunk, ct);
                     slots.Add(tensor);
                 }

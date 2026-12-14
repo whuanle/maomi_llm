@@ -1,1 +1,25 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><AllowUnsafeBlocks>true</AllowUnsafeBlocks><PackageId>Maomi.Runtime</PackageId><Description>Business-neutral GGUF and safetensors, bounded CPU execution and memory runtime.</Description><Version>0.1.0-alpha.1</Version><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup><ItemGroup><InternalsVisibleTo Include="Maomi.Runtime.Tests" /><InternalsVisibleTo Include="Maomi.RealModel.Tests" /><InternalsVisibleTo Include="Maomi.CoreOnly.Tests" /><None Include="README.md" Pack="true" PackagePath="/" /></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><AllowUnsafeBlocks>true</AllowUnsafeBlocks><PackageId>Maomi.Runtime</PackageId><Description>Business-neutral GGUF and safetensors, bounded CPU execution and memory runtime.</Description><Version>0.1.0-alpha.1</Version><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup><ItemGroup><InternalsVisibleTo Include="Maomi.Runtime.Tests" /><InternalsVisibleTo Include="Maomi.RealModel.Tests" /><InternalsVisibleTo Include="Maomi.CoreOnly.Tests" /><None Include="README.md" Pack="true" PackagePath="/" /></ItemGroup>
+  <!-- .NET 8 uses typed callbacks in the model assemblies for stack-only state. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <InternalsVisibleTo Include="Maomi.Runtime.BM25" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Decision.Common" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Decision.VerdictSmall" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Decision.WattFlash" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Embedding.Bert" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Embedding.Encoders" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Embedding.JevEmbed" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Embedding.MiniLM" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Jev" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Jev.JevOS" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Jev.JevOS.V5" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Ocr.Oxr" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Ocr.PaddleCtc" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Ocr.PpOcrV4" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Onnx" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Translation.Hunyuan" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Translation.IndexTranslate" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Translation.M2M100" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Translation.Marian" />
+    <InternalsVisibleTo Include="Maomi.Runtime.Translation.Plamo" />
+  </ItemGroup>
+</Project>

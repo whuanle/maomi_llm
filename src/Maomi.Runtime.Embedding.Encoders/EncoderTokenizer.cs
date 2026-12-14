@@ -219,7 +219,11 @@ internal sealed partial class EncoderTokenizer : IDisposable
         // Up to 100 supplementary scalars and the two continuation markers.
         Span<char> candidate = stackalloc char[202];
         candidate[0] = candidate[1] = '#';
+#if NET8_0
+        var vocabulary = _vocab.StringKeysFor();
+#else
         var vocabulary = _vocab.GetAlternateLookup<ReadOnlySpan<char>>();
+#endif
         int first = ids.Count;
         for(int start=0;start<word.Length;)
         {

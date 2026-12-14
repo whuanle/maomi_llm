@@ -113,7 +113,7 @@ internal sealed class FixedGraphPlanProfile : ValidatedModelProfile
                     Fields(binding, "tensor", "logical_shape", "source_dtype"); string name = binding.GetProperty("tensor").GetString()!;
                     var tensor = doc.Tensors.SingleOrDefault(t => t.Name == name) ?? throw new InvalidDataException("Missing tensor.");
                     int[] physical = shape.Length == 0 ? [1] : shape;
-                    if (tensor.Type != 0 || tensor.ByteLength != (ulong)count * 4 || !tensor.Dimensions.SequenceEqual(physical.Reverse().Select(d => (ulong)d))) Invalid(c.Name);
+                    if (tensor.Type != 0 || tensor.ByteLength != (ulong)count * 4 || !tensor.Dimensions.SequenceEqual(physical.AsEnumerable().Reverse().Select(d => (ulong)d))) Invalid(c.Name);
                     slots.Add(tensor);
                     if (entry.TryGetProperty("values", out var values))
                     {

@@ -96,7 +96,7 @@ internal sealed class BertProfile : ValidatedModelProfile
                 uint encoding = spec.Shape.Length == 2 ? matrixType : 0U;
                 ulong elements = (ulong)spec.Shape.Aggregate(1L, (a, x) => checked(a * x));
                 ulong bytes = encoding == 8 ? elements / 32 * 34 : elements * (encoding == 1 ? 2UL : 4UL);
-                if (tensor is null || tensor.Type != encoding || !tensor.Dimensions.SequenceEqual(spec.Shape.Reverse().Select(x => (ulong)x)) || tensor.ByteLength != bytes) Invalid(spec.Name);
+                if (tensor is null || tensor.Type != encoding || !tensor.Dimensions.SequenceEqual(spec.Shape.AsEnumerable().Reverse().Select(x => (ulong)x)) || tensor.ByteLength != bytes) Invalid(spec.Name);
                 else bindings[i] = tensor;
             }
             var integerMap = map.RootElement.GetProperty("embeddings.position_ids");

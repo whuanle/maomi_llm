@@ -71,7 +71,7 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
 
     private enum Stage { Encoder, Decoder, Publish, Disposed }
 
-    private sealed class Operation(M2M100TranslationProgram program, M2M100TranslationRequest request)
+    internal sealed class Operation(M2M100TranslationProgram program, M2M100TranslationRequest request)
         : InferenceOperation<M2M100TranslationResult>
     {
         private readonly Float32ParallelProjection? _parallel = program._projectionThreads > 1
@@ -95,7 +95,7 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
 
             InferenceStep<M2M100TranslationResult> result = default;
             var args = new StepArgs(this, context, cancellationToken, ref result);
-            context.WithConstants<M2M100Constants, StepArgs>(static (constants, step) =>
+            context.WithConstants(static (M2M100Constants constants, StepArgs step) =>
             {
                 if (step.Operation._stage == Stage.Publish)
                     step.Result = step.Operation.Publish(constants, step);
@@ -177,7 +177,7 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
         }
     }
 
-    private readonly ref struct StepArgs(Operation operation, InferenceContext context, CancellationToken ct,
+    internal readonly ref struct StepArgs(Operation operation, InferenceContext context, CancellationToken ct,
         ref InferenceStep<M2M100TranslationResult> result)
     {
         internal readonly Operation Operation = operation;
@@ -186,7 +186,7 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
         internal readonly ref InferenceStep<M2M100TranslationResult> Result = ref result;
     }
 
-    private readonly ref struct ForwardArgs(M2M100Constants constants, StepArgs step)
+    internal readonly ref struct ForwardArgs(M2M100Constants constants, StepArgs step)
     {
         internal readonly M2M100Constants Constants = constants;
         internal readonly StepArgs Step = step;

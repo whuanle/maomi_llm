@@ -92,7 +92,7 @@ long peak = process.PeakWorkingSet64;
 using var file = File.OpenRead(path);
 var report = new Run(started, RuntimeInformation.OSDescription, RuntimeInformation.FrameworkDescription,
     RuntimeInformation.ProcessArchitecture.ToString(), CpuName(), Environment.ProcessorCount,
-    family, profile, Convert.ToHexStringLower(SHA256.HashData(file)), file.Length, args[3], loader.Kernels.Mode.ToString(),
+    family, profile, Convert.ToHexString(SHA256.HashData(file)).ToLowerInvariant(), file.Length, args[3], loader.Kernels.Mode.ToString(),
     workers, rounds, loadMs, openMs, wallMs, cpuMs, loadedBytes, loader.Budget.HighWaterBytes, peak, allocated,
     loader.Budget.ReservedBytes, loader.Budget.ActiveSessions, scheduler.ActiveCompute, scheduler.MaxConcurrency, scheduler.HighWaterCompute,
     pictures.Select(p => new Input(p.Key, p.Truth, p.Sha256, p.Width, p.Height)).ToArray(), startup, samples);

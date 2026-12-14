@@ -46,8 +46,8 @@ public sealed class JevEmbedSession : ModelSession, IEmbeddingSession
             var result=new EmbeddingResult(constants.Buffers.Float(bytes,JevEmbedBuffers.Slot.Pooled,session._lease.Profile.Spec.Hidden),count,truncated);
             session._trace?.BeforePublish(); run.Ct.ThrowIfCancellationRequested(); run.Result=result;
         },new ConstantState(constants,s)),state);
-    private readonly ref struct ConstantState(JevEmbedConstants constants,RunState state) { internal readonly JevEmbedConstants Constants=constants; internal readonly RunState State=state; }
-    private ref struct RunState(JevEmbedSession session,string input,CancellationToken ct,ref EmbeddingResult? result)
+    internal readonly ref struct ConstantState(JevEmbedConstants constants,RunState state) { internal readonly JevEmbedConstants Constants=constants; internal readonly RunState State=state; }
+    internal ref struct RunState(JevEmbedSession session,string input,CancellationToken ct,ref EmbeddingResult? result)
     { internal JevEmbedSession Session=session; internal string Input=input; internal CancellationToken Ct=ct; internal ref EmbeddingResult? Result=ref result; }
 }
 

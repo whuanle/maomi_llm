@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><PackageId>Maomi.Runtime.Embedding.Bge</PackageId><Description>Pure C# CPU Bge embedding family for Maomi Core tasks.</Description><Version>0.1.0-alpha.1</Version><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
+  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.Runtime.Embedding.Bge</PackageId><Description>Pure C# CPU Bge embedding family for Maomi Core tasks.</Description><Version>0.1.0-alpha.1</Version><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
   <ItemGroup><ProjectReference Include="../Maomi.Runtime.Embedding.Bert/Maomi.Runtime.Embedding.Bert.csproj" /><None Include="README.md" Pack="true" PackagePath="/" /><None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" /></ItemGroup>
 </Project>

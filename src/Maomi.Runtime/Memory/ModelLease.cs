@@ -54,7 +54,10 @@ public abstract class ModelLease : IDisposable
 
     // Runtime sessions call this synchronously while holding their ModelSession operation gate.
     // No public GetSpan is allowed for owned arenas; the borrow shares mapped-read lifetime.
-    internal void WithWorkspaceBytes<TArg>(WorkspaceArena workspace, int offset, int count, SpanAction<byte, TArg> action, TArg argument) where TArg : allows ref struct
+    internal void WithWorkspaceBytes<TArg>(WorkspaceArena workspace, int offset, int count, SpanAction<byte, TArg> action, TArg argument)
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
     {
         ArgumentNullException.ThrowIfNull(action);
         lock (_gate)
@@ -68,7 +71,10 @@ public abstract class ModelLease : IDisposable
     }
 
     /// <summary>Synchronously borrows a checked interval in a schema slot. This lease retains its owner until the callback exits.</summary>
-    public void WithTensorBytes<TArg>(int tensorIndex, long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument) where TArg : allows ref struct
+    public void WithTensorBytes<TArg>(int tensorIndex, long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument)
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
     {
         lock (_gate)
         {
@@ -83,6 +89,47 @@ public abstract class ModelLease : IDisposable
     }
 
     public bool BelongsTo(LoadedModel model) => ReferenceEquals(_owner, model);
+
+#if NET8_0
+    internal delegate void TensorSpanAction<T>(ReadOnlySpan<byte> bytes, Span<T> state);
+    internal void WithTensorBytes<T>(int slot, long offset, int count, TensorSpanAction<T> action, Span<T> state)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        using var read = BorrowTensor(slot, offset, count);
+        action(read.Bytes, state);
+    }
+
+    // The typed .NET 8 callbacks keep both the lease and the mapped view alive.
+    internal readonly ref struct ReadScope(ModelLease owner)
+    {
+        public void Dispose() => owner.EndRead();
+    }
+
+    internal ReadScope Hold()
+    {
+        BeginRead();
+        return new ReadScope(this);
+    }
+
+    // Couple the mapping and lease lifetimes even for a failing range check or callback.
+    internal readonly ref struct TensorRead(ModelLease owner, WeightMapping.ReadScope mapping)
+    {
+        private readonly WeightMapping.ReadScope _mapping = mapping;
+        internal ReadOnlySpan<byte> Bytes => _mapping.Bytes;
+        public void Dispose()
+        {
+            try { _mapping.Dispose(); }
+            finally { owner.EndRead(); }
+        }
+    }
+
+    internal TensorRead BorrowTensor(int slot, long offset, int count)
+    {
+        BeginRead();
+        try { return new TensorRead(this, _owner.BorrowTensor(slot, offset, count)); }
+        catch { EndRead(); throw; }
+    }
+#endif
 
     private void ThrowIfDisposed()
     {
@@ -142,9 +189,19 @@ public sealed class ModelLease<TProfile, TConstants> : ModelLease
     }
 
     public TProfile Profile { get; }
+#if NET8_0
+    internal ReadScope HoldConstants(out TConstants constants)
+    {
+        constants = _constants;
+        return Hold();
+    }
+#endif
     /// <summary>Synchronously borrows model-owned constants. The callback must not persist the owner; disposal during it is deferred.</summary>
     /// <exception cref="EngineException">Disposed if this lease has already closed borrowing.</exception>
-    public void WithConstants<TArg>(ModelConstantsAction<TConstants, TArg> action, TArg argument) where TArg : allows ref struct
+    public void WithConstants<TArg>(ModelConstantsAction<TConstants, TArg> action, TArg argument)
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
     {
         ArgumentNullException.ThrowIfNull(action);
         BeginRead();
@@ -157,8 +214,18 @@ public sealed class ModelLease<TProfile, TConstants> : ModelLease
 internal sealed class InferenceModelLease(LoadedModel owner, MemoryReservation reservation, LoadedModelConstants constants)
     : ModelLease(owner, reservation)
 {
+#if NET8_0
+    internal ReadScope HoldConstants<TConstants>(out TConstants value) where TConstants : LoadedModelConstants
+    {
+        value = constants as TConstants ?? throw new ArgumentException("Constants type does not match this model.");
+        return Hold();
+    }
+#endif
     internal void WithConstants<TConstants, TArg>(ModelConstantsAction<TConstants, TArg> action, TArg argument)
-        where TConstants : LoadedModelConstants where TArg : allows ref struct
+        where TConstants : LoadedModelConstants
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
     {
         ArgumentNullException.ThrowIfNull(action);
         BeginRead();

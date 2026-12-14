@@ -28,7 +28,7 @@ internal readonly ref partial struct M2M100Model
         }
     }
 
-    private readonly ref struct EmbeddingRow(ReadOnlySpan<float> position, Span<float> output)
+    internal readonly ref struct EmbeddingRow(ReadOnlySpan<float> position, Span<float> output)
     {
         internal readonly ReadOnlySpan<float> Position = position;
         internal readonly Span<float> Output = output;
@@ -69,7 +69,7 @@ internal readonly ref partial struct M2M100Model
         }, new ProjectionState(kernels, rows, input, output, ct, parallel: parallel));
     }
 
-    private readonly ref struct ProjectionState(CpuKernelDispatch kernels, int rows, ReadOnlySpan<float> input,
+    internal readonly ref struct ProjectionState(CpuKernelDispatch kernels, int rows, ReadOnlySpan<float> input,
         Span<float> output, CancellationToken token, bool relu = false, Float32ParallelProjection? parallel = null)
     {
         internal readonly Float32ParallelProjection? Parallel = parallel;
@@ -92,7 +92,7 @@ internal readonly ref partial struct M2M100Model
         }, new NormState(context, norm.Bias, rows, input, output, ct));
     }
 
-    private ref struct NormState(InferenceContext context, int bias, int rows, ReadOnlySpan<float> input,
+    internal ref struct NormState(InferenceContext context, int bias, int rows, ReadOnlySpan<float> input,
         Span<float> output, CancellationToken token)
     {
         internal readonly InferenceContext Context = context;

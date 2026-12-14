@@ -9,7 +9,7 @@ internal sealed record Picture(string Key, string Truth, string Sha256, byte[] P
     public static Picture[] Read(string directory, bool pages)
     {
         byte[] manifest = File.ReadAllBytes(Path.Combine(directory, "manifest.json"));
-        if (Convert.ToHexStringLower(SHA256.HashData(manifest)) != "790c1d345f788b1fe964c48f41db0781af95bbb6711581450e7e788411174b15")
+        if (Convert.ToHexString(SHA256.HashData(manifest)).ToLowerInvariant() != "790c1d345f788b1fe964c48f41db0781af95bbb6711581450e7e788411174b15")
             throw new InvalidDataException("Unexpected OCR fixture manifest.");
         using var document = JsonDocument.Parse(manifest);
         List<Picture> pictures = [];
@@ -22,7 +22,7 @@ internal sealed record Picture(string Key, string Truth, string Sha256, byte[] P
             string text = pages ? string.Join("\n", truth.GetProperty("lines").EnumerateArray()
                 .Select(line => line.GetProperty("text").GetString())) : truth.GetProperty("text").GetString()!;
             byte[] bytes = File.ReadAllBytes(Path.Combine(directory, asset.GetProperty("path").GetString()!));
-            string hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+            string hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
             if (hash != asset.GetProperty("sha256").GetString()) throw new InvalidDataException(key);
             pictures.Add(new(key, text, hash, bytes, asset.GetProperty("width").GetInt32(),
                 asset.GetProperty("height").GetInt32(), asset.GetProperty("stride_bytes").GetInt32()));

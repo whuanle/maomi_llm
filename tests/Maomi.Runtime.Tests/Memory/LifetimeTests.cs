@@ -16,6 +16,7 @@ internal static class LifetimeTests
         new("same-handle-and-file-lock-lifetime", SameHandle),
         new("lease-active-read-defers-reclamation", ActiveRead),
         new("lease-reentrant-disposal-keeps-span-valid", Reentrant),
+        new("lease-stack-state-failure-unwinds-both-borrows", StackStateFailure),
         new("lease-close-admission-race", AdmissionRace),
         new("hundred-load-read-close-cycles", Repeated),
         new("load-allocation-below-whole-weight-copy", Allocation),
@@ -191,6 +192,37 @@ internal static class LifetimeTests
             AssertEx.Equal(1, state.Budget.ActiveSessions);
         }, (Model: model, Lease: lease, Budget: loader.Budget));
         AssertEx.Equal(1, model.MappingDisposeCount); AssertEx.Equal(0L, loader.Budget.ReservedBytes);
+    }
+
+    private static void StackStateFailure(TestContext context)
+    {
+        ModelLoader loader = ModuleComposition.CreateLoader();
+        using LoadedModel model = loader.Load(context.GetFixturePath("jev/maomi-jev-reference.gguf"));
+        using ModelLease lease = model.AcquireSessionLease(JevRuntime.Instance);
+        Span<byte> state = stackalloc byte[1];
+        state.Clear();
+        try
+        {
+            lease.WithTensorBytes(-1, 0, 1, static (_, _) => { }, state);
+            throw new InvalidOperationException("Invalid slot was accepted.");
+        }
+        catch (ArgumentOutOfRangeException) { }
+        try
+        {
+            lease.WithTensorBytes(0, 0, 1, (bytes, destination) =>
+            {
+                model.Dispose();
+                lease.Dispose();
+                AssertEx.Equal(0, model.MappingDisposeCount);
+                destination[0] = bytes.IsEmpty ? (byte)0 : (byte)1;
+                throw new OperationCanceledException();
+            }, state);
+            throw new InvalidOperationException("Callback exception was lost.");
+        }
+        catch (OperationCanceledException) { }
+        AssertEx.Equal((byte)1, state[0]);
+        AssertEx.Equal(1, model.MappingDisposeCount);
+        AssertEx.Equal(0L, loader.Budget.ReservedBytes);
     }
 
     private static void AdmissionRace(TestContext context)

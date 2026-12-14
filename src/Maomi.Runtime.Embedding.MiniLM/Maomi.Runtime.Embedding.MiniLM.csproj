@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PackageId>Maomi.Runtime.Embedding.MiniLM</PackageId>
     <Description>Pure C# CPU MiniLM embedding implementation for Maomi.Runtime.</Description>

@@ -277,7 +277,11 @@ internal sealed class M2M100SentencePiece
             start = end;
         }
 
+#if NET8_0
+        var scores = _scores.StringKeysFor();
+#else
         var scores = _scores.GetAlternateLookup<ReadOnlySpan<char>>();
+#endif
         var agenda = new PriorityQueue<Merge, (float NegativeScore, int Left)>();
         for (int i = 1; i < count; i++)
         {

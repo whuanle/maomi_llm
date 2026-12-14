@@ -66,8 +66,8 @@ public sealed class PpOcrV4RecSession : ModelSession, IOcrRecognitionSession
             run.Result = result;
         },new ConstantState(constants,outer)),state);
     }
-    private readonly ref struct ConstantState(FixedGraphConstants constants,RunState state) { internal readonly FixedGraphConstants Constants=constants; internal readonly RunState State=state; }
-    private ref struct RunState
+    internal readonly ref struct ConstantState(FixedGraphConstants constants,RunState state) { internal readonly FixedGraphConstants Constants=constants; internal readonly RunState State=state; }
+    internal ref struct RunState
     {
         internal PpOcrV4RecSession Session; internal ImageView Image; internal CancellationToken Ct; internal ref OcrRecResult? Result;
         internal RunState(PpOcrV4RecSession session, ImageView image, CancellationToken ct, ref OcrRecResult? result) { Session = session; Image = image; Ct = ct; Result = ref result; }

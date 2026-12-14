@@ -25,7 +25,8 @@ internal sealed partial class CompiledGraph
             var bias = add.Inputs[0].Slot == mm.Output ? add.Inputs[1] :
                 add.Inputs[1].Slot == mm.Output ? add.Inputs[0] : null;
             if (bias == null || bias.Shape is not [var width] || width != n || Constant(bias).IsEmpty) continue;
-            (_tokenBias ??= new Value?[code.Length])[i] = bias;
+            _tokenBias ??= new Value?[code.Length];
+            _tokenBias[i] = bias;
         }
     }
 

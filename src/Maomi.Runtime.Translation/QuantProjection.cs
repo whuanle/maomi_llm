@@ -60,7 +60,7 @@ internal sealed class QuantProjection(CpuScheduler scheduler, int threads, CpuKe
             s.Owner.Run(w, s.Input, s.Output, s.Rows, s.Token), new State(this, input, output, rows, ct));
     }
 
-    private readonly ref struct State(QuantProjection owner, ReadOnlySpan<float> input,
+    internal readonly ref struct State(QuantProjection owner, ReadOnlySpan<float> input,
         Span<float> output, int rows, CancellationToken token)
     {
         internal readonly QuantProjection Owner = owner;
@@ -172,7 +172,7 @@ internal sealed class QuantizedGate(CpuScheduler scheduler, int threads, QuantPr
         return used;
     }
 
-    private ref struct Borrow(QuantizedGate owner, InferenceContext context, int up, int offset, ReadOnlySpan<float> input,
+    internal ref struct Borrow(QuantizedGate owner, InferenceContext context, int up, int offset, ReadOnlySpan<float> input,
         Span<float> output, Span<float> temporary, int rows, bool reciprocal, CancellationToken token, ref bool used)
     {
         internal readonly QuantizedGate Owner = owner;

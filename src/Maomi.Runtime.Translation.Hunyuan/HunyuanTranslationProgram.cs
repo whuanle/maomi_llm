@@ -74,7 +74,7 @@ public sealed partial class HunyuanTranslationProgram : InferenceProgram<Hunyuan
         new(_scheduler, _projectionThreads, _kernels, _profile.EncodingKind, _profile.Tensors);
 
     private enum Stage { Prefill, Decoder, Publish, Disposed }
-    private sealed class Operation(HunyuanTranslationProgram program, HunyuanTranslationRequest request)
+    internal sealed class Operation(HunyuanTranslationProgram program, HunyuanTranslationRequest request)
         : InferenceOperation<HunyuanTranslationResult>
     {
         private HunyuanTranslationRequest? _request = request;
@@ -95,7 +95,7 @@ public sealed partial class HunyuanTranslationProgram : InferenceProgram<Hunyuan
                 throw new InvalidOperationException("Reset the idle Hunyuan session before an independent translation.");
             InferenceStep<HunyuanTranslationResult> result = default;
             var state = new StepState(this, context, cancellationToken, ref result);
-            context.WithConstants<HunyuanConstants, StepState>(static (constants, step) =>
+            context.WithConstants(static (HunyuanConstants constants, StepState step) =>
             {
                 if (step.Operation._stage == Stage.Publish) step.Result = step.Operation.Publish(constants, step);
                 else step.Context.WithWorkspace(0, HunyuanBuffers.Bytes, static (arena, state) =>
@@ -186,7 +186,7 @@ public sealed partial class HunyuanTranslationProgram : InferenceProgram<Hunyuan
         }
         return best;
     }
-    private readonly ref struct StepState(Operation operation, InferenceContext context, CancellationToken token,
+    internal readonly ref struct StepState(Operation operation, InferenceContext context, CancellationToken token,
         ref InferenceStep<HunyuanTranslationResult> result)
     {
         internal readonly Operation Operation = operation;
@@ -194,7 +194,7 @@ public sealed partial class HunyuanTranslationProgram : InferenceProgram<Hunyuan
         internal readonly CancellationToken Token = token;
         internal readonly ref InferenceStep<HunyuanTranslationResult> Result = ref result;
     }
-    private readonly ref struct ForwardState(HunyuanConstants constants, StepState step)
+    internal readonly ref struct ForwardState(HunyuanConstants constants, StepState step)
     {
         internal readonly HunyuanConstants Constants = constants;
         internal readonly StepState Step = step;

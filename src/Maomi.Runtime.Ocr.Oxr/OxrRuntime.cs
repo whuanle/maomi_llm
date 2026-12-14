@@ -55,7 +55,7 @@ internal sealed class OxrProgram(CpuKernelDispatch kernels, CpuScheduler schedul
     }
     public override InferenceOperation<OxrDocumentResult> CreateOperation(OxrRequest input) => new Operation(input, new OxrProjection(kernels, scheduler), options, observer, WorkspaceBytes);
 
-    private sealed class Operation(OxrRequest input, OxrProjection kernels, OxrSessionOptions options, OxrObserver? observer, int workspaceBytes)
+    internal sealed class Operation(OxrRequest input, OxrProjection kernels, OxrSessionOptions options, OxrObserver? observer, int workspaceBytes)
         : InferenceOperation<OxrDocumentResult>
     {
         private readonly int[] _generated = new int[input.MaxNewTokens];
@@ -68,7 +68,7 @@ internal sealed class OxrProgram(CpuKernelDispatch kernels, CpuScheduler schedul
             if (context.Profile is not OxrProfile || !context.HasCache) throw new InvalidOperationException("OXR requires its validated profile and Core KV layout.");
             if (_count == 0 && context.Cache.BaseTokenCount != 0)
                 throw new EngineException(EngineError.ContextRequired, "ResetSession is required for each independent OXR image.", "session");
-            context.WithConstants<OxrConstants, RunState>(static (constants, run) =>
+            context.WithConstants(static (OxrConstants constants, RunState run) =>
                 run.Context.WithWorkspace(0, run.Operation.WorkspaceBytes, static (bytes, state) =>
                 {
                     var arena = new OxrArena(bytes); state.Run.Operation.Step(state.Run.Context, state.Constants, ref arena, state.Run.Ct);
@@ -119,8 +119,8 @@ internal sealed class OxrProgram(CpuKernelDispatch kernels, CpuScheduler schedul
         }
         public override void Dispose() { Array.Clear(_generated); Array.Clear(_logits); _result = null; }
     }
-    private readonly ref struct RunState(Operation operation, InferenceContext context, CancellationToken ct)
+    internal readonly ref struct RunState(Operation operation, InferenceContext context, CancellationToken ct)
     { internal readonly Operation Operation = operation; internal readonly InferenceContext Context = context; internal readonly CancellationToken Ct = ct; }
-    private readonly ref struct ConstantState(OxrConstants constants, RunState run)
+    internal readonly ref struct ConstantState(OxrConstants constants, RunState run)
     { internal readonly OxrConstants Constants = constants; internal readonly RunState Run = run; }
 }

@@ -445,16 +445,23 @@ internal static class TensorTransformTests
     }
     private static void AllTransforms(float[] x,float[] b,float[] y)
     {
-        TensorTransformKernels.Binary(x,[2,2],b,[],y,[2,2],TensorBinaryOperation.Add);
+        ReadOnlySpan<int> shape = stackalloc int[] { 2,2 };
+        ReadOnlySpan<int> perm = stackalloc int[] { 1,0 };
+        ReadOnlySpan<int> reduced = stackalloc int[] { 2,1 };
+        ReadOnlySpan<int> axis = stackalloc int[] { -1 };
+        ReadOnlySpan<int> origin = stackalloc int[] { 0,0 };
+        ReadOnlySpan<long> step = stackalloc long[] { 1,1 };
+        ReadOnlySpan<int> flat = stackalloc int[] { 4 };
+        TensorTransformKernels.Binary(x,shape,b,[],y,shape,TensorBinaryOperation.Add);
         TensorTransformKernels.Unary(x,y,TensorUnaryOperation.Relu);
-        TensorTransformKernels.Transpose(x,[2,2],y,[2,2],[1,0]);
-        TensorTransformKernels.MatMul(x,[2,2],x,[2,2],y,[2,2]);
-        TensorTransformKernels.Gemm(x,[2,2],x,[2,2],b,[],y,[2,2],false,false,1,1);
-        TensorTransformKernels.ReduceMean(x,[2,2],y.AsSpan(0,2),[2,1],[-1],true);
-        TensorTransformKernels.Softmax(x,[2,2],y,-1);
-        TensorTransformKernels.Slice(x,[2,2],y,[2,2],[0,0],[1,1]);
-        TensorTransformKernels.ConcatPart(x,[2,2],y,[2,2],0,0);
-        TensorTransformKernels.Copy(x,[2,2],y,[4]);
+        TensorTransformKernels.Transpose(x,shape,y,shape,perm);
+        TensorTransformKernels.MatMul(x,shape,x,shape,y,shape);
+        TensorTransformKernels.Gemm(x,shape,x,shape,b,[],y,shape,false,false,1,1);
+        TensorTransformKernels.ReduceMean(x,shape,y.AsSpan(0,2),reduced,axis,true);
+        TensorTransformKernels.Softmax(x,shape,y,-1);
+        TensorTransformKernels.Slice(x,shape,y,shape,origin,step);
+        TensorTransformKernels.ConcatPart(x,shape,y,shape,0,0);
+        TensorTransformKernels.Copy(x,shape,y,flat);
     }
     private static void Cancellation(TestContext _)
     {

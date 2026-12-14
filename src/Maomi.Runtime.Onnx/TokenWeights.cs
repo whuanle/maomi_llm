@@ -64,7 +64,10 @@ internal sealed partial class CompiledGraph
             if (_tokenBias[i] == null) continue;
             var matrix = code[i].Inputs[1];
             if (weights.Panels.TryGetValue((constants[matrix.Slot], matrix.Shape[1]), out var panel))
-                (_tokenPanels ??= new float[]?[code.Length])[i] = panel;
+            {
+                _tokenPanels ??= new float[]?[code.Length];
+                _tokenPanels[i] = panel;
+            }
         }
     }
 }

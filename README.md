@@ -6,14 +6,29 @@ Maomi LLM 是面向 CPU 的纯 C# 模型运行时。核心管理加载、内存�
 - [模型包开发指南](docs/model-package-architecture.md) · [模块扩展](docs/runtime-modules.md) · [任务和缓存](docs/runtime-sessions-tasks-kv.md)
 - [OCR 架构](docs/runtime-ocr-cpu-architecture.md) · [BM25 检索](docs/retrieval/bm25.md) · [ONNX 示例](src/Maomi.Runtime.Onnx/README.md)
 
+## .NET 版本
+
+Maomi.Runtime 和各模型 NuGet 包同时提供 `net8.0`、`net9.0`、`net10.0` 和 `net11.0` 程序集。应用按自身的目标框架引用同一版本的包，NuGet 自动选择对应程序集。
+
+从源码构建使用 [.NET 11 SDK](global.json)（11.0.100 功能带，允许补丁更新）。CLI、OCR Demo 和核心测试默认运行在 .NET 10，保留原有脚本的输出路径。可以用 `MaomiAppFramework` 选择其他版本，运行时需要安装对应的 .NET Runtime。
+
+```powershell
+dotnet run --project src/Maomi.Cli -c Release -p:MaomiAppFramework=net11.0 -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
+dotnet run --project tests/Maomi.Runtime.Tests -c Release -p:MaomiAppFramework=net8.0 -- --suite all --fixtures tests/fixtures
+```
+
+在安装四个运行时的机器上，执行 `pwsh -File tools/test-target-frameworks.ps1` 可打包全部模块、检查独立消费项目实际引用的 DLL、运行 JEV 示例和各版本的 Core、Runtime 与 CLI 测试。脚本只使用本地包源中的 Maomi 包，不发布到 NuGet。
+
+.NET 8 的部分分词查找会创建临时字符串，向量指数运算逐元素计算。自定义模型在 .NET 8 上使用泛型回调时只能传普通状态，内置模型通过专用同步回调传递栈上状态。各版本的吞吐量和分配量应分别测量。
+
 ## 构建与示例
 
-需要 .NET SDK 10.0.400（见 `global.json`）。解决方案包含两个使用本地包的测试项目。在没有这些包的环境中，先在仓库根目录生成同版本依赖，再构建。每次重打包请指定新版本和新目录。
+解决方案中的部分测试和基准项目会直接引用 NuGet 包。在没有这些包的环境中，先在仓库根目录生成同版本依赖，再构建。每次重打包请指定新版本和新目录。
 
 ```powershell
 $version = '0.2.0-alpha.local.' + (Get-Date -Format yyyyMMddHHmmss)
 $feed = "artifacts/local-$version"
-./tools/pack-runtime-modules.ps1 -Version $version -OutputPath $feed -ModuleIds Maomi.Runtime.Jev.JevOS,Maomi.Runtime.Jev.JevOS.V5,Maomi.Runtime.Decision.VerdictSmall,Maomi.Runtime.Decision.WattFlash
+./tools/pack-runtime-modules.ps1 -Version $version -OutputPath $feed
 dotnet build Maomi.slnx -c Release "-p:MaomiPackageVersion=$version" "-p:RestoreAdditionalProjectSources=$((Resolve-Path $feed).Path)"
 dotnet run --project src/Maomi.Cli -c Release -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
 dotnet run --project src/Maomi.Cli -c Release -- run-jev tests/fixtures/jev/maomi-jev-reference.gguf --events tests/fixtures/jev/events.jsonl

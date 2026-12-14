@@ -233,7 +233,7 @@ internal readonly ref struct MarianModel
         for (int h = 0; h < 8; h++) for (int row = 0; row < n; row++)
         { ct.ThrowIfCancellationRequested(); int native = row * 512 + h * 64, head = (h * n + row) * 64; input.Slice(merge ? head : native, 64).CopyTo(output.Slice(merge ? native : head, 64)); }
     }
-    private ref struct State
+    internal ref struct State
     {
         internal MarianModel Math; internal ReadOnlySpan<int> Ids;
         internal ReadOnlySpan<float> Input, Gamma; internal Span<float> Output;

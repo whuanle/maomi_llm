@@ -2,7 +2,7 @@ param(
     [string]$OutputRoot = ('artifacts/jevos-package-' + [guid]::NewGuid().ToString('N')),
     [string]$Feed,
     [string]$PlatformFeed,
-    [string]$Version = '0.2.0-alpha.20261209.1a259a1.9',
+    [string]$Version = '0.2.0-alpha.20261214.1',
     [switch]$PublishAot
 )
 $ErrorActionPreference = 'Stop'

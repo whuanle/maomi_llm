@@ -35,7 +35,7 @@ public class EncoderProgram : InferenceProgram<string,EmbeddingResult>
         };
         return prefix.Length==0?input:prefix+input;
     }
-    private sealed class Operation(EncoderProgram program,string input):InferenceOperation<EmbeddingResult>
+    internal sealed class Operation(EncoderProgram program,string input):InferenceOperation<EmbeddingResult>
     {
         public override InferenceStep<EmbeddingResult> ExecuteStep(InferenceContext context,CancellationToken cancellationToken)
         {
@@ -44,7 +44,7 @@ public class EncoderProgram : InferenceProgram<string,EmbeddingResult>
                 throw new EngineException(EngineError.UnsupportedProfile,"Encoder program requires its model instance and no KV.","inference");
             string text=program.Render(input,cancellationToken);EmbeddingResult? result=null;
             var run=new Run(context,program,text,cancellationToken,ref result);
-            context.WithConstants<EncoderConstants,Run>(static(c,s)=>s.Context.WithWorkspace(0,s.Program.WorkspaceBytes,static(bytes,nested)=>
+            context.WithConstants(static (EncoderConstants c, Run s)=>s.Context.WithWorkspace(0,s.Program.WorkspaceBytes,static(bytes,nested)=>
             {
                 var s=nested.Run;var c=nested.Constants;
                 Span<int> ids=MemoryMarshal.Cast<byte,int>(bytes.Slice(c.Plan.Buffers[16].Offset,s.Program.Definition.MaxTokens*4));
@@ -58,8 +58,8 @@ public class EncoderProgram : InferenceProgram<string,EmbeddingResult>
             return InferenceStep<EmbeddingResult>.Complete(result??throw new InvalidOperationException("Missing encoder result."));
         }
     }
-    private readonly ref struct Run(InferenceContext context,EncoderProgram program,string input,CancellationToken ct,ref EmbeddingResult? result)
+    internal readonly ref struct Run(InferenceContext context,EncoderProgram program,string input,CancellationToken ct,ref EmbeddingResult? result)
     {internal readonly InferenceContext Context=context;internal readonly EncoderProgram Program=program;internal readonly string Input=input;internal readonly CancellationToken Ct=ct;internal readonly ref EmbeddingResult? Result=ref result;}
-    private readonly ref struct Nested(EncoderConstants constants,Run run)
+    internal readonly ref struct Nested(EncoderConstants constants,Run run)
     {internal readonly EncoderConstants Constants=constants;internal readonly Run Run=run;}
 }

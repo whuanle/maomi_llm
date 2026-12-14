@@ -3,7 +3,11 @@ using System.Runtime.ExceptionServices;
 namespace Maomi.Runtime.Execution;
 
 /// <summary>Synchronous state callback. Ref-struct state and its borrowed spans cannot escape this call.</summary>
+#if NET9_0_OR_GREATER
 public delegate void CpuWork<T>(T state, CancellationToken cancellationToken) where T : allows ref struct;
+#else
+public delegate void CpuWork<T>(T state, CancellationToken cancellationToken);
+#endif
 
 /// <summary>A shared bounded compute budget. No owned worker threads. Every caller, including serial work,
 /// takes one permit. Nested same-thread work borrows its existing permit and runs serially.
@@ -66,7 +70,10 @@ public sealed class CpuScheduler : IDisposable
         try { cancellationToken.ThrowIfCancellationRequested(); action(cancellationToken); }
         finally { Exit(slot); }
     }
-    public void Execute<T>(T state, CpuWork<T> action, CancellationToken cancellationToken = default) where T : allows ref struct
+    public void Execute<T>(T state, CpuWork<T> action, CancellationToken cancellationToken = default)
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
     {
         ArgumentNullException.ThrowIfNull(action); int slot = Enter(cancellationToken);
         try { cancellationToken.ThrowIfCancellationRequested(); action(state, cancellationToken); }
@@ -131,6 +138,22 @@ public sealed class CpuScheduler : IDisposable
     }
     // Private/internal structured admission allows the synchronous mapped execution path to avoid a heap closure/lease.
     // These methods never escape a permit token to public code.
+#if NET8_0
+    internal delegate void SpanWork<T>(Span<T> state, CancellationToken token);
+    internal void Execute<T>(Span<T> state, SpanWork<T> action, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        using var permit = Acquire(token);
+        token.ThrowIfCancellationRequested();
+        action(state, token);
+    }
+
+    internal readonly ref struct Permit(CpuScheduler owner, int slot)
+    {
+        public void Dispose() => owner.Exit(slot);
+    }
+    internal Permit Acquire(CancellationToken token) => new(this, Enter(token));
+#endif
     internal int Enter(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

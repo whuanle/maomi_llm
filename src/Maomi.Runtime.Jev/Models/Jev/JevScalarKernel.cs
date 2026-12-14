@@ -78,7 +78,7 @@ internal static class JevScalarKernel
         }
     }
 
-    private readonly ref struct DenseRead(ReadOnlySpan<sbyte> input, Span<sbyte> output, ReadOnlySpan<int> bias,
+    internal readonly ref struct DenseRead(ReadOnlySpan<sbyte> input, Span<sbyte> output, ReadOnlySpan<int> bias,
         int shift, int minimum, CancellationToken token, CpuKernelDispatch kernels)
     {
         internal readonly ReadOnlySpan<sbyte> Input = input;

@@ -160,7 +160,7 @@ public sealed class OnnxTokenSession : IDisposable
         finally { Volatile.Write(ref _state, 0); }
     }
 
-    private readonly ref struct Request(OnnxTokenSession session, ReadOnlySpan<OnnxTokenInput> inputs, Span<float> output)
+    internal readonly ref struct Request(OnnxTokenSession session, ReadOnlySpan<OnnxTokenInput> inputs, Span<float> output)
     {
         private readonly ReadOnlySpan<OnnxTokenInput> _inputs = inputs;
         private readonly Span<float> _output = output;

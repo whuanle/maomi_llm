@@ -140,7 +140,9 @@ internal static class DecisionCommand
         writer.WriteStartObject(); writer.WriteString("taskId",task.TaskId.Value); writer.WriteString("sessionId",session.SessionId.Value);
         writer.WriteString("modelInstanceId",model.InstanceId.Value); writer.WriteString("requestId",task.Snapshot.RequestId);
         writer.WriteString("status",result.Status.ToString()); writer.WritePropertyName("output"); if (result.Output is { } output) write(writer,output); else writer.WriteNullValue();
-        writer.WritePropertyName("error"); JsonSerializer.Serialize(writer,result.Error,CliJsonContext.Default.InferenceFailure);
+        writer.WritePropertyName("error");
+        if (result.Error is { } error) JsonSerializer.Serialize(writer, error, CliJsonContext.Default.InferenceFailure);
+        else writer.WriteNullValue();
         writer.WriteEndObject(); writer.Flush(); Console.WriteLine();
         return result.Status switch { InferenceTaskStatus.Completed => 0, InferenceTaskStatus.Cancelled => 5, InferenceTaskStatus.TimedOut => 6, _ => 1 };
     }

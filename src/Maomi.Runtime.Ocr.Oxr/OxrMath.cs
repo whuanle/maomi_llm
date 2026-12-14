@@ -185,9 +185,9 @@ internal static class OxrMath
         arena.Reset(mark);
     }
 
-    private readonly ref struct DecodeState(Span<float> output, int size)
+    internal readonly ref struct DecodeState(Span<float> output, int size)
     { internal readonly Span<float> Output = output; internal readonly int Size = size; }
-    private readonly ref struct LinearState(OxrProjection kernels, ReadOnlySpan<float> input, Span<float> output,
+    internal readonly ref struct LinearState(OxrProjection kernels, ReadOnlySpan<float> input, Span<float> output,
         Span<float> tile, int rows, int width, int outputs, int stride, int size, CancellationToken ct)
     {
         internal readonly OxrProjection Kernels = kernels;
@@ -196,7 +196,7 @@ internal static class OxrMath
         internal readonly int Rows = rows, Width = width, Outputs = outputs, Stride = stride, Size = size;
         internal readonly CancellationToken Ct = ct;
     }
-    private readonly ref struct VisualState(OxrProjection kernels, ReadOnlySpan<float> input, Span<float> output,
+    internal readonly ref struct VisualState(OxrProjection kernels, ReadOnlySpan<float> input, Span<float> output,
         Span<float> tile, Span<float> partial, int rows, int size, CancellationToken ct)
     {
         internal readonly OxrProjection Kernels = kernels;

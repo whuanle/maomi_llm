@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
     <PackageId>Maomi.Runtime.Embedding</PackageId>
     <Description>BCL-only embedding session and result contracts.</Description>
     <Version>0.1.0-alpha.1</Version>

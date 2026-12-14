@@ -82,9 +82,9 @@ internal readonly ref partial struct IndexTranslateModel
             }
         }, new NormState(kernels, input, output, width, offset, ct));
     }
-    private readonly ref struct DecodeState(CpuKernelDispatch cpu, Span<float> output, CancellationToken token)
+    internal readonly ref struct DecodeState(CpuKernelDispatch cpu, Span<float> output, CancellationToken token)
     { internal readonly CpuKernelDispatch Cpu = cpu; internal readonly Span<float> Output = output; internal readonly CancellationToken Token = token; }
-    private readonly ref struct ProjectionState(CpuKernelDispatch kernels, int rows, int width, int columns,
+    internal readonly ref struct ProjectionState(CpuKernelDispatch kernels, int rows, int width, int columns,
         ReadOnlySpan<float> input, Span<float> output, Span<float> tile, CancellationToken token, Bf16ParallelProjection? parallel)
     {
         internal readonly Bf16ParallelProjection? Parallel = parallel;
@@ -94,7 +94,7 @@ internal readonly ref partial struct IndexTranslateModel
         internal readonly Span<float> Output = output, Tile = tile;
         internal readonly CancellationToken Token = token;
     }
-    private readonly ref struct NormState(CpuKernelDispatch cpu, ReadOnlySpan<float> input, Span<float> output, int width, float offset, CancellationToken token)
+    internal readonly ref struct NormState(CpuKernelDispatch cpu, ReadOnlySpan<float> input, Span<float> output, int width, float offset, CancellationToken token)
     {
         internal readonly CpuKernelDispatch Cpu = cpu; internal readonly ReadOnlySpan<float> Input = input; internal readonly Span<float> Output = output;
         internal readonly int Width = width; internal readonly float Offset = offset; internal readonly CancellationToken Token = token;

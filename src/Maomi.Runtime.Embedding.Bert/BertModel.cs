@@ -168,7 +168,7 @@ internal readonly ref struct BertModel
             input.Slice(merge ? head : native, size).CopyTo(output.Slice(merge ? native : head, size));
         }
     }
-    private ref struct TensorState
+    internal ref struct TensorState
     {
         internal BertModel Model; internal ReadOnlySpan<int> Ids;
         internal ReadOnlySpan<float> Input, Gamma; internal Span<float> Output, Tile;

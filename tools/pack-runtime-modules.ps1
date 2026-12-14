@@ -1,4 +1,4 @@
-param([string]$OutputPath = (Join-Path $PSScriptRoot ('../artifacts/runtime-packages/' + [guid]::NewGuid().ToString('N'))), [string]$Version = '0.2.0-alpha.20261209.1a259a1.9', [string[]]$ModuleIds)
+param([string]$OutputPath = (Join-Path $PSScriptRoot ('../artifacts/runtime-packages/' + [guid]::NewGuid().ToString('N'))), [string]$Version = '0.2.0-alpha.20261214.1', [string[]]$ModuleIds)
 $ErrorActionPreference='Stop'
 $workspace=[IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
 $allowed=[IO.Path]::GetFullPath((Join-Path $workspace 'artifacts'))
@@ -56,14 +56,18 @@ if ($ModuleIds) {
 $buildRoot = $output + '-build'
 Push-Location $workspace
 try {
-    foreach($module in $modules) {
+    # Pack the selected dependency closure as one graph so shared projects build once per TFM.
+    New-Item -ItemType Directory -Path $buildRoot -Force | Out-Null
+    $solution = Join-Path $buildRoot 'modules.slnx'
+    $projects = foreach ($module in $modules) {
         $name = $module.Id
-        $project=Join-Path 'src' $name
-        dotnet build $project -c Release --artifacts-path $buildRoot -p:MaomiPackageVersion=$Version
-        if($LASTEXITCODE -ne 0){throw "Build failed: $name ($LASTEXITCODE)"}
-        dotnet pack $project -c Release --artifacts-path $buildRoot -p:MaomiPackageVersion=$Version -o $output --no-build
-        if($LASTEXITCODE -ne 0){throw "Pack failed: $name ($LASTEXITCODE)"}
+        $path = [IO.Path]::GetRelativePath($buildRoot, (Join-Path $workspace "src/$name/$name.csproj"))
+        '<Project Path="' + [Security.SecurityElement]::Escape($path.Replace('\','/')) + '" />'
     }
+    @('<Solution>'; $projects; '</Solution>') | Set-Content -LiteralPath $solution -Encoding utf8
+    dotnet pack $solution -c Release --artifacts-path $buildRoot -p:MaomiPackageVersion=$Version -o $output
+    if ($LASTEXITCODE -ne 0) { throw "Pack failed ($LASTEXITCODE)" }
+    $frameworks = ([xml](Get-Content -LiteralPath 'Directory.Build.props' -Raw)).Project.PropertyGroup.MaomiTargetFrameworks.Split(';')
     $packages=@(Get-ChildItem -LiteralPath $output -Filter '*.nupkg' -File)
     if($packages.Count -ne $modules.Count){throw "Expected $($modules.Count) packages, found $($packages.Count)"}
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -75,12 +79,25 @@ try {
             try {[xml]$spec=$reader.ReadToEnd()}finally{$reader.Dispose()}
             $id=$spec.package.metadata.id
             if ($spec.package.metadata.version -ne $Version) { throw "Version mismatch: $id" }
-            $dependencies=@($spec.SelectNodes("//*[local-name()='dependency']"))
             if (-not $expected.ContainsKey([string]$id)) { throw "Unexpected package: $id" }
             $wanted = @($expected[[string]$id])
-            $actual = @($dependencies | ForEach-Object { [string]$_.id })
-            if ($actual.Count -ne $wanted.Count -or (($wanted | Sort-Object) -join ",") -ne (($actual | Sort-Object) -join ",") -or @($dependencies | Where-Object version -ne "[$Version]").Count -ne 0) { throw "Invalid module dependencies: $id" }
-            [ordered]@{id=$id;file=$package.Name;bytes=$package.Length;sha256=(Get-FileHash -LiteralPath $package.FullName -Algorithm SHA256).Hash.ToLowerInvariant();dependencies=@($dependencies|ForEach-Object{$_.id});entries=@($zip.Entries|ForEach-Object{$_.FullName})}
+            $groups = @($spec.SelectNodes("//*[local-name()='dependencies']/*[local-name()='group']"))
+            if ($groups.Count -ne $frameworks.Count -or (Compare-Object $frameworks $groups.targetFramework)) {
+                throw "Invalid target framework groups for $id"
+            }
+            $dlls = @($zip.Entries | Where-Object FullName -like '*.dll' | ForEach-Object FullName)
+            $expectedDlls = @($frameworks | ForEach-Object { "lib/$_/$id.dll" })
+            if ($dlls.Count -ne $expectedDlls.Count -or (Compare-Object $expectedDlls $dlls)) {
+                throw "Invalid library payload for $id"
+            }
+            foreach ($group in $groups) {
+                $dependencies = @($group.SelectNodes("./*[local-name()='dependency']"))
+                $actual = @($dependencies | ForEach-Object { [string]$_.id })
+                if ($actual.Count -ne $wanted.Count -or (($wanted | Sort-Object) -join ",") -ne (($actual | Sort-Object) -join ",") -or @($dependencies | Where-Object version -ne "[$Version]").Count -ne 0) {
+                    throw "Invalid dependencies for $id on $($group.targetFramework)"
+                }
+            }
+            [ordered]@{id=$id;file=$package.Name;bytes=$package.Length;sha256=(Get-FileHash -LiteralPath $package.FullName -Algorithm SHA256).Hash.ToLowerInvariant();dependencies=$wanted;frameworks=$frameworks;entries=@($zip.Entries|ForEach-Object{$_.FullName})}
         }finally{$zip.Dispose()}
     }
     $evidence|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $output 'manifest.json') -Encoding utf8

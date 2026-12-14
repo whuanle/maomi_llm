@@ -53,7 +53,7 @@ internal sealed class Bf16ParallelProjection(CpuScheduler scheduler, int threads
         return used;
     }
 
-    private ref struct Borrow(Bf16ParallelProjection owner, InferenceContext context, int up, int offset,
+    internal ref struct Borrow(Bf16ParallelProjection owner, InferenceContext context, int up, int offset,
         ReadOnlySpan<float> input, Span<float> output, int rows, bool reciprocal, CancellationToken token, ref bool used)
     {
         internal readonly Bf16ParallelProjection Owner = owner;

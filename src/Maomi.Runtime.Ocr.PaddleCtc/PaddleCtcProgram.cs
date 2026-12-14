@@ -16,7 +16,7 @@ internal sealed class PaddleCtcProgram(PaddleCtcDefinition definition, int graph
     public override InferenceOperation<OcrRecResult> CreateOperation(PaddleCtcImageSnapshot input)
     { ArgumentNullException.ThrowIfNull(input); return new Operation(input, definition, observer, WorkspaceBytes); }
 
-    private sealed class Operation(PaddleCtcImageSnapshot input, PaddleCtcDefinition definition,
+    internal sealed class Operation(PaddleCtcImageSnapshot input, PaddleCtcDefinition definition,
         PaddleCtcObserver? observer, int workspaceBytes) : InferenceOperation<OcrRecResult>
     {
         private PaddleCtcImageSnapshot Input => input;
@@ -29,7 +29,7 @@ internal sealed class PaddleCtcProgram(PaddleCtcDefinition definition, int graph
                 throw new EngineException(EngineError.UnsupportedProfile, "Task profile does not match the registered module.", "profile");
             if (context.HasCache) throw new ArgumentException("Paddle CTC recognition does not use KV cache.");
             OcrRecResult? result = null;
-            context.WithConstants<FixedGraphConstants, RunState>(static (constants, state) =>
+            context.WithConstants(static (FixedGraphConstants constants, RunState state) =>
             {
                 state.Context.WithWorkspace(0, state.Operation.WorkspaceBytes, static (bytes, outer) =>
                 {
@@ -56,9 +56,9 @@ internal sealed class PaddleCtcProgram(PaddleCtcDefinition definition, int graph
             return InferenceStep<OcrRecResult>.Complete(result ?? throw new InvalidOperationException("Recognition produced no result."));
         }
     }
-    private readonly ref struct ConstantState(FixedGraphConstants constants, RunState state)
+    internal readonly ref struct ConstantState(FixedGraphConstants constants, RunState state)
     { internal readonly FixedGraphConstants Constants = constants; internal readonly RunState State = state; }
-    private ref struct RunState(Operation operation, InferenceContext context, CancellationToken ct, ref OcrRecResult? result)
+    internal ref struct RunState(Operation operation, InferenceContext context, CancellationToken ct, ref OcrRecResult? result)
     {
         internal Operation Operation = operation;
         internal InferenceContext Context = context;

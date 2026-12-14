@@ -192,9 +192,16 @@ public sealed class Bm25ChineseTokenizer : IBm25Tokenizer
 
     private bool TryFrequency(ReadOnlySpan<char> word, out int frequency)
     {
+#if NET8_0
+        string key = word.ToString();
+        if (_user.TryGetValue(key, out frequency)) return true;
+        if (Options.UseBuiltInDictionary)
+            return Bm25ChineseDictionary.BuiltIn.Value.Words.TryGetValue(key, out frequency);
+#else
         if (_user.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(word, out frequency)) return true;
         if (Options.UseBuiltInDictionary)
             return Bm25ChineseDictionary.BuiltIn.Value.Words.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(word, out frequency);
+#endif
         frequency = 0; return false;
     }
 

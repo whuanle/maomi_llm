@@ -148,7 +148,7 @@ public sealed class OnnxSession : IDisposable
         _scratch = new float[model.WorkspaceBytes / sizeof(float)];
     }
 
-    private readonly ref struct Request(OnnxSession session, ReadOnlySpan<float> source, Span<float> destination)
+    internal readonly ref struct Request(OnnxSession session, ReadOnlySpan<float> source, Span<float> destination)
     {
         private readonly ReadOnlySpan<float> input = source;
         private readonly Span<float> output = destination;

@@ -226,11 +226,11 @@ internal readonly ref struct EncoderMath
             }
         }
     }
-    private ref struct TensorState(EncoderMath math,ReadOnlySpan<float> input,Span<float> output,CancellationToken ct)
+    internal ref struct TensorState(EncoderMath math,ReadOnlySpan<float> input,Span<float> output,CancellationToken ct)
     {
         internal EncoderMath Math=math;internal ReadOnlySpan<float> Input=input,Gamma;internal Span<float> Output=output,Tile;
         internal CancellationToken Ct=ct;internal int Rows,In,Out,Bias,Kind;internal bool Bf;internal ReadOnlySpan<int> Ids;
     }
-    private readonly ref struct AttentionState(EncoderMath math,ReadOnlySpan<float> q,ReadOnlySpan<float> k,ReadOnlySpan<float> v,Span<float> output,int n,bool local)
+    internal readonly ref struct AttentionState(EncoderMath math,ReadOnlySpan<float> q,ReadOnlySpan<float> k,ReadOnlySpan<float> v,Span<float> output,int n,bool local)
     {internal readonly EncoderMath Math=math;internal readonly ReadOnlySpan<float> Q=q,K=k,V=v;internal readonly Span<float> Output=output;internal readonly int N=n;internal readonly bool Local=local;}
 }

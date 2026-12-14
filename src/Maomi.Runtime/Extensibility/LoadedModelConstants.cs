@@ -6,4 +6,9 @@ public abstract class LoadedModelConstants : IDisposable
     protected LoadedModelConstants() { }
     public abstract void Dispose();
 }
-public delegate void ModelConstantsAction<TConstants, TArg>(TConstants constants, TArg argument) where TConstants : LoadedModelConstants where TArg : allows ref struct;
+public delegate void ModelConstantsAction<TConstants, TArg>(TConstants constants, TArg argument)
+#if NET9_0_OR_GREATER
+    where TConstants : LoadedModelConstants where TArg : allows ref struct;
+#else
+    where TConstants : LoadedModelConstants;
+#endif

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>true</IsPackable>
     <PackageId>Maomi.Runtime.Translation.Hunyuan</PackageId>
@@ -12,7 +12,8 @@
     <ProjectReference Include="../Maomi.Runtime/Maomi.Runtime.csproj" />
     <InternalsVisibleTo Include="Maomi.Hunyuan.Tests" />
     <EmbeddedResource Include="closed-config.json" />
-    <None Update="README.md" Pack="true" PackagePath="/" />
+    <None Remove="README.md" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Maomi.Runtime.Translation/TranslationWeights.cs" Link="Shared/TranslationWeights.cs" />
@@ -29,6 +30,7 @@
     <Compile Include="../Maomi.Runtime.Jev.JevOS/JevOsQuant.cs" Link="Shared/JevOsQuant.cs" />
     <Compile Include="../Maomi.Runtime.Jev.JevOS/JevOsQ8.cs" Link="Shared/JevOsQ8.cs" />
     <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
+    <Compile Include="../Maomi.Runtime.Translation/Net8Callbacks.cs" Link="Shared/Net8Callbacks.cs" />
     <Compile Include="../Maomi.Runtime.Translation/Bf16Batch.cs" Link="Shared/Bf16Batch.cs" />
     <Compile Include="../Maomi.Runtime.Translation/ParallelAttention.cs" Link="Shared/ParallelAttention.cs" />
     <Compile Include="../Maomi.Runtime.Translation/Bf16ParallelProjection.cs" Link="Shared/Bf16ParallelProjection.cs" />

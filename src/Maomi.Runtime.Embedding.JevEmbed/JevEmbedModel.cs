@@ -93,7 +93,7 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
         var spec=s.Model!.Spec; var sin=MemoryMarshal.Cast<byte,float>(bytes);
         JevEmbedMath.Rope(s.Output,s.Cos,sin,s.Rows,spec.QueryHeads,s.Width,s.Ct); JevEmbedMath.Rope(s.Other,s.Cos,sin,s.Rows,spec.KvHeads,s.Width,s.Ct);
     },state);
-    private ref struct TensorState
+    internal ref struct TensorState
     {
         internal JevEmbedModel? Model;
         internal ReadOnlySpan<int> Ids;

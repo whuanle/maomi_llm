@@ -24,7 +24,7 @@ public sealed class PpOcrV4RecProgram : InferenceProgram<PpOcrV4ImageSnapshot, O
     public override InferenceOperation<OcrRecResult> CreateOperation(PpOcrV4ImageSnapshot input)
     { ArgumentNullException.ThrowIfNull(input); return new Operation(input, _trace, _checkpoint, WorkspaceBytes); }
 
-    private sealed class Operation(PpOcrV4ImageSnapshot input, IOcrRecTrace? trace,
+    internal sealed class Operation(PpOcrV4ImageSnapshot input, IOcrRecTrace? trace,
         IOcrRecCheckpoint? checkpoint, int workspaceBytes) : InferenceOperation<OcrRecResult>
     {
         public override InferenceStep<OcrRecResult> ExecuteStep(InferenceContext context, CancellationToken cancellationToken)
@@ -34,7 +34,7 @@ public sealed class PpOcrV4RecProgram : InferenceProgram<PpOcrV4ImageSnapshot, O
                 throw new EngineException(EngineError.UnsupportedProfile, "PP-OCRv4 recognition profile required.", "profile");
             if (context.HasCache) throw new ArgumentException("PP-OCRv4 recognition does not use KV cache.");
             OcrRecResult? result = null;
-            context.WithConstants<FixedGraphConstants, RunState>(static (constants, state) =>
+            context.WithConstants(static (FixedGraphConstants constants, RunState state) =>
             {
                 state.Context.WithWorkspace(0, state.Operation.WorkspaceBytes, static (bytes, s) =>
                 {
@@ -72,9 +72,9 @@ public sealed class PpOcrV4RecProgram : InferenceProgram<PpOcrV4ImageSnapshot, O
         private int WorkspaceBytes => workspaceBytes;
     }
 
-    private readonly ref struct ConstantState(FixedGraphConstants constants, RunState state)
+    internal readonly ref struct ConstantState(FixedGraphConstants constants, RunState state)
     { internal readonly FixedGraphConstants Constants = constants; internal readonly RunState State = state; }
-    private ref struct RunState(Operation operation, InferenceContext context, CancellationToken ct, ref OcrRecResult? result)
+    internal ref struct RunState(Operation operation, InferenceContext context, CancellationToken ct, ref OcrRecResult? result)
     {
         internal Operation Operation = operation;
         internal InferenceContext Context = context;

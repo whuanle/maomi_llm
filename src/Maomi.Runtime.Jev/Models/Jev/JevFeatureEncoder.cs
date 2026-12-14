@@ -58,7 +58,7 @@ internal static class JevFeatureEncoder
         for (int j = 0; j < 16; j++) input[j + 16] = (sbyte)Math.Clamp(sums[j] >> (int)model.Profile.EmbeddingShift, -128, 127);
     }
 
-    private readonly ref struct EmbeddingRead(ReadOnlySpan<byte> name, Span<int> sums, CancellationToken token, bool avx)
+    internal readonly ref struct EmbeddingRead(ReadOnlySpan<byte> name, Span<int> sums, CancellationToken token, bool avx)
     {
         internal readonly bool Avx = avx;
         internal readonly ReadOnlySpan<byte> Name = name;

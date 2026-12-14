@@ -1,7 +1,19 @@
 <Project>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0' And ('$(MSBuildProjectName)' == 'Maomi.Runtime.Onnx' Or '$(MSBuildProjectName)' == 'Maomi.Runtime.Translation.IndexTranslate')">
+    <Using Include="System.Object" Alias="Lock" />
+  </ItemGroup>
+  <!-- In .NET 8 the typed callback assemblies share Core's compatibility methods.
+       Only the projects using Vector256.IsFinite need the .NET 9 fallback. -->
+  <ItemGroup Condition="('$(TargetFramework)' == 'net8.0' And '$(MSBuildProjectName)' == 'Maomi.Runtime')
+      Or ('$(TargetFramework)' == 'net9.0' And (
+          '$(MSBuildProjectName)' == 'Maomi.Runtime.Jev.JevOS' Or '$(MSBuildProjectName)' == 'Maomi.Runtime.Jev.JevOS.V5'
+          Or '$(MSBuildProjectName)' == 'Maomi.Runtime.Embedding.Bert' Or '$(MSBuildProjectName)' == 'Maomi.Runtime.Embedding.MiniLM'
+          Or '$(MSBuildProjectName)' == 'Maomi.Runtime.Translation.Marian'))">
+    <Compile Include="$(MSBuildThisFileDirectory)src/ModelKernels/FrameworkCompat.cs" Link="Shared/FrameworkCompat.cs" />
+  </ItemGroup>
   <PropertyGroup>
     <!-- One immutable local release train. Never reuse this version with different payloads. -->
-    <MaomiPackageVersion Condition="'$(MaomiPackageVersion)' == ''">0.2.0-alpha.20261209.1a259a1.9</MaomiPackageVersion>
+    <MaomiPackageVersion Condition="'$(MaomiPackageVersion)' == ''">0.2.0-alpha.20261214.1</MaomiPackageVersion>
     <Version Condition="'$(IsPackable)' == 'true'">$(MaomiPackageVersion)</Version>
     <PackageVersion Condition="'$(IsPackable)' == 'true'">$(MaomiPackageVersion)</PackageVersion>
   </PropertyGroup>

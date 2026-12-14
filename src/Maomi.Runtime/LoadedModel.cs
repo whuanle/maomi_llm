@@ -76,7 +76,22 @@ public sealed class LoadedModel : IDisposable
         }
     }
 
-    internal void WithTensorBytes<TArg>(int tensorIndex, long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument) where TArg : allows ref struct
+    internal void WithTensorBytes<TArg>(int tensorIndex, long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument)
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
+    {
+        _mapping.WithBytes(TensorOffset(tensorIndex, offset, count), count, action, argument);
+    }
+
+#if NET8_0
+    internal WeightMapping.ReadScope BorrowTensor(int tensorIndex, long offset, int count)
+    {
+        return _mapping.Borrow(TensorOffset(tensorIndex, offset, count), count);
+    }
+#endif
+
+    private long TensorOffset(int tensorIndex, long offset, int count)
     {
         var bindings = Descriptor.ValidatedProfile!.Tensors;
         if ((uint)tensorIndex >= (uint)bindings.Count) throw new ArgumentOutOfRangeException(nameof(tensorIndex));
@@ -85,8 +100,7 @@ public sealed class LoadedModel : IDisposable
         var tensor = bindings[tensorIndex];
         long length = checked((long)tensor.ByteLength!.Value);
         if (offset > length || count > length - offset) throw new ArgumentOutOfRangeException(nameof(count));
-        long absolute = checked((long)checked(Descriptor.Document!.DataOffset + tensor.RelativeOffset) + offset);
-        _mapping.WithBytes(absolute, count, action, argument);
+        return checked((long)checked(Descriptor.Document!.DataOffset + tensor.RelativeOffset) + offset);
     }
 
     internal void ReleaseLease()

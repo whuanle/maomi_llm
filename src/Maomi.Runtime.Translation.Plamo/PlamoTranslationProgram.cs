@@ -72,7 +72,7 @@ public sealed partial class PlamoTranslationProgram : InferenceProgram<PlamoTran
         ? new(_scheduler, _projectionThreads, segmented: true, minimumMacs: 1536 * 2048) : null;
 
     private enum Stage { Prefill, Decoder, Publish, Disposed }
-    private sealed class Operation(PlamoTranslationProgram program, PlamoTranslationRequest request)
+    internal sealed class Operation(PlamoTranslationProgram program, PlamoTranslationRequest request)
         : InferenceOperation<PlamoTranslationResult>
     {
         private readonly ParallelAttention? _attention = program.CreateAttention();
@@ -93,7 +93,7 @@ public sealed partial class PlamoTranslationProgram : InferenceProgram<PlamoTran
                 throw new InvalidOperationException("Reset the idle Plamo session before an independent translation.");
             InferenceStep<PlamoTranslationResult> result = default;
             var state = new StepState(this, context, cancellationToken, ref result);
-            context.WithConstants<PlamoConstants, StepState>(static (constants, step) =>
+            context.WithConstants(static (PlamoConstants constants, StepState step) =>
             {
                 if (step.Operation._stage == Stage.Publish) step.Result = step.Operation.Publish(constants, step);
                 else step.Context.WithWorkspace(0, PlamoBuffers.Bytes, static (arena, state) =>
@@ -177,7 +177,7 @@ public sealed partial class PlamoTranslationProgram : InferenceProgram<PlamoTran
         }
         return best;
     }
-    private readonly ref struct StepState(Operation operation, InferenceContext context, CancellationToken token,
+    internal readonly ref struct StepState(Operation operation, InferenceContext context, CancellationToken token,
         ref InferenceStep<PlamoTranslationResult> result)
     {
         internal readonly Operation Operation = operation;
@@ -185,7 +185,7 @@ public sealed partial class PlamoTranslationProgram : InferenceProgram<PlamoTran
         internal readonly CancellationToken Token = token;
         internal readonly ref InferenceStep<PlamoTranslationResult> Result = ref result;
     }
-    private readonly ref struct ForwardState(PlamoConstants constants, StepState step)
+    internal readonly ref struct ForwardState(PlamoConstants constants, StepState step)
     {
         internal readonly PlamoConstants Constants = constants;
         internal readonly StepState Step = step;

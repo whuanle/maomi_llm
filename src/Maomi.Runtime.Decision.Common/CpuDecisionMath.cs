@@ -96,7 +96,7 @@ public readonly ref struct CpuDecisionMath(InferenceContext scope, CpuKernelDisp
         => SegmentAttention.Execute(q, qStride, k, kStride, v, vStride, output, scratch, tokens, heads, headWidth, positions, segments, local, token, kernels);
     public static void Finite(ReadOnlySpan<float> values, CancellationToken token)
     { for (int i = 0; i < values.Length; i++) { if ((i & 255) == 0) token.ThrowIfCancellationRequested(); if (!float.IsFinite(values[i])) throw new EngineException(EngineError.InvalidModelSchema, "Nonfinite model computation.", "weights"); } }
-    private readonly ref struct Projection(CpuKernelDispatch kernels, ReadOnlySpan<float> input, Span<float> output,
+    internal readonly ref struct Projection(CpuKernelDispatch kernels, ReadOnlySpan<float> input, Span<float> output,
         int rows, int width, int columns, CancellationToken token, bool bf16, DecisionProjection? parallel)
     {
         internal readonly DecisionProjection? Parallel = parallel;

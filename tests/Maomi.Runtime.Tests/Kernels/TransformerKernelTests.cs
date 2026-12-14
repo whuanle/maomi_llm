@@ -34,7 +34,7 @@ internal static class TransformerKernelTests
     private static void Affine(TestContext _)
     {
         float[] input = Enumerable.Range(0, 21).Select(i => (i - 10) * .125f).ToArray();
-        float[] bias = [1, -2, 3, -4, 5, -6, 7], other = input.Reverse().ToArray(), output = new float[21];
+        float[] bias = [1, -2, 3, -4, 5, -6, 7], other = Enumerable.Reverse(input).ToArray(), output = new float[21];
         TensorOps.AddBiasRows(input, bias, output, 3, 7, default);
         for (int i = 0; i < input.Length; i++) Near((double)input[i] + bias[i % 7], output[i], 0);
         TensorOps.AddResidual(input, other, output, default);

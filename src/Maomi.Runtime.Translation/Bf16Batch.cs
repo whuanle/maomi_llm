@@ -122,13 +122,13 @@ internal abstract class Bf16BatchOperation<TInput, TResult, TConstants>(TInput[]
         if (_next == requests.Length && _count == 0)
             return InferenceStep<IReadOnlyList<TResult>>.Complete(Array.AsReadOnly(_results));
         context.WithWorkspace(0, workspaceBytes, static (arena, step) =>
-            step.Context.WithConstants<TConstants, Step>(static (constants, state) =>
+            step.Context.WithConstants(static (TConstants constants, Step state) =>
                 state.Op.RunStep(state.Context, constants, state.Arena, state.Token),
                 new Step(step.Op, step.Context, step.Token, arena)), new Step(this, context, ct, default));
         return InferenceStep<IReadOnlyList<TResult>>.Yield(_delta);
     }
 
-    private readonly ref struct Step(Bf16BatchOperation<TInput, TResult, TConstants> op,
+    internal readonly ref struct Step(Bf16BatchOperation<TInput, TResult, TConstants> op,
         InferenceContext context, CancellationToken token, Span<byte> arena)
     {
         internal readonly Bf16BatchOperation<TInput, TResult, TConstants> Op = op;

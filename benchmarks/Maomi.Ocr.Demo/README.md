@@ -1,6 +1,6 @@
 # Maomi OCR Demo
 
-用 .NET 10 SDK 编译。Demo 通过公开会话加载固定权重，直接处理仓库的 RGB24 像素。无需 Python 推理环境。批测和报告使用 Python 3.8+ 标准库。以下命令从仓库根目录运行。
+用 .NET 11 SDK 编译。默认目标为 .NET 10，构建或发布时可用 `-p:MaomiAppFramework=net11.0` 切换，也支持 `net8.0` 和 `net9.0`。Demo 通过公开会话加载固定权重，直接处理仓库的 RGB24 像素。无需 Python 推理环境。批测和报告使用 Python 3.8+ 标准库。以下命令从仓库根目录运行。
 
 ## 先识别六行
 

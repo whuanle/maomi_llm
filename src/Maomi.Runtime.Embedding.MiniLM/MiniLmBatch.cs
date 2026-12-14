@@ -49,7 +49,7 @@ internal sealed class MiniLmBatchProgram : InferenceProgram<MiniLmBatch, IReadOn
     public override InferenceOperation<IReadOnlyList<EmbeddingResult>> CreateOperation(MiniLmBatch input) =>
         new Operation(this, input);
 
-    private sealed class Operation(MiniLmBatchProgram program, MiniLmBatch input)
+    internal sealed class Operation(MiniLmBatchProgram program, MiniLmBatch input)
         : InferenceOperation<IReadOnlyList<EmbeddingResult>>
     {
         private readonly EmbeddingResult[] _results = new EmbeddingResult[input.Texts.Length];
@@ -61,7 +61,7 @@ internal sealed class MiniLmBatchProgram : InferenceProgram<MiniLmBatch, IReadOn
             ct.ThrowIfCancellationRequested();
             if (context.ModelInstanceId != program._model || context.Profile is not BertProfile || context.HasCache)
                 throw new EngineException(EngineError.UnsupportedProfile, "Invalid MiniLM batch context.", "inference");
-            context.WithConstants<BertConstants, State>(static (constants, s) =>
+            context.WithConstants(static (BertConstants constants, State s) =>
             {
                 s.Constants = constants;
                 s.Context.WithWorkspace(0, BertBuffers.CapacityBytes, static (bytes, run) =>
@@ -99,7 +99,7 @@ internal sealed class MiniLmBatchProgram : InferenceProgram<MiniLmBatch, IReadOn
                 truncated[first.._results.Length], _results.AsSpan(first));
         }
 
-        private ref struct State(InferenceContext context, Operation job, CancellationToken token)
+        internal ref struct State(InferenceContext context, Operation job, CancellationToken token)
         {
             internal readonly InferenceContext Context = context;
             internal readonly Operation Job = job;

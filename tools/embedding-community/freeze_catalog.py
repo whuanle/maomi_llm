@@ -29,7 +29,7 @@ if __name__ == "__main__":
         project=ROOT/"src"/("Maomi.Runtime.Embedding."+name)
         project.mkdir(exist_ok=True)
         (project/(project.name+".csproj")).write_text(f'''<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><PackageId>{project.name}</PackageId><Version>0.1.0-alpha.1</Version><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile><Description>Native CPU {name} embedding compatibility with Core sessions and tasks.</Description></PropertyGroup>
+  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>{project.name}</PackageId><Version>0.1.0-alpha.1</Version><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile><Description>Native CPU {name} embedding compatibility with Core sessions and tasks.</Description></PropertyGroup>
   <ItemGroup><ProjectReference Include="../Maomi.Runtime.Embedding.Encoders/Maomi.Runtime.Embedding.Encoders.csproj"/><None Include="README.md" Pack="true" PackagePath="/"/><None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/"/></ItemGroup>
 </Project>
 ''',encoding="utf8")

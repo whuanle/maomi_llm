@@ -280,7 +280,7 @@ static class CoreProtocolTests {
             {
                 var tensors = Enumerable.Range(0, count).Select(i => new GgufTensorInfo($"w{i}", [8], 0, (ulong)i * 32, 8, 32, 0)).ToArray();
                 var document = new GgufDocument([], tensors, [], 0, (ulong)count * 32, 32, 0);
-                var reversed = new Profile(tensors.Reverse());
+                var reversed = new Profile(Enumerable.Reverse(tensors));
                 reversed.Verify(document, count);
                 if (count == 0) continue;
                 new Profile(Enumerable.Repeat(tensors[^1], count)).Verify(document, count);

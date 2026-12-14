@@ -41,7 +41,7 @@ internal static class BertSafetensorsProfile
         {
             ct.ThrowIfCancellationRequested();
             var spec = specs[i];
-            if (!lookup.TryGetValue(spec.Name, out var tensor) || !tensor.Dimensions.SequenceEqual(spec.Shape.Reverse().Select(x => (ulong)x)))
+            if (!lookup.TryGetValue(spec.Name, out var tensor) || !tensor.Dimensions.SequenceEqual(spec.Shape.AsEnumerable().Reverse().Select(x => (ulong)x)))
                 context.Diagnostics.Add(EngineError.InvalidModelSchema, spec.Name, null, "Native MiniLM tensor shape/name mismatch.");
             else if (tensor.SourceDtype != "F32" || tensor.Type != 0)
                 context.Diagnostics.Add(EngineError.UnsupportedTensorType, spec.Name, null, "Native MiniLM currently executes F32 safetensors weights.");

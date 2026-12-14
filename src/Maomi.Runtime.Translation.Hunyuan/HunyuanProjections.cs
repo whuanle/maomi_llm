@@ -86,13 +86,13 @@ internal readonly ref partial struct HunyuanModel
         }
     }
 
-    private readonly ref struct DecodeState(CpuKernelDispatch cpu, Span<float> output, CancellationToken token)
+    internal readonly ref struct DecodeState(CpuKernelDispatch cpu, Span<float> output, CancellationToken token)
     {
         internal readonly CpuKernelDispatch Cpu = cpu;
         internal readonly Span<float> Output = output;
         internal readonly CancellationToken Token = token;
     }
-    private readonly ref struct ProjectionState(CpuKernelDispatch kernels, int rows, int width, int columns,
+    internal readonly ref struct ProjectionState(CpuKernelDispatch kernels, int rows, int width, int columns,
         ReadOnlySpan<float> input, Span<float> output, Span<float> tile, CancellationToken token, Bf16ParallelProjection? parallel)
     {
         internal readonly Bf16ParallelProjection? Parallel = parallel;
@@ -102,7 +102,7 @@ internal readonly ref partial struct HunyuanModel
         internal readonly Span<float> Output = output, Tile = tile;
         internal readonly CancellationToken Token = token;
     }
-    private readonly ref struct NormState(CpuKernelDispatch cpu, ReadOnlySpan<float> input, Span<float> output, int width, CancellationToken token)
+    internal readonly ref struct NormState(CpuKernelDispatch cpu, ReadOnlySpan<float> input, Span<float> output, int width, CancellationToken token)
     {
         internal readonly CpuKernelDispatch Cpu = cpu;
         internal readonly ReadOnlySpan<float> Input = input;

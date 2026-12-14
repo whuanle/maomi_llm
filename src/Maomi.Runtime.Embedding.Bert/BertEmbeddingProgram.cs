@@ -37,7 +37,7 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
     { ArgumentNullException.ThrowIfNull(input); return checked(24L + input.Length * 2L); }
     public override InferenceOperation<EmbeddingResult> CreateOperation(string input)
     { ArgumentNullException.ThrowIfNull(input); return new Operation(this, input); }
-    private sealed class Operation(BertEmbeddingProgram program, string input) : InferenceOperation<EmbeddingResult>
+    internal sealed class Operation(BertEmbeddingProgram program, string input) : InferenceOperation<EmbeddingResult>
     {
         public override InferenceStep<EmbeddingResult> ExecuteStep(InferenceContext context, CancellationToken cancellationToken)
         {
@@ -51,7 +51,7 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
             string text = program._prefix.Length == 0 ? input : string.Concat(program._prefix, input);
             EmbeddingResult? output = null;
             var state = new RunState(context, program, text, cancellationToken, ref output);
-            context.WithConstants<BertEmbeddingConstants, RunState>(static (constants, s) =>
+            context.WithConstants(static (BertEmbeddingConstants constants, RunState s) =>
                 s.Context.WithWorkspace(0, s.Program.WorkspaceBytes, static (bytes, inner) =>
                 {
                     var run = inner.Run; var constants = inner.Constants;
@@ -70,9 +70,9 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
             return InferenceStep<EmbeddingResult>.Complete(output ?? throw new InvalidOperationException("No embedding output."));
         }
     }
-    private readonly ref struct ConstantState(BertEmbeddingConstants constants, RunState run)
+    internal readonly ref struct ConstantState(BertEmbeddingConstants constants, RunState run)
     { internal readonly BertEmbeddingConstants Constants = constants; internal readonly RunState Run = run; }
-    private readonly ref struct RunState(InferenceContext context, BertEmbeddingProgram program, string input,
+    internal readonly ref struct RunState(InferenceContext context, BertEmbeddingProgram program, string input,
         CancellationToken ct, ref EmbeddingResult? output)
     {
         internal readonly InferenceContext Context = context;

@@ -71,7 +71,11 @@ internal sealed class M2M100Tokenizer
         M2M100SentencePiece.ValidateInput(input, ct);
         List<string> result = [];
         int segmentStart = 0, remainingBytes = M2M100SentencePiece.MaximumNormalizedBytes;
+#if NET8_0
+        var specials = _specialIds.StringKeysFor();
+#else
         var specials = _specialIds.GetAlternateLookup<ReadOnlySpan<char>>();
+#endif
         for (int index = 0; index < input.Length;)
         {
             ct.ThrowIfCancellationRequested();

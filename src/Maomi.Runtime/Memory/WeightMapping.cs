@@ -30,9 +30,24 @@ internal sealed class WeightMapping : IDisposable
 
     internal long MappedFileBytes { get; }
 
-    internal unsafe void WithBytes<TArg>(long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument) where TArg : allows ref struct
+    internal void WithBytes<TArg>(long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument)
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
     {
         ArgumentNullException.ThrowIfNull(action);
+        using var read = Borrow(offset, count);
+        action(read.Bytes, argument);
+    }
+
+    internal readonly ref struct ReadScope(WeightMapping owner, ReadOnlySpan<byte> bytes)
+    {
+        internal readonly ReadOnlySpan<byte> Bytes = bytes;
+        public void Dispose() => owner._view.SafeMemoryMappedViewHandle.ReleasePointer();
+    }
+
+    internal unsafe ReadScope Borrow(long offset, int count)
+    {
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         if (offset > MappedFileBytes || count > MappedFileBytes - offset)
@@ -45,9 +60,9 @@ internal sealed class WeightMapping : IDisposable
             long adjustment = checked(_view.PointerOffset + offset);
             if ((ulong)adjustment > (ulong)nint.MaxValue || (ulong)count > (ulong)nint.MaxValue - (ulong)adjustment)
                 throw new EngineException(EngineError.LimitExceeded, "Mapped read exceeds platform pointer range.", "mapping");
-            action(new ReadOnlySpan<byte>(pointer + (nint)adjustment, count), argument);
+            return new ReadScope(this, new ReadOnlySpan<byte>(pointer + (nint)adjustment, count));
         }
-        finally { if (pointer != null) _view.SafeMemoryMappedViewHandle.ReleasePointer(); }
+        catch { if (pointer != null) _view.SafeMemoryMappedViewHandle.ReleasePointer(); throw; }
     }
 
     public void Dispose()
