@@ -1,0 +1,15 @@
+# Maomi.Runtime.Ocr.PpOcrV5
+
+Native CPU recognition for these exact frozen profiles:
+
+- `maomi.ppocrv5.mobile.rec.f32.v1`: 18385 CTC classes, 309 nodes; model SHA256 `48d77c63ba70617f9f51aa693de53df5a7067be2fdef712ba7131c6737a09a1c`.
+
+Register `PpOcrV5Runtime.Adapter` explicitly in ModelAdapterRegistry, load the corresponding `model-f32.gguf`, create an InferenceRuntime with the same loader.Budget and call `runtime.CreatePpOcrV5RecSession(model)`. Copy a synchronous Gray8/RGB24 ImageView with `PpOcrV5Runtime.Module.CopyImage(in image)`, then Submit the owned snapshot and await Completion. No ImageView is carried across await. No KV or old OCR session is allocated. Results are immutable caller-owned OcrRecResult snapshots.
+
+Original ONNX and Paddle source files are offline reference assets. The adapter checks the pinned Mobile recognition profile, source, plan, tensor map, dictionary and every weight payload.
+
+`Maomi.Runtime.Ocr.PaddleCtc` executes the V5 graph with the model's CPU mode, including AVX2 pointwise convolution and a scalar fallback. Core manages task identity, admission, scratch, cancellation and cleanup. OpenCV resize notices ship transitively. Model weights are external.
+
+## CPU acceleration
+
+Set `CpuKernels = new() { AllowFp32Accumulation = true }` in the loader options before loading the model to opt into the packed NHWC backbone on AVX2/FMA. This uses more resident weight memory and can change confidence values. The default keeps the original accumulation precision. Measurements and configuration（本地资料）.

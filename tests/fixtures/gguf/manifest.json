@@ -1,0 +1,305 @@
+{
+  "schemaVersion": 1,
+  "scope": "Asset integrity and future reader expectations only; no production parser acceptance has run.",
+  "referenceTool": {
+    "package": "gguf",
+    "version": "0.19.0",
+    "python": "3.12.4",
+    "platform": "Windows AMD64",
+    "readBackVerified": true,
+    "dependencies": [
+      {
+        "package": "certifi",
+        "version": "2026.11.20"
+      },
+      {
+        "package": "charset-normalizer",
+        "version": "3.5.3"
+      },
+      {
+        "package": "colorama",
+        "version": "0.4.6"
+      },
+      {
+        "package": "gguf",
+        "version": "0.19.0"
+      },
+      {
+        "package": "idna",
+        "version": "3.21"
+      },
+      {
+        "package": "numpy",
+        "version": "2.5.4"
+      },
+      {
+        "package": "PyYAML",
+        "version": "6.0.4"
+      },
+      {
+        "package": "requests",
+        "version": "2.34.2"
+      },
+      {
+        "package": "tqdm",
+        "version": "4.70.1"
+      },
+      {
+        "package": "urllib3",
+        "version": "2.8.0"
+      }
+    ],
+    "wheels": [
+      {
+        "file": "certifi-2026.11.20-py3-none-any.whl",
+        "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+      },
+      {
+        "file": "charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl",
+        "sha256": "40b2ba91f0851aa864994b3c7022e4d96d09026717e6a72e44410d6fb3a74a13"
+      },
+      {
+        "file": "colorama-0.4.6-py2.py3-none-any.whl",
+        "sha256": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"
+      },
+      {
+        "file": "gguf-0.19.0-py3-none-any.whl",
+        "sha256": "70bcd10edfe697fb2dad6e40af2234b9d8ece9a41a99761405121ebda1c3c1cd"
+      },
+      {
+        "file": "idna-3.21-py3-none-any.whl",
+        "sha256": "387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7"
+      },
+      {
+        "file": "numpy-2.5.4-cp312-cp312-win_amd64.whl",
+        "sha256": "a7b1b6353e36a7e50de2973a38d705c88ee93adcf120673cee7f45a4a3fa223a"
+      },
+      {
+        "file": "pyyaml-6.0.4-cp312-cp312-win_amd64.whl",
+        "sha256": "131d11bd9b60d705a6388366d77ed67850995a4d2be85fe149785a257c17e531"
+      },
+      {
+        "file": "requests-2.34.2-py3-none-any.whl",
+        "sha256": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0"
+      },
+      {
+        "file": "tqdm-4.70.1-py3-none-any.whl",
+        "sha256": "c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73"
+      },
+      {
+        "file": "urllib3-2.8.0-py3-none-any.whl",
+        "sha256": "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3"
+      }
+    ]
+  },
+  "fixtures": [
+    {
+      "file": "manual-i8.gguf",
+      "length": 132,
+      "sha256": "c1f14c3db431a8832a482be3fd7936f6b3f5f2bc4ae471920ab27c4871b9a043",
+      "kind": "valid",
+      "expectedError": null,
+      "description": "Literal manual GGUF v3, architecture fixture, x:I8[4], default alignment 32."
+    },
+    {
+      "file": "official-f32.gguf",
+      "length": 160,
+      "sha256": "8693a645da8f159dfcdb1b6262e3bfb840725be97b8d50e8b41cbf1b17b35e32",
+      "kind": "valid",
+      "expectedError": null,
+      "description": "Independent GGML gguf 0.19.0 GGUFWriter; x:F32[4], little endian, alignment 32; GGUFReader read-back verified."
+    },
+    {
+      "file": "truncated-header.gguf",
+      "length": 23,
+      "sha256": "0791faf34f5dbce0690c7633501376f25bcb4c955dbc63c4e3b69e4404deaaeb",
+      "kind": "negative",
+      "expectedError": "TruncatedFile",
+      "description": "Header ends in metadata_count (byte 23)."
+    },
+    {
+      "file": "truncated-string.gguf",
+      "length": 69,
+      "sha256": "f3b55e45b9748a7737e8fea7eef8973d1c33c9801d832a15a85b82e7240454c4",
+      "kind": "negative",
+      "expectedError": "TruncatedFile",
+      "description": "Architecture value declares 7 bytes but only 5 remain."
+    },
+    {
+      "file": "truncated-directory.gguf",
+      "length": 100,
+      "sha256": "20e6ced74add8d32c87e9a70517f3cbd2c540531957dde01719e0559df67ee30",
+      "kind": "negative",
+      "expectedError": "TruncatedFile",
+      "description": "Tensor offset uint64 has only 4 bytes."
+    },
+    {
+      "file": "truncated-data.gguf",
+      "length": 131,
+      "sha256": "b274398c32b3b8026f8ff1c5a06957e43fdd5db8b6e6895948b238b0e7508cc4",
+      "kind": "negative",
+      "expectedError": "TruncatedFile",
+      "description": "I8[4] data contains only 3 bytes."
+    },
+    {
+      "file": "tensor-count-limit.gguf",
+      "length": 132,
+      "sha256": "239c26a95b117ddd84c48e3d1e020968467428374333bf8374706db849ee0601",
+      "kind": "negative",
+      "expectedError": "LimitExceeded",
+      "description": "Tensor count 16385 exceeds default 16384; reject before allocating/reading entries."
+    },
+    {
+      "file": "metadata-count-limit.gguf",
+      "length": 132,
+      "sha256": "83ecd7aa33d5da92cc995a06b4b37da894b31f2d8f09231723291e8f5ca6c24e",
+      "kind": "negative",
+      "expectedError": "LimitExceeded",
+      "description": "Metadata count 16385 exceeds default 16384; reject before allocating/reading entries."
+    },
+    {
+      "file": "string-length-limit.gguf",
+      "length": 132,
+      "sha256": "80f7638db50ec0064e21c0fe5cef84469dbec9dff0dd27fdc06e19ee3e95d9ed",
+      "kind": "negative",
+      "expectedError": "LimitExceeded",
+      "description": "Architecture string byte length 1048577 exceeds default 1 MiB; limit precedes truncation."
+    },
+    {
+      "file": "unknown-metadata-type.gguf",
+      "length": 132,
+      "sha256": "c7e53577d49aa380133ccc9e5b0f9dc620f5057dd7bae83ef88a5a2d398c86aa",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "Unknown metadata type 0xffffffff at general.architecture; cannot infer payload length."
+    },
+    {
+      "file": "unknown-tensor-type.gguf",
+      "length": 132,
+      "sha256": "0770beb4dd0382dc2df6ff545f6a685d46ce7df615b19a3447132fc3178757e8",
+      "kind": "negative",
+      "expectedError": "UnsupportedTensorType",
+      "description": "Unknown GGML tensor type 0xffffffff at x; layout cannot be proven."
+    },
+    {
+      "file": "unaligned-offset.gguf",
+      "length": 132,
+      "sha256": "cc5f8b85b04bd7a215d9b997bd4475fb21d81bf123c25bd0374f670890030d3f",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "Relative tensor offset 1 is not divisible by default alignment 32; reject before checking EOF."
+    },
+    {
+      "file": "zero-dimension.gguf",
+      "length": 132,
+      "sha256": "973e4cff9b9f88815a5e5bf00105bb4098d0c306e5ec3140e089c7dcf5160b5e",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "x has dimension[0]=0."
+    },
+    {
+      "file": "version-two.gguf",
+      "length": 132,
+      "sha256": "c73f8a54badee293a549d60f9af860f73ae77332d6ef588341e6f0d2e3513943",
+      "kind": "negative",
+      "expectedError": "UnsupportedVersion",
+      "description": "Version 2 may be valid upstream but is outside this runtime v3 policy."
+    },
+    {
+      "file": "wrong-magic.gguf",
+      "length": 132,
+      "sha256": "f026098770d00d5739f1321e5b5604d2d044f53e5cdf64fb675534acd941a41a",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "Magic differs from GGUF."
+    },
+    {
+      "file": "duplicate-key.gguf",
+      "length": 164,
+      "sha256": "32bbd6df6582fe3b2349c2be804393e89f5f5fe9a635c360ad6bf73ea4a90c80",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "Two identical general.architecture entries; header counts and rebuilt data start are consistent."
+    },
+    {
+      "file": "duplicate-tensor.gguf",
+      "length": 196,
+      "sha256": "76c490b9352c64414cefbd97d502710052220cbb66d7ced2e768cfed9a50975e",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "Two x names at disjoint aligned offsets 0 and 32; both ranges fit file."
+    },
+    {
+      "file": "overlapping-tensors.gguf",
+      "length": 164,
+      "sha256": "c9ce6fac450285c71c11488f3388f8dcd5d7711aa1d3fbc33ac8ec4fe80b1a8a",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "Distinct x/y names both point at relative offset 0 and overlap the same 4 bytes; both ranges fit file."
+    },
+    {
+      "file": "dimension-overflow.gguf",
+      "length": 132,
+      "sha256": "ac9b0fbd6ac1325a6a5678a1277da8eaff1d268fd7fb7af7859dab43a932f619",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "x dimensions [9223372036854775808, 2] overflow the uint64 element product."
+    },
+    {
+      "file": "zero-dimension-count.gguf",
+      "length": 100,
+      "sha256": "98a6f210ad4cabc25a59eade63c1ea0c2b0ad771b5ad87450742ae918fdefb14",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "x has n_dimensions=0 and no dimension entries; following type/offset are present."
+    },
+    {
+      "file": "alignment-zero.gguf",
+      "length": 164,
+      "sha256": "926903c1b784a0b788758568207c2adf3f5315472f9ee72407201d1f816d8900",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "general.alignment type=4, value=0; 8192 is a legal multiple of 8 beyond policy 4096 (physical padding is complete)."
+    },
+    {
+      "file": "alignment-not-multiple-eight.gguf",
+      "length": 164,
+      "sha256": "4634212e9c41f0996ec8aa03c11149678cc5d8d42dc44c06fb6b73157973171d",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "general.alignment type=4, value=10; 8192 is a legal multiple of 8 beyond policy 4096 (physical padding is complete)."
+    },
+    {
+      "file": "alignment-limit.gguf",
+      "length": 8196,
+      "sha256": "ebedd4eb4f6027c32eeb73e5e2b5e492f4cdbbe1a2e9c71f50951478c52306b8",
+      "kind": "negative",
+      "expectedError": "LimitExceeded",
+      "description": "general.alignment type=4, value=8192; 8192 is a legal multiple of 8 beyond policy 4096 (physical padding is complete)."
+    },
+    {
+      "file": "alignment-wrong-type.gguf",
+      "length": 164,
+      "sha256": "f8dfcbf255010f5828f53af5f736d30285aed5db85018784002852d99963434a",
+      "kind": "negative",
+      "expectedError": "InvalidFormat",
+      "description": "general.alignment type=5, value=32; 8192 is a legal multiple of 8 beyond policy 4096 (physical padding is complete)."
+    },
+    {
+      "file": "split-model.gguf",
+      "length": 164,
+      "sha256": "6f5a8431e1d6f55c6e41489a07901f8763fc5ebd742ab3705c77f312be300246",
+      "kind": "negative",
+      "expectedError": "UnsupportedSplitModel",
+      "description": "split.count:uint16=2 marks an unsupported multi-file model; local tensor range remains intact."
+    },
+    {
+      "file": "big-endian.gguf",
+      "length": 132,
+      "sha256": "53728a73f737165cc60e6535c94a3ff4a2be894b7eb9b143115b0579fd462859",
+      "kind": "negative",
+      "expectedError": "UnsupportedEndian",
+      "description": "Well-formed big-endian v3 numeric fields, ASCII GGUF magic, unchanged I8 payload."
+    }
+  ]
+}

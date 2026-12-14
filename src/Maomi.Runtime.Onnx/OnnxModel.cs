@@ -1,0 +1,191 @@
+using Maomi.Runtime.Execution;
+using Maomi.Runtime.Memory;
+
+namespace Maomi.Runtime.Onnx;
+
+public static partial class OnnxLoaderExtensions
+{
+    /// <summary>Bind one FP32 input shape and compile an immutable CPU graph.
+    /// A dynamic dimension requires an explicit shape at load time.</summary>
+    public static OnnxModel LoadOnnx(this ModelLoader loader, string path, ReadOnlySpan<int> inputShape = default,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(loader);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var parse = loader.Budget.Reserve(16 << 20);
+        var (bytes, resident) = ReadImage(loader, path, cancellationToken);
+        MemoryReservation? packed = null;
+        try
+        {
+            var plan = Compiler.Compile(bytes, inputShape, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (loader.Kernels.UsesFp32Fma)
+                packed = plan.Optimize(loader.Budget, parse.Bytes, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            return new OnnxModel(loader, plan, resident, packed);
+        }
+        catch
+        {
+            packed?.Dispose();
+            resident.Dispose();
+            throw;
+        }
+    }
+
+    private static (byte[] Bytes, MemoryReservation Resident) ReadImage(ModelLoader loader, string path, CancellationToken cancellationToken)
+    {
+        if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException("Little-endian CPU required.");
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        long size = file.Length;
+        if (size is <= 0 or > 536870912) throw new InvalidDataException("Expected an ONNX file up to 512 MiB.");
+        // Separate bounded parsing allowance from the lifetime of the immutable image.
+        var resident = loader.Budget.Reserve(size + (8 << 20));
+        try
+        {
+            loader.VerifyModelIntegrity(file, cancellationToken);
+            byte[] bytes = GC.AllocateUninitializedArray<byte>((int)size);
+            for (int pos = 0; pos < bytes.Length;)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                int length = Math.Min(65536, bytes.Length - pos);
+                file.ReadExactly(bytes.AsSpan(pos, length));
+                pos += length;
+            }
+            if (file.Length != size) throw new InvalidDataException("ONNX file size changed.");
+            return (bytes, resident);
+        }
+        catch { resident.Dispose(); throw; }
+    }
+}
+
+public sealed partial class OnnxModel : IDisposable
+{
+    private readonly Lock _gate = new();
+    private readonly ModelLoader _loader;
+    private readonly MemoryReservation _resident;
+    private readonly MemoryReservation? _packed;
+    private CompiledGraph? _plan;
+    private int _sessions;
+    private bool _closed;
+
+    internal OnnxModel(ModelLoader loader, CompiledGraph plan, MemoryReservation resident, MemoryReservation? packed)
+    {
+        _loader = loader;
+        _plan = plan;
+        _resident = resident;
+        _packed = packed;
+        Graph = plan.Graph;
+        Opset = plan.Opset;
+    }
+
+    public TensorGraph Graph { get; }
+    public int Opset { get; }
+    public GraphTensor Input => Graph.Tensors[0];
+    public GraphTensor Output => Graph.Tensors[Graph.Output];
+    public int WorkspaceBytes => Graph.Plan.PeakWorkspaceBytes;
+
+    public OnnxSession CreateSession()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_closed, this);
+            var reservation = _loader.Budget.ReserveSession(WorkspaceBytes + 256L);
+            try
+            {
+                var session = new OnnxSession(this, _loader, _plan!, reservation);
+                _sessions++;
+                return session;
+            }
+            catch { reservation.Dispose(); throw; }
+        }
+    }
+
+    internal void Release()
+    {
+        lock (_gate)
+        {
+            _sessions--;
+            if (_closed && _sessions == 0) Free();
+        }
+    }
+
+    private void Free()
+    {
+        _plan = null;
+        _projectionWeights = null;
+        _projectionBudget?.Dispose();
+        _packed?.Dispose();
+        _resident.Dispose();
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _closed = true;
+            if (_sessions == 0) Free();
+        }
+    }
+}
+
+/// <summary>Reusable synchronous session. Use distinct sessions for concurrent calls.</summary>
+public sealed class OnnxSession : IDisposable
+{
+    private readonly OnnxModel _model;
+    private readonly ModelLoader _loader;
+    private readonly MemoryReservation _reservation;
+    private CompiledGraph? _plan;
+    private float[] _scratch;
+    private int _state;
+
+    internal OnnxSession(OnnxModel model, ModelLoader loader, CompiledGraph plan, MemoryReservation reservation)
+    {
+        _model = model;
+        _loader = loader;
+        _plan = plan;
+        _reservation = reservation;
+        _scratch = new float[model.WorkspaceBytes / sizeof(float)];
+    }
+
+    private readonly ref struct Request(OnnxSession session, ReadOnlySpan<float> source, Span<float> destination)
+    {
+        private readonly ReadOnlySpan<float> input = source;
+        private readonly Span<float> output = destination;
+        internal void Run(CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            input.CopyTo(session._scratch.AsSpan(session._model.Graph.Offsets[0] / 4, input.Length));
+            session._plan!.Execute(session._loader.Kernels, session._scratch, ct);
+            ct.ThrowIfCancellationRequested();
+            session._scratch.AsSpan(session._model.Graph.Offsets[session._model.Graph.Output] / 4,
+                output.Length).CopyTo(output);
+        }
+    }
+
+    public void Run(ReadOnlySpan<float> input, Span<float> output, CancellationToken cancellationToken = default)
+    {
+        int state = Interlocked.CompareExchange(ref _state, 1, 0);
+        ObjectDisposedException.ThrowIf(state == 2, this);
+        if (state != 0) throw new InvalidOperationException("ONNX session is busy.");
+        try
+        {
+            if (input.Length != _model.Input.Elements || output.Length != _model.Output.Elements)
+                throw new ArgumentException("ONNX input or output size mismatch.");
+            _loader.CpuScheduler.Execute(new Request(this, input, output), static (r, ct) => r.Run(ct), cancellationToken);
+        }
+        finally { Volatile.Write(ref _state, 0); }
+    }
+
+    public void Dispose()
+    {
+        int state = Interlocked.CompareExchange(ref _state, 2, 0);
+        if (state == 1) throw new InvalidOperationException("ONNX session is busy.");
+        if (state == 2) return;
+        _scratch.AsSpan().Clear();
+        _scratch = [];
+        _plan = null;
+        _reservation.Dispose();
+        _model.Release();
+    }
+}

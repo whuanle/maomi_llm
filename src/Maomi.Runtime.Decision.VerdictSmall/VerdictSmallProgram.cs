@@ -1,0 +1,112 @@
+using System.Collections.ObjectModel;
+using Maomi.Runtime.Execution;
+using Maomi.Runtime.Inference;
+
+namespace Maomi.Runtime.Models.Decision.VerdictSmall;
+
+public sealed class VerdictSmallProgram(CpuKernelDispatch kernels) : InferenceProgram<DecisionWork, DecisionOutput>
+{
+    // Two residual/normalization blocks, four attention or FFN blocks, one score per token.
+    private static int ScratchBytes(int rows) => checked(rows * (6 * 384 + 1) * sizeof(float));
+    public override int WorkspaceBytes => ScratchBytes(512);
+    public override long OperationStateBytes => 32 * 1024 * 1024;
+    public override int GetWorkspaceBytes(DecisionWork input) => input.Request is null ? 0 : WorkspaceBytes;
+    public override long GetOperationStateBytes(DecisionWork input) => input.Request is null ? input.TokenizerStateBytes : OperationStateBytes;
+    public override long GetInputBytes(DecisionWork input) { ArgumentNullException.ThrowIfNull(input); return input.InputBytes; }
+    private readonly CpuScheduler? _scheduler;
+    internal VerdictSmallProgram(LoadedModel model) : this(model.Kernels) => _scheduler = model.CpuScheduler;
+    public override InferenceOperation<DecisionOutput> CreateOperation(DecisionWork input) => new Operation(input, kernels, _scheduler);
+    private sealed class Operation(DecisionWork work, CpuKernelDispatch kernels, CpuScheduler? scheduler) : InferenceOperation<DecisionOutput>
+    {
+        internal readonly CpuScheduler? Scheduler = scheduler;
+        private DecisionWork? _work = work;
+        private List<(string Role, string Text)>? _texts;
+        private int[][]? _tokens;
+        private float[][]? _vectors;
+        private Dictionary<string, IReadOnlyList<float>>? _traces;
+        private int _next, _computedTokens, _stateChunks;
+        public override InferenceStep<DecisionOutput> ExecuteStep(InferenceContext context, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (context.Profile is not ClosedDecisionProfile profile || profile.ProfileName != VerdictSmallDefinition.Profile || context.HasCache)
+                throw new EngineException(EngineError.UnsupportedProfile, "Verdict Small requires its closed profile and no KV cache.", "inference");
+            if (_tokens is null)
+            {
+                DecisionOutput? tokenOutput = null;
+                context.WithConstants<DecisionModelConstants, InitializeState>(static (constants, s) =>
+                {
+                    var input = s.Operation._work!;
+                    if (input.Request is null) { s.Output = new(Tokens: Array.AsReadOnly(constants.Encode(input.Text!, input.AddSpecial, input.MaxTokens, s.Token))); return; }
+                    string state = VerdictSmallState.Render(input.Request.State);
+                    int[] ids = constants.Encode(state, false, 32768, s.Token);
+                    var text = new List<(string Role, string Text)>();
+                    if (ids.Length <= 504) text.Add(("state", "query: " + state));
+                    else for (int at = 0; at < ids.Length; at += 453)
+                        text.Add(($"state-chunk/{text.Count}", "query: " + constants.DecodeUnigram(ids.AsSpan(at, Math.Min(504, ids.Length - at)), s.Token)));
+                    s.Operation._stateChunks = text.Count;
+                    foreach (var q in input.Request.Questions)
+                        for (int i = 0; i < q.Options.Count; i++) text.Add(($"{q.Id}/{i}", "passage: " + Render(q, i)));
+                    s.Operation._texts = text; s.Operation._tokens = new int[text.Count][];
+                    for (int i = 0; i < text.Count; i++) s.Operation._tokens[i] = constants.Encode(text[i].Text, true, 512, s.Token);
+                    s.Operation._vectors = new float[text.Count][];
+                    if (input.Request.CaptureDiagnostics) s.Operation._traces = new(StringComparer.Ordinal);
+                }, new(this, cancellationToken, ref tokenOutput));
+                return tokenOutput is null ? InferenceStep<DecisionOutput>.Yield() : InferenceStep<DecisionOutput>.Complete(tokenOutput);
+            }
+            float[]? vector = null;
+            context.WithConstants<DecisionModelConstants, ForwardState>(static (constants, s) =>
+                s.Context.WithWorkspace(0, ScratchBytes(s.Operation._tokens![s.Operation._next].Length), static (bytes, a) =>
+                    a.Vector = new VerdictSmallModel(a.Context, a.Kernels, a.Operation.Scheduler).Forward(a.Profile, a.Constants, bytes, a.Operation._tokens![a.Operation._next],
+                        a.Operation._next == 0 ? a.Operation._traces : null, a.Token),
+                    new ComputeState(s.Context, s.Profile, constants, s.Kernels, s.Operation, s.Token, ref s.Vector)),
+                new(context, profile, kernels, this, cancellationToken, ref vector));
+            _vectors![_next] = vector!; _computedTokens += _tokens[_next].Length;
+            if (_traces is not null) _traces.Add("sequence/" + _texts![_next].Role, Array.AsReadOnly(vector!));
+            if (++_next < _tokens.Length) return InferenceStep<DecisionOutput>.Yield();
+            float[] stateVector = _vectors![0];
+            if (_stateChunks > 1)
+            {
+                stateVector = new float[384];
+                for (int d = 0; d < stateVector.Length; d++)
+                {
+                    float sum = 0; for (int i = 0; i < _stateChunks; i++) sum += _vectors[i][d];
+                    stateVector[d] = sum / _stateChunks;
+                }
+                double square = 0; foreach (float x in stateVector) square += (double)x * x;
+                float denominator = (float)Math.Sqrt(square) + 1e-9f;
+                for (int i = 0; i < stateVector.Length; i++) stateVector[i] /= denominator;
+            }
+            if (_traces is not null) _traces.Add("state-aggregate", Array.AsReadOnly(stateVector));
+            List<DecisionAnswer> answers = new(); int at = _stateChunks;
+            foreach (var q in _work!.Request!.Questions)
+            {
+                float[] logits = new float[q.Options.Count];
+                for (int i = 0; i < logits.Length; i++) { cancellationToken.ThrowIfCancellationRequested(); logits[i] = kernels.Dot(_vectors[at++], stateVector) * 20; }
+                answers.Add(new(q, logits));
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            var sequences = _work.Request.CaptureDiagnostics ? Array.AsReadOnly(_tokens.Select((ids, i) => new DecisionTokenSequence(_texts![i].Role, Array.AsReadOnly(ids))).ToArray()) : null;
+            return InferenceStep<DecisionOutput>.Complete(new(new(Array.AsReadOnly(answers.ToArray()), _computedTokens,
+                _traces is null ? null : new ReadOnlyDictionary<string, IReadOnlyList<float>>(_traces)), Sequences: sequences));
+        }
+        private static string Render(DecisionQuestion q, int option)
+        {
+            if (q.Kind == DecisionKind.Noul)
+            {
+                string claim = q.Instructions.Length == 0 ? "the statement holds" : q.Instructions;
+                if (!string.IsNullOrEmpty(q.Options[1].Description)) claim += " (" + q.Options[1].Description + ")";
+                return "It is " + (option == 0 ? "false" : "true") + " that " + claim;
+            }
+            var o = q.Options[option]; string body = string.IsNullOrEmpty(o.Description)
+                ? q.Kind == DecisionKind.Score ? $"level {option}" : o.Label.Replace('_', ' ').Replace('-', ' ') : o.Description;
+            return q.Instructions.Length == 0 ? body : q.Instructions + " " + body;
+        }
+        public override void Dispose() { _work = null; _texts = null; _tokens = null; _vectors = null; _traces = null; }
+        private ref struct InitializeState(Operation operation, CancellationToken token, ref DecisionOutput? output)
+        { internal Operation Operation = operation; internal CancellationToken Token = token; internal ref DecisionOutput? Output = ref output; }
+        private ref struct ForwardState(InferenceContext context, ClosedDecisionProfile profile, CpuKernelDispatch kernels, Operation operation, CancellationToken token, ref float[]? vector)
+        { internal InferenceContext Context = context; internal ClosedDecisionProfile Profile = profile; internal CpuKernelDispatch Kernels = kernels; internal Operation Operation = operation; internal CancellationToken Token = token; internal ref float[]? Vector = ref vector; }
+        private ref struct ComputeState(InferenceContext context, ClosedDecisionProfile profile, DecisionModelConstants constants, CpuKernelDispatch kernels, Operation operation, CancellationToken token, ref float[]? vector)
+        { internal InferenceContext Context = context; internal ClosedDecisionProfile Profile = profile; internal DecisionModelConstants Constants = constants; internal CpuKernelDispatch Kernels = kernels; internal Operation Operation = operation; internal CancellationToken Token = token; internal ref float[]? Vector = ref vector; }
+    }
+}

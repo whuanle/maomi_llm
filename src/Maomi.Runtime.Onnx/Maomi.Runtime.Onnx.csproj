@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageId>Maomi.Runtime.Onnx</PackageId>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Description>Bounded ONNX inference on Maomi.Runtime CPU kernels.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../ModelKernels/RowMean.cs" Link="Shared/RowMean.cs" />
+    <ProjectReference Include="../Maomi.Runtime/Maomi.Runtime.csproj" />
+    <None Update="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

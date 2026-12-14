@@ -1,0 +1,907 @@
+{
+  "schema": "maomi.ocr-preprocess.v1",
+  "opencv": "5.1.0",
+  "numpy": "2.5.4",
+  "source_manifest_sha256": "36176c9ce1383497583117063b2ee3f326deba8658a477f49c06d75241a388df",
+  "provenance": "Self-authored synthetic horizontal text smoke set. Microsoft YaHei from the local Windows installation used solely to render independent evaluation pixels; font file not redistributed. No camera/scanned/bent/rotated-page generalization claim.",
+  "raw_assets": [
+    {
+      "key": "line-0",
+      "pixel_format": "Gray8",
+      "width": 236,
+      "height": 64,
+      "stride_bytes": 239,
+      "path": "pixels/line-0.gray8",
+      "sha256": "cff0772a1c6f583bc9075d30516f9547c2d7fce8def7f2b94f64f551feba48f3",
+      "truth": {
+        "text": "猫咪智能助手",
+        "font_size": 36
+      },
+      "bytes": 15296
+    },
+    {
+      "key": "line-0",
+      "pixel_format": "RGB24",
+      "width": 236,
+      "height": 64,
+      "stride_bytes": 711,
+      "path": "pixels/line-0.rgb24",
+      "sha256": "d926279fe31987634b854b6de4dbf3aeaa5c2f16d22ed616d00e31a7e312e5aa",
+      "truth": {
+        "text": "猫咪智能助手",
+        "font_size": 36
+      },
+      "bytes": 45504
+    },
+    {
+      "key": "line-1",
+      "pixel_format": "Gray8",
+      "width": 236,
+      "height": 64,
+      "stride_bytes": 239,
+      "path": "pixels/line-1.gray8",
+      "sha256": "b47ddc308932538a391777e95f040c63a5052efc87f1181af6e3f536e647da54",
+      "truth": {
+        "text": "中文文字识别",
+        "font_size": 36
+      },
+      "bytes": 15296
+    },
+    {
+      "key": "line-1",
+      "pixel_format": "RGB24",
+      "width": 236,
+      "height": 64,
+      "stride_bytes": 711,
+      "path": "pixels/line-1.rgb24",
+      "sha256": "0d129600a5331596d2f2e3bd351ed5ca84f1e73f0ae90f2ac9600e7c2e1ea8e1",
+      "truth": {
+        "text": "中文文字识别",
+        "font_size": 36
+      },
+      "bytes": 45504
+    },
+    {
+      "key": "line-2",
+      "pixel_format": "Gray8",
+      "width": 220,
+      "height": 64,
+      "stride_bytes": 223,
+      "path": "pixels/line-2.gray8",
+      "sha256": "b40b9a91724b3085b9f5180e7ac34149b16d77db774065fcd996f0ea747b855c",
+      "truth": {
+        "text": "Hello world",
+        "font_size": 36
+      },
+      "bytes": 14272
+    },
+    {
+      "key": "line-2",
+      "pixel_format": "RGB24",
+      "width": 220,
+      "height": 64,
+      "stride_bytes": 663,
+      "path": "pixels/line-2.rgb24",
+      "sha256": "5a123dac2aa0a8ea71a5c0da3c6be0c05770a8ffdd87433a2d19aa64ce23b9b0",
+      "truth": {
+        "text": "Hello world",
+        "font_size": 36
+      },
+      "bytes": 42432
+    },
+    {
+      "key": "line-3",
+      "pixel_format": "Gray8",
+      "width": 262,
+      "height": 64,
+      "stride_bytes": 265,
+      "path": "pixels/line-3.gray8",
+      "sha256": "cb6f8cb7062f39d7bdd34cdc90ff506fd2e774075674b6192fd5db29f86cf36e",
+      "truth": {
+        "text": "CPU inference",
+        "font_size": 36
+      },
+      "bytes": 16960
+    },
+    {
+      "key": "line-3",
+      "pixel_format": "RGB24",
+      "width": 262,
+      "height": 64,
+      "stride_bytes": 789,
+      "path": "pixels/line-3.rgb24",
+      "sha256": "9502f025009c7f2abaad16fae82bb3a2755eef488a638d70d2cc435ea6af8742",
+      "truth": {
+        "text": "CPU inference",
+        "font_size": 36
+      },
+      "bytes": 50496
+    },
+    {
+      "key": "line-4",
+      "pixel_format": "Gray8",
+      "width": 248,
+      "height": 64,
+      "stride_bytes": 251,
+      "path": "pixels/line-4.gray8",
+      "sha256": "83aabe276ad6eb6fa76c8b2f4dc267f0377ceabf0fe8bb593de5e8ba74ca60da",
+      "truth": {
+        "text": "订单编号2026",
+        "font_size": 36
+      },
+      "bytes": 16064
+    },
+    {
+      "key": "line-4",
+      "pixel_format": "RGB24",
+      "width": 248,
+      "height": 64,
+      "stride_bytes": 747,
+      "path": "pixels/line-4.rgb24",
+      "sha256": "7071d28cfd0e51dbf49e3fb493d32e58684e08c32bcc9b0a640d8c7a2653f706",
+      "truth": {
+        "text": "订单编号2026",
+        "font_size": 36
+      },
+      "bytes": 47808
+    },
+    {
+      "key": "line-5",
+      "pixel_format": "Gray8",
+      "width": 266,
+      "height": 64,
+      "stride_bytes": 269,
+      "path": "pixels/line-5.gray8",
+      "sha256": "58672bf24fd5f448ba2535b4449f9a218d409acab1c5d05a8269a4ba059d10c4",
+      "truth": {
+        "text": "OpenAI 12345",
+        "font_size": 36
+      },
+      "bytes": 17216
+    },
+    {
+      "key": "line-5",
+      "pixel_format": "RGB24",
+      "width": 266,
+      "height": 64,
+      "stride_bytes": 801,
+      "path": "pixels/line-5.rgb24",
+      "sha256": "f5cd5f727cfed7bc6272848a067933b3ced807f6c5f5fa4f5e6db5cdeac0f809",
+      "truth": {
+        "text": "OpenAI 12345",
+        "font_size": 36
+      },
+      "bytes": 51264
+    },
+    {
+      "key": "page-0",
+      "pixel_format": "Gray8",
+      "width": 640,
+      "height": 640,
+      "stride_bytes": 643,
+      "path": "pixels/page-0.gray8",
+      "sha256": "a04608fbdb893f9be3d6ba4eec277f682f35dadaf58d1eb0f5913ced8d48d5f9",
+      "truth": {
+        "lines": [
+          {
+            "text": "中文文字识别",
+            "bbox": [
+              45,
+              60,
+              237,
+              93
+            ]
+          },
+          {
+            "text": "Hello world",
+            "bbox": [
+              45,
+              158,
+              221,
+              184
+            ]
+          },
+          {
+            "text": "订单编号2026",
+            "bbox": [
+              45,
+              251,
+              249,
+              284
+            ]
+          },
+          {
+            "text": "CPU inference",
+            "bbox": [
+              45,
+              348,
+              261,
+              374
+            ]
+          }
+        ]
+      },
+      "bytes": 411520
+    },
+    {
+      "key": "page-0",
+      "pixel_format": "RGB24",
+      "width": 640,
+      "height": 640,
+      "stride_bytes": 1923,
+      "path": "pixels/page-0.rgb24",
+      "sha256": "efcde1d05c61e6fa190e86e5e1412651e0a44602b98839ec0ea9d7c030f94625",
+      "truth": {
+        "lines": [
+          {
+            "text": "中文文字识别",
+            "bbox": [
+              45,
+              60,
+              237,
+              93
+            ]
+          },
+          {
+            "text": "Hello world",
+            "bbox": [
+              45,
+              158,
+              221,
+              184
+            ]
+          },
+          {
+            "text": "订单编号2026",
+            "bbox": [
+              45,
+              251,
+              249,
+              284
+            ]
+          },
+          {
+            "text": "CPU inference",
+            "bbox": [
+              45,
+              348,
+              261,
+              374
+            ]
+          }
+        ]
+      },
+      "bytes": 1230720
+    },
+    {
+      "key": "page-1",
+      "pixel_format": "Gray8",
+      "width": 640,
+      "height": 640,
+      "stride_bytes": 643,
+      "path": "pixels/page-1.gray8",
+      "sha256": "6d4bb3e7c8580c4ee7520f3b652d68c9b8d7d1d961bb86b3c2eb3db29b098121",
+      "truth": {
+        "lines": [
+          {
+            "text": "猫咪智能助手",
+            "bbox": [
+              60,
+              71,
+              216,
+              96
+            ]
+          },
+          {
+            "text": "OpenAI 12345",
+            "bbox": [
+              60,
+              183,
+              238,
+              209
+            ]
+          },
+          {
+            "text": "数据安全",
+            "bbox": [
+              60,
+              290,
+              164,
+              317
+            ]
+          },
+          {
+            "text": "Reference page",
+            "bbox": [
+              60,
+              402,
+              256,
+              429
+            ]
+          }
+        ]
+      },
+      "bytes": 411520
+    },
+    {
+      "key": "page-1",
+      "pixel_format": "RGB24",
+      "width": 640,
+      "height": 640,
+      "stride_bytes": 1923,
+      "path": "pixels/page-1.rgb24",
+      "sha256": "f7d6c29324db7f41e1041914ba4ee32f12b42e743d46c7ab9cbd14a4d899d9cd",
+      "truth": {
+        "lines": [
+          {
+            "text": "猫咪智能助手",
+            "bbox": [
+              60,
+              71,
+              216,
+              96
+            ]
+          },
+          {
+            "text": "OpenAI 12345",
+            "bbox": [
+              60,
+              183,
+              238,
+              209
+            ]
+          },
+          {
+            "text": "数据安全",
+            "bbox": [
+              60,
+              290,
+              164,
+              317
+            ]
+          },
+          {
+            "text": "Reference page",
+            "bbox": [
+              60,
+              402,
+              256,
+              429
+            ]
+          }
+        ]
+      },
+      "bytes": 1230720
+    }
+  ],
+  "cases": [
+    {
+      "key": "line-0",
+      "pixel_format": "Gray8",
+      "width": 236,
+      "height": 64,
+      "stride_bytes": 239,
+      "sha256": "cff0772a1c6f583bc9075d30516f9547c2d7fce8def7f2b94f64f551feba48f3",
+      "truth": {
+        "text": "猫咪智能助手",
+        "font_size": 36
+      },
+      "path": "pixels/line-0.gray8",
+      "bytes": 15296,
+      "resize_width": 177,
+      "resize_height": 48,
+      "resized_path": "resized/line-0.gray8.bgr8",
+      "resized_bytes": 25488,
+      "resized_sha256": "4aa7fa0961c66cdb7184915026fc89adf17cf8ada0afadfb7400de9009a25c26"
+    },
+    {
+      "key": "line-0",
+      "pixel_format": "RGB24",
+      "width": 236,
+      "height": 64,
+      "stride_bytes": 711,
+      "sha256": "d926279fe31987634b854b6de4dbf3aeaa5c2f16d22ed616d00e31a7e312e5aa",
+      "truth": {
+        "text": "猫咪智能助手",
+        "font_size": 36
+      },
+      "path": "pixels/line-0.rgb24",
+      "bytes": 45504,
+      "resize_width": 177,
+      "resize_height": 48,
+      "resized_path": "resized/line-0.rgb24.bgr8",
+      "resized_bytes": 25488,
+      "resized_sha256": "4aa7fa0961c66cdb7184915026fc89adf17cf8ada0afadfb7400de9009a25c26"
+    },
+    {
+      "key": "line-1",
+      "pixel_format": "Gray8",
+      "width": 236,
+      "height": 64,
+      "stride_bytes": 239,
+      "sha256": "b47ddc308932538a391777e95f040c63a5052efc87f1181af6e3f536e647da54",
+      "truth": {
+        "text": "中文文字识别",
+        "font_size": 36
+      },
+      "path": "pixels/line-1.gray8",
+      "bytes": 15296,
+      "resize_width": 177,
+      "resize_height": 48,
+      "resized_path": "resized/line-1.gray8.bgr8",
+      "resized_bytes": 25488,
+      "resized_sha256": "76fed5e41ae744f702e10231f1a7307dd5f7ee319237ac669000f121eb59adb3"
+    },
+    {
+      "key": "line-1",
+      "pixel_format": "RGB24",
+      "width": 236,
+      "height": 64,
+      "stride_bytes": 711,
+      "sha256": "0d129600a5331596d2f2e3bd351ed5ca84f1e73f0ae90f2ac9600e7c2e1ea8e1",
+      "truth": {
+        "text": "中文文字识别",
+        "font_size": 36
+      },
+      "path": "pixels/line-1.rgb24",
+      "bytes": 45504,
+      "resize_width": 177,
+      "resize_height": 48,
+      "resized_path": "resized/line-1.rgb24.bgr8",
+      "resized_bytes": 25488,
+      "resized_sha256": "76fed5e41ae744f702e10231f1a7307dd5f7ee319237ac669000f121eb59adb3"
+    },
+    {
+      "key": "line-2",
+      "pixel_format": "Gray8",
+      "width": 220,
+      "height": 64,
+      "stride_bytes": 223,
+      "sha256": "b40b9a91724b3085b9f5180e7ac34149b16d77db774065fcd996f0ea747b855c",
+      "truth": {
+        "text": "Hello world",
+        "font_size": 36
+      },
+      "path": "pixels/line-2.gray8",
+      "bytes": 14272,
+      "resize_width": 165,
+      "resize_height": 48,
+      "resized_path": "resized/line-2.gray8.bgr8",
+      "resized_bytes": 23760,
+      "resized_sha256": "c6cec16d3b76be17b4776e072e309c1c3e173bf7fd6667daa2070d31f8091281"
+    },
+    {
+      "key": "line-2",
+      "pixel_format": "RGB24",
+      "width": 220,
+      "height": 64,
+      "stride_bytes": 663,
+      "sha256": "5a123dac2aa0a8ea71a5c0da3c6be0c05770a8ffdd87433a2d19aa64ce23b9b0",
+      "truth": {
+        "text": "Hello world",
+        "font_size": 36
+      },
+      "path": "pixels/line-2.rgb24",
+      "bytes": 42432,
+      "resize_width": 165,
+      "resize_height": 48,
+      "resized_path": "resized/line-2.rgb24.bgr8",
+      "resized_bytes": 23760,
+      "resized_sha256": "c6cec16d3b76be17b4776e072e309c1c3e173bf7fd6667daa2070d31f8091281"
+    },
+    {
+      "key": "line-3",
+      "pixel_format": "Gray8",
+      "width": 262,
+      "height": 64,
+      "stride_bytes": 265,
+      "sha256": "cb6f8cb7062f39d7bdd34cdc90ff506fd2e774075674b6192fd5db29f86cf36e",
+      "truth": {
+        "text": "CPU inference",
+        "font_size": 36
+      },
+      "path": "pixels/line-3.gray8",
+      "bytes": 16960,
+      "resize_width": 197,
+      "resize_height": 48,
+      "resized_path": "resized/line-3.gray8.bgr8",
+      "resized_bytes": 28368,
+      "resized_sha256": "3c12293b469d7eac4fa2e3f91f95ae460ecb8c3554db2b11f5395a4e96f1e790"
+    },
+    {
+      "key": "line-3",
+      "pixel_format": "RGB24",
+      "width": 262,
+      "height": 64,
+      "stride_bytes": 789,
+      "sha256": "9502f025009c7f2abaad16fae82bb3a2755eef488a638d70d2cc435ea6af8742",
+      "truth": {
+        "text": "CPU inference",
+        "font_size": 36
+      },
+      "path": "pixels/line-3.rgb24",
+      "bytes": 50496,
+      "resize_width": 197,
+      "resize_height": 48,
+      "resized_path": "resized/line-3.rgb24.bgr8",
+      "resized_bytes": 28368,
+      "resized_sha256": "3c12293b469d7eac4fa2e3f91f95ae460ecb8c3554db2b11f5395a4e96f1e790"
+    },
+    {
+      "key": "line-4",
+      "pixel_format": "Gray8",
+      "width": 248,
+      "height": 64,
+      "stride_bytes": 251,
+      "sha256": "83aabe276ad6eb6fa76c8b2f4dc267f0377ceabf0fe8bb593de5e8ba74ca60da",
+      "truth": {
+        "text": "订单编号2026",
+        "font_size": 36
+      },
+      "path": "pixels/line-4.gray8",
+      "bytes": 16064,
+      "resize_width": 186,
+      "resize_height": 48,
+      "resized_path": "resized/line-4.gray8.bgr8",
+      "resized_bytes": 26784,
+      "resized_sha256": "71b87a8e34ae47b1708686a863bfb95b444e468bf142f791a73cb57f27bb94d0"
+    },
+    {
+      "key": "line-4",
+      "pixel_format": "RGB24",
+      "width": 248,
+      "height": 64,
+      "stride_bytes": 747,
+      "sha256": "7071d28cfd0e51dbf49e3fb493d32e58684e08c32bcc9b0a640d8c7a2653f706",
+      "truth": {
+        "text": "订单编号2026",
+        "font_size": 36
+      },
+      "path": "pixels/line-4.rgb24",
+      "bytes": 47808,
+      "resize_width": 186,
+      "resize_height": 48,
+      "resized_path": "resized/line-4.rgb24.bgr8",
+      "resized_bytes": 26784,
+      "resized_sha256": "71b87a8e34ae47b1708686a863bfb95b444e468bf142f791a73cb57f27bb94d0"
+    },
+    {
+      "key": "line-5",
+      "pixel_format": "Gray8",
+      "width": 266,
+      "height": 64,
+      "stride_bytes": 269,
+      "sha256": "58672bf24fd5f448ba2535b4449f9a218d409acab1c5d05a8269a4ba059d10c4",
+      "truth": {
+        "text": "OpenAI 12345",
+        "font_size": 36
+      },
+      "path": "pixels/line-5.gray8",
+      "bytes": 17216,
+      "resize_width": 200,
+      "resize_height": 48,
+      "resized_path": "resized/line-5.gray8.bgr8",
+      "resized_bytes": 28800,
+      "resized_sha256": "0a92e233c0547e8b85d681f76a290258b38ac357f7ad7c656410ab9dfd129ba8"
+    },
+    {
+      "key": "line-5",
+      "pixel_format": "RGB24",
+      "width": 266,
+      "height": 64,
+      "stride_bytes": 801,
+      "sha256": "f5cd5f727cfed7bc6272848a067933b3ced807f6c5f5fa4f5e6db5cdeac0f809",
+      "truth": {
+        "text": "OpenAI 12345",
+        "font_size": 36
+      },
+      "path": "pixels/line-5.rgb24",
+      "bytes": 51264,
+      "resize_width": 200,
+      "resize_height": 48,
+      "resized_path": "resized/line-5.rgb24.bgr8",
+      "resized_bytes": 28800,
+      "resized_sha256": "0a92e233c0547e8b85d681f76a290258b38ac357f7ad7c656410ab9dfd129ba8"
+    },
+    {
+      "key": "synthetic-0",
+      "pixel_format": "Gray8",
+      "width": 1,
+      "height": 1,
+      "stride_bytes": 4,
+      "path": "pixels/synthetic-0.gray8",
+      "bytes": 1,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+      "resize_width": 7,
+      "resize_height": 5,
+      "resized_path": "resized/synthetic-0.gray8.bgr8",
+      "resized_bytes": 105,
+      "resized_sha256": "523c41464ee47d61350e15bc091bc970d73ae2d00bfe7a88bc7fe00ae6202c75"
+    },
+    {
+      "key": "synthetic-0",
+      "pixel_format": "RGB24",
+      "width": 1,
+      "height": 1,
+      "stride_bytes": 6,
+      "path": "pixels/synthetic-0.rgb24",
+      "bytes": 3,
+      "sha256": "e1030897e273af417a3707fdac8c824164840d13de2447da15f7e4a04e091f44",
+      "resize_width": 7,
+      "resize_height": 5,
+      "resized_path": "resized/synthetic-0.rgb24.bgr8",
+      "resized_bytes": 105,
+      "resized_sha256": "ae43aa065fce665c9638cbd0feceec2fecb7fef0cd8673f4bcc68ee44b87d076"
+    },
+    {
+      "key": "synthetic-1",
+      "pixel_format": "Gray8",
+      "width": 2,
+      "height": 2,
+      "stride_bytes": 5,
+      "path": "pixels/synthetic-1.gray8",
+      "bytes": 7,
+      "sha256": "cb10aa65b378271cc0cbb7f8c47316b63c1f7f54401985dec96e23f36521b9ca",
+      "resize_width": 3,
+      "resize_height": 3,
+      "resized_path": "resized/synthetic-1.gray8.bgr8",
+      "resized_bytes": 27,
+      "resized_sha256": "943b89e96019b8044553321836f072cbad394f7c6423580b3a7866757ee3074b"
+    },
+    {
+      "key": "synthetic-1",
+      "pixel_format": "RGB24",
+      "width": 2,
+      "height": 2,
+      "stride_bytes": 9,
+      "path": "pixels/synthetic-1.rgb24",
+      "bytes": 15,
+      "sha256": "4938e798737bd73b27e989cfc9f8620a9467a43ddc361a87c543a8d37c66fc19",
+      "resize_width": 3,
+      "resize_height": 3,
+      "resized_path": "resized/synthetic-1.rgb24.bgr8",
+      "resized_bytes": 27,
+      "resized_sha256": "c0d09087054eca3954e403f89253d7bfb7a708793cc82b67968041a9e9b0c6d7"
+    },
+    {
+      "key": "synthetic-2",
+      "pixel_format": "Gray8",
+      "width": 7,
+      "height": 3,
+      "stride_bytes": 10,
+      "path": "pixels/synthetic-2.gray8",
+      "bytes": 27,
+      "sha256": "52f6e1e50006d92ad59bd976f89de37d8abf7ebea329673196d853eb241cd79e",
+      "resize_width": 11,
+      "resize_height": 8,
+      "resized_path": "resized/synthetic-2.gray8.bgr8",
+      "resized_bytes": 264,
+      "resized_sha256": "aecf9a78156a8cca8408efd4c98163e756127a1abd91a998ec94e24dd81bf741"
+    },
+    {
+      "key": "synthetic-2",
+      "pixel_format": "RGB24",
+      "width": 7,
+      "height": 3,
+      "stride_bytes": 24,
+      "path": "pixels/synthetic-2.rgb24",
+      "bytes": 69,
+      "sha256": "bbae1530f2ea4bd593654ba75ccd907ec4539c74d3955e0108c363f3db15e901",
+      "resize_width": 11,
+      "resize_height": 8,
+      "resized_path": "resized/synthetic-2.rgb24.bgr8",
+      "resized_bytes": 264,
+      "resized_sha256": "34cae526825b1394488b6892d41a5e60f59898fe5beeee5977b948fe0139623d"
+    },
+    {
+      "key": "synthetic-3",
+      "pixel_format": "Gray8",
+      "width": 19,
+      "height": 13,
+      "stride_bytes": 22,
+      "path": "pixels/synthetic-3.gray8",
+      "bytes": 283,
+      "sha256": "1232ce1b2ca784e318408e9ec8d96fd3445c6e027efb07b668f3d041aca1e7f1",
+      "resize_width": 8,
+      "resize_height": 7,
+      "resized_path": "resized/synthetic-3.gray8.bgr8",
+      "resized_bytes": 168,
+      "resized_sha256": "25af405e33898dd3e2057ac07cb8f16fcb50a7a1bade29f07251148e05642076"
+    },
+    {
+      "key": "synthetic-3",
+      "pixel_format": "RGB24",
+      "width": 19,
+      "height": 13,
+      "stride_bytes": 60,
+      "path": "pixels/synthetic-3.rgb24",
+      "bytes": 777,
+      "sha256": "c026b398ea4ef6aac93c06d79b66011e40532a40950cc3d45fe3be5d56634dbb",
+      "resize_width": 8,
+      "resize_height": 7,
+      "resized_path": "resized/synthetic-3.rgb24.bgr8",
+      "resized_bytes": 168,
+      "resized_sha256": "37d2610f5415cfa1a7bd825f037e7eb65f5bcdf50bde81bc2c379fa680a893a4"
+    },
+    {
+      "key": "synthetic-4",
+      "pixel_format": "Gray8",
+      "width": 4,
+      "height": 7,
+      "stride_bytes": 7,
+      "path": "pixels/synthetic-4.gray8",
+      "bytes": 46,
+      "sha256": "97d347eadc9903f08723ed7adec86f93146c52a5ff9ad30438813612aa44abb5",
+      "resize_width": 9,
+      "resize_height": 2,
+      "resized_path": "resized/synthetic-4.gray8.bgr8",
+      "resized_bytes": 54,
+      "resized_sha256": "4f831345404a7277491e71403b63475046ebb2af5b7585a3da18afdcd843b93e"
+    },
+    {
+      "key": "synthetic-4",
+      "pixel_format": "RGB24",
+      "width": 4,
+      "height": 7,
+      "stride_bytes": 15,
+      "path": "pixels/synthetic-4.rgb24",
+      "bytes": 102,
+      "sha256": "1f975b332bb05f37430de4415b34f4c2dd891708880783594eecd0529967d232",
+      "resize_width": 9,
+      "resize_height": 2,
+      "resized_path": "resized/synthetic-4.rgb24.bgr8",
+      "resized_bytes": 54,
+      "resized_sha256": "7d5f4726e4856cd3f473a18353a43aad4d5ff037ac9a1f43ce6d44a000cab79d"
+    },
+    {
+      "key": "synthetic-5",
+      "pixel_format": "Gray8",
+      "width": 17,
+      "height": 11,
+      "stride_bytes": 20,
+      "path": "pixels/synthetic-5.gray8",
+      "bytes": 217,
+      "sha256": "6716d79e33f8e5bf8b075776e6c4e65d5b4250f3019a043c261e8a933954c2ff",
+      "resize_width": 32,
+      "resize_height": 19,
+      "resized_path": "resized/synthetic-5.gray8.bgr8",
+      "resized_bytes": 1824,
+      "resized_sha256": "13d78b67d2fce17ac70ddf8c4fc8e6ac79adc4246fa088d5c9a85a7b5723d852"
+    },
+    {
+      "key": "synthetic-5",
+      "pixel_format": "RGB24",
+      "width": 17,
+      "height": 11,
+      "stride_bytes": 54,
+      "path": "pixels/synthetic-5.rgb24",
+      "bytes": 591,
+      "sha256": "e1a5046cceeccadc93685851a9bc9bc5d1c26c18c7559dce0bfbb29f37eae70c",
+      "resize_width": 32,
+      "resize_height": 19,
+      "resized_path": "resized/synthetic-5.rgb24.bgr8",
+      "resized_bytes": 1824,
+      "resized_sha256": "3a067adbf820756269e73e3a824d5bf5c9cb96c3881ef040a36494c32c78ecf1"
+    },
+    {
+      "key": "synthetic-6",
+      "pixel_format": "Gray8",
+      "width": 6,
+      "height": 4,
+      "stride_bytes": 9,
+      "path": "pixels/synthetic-6.gray8",
+      "bytes": 33,
+      "sha256": "13a535a4cb78fd859e6da8c7e7fc67a670112210b61a3882ba389cb143a72aa6",
+      "resize_width": 3,
+      "resize_height": 2,
+      "resized_path": "resized/synthetic-6.gray8.bgr8",
+      "resized_bytes": 18,
+      "resized_sha256": "c376a3cd26d03161240ca72ff16c595e8e3e2975edf8eea200aaac318f5b423d"
+    },
+    {
+      "key": "synthetic-6",
+      "pixel_format": "RGB24",
+      "width": 6,
+      "height": 4,
+      "stride_bytes": 21,
+      "path": "pixels/synthetic-6.rgb24",
+      "bytes": 81,
+      "sha256": "fe937afd17acc05714796c5e3b3f392656e22d1c45964b511f9b09b63aa77676",
+      "resize_width": 3,
+      "resize_height": 2,
+      "resized_path": "resized/synthetic-6.rgb24.bgr8",
+      "resized_bytes": 18,
+      "resized_sha256": "1a28877248ee708f221a35a5f6a4cc3f7135fa22906cc135a863dc58c8285da2"
+    },
+    {
+      "key": "synthetic-7",
+      "pixel_format": "Gray8",
+      "width": 97,
+      "height": 61,
+      "stride_bytes": 100,
+      "path": "pixels/synthetic-7.gray8",
+      "bytes": 6097,
+      "sha256": "1d6581398c0f2446012445bcab6d38ee0658931a6f535af20d97b7f6402ae970",
+      "resize_width": 77,
+      "resize_height": 48,
+      "resized_path": "resized/synthetic-7.gray8.bgr8",
+      "resized_bytes": 11088,
+      "resized_sha256": "ba5189f033ac57255b0b35c16b16d36319fec7c6babd796b941ef6aa0a5d6466"
+    },
+    {
+      "key": "synthetic-7",
+      "pixel_format": "RGB24",
+      "width": 97,
+      "height": 61,
+      "stride_bytes": 294,
+      "path": "pixels/synthetic-7.rgb24",
+      "bytes": 17931,
+      "sha256": "4d4c4aa13e3d7d367f8298f500d53eb53f9b281c4b76299f170912174632f898",
+      "resize_width": 77,
+      "resize_height": 48,
+      "resized_path": "resized/synthetic-7.rgb24.bgr8",
+      "resized_bytes": 11088,
+      "resized_sha256": "81544167360dc7d11093c69a2b14f6b1de321bdf3fbddbe10b5671e82afe387c"
+    },
+    {
+      "key": "synthetic-8",
+      "pixel_format": "Gray8",
+      "width": 4096,
+      "height": 3,
+      "stride_bytes": 4099,
+      "path": "pixels/synthetic-8.gray8",
+      "bytes": 12294,
+      "sha256": "b6926a649c3df0c782d8784633c7895a5e6cf69d984881791ea41230304f4ab1",
+      "resize_width": 319,
+      "resize_height": 48,
+      "resized_path": "resized/synthetic-8.gray8.bgr8",
+      "resized_bytes": 45936,
+      "resized_sha256": "71f8ac7d64a85a65aba3babf41dfff1000088da72016a54a7eb4039ee7bd1215"
+    },
+    {
+      "key": "synthetic-8",
+      "pixel_format": "RGB24",
+      "width": 4096,
+      "height": 3,
+      "stride_bytes": 12291,
+      "path": "pixels/synthetic-8.rgb24",
+      "bytes": 36870,
+      "sha256": "adcbbd6533ae43698878b1c8263f53ec957354c46c85a5027ac45ea279ff5167",
+      "resize_width": 319,
+      "resize_height": 48,
+      "resized_path": "resized/synthetic-8.rgb24.bgr8",
+      "resized_bytes": 45936,
+      "resized_sha256": "c170b2ab89e5e973de953f7ada6a0ee58e1041a63f8bd1af485bdb5b225b3e62"
+    },
+    {
+      "key": "synthetic-9",
+      "pixel_format": "Gray8",
+      "width": 3,
+      "height": 4096,
+      "stride_bytes": 6,
+      "path": "pixels/synthetic-9.gray8",
+      "bytes": 24573,
+      "sha256": "ebd8ff0e016a275f1dbcf53b3a74c970a361ac82e0bfe5a0941a55a58073f5ba",
+      "resize_width": 1,
+      "resize_height": 48,
+      "resized_path": "resized/synthetic-9.gray8.bgr8",
+      "resized_bytes": 144,
+      "resized_sha256": "c7fa078da5f2c104368a296b2f539534aae46dfcd05ad7c7053afdc0d175747c"
+    },
+    {
+      "key": "synthetic-9",
+      "pixel_format": "RGB24",
+      "width": 3,
+      "height": 4096,
+      "stride_bytes": 12,
+      "path": "pixels/synthetic-9.rgb24",
+      "bytes": 49149,
+      "sha256": "1ccb8acb78334e559801237c9b673e1ae202886ac0beec8d0cbf6042de348f32",
+      "resize_width": 1,
+      "resize_height": 48,
+      "resized_path": "resized/synthetic-9.rgb24.bgr8",
+      "resized_bytes": 144,
+      "resized_sha256": "a748be83e42a488d9994630cfbe41fb85f48a605b9d83ffbe9ea885f8f1974f8"
+    }
+  ]
+}

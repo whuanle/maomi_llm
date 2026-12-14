@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <!-- One immutable local release train. Never reuse this version with different payloads. -->
+    <MaomiPackageVersion Condition="'$(MaomiPackageVersion)' == ''">0.2.0-alpha.20261209.1a259a1.9</MaomiPackageVersion>
+    <Version Condition="'$(IsPackable)' == 'true'">$(MaomiPackageVersion)</Version>
+    <PackageVersion Condition="'$(IsPackable)' == 'true'">$(MaomiPackageVersion)</PackageVersion>
+  </PropertyGroup>
+  <Target Name="PinMaomiPackageDependencies" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)">
+        <ProjectVersion>[$(MaomiPackageVersion)]</ProjectVersion>
+      </_ProjectReferencesWithVersions>
+    </ItemGroup>
+  </Target>
+</Project>

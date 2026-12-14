@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.Runtime.Translation.Marian/Maomi.Runtime.Translation.Marian.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.MiniLM/Maomi.Runtime.Embedding.MiniLM.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.Bge/Maomi.Runtime.Embedding.Bge.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.E5/Maomi.Runtime.Embedding.E5.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.Gte/Maomi.Runtime.Embedding.Gte.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.Granite/Maomi.Runtime.Embedding.Granite.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.MpNet/Maomi.Runtime.Embedding.MpNet.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.MultilingualE5/Maomi.Runtime.Embedding.MultilingualE5.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.MultilingualMiniLM/Maomi.Runtime.Embedding.MultilingualMiniLM.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.Nomic/Maomi.Runtime.Embedding.Nomic.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Decision.VerdictSmall/Maomi.Runtime.Decision.VerdictSmall.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Decision.WattFlash/Maomi.Runtime.Decision.WattFlash.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Jev/Maomi.Runtime.Jev.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Translation.Hunyuan/Maomi.Runtime.Translation.Hunyuan.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Translation.Plamo/Maomi.Runtime.Translation.Plamo.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Translation.IndexTranslate/Maomi.Runtime.Translation.IndexTranslate.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Translation.M2M100/Maomi.Runtime.Translation.M2M100.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.JevEmbed/Maomi.Runtime.Embedding.JevEmbed.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Jev.JevOS/Maomi.Runtime.Jev.JevOS.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Jev.JevOS.V5/Maomi.Runtime.Jev.JevOS.V5.csproj" />
+  </ItemGroup>
+</Project>

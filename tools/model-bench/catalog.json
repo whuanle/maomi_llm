@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "researchDate": "2026-12-08",
+  "root": "G:/models/maomi-bench",
+  "models": [
+    {"id":"granite-docling-v2-500m","task":"ocr","repo":"ibm-granite/granite-docling-v2-500m","revision":"5c755096c2bda47ca448794fb842f758dd959a58","format":"safetensors","reference":"granite_docling","license":"apache-2.0","parametersApprox":540000000},
+    {"id":"glm-ocr","task":"ocr","repo":"zai-org/GLM-OCR","revision":"2e85a62840ccac27daa451df36c736c4636b8628","format":"safetensors","reference":"glm_ocr","license":"mit","parametersApprox":900000000},
+    {"id":"lightonocr-3-0.8b","task":"ocr","repo":"lightonai/LightOnOCR-3-0.8B","revision":"36d8636925327c671bd8e479c517a004f7566bd9","format":"safetensors","reference":"lightonocr","license":"apache-2.0","parametersApprox":800000000},
+    {"id":"pp-ocrv6-small-det","group":"pp-ocrv6-small","task":"ocr","repo":"PaddlePaddle/PP-OCRv6_small_det","revision":"106c97591b235f607453300d9fc8c1cad1b25488","format":"paddle","reference":"paddle_det","license":"apache-2.0","parametersApprox":2480000},
+    {"id":"pp-ocrv6-small-rec","group":"pp-ocrv6-small","task":"ocr","repo":"PaddlePaddle/PP-OCRv6_small_rec","revision":"bd619643acac4b9650c040234da8d944476ee3f1","format":"paddle","reference":"paddle_rec","license":"apache-2.0","parametersApprox":5220000},
+    {"id":"hy-mt2-1.8b","task":"translation","repo":"tencent/Hy-MT2-1.8B","revision":"2518b5470cae9c6752518a7b2d2cdbebcde2e622","format":"safetensors","reference":"hunyuan","license":"apache-2.0","parametersApprox":1800000000},
+    {"id":"nllb-200-distilled-600m","task":"translation","repo":"facebook/nllb-200-distilled-600M","revision":"f8d333a098d19b4fd9a8b18f94170487ad3f821d","format":"pytorch","reference":"nllb","license":"cc-by-nc-4.0","parametersApprox":600000000},
+    {"id":"opus-mt-en-zh","task":"translation","repo":"Helsinki-NLP/opus-mt-en-zh","revision":"408d9bc410a388e1d9aef112a2daba955b945255","format":"pytorch","reference":"marian","license":"apache-2.0","parametersApprox":77943296,"reuseDirectory":"F:/workspace/maomi_llm/artifacts/models/opus-mt-en-zh"},
+    {"id":"jevembed-qwen3-0.6b","task":"decision","repo":"HIT-TMG/JevEmbed-Qwen3-Embedding-0.6B","revision":"e4a71aacd9b47ae6106fe57b7bf1c39992dc7ab1","format":"safetensors","reference":"jevembed","license":"apache-2.0","parametersApprox":600000000},
+    {"id":"jevembed-kalm-mini","task":"decision","repo":"HIT-TMG/JevEmbed-KaLM-Embedding-V2.5","revision":"f23f17857e6a55b164eab868ce21e8a57970371a","format":"safetensors","reference":"jevembed","license":"apache-2.0","parametersApprox":500000000},
+    {"id":"jevos-v4","task":"decision","repo":"feder-cr/jev","revision":"95575aec49b6e90a30c94fef3d59b315dd060780","format":"gguf","reference":"jevos","license":"mit","parametersApprox":800000000,"include":["README.md","jevos-v4-q8_0.gguf","model/model.json","model/tokenizer.json","model/openvino_model.bin","model/openvino_model.xml","model/tokenizer.gguf"]}
+  ],
+  "notes": [
+    "Four OCR systems: the two PP-OCRv6 components form one pipeline, not two competing systems.",
+    "Parameter counts are model-card approximations, not measured RAM requirements.",
+    "NLLB is a research baseline with a noncommercial license. Marian is a legacy low-resource English-to-Chinese baseline.",
+    "Text decision models are distinct from Maomi's recurrent event JEV reference. They require new C# adapters."
+  ]
+}

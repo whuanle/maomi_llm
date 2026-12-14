@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Maomi.Runtime.Embedding.MiniLM/MiniLmQ8.cs" Link="MiniLmQ8.cs" />
+    <Compile Include="../../src/Maomi.Runtime.Embedding.Shared/EmbeddingProjection.cs" Link="EmbeddingProjection.cs" />
+    <Compile Include="../../src/Maomi.Runtime.Embedding.Shared/BertWorkspace.cs" Link="BertWorkspace.cs" />
+    <Compile Include="../Maomi.Embedding.Families.Tests/FamilyHost.cs" Link="BertHost.cs" />
+    <Compile Include="../Maomi.Embedding.Community.Tests/FamilyHost.cs" Link="EncoderHost.cs" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.Bge/Maomi.Runtime.Embedding.Bge.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.Gte/Maomi.Runtime.Embedding.Gte.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.E5/Maomi.Runtime.Embedding.E5.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.MpNet/Maomi.Runtime.Embedding.MpNet.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.MultilingualMiniLM/Maomi.Runtime.Embedding.MultilingualMiniLM.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.MultilingualE5/Maomi.Runtime.Embedding.MultilingualE5.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.Granite/Maomi.Runtime.Embedding.Granite.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.Nomic/Maomi.Runtime.Embedding.Nomic.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.JevEmbed/Maomi.Runtime.Embedding.JevEmbed.csproj" />
+    <ProjectReference Include="../../src/Maomi.Runtime.Embedding.MiniLM/Maomi.Runtime.Embedding.MiniLM.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../src/ModelKernels/DenseHeadAttention.cs" Link="Shared/DenseHeadAttention.cs" />
+  </ItemGroup>
+</Project>

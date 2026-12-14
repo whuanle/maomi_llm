@@ -1,0 +1,36 @@
+{
+  "tool": "gguf",
+  "version": "0.19.0",
+  "quantizationVersion": 2,
+  "ggmlSourceCommit": "4b326040f9303c302abf1ab9703261be2286b167",
+  "ggmlSourceFiles": {
+    "include/ggml.h": "b9d78326a718c78caadb2d64663026853f3995587bbce6faf1a35baf1057cbc1",
+    "src/ggml-quants.c": "1665bffa9c0ef0e692f8799523a729879960a6aa07adaa32f9efb41f7076a3da",
+    "src/ggml-common.h": "0061131b615c5721fc88a78feeb22c1f8c450f1c2646a317d80796a653bf595c"
+  },
+  "sourceUrl": "https://github.com/ggml-org/llama.cpp/tree/master/gguf-py",
+  "packageWheelSha256": "70bcd10edfe697fb2dad6e40af2234b9d8ece9a41a99761405121ebda1c3c1cd",
+  "decoderSourceSha256": "db403c3b2292d3f2c5cfef4109d4b5745f437b5599c7afc94d4b97feca7e9247",
+  "files": [
+    {
+      "name": "q8_0.bin",
+      "bytes": 136,
+      "sha256": "e7ee28bc0c841ad0970600d4dcaecd9ee25db13616f54920100ac69ef1cd92f1"
+    },
+    {
+      "name": "q8_0.f32le",
+      "bytes": 512,
+      "sha256": "09fea9aac375e686701645a8e8e0651e939e5b2a502a4d0e4ae3fcfaa2df2b58"
+    },
+    {
+      "name": "q4_0.bin",
+      "bytes": 72,
+      "sha256": "c7120595c5412ac9d868f042b9dfe287959ee5d788db02dab70af1c1089e0c53"
+    },
+    {
+      "name": "q4_0.f32le",
+      "bytes": 512,
+      "sha256": "c55c893785daa424b9ed3a696c757e1c3cd22f12152414e7c5fee58575ed6120"
+    }
+  ]
+}

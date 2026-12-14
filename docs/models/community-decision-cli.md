@@ -1,0 +1,25 @@
+# 决策模型 CLI
+
+从仓库根目录构建，给每次构建独立 artifacts path：
+
+```powershell
+dotnet build src/Maomi.Cli -c Release --artifacts-path artifacts/my-unique-decision-cli
+$cli='artifacts/my-unique-decision-cli/bin/Maomi.Cli/release/Maomi.Cli.dll'
+dotnet $cli decision --profile verdict-small --model G:/models/maomi-bench/verdict-small/model.safetensors --input request.json --request-id route-1 --timeout-ms 30000
+```
+
+Verdict/Watt 的 request.json：
+
+```json
+{"operation":"choose","state":"I was billed twice.","instructions":"Classify the request.","options":[{"label":"billing","description":"Payments and refunds"},{"label":"technical","description":"Errors and outages"}]}
+```
+
+Score 使用 `"operation":"score","levels":["negative","neutral","positive"]`；Noul 使用 `"operation":"noul"` 与 state/instructions；Tokenize 使用 `{"operation":"tokenize","text":"Hello."}`。多题 `operation:"run"` 接受 `questions` 数组，各项含 id、operation、instructions、options/levels；仅 Verdict 可把 state 换成 JSON object/array/scalar，按固定上游协议展开。
+
+JevOS 显式使用 `--profile jevos-v4` 或 `jevos-v5` 和各自模型路径。Choose 用字符串数组 candidates，Score 用字符串数组 levels；Noul/run 使用 state/instructions 执行原二元 Run。另支持 `run-prompt` 的 prompt、`run-tokens` 的 tokens、tokenize 的 text。不同架构的候选协议不相同，不隐式把对象候选改成 JevOS 文本。未知操作（包括 chat/embedding）明确拒绝。
+
+`--sha256 <64hex>` 在映射前实际校验完整文件；值必须来自宿主信任的发布清单。`--cancel-after-ms <ms>` 在 session 创建后请求取消，`--timeout-ms <ms>` 是 Core 任务 deadline。Ctrl+C 可取消加载或任务。JSON 文件最多 256 KiB/depth32，系列继续执行自己的字节/token/候选门槛；Watt 的整个 packed 请求最多 8192。运行结果为一行 JSON，含任务、会话、模型身份和 RequestId；业务关联不是权限或自动去重凭证。
+
+退出码：成功 0、任务失败 1、无效参数/不支持组合 2、取消 5、任务超时 6；加载 EngineException 沿用既有 CLI 错误映射。清理与 drain 在进程返回前完成。Windows x64 NativeAOT 命令增加 `-r win-x64 -p:PublishAot=true -p:OS=Windows_NT -p:IlcInstructionSet=avx2`，并使用新的 artifacts path/output。
+
+本轮实际执行与限制见 集中报告（本地资料）。

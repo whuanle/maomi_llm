@@ -1,0 +1,86 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Maomi.Runtime.Onnx/Maomi.Runtime.Onnx.csproj" />
+    <Project Path="src/Maomi.Runtime.Translation.Hunyuan/Maomi.Runtime.Translation.Hunyuan.csproj" />
+    <Project Path="src/Maomi.Runtime.Translation.IndexTranslate/Maomi.Runtime.Translation.IndexTranslate.csproj" />
+    <Project Path="src/Maomi.Runtime.Translation.M2M100/Maomi.Runtime.Translation.M2M100.csproj" />
+    <Project Path="src/Maomi.Runtime.Translation.Plamo/Maomi.Runtime.Translation.Plamo.csproj" />
+    <Project Path="src/Maomi.Runtime.Ocr.Oxr/Maomi.Runtime.Ocr.Oxr.csproj" />
+    <Project Path="src/Maomi.Runtime.Ocr.PaddleCtc/Maomi.Runtime.Ocr.PaddleCtc.csproj" />
+    <Project Path="src/Maomi.Runtime.Ocr.PpOcrV3/Maomi.Runtime.Ocr.PpOcrV3.csproj" />
+    <Project Path="src/Maomi.Runtime.Ocr.PpOcrV5/Maomi.Runtime.Ocr.PpOcrV5.csproj" />
+    <Project Path="src/Maomi.Runtime.Ocr.PpOcrV6/Maomi.Runtime.Ocr.PpOcrV6.csproj" />
+    <Project Path="src/Maomi.Runtime.Jev.JevOS.V5/Maomi.Runtime.Jev.JevOS.V5.csproj" />
+    <Project Path="src/Maomi.Runtime.Decision.WattFlash/Maomi.Runtime.Decision.WattFlash.csproj" />
+    <Project Path="src/Maomi.Runtime.Decision.VerdictSmall/Maomi.Runtime.Decision.VerdictSmall.csproj" />
+    <Project Path="src/Maomi.Runtime.Decision.Common/Maomi.Runtime.Decision.Common.csproj" />
+    <Project Path="src/Maomi.Runtime.Jev.JevOS/Maomi.Runtime.Jev.JevOS.csproj" /><Project Path="src/Maomi.Runtime.Jev/Maomi.Runtime.Jev.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.JevEmbed/Maomi.Runtime.Embedding.JevEmbed.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.Bert/Maomi.Runtime.Embedding.Bert.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.Bge/Maomi.Runtime.Embedding.Bge.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.E5/Maomi.Runtime.Embedding.E5.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.Gte/Maomi.Runtime.Embedding.Gte.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.Encoders/Maomi.Runtime.Embedding.Encoders.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.MultilingualMiniLM/Maomi.Runtime.Embedding.MultilingualMiniLM.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.MpNet/Maomi.Runtime.Embedding.MpNet.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.MultilingualE5/Maomi.Runtime.Embedding.MultilingualE5.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.Nomic/Maomi.Runtime.Embedding.Nomic.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.Granite/Maomi.Runtime.Embedding.Granite.csproj" />
+    <Project Path="src/Maomi.Runtime.Embedding.MiniLM/Maomi.Runtime.Embedding.MiniLM.csproj" /><Project Path="src/Maomi.Runtime.Embedding/Maomi.Runtime.Embedding.csproj" />
+    <Project Path="src/Maomi.Runtime.Ocr.PpOcrV4/Maomi.Runtime.Ocr.PpOcrV4.csproj" /><Project Path="src/Maomi.Runtime.Ocr/Maomi.Runtime.Ocr.csproj" /><Project Path="src/Maomi.Runtime.Translation.Marian/Maomi.Runtime.Translation.Marian.csproj" /><Project Path="src/Maomi.Runtime.BM25/Maomi.Runtime.BM25.csproj" />
+    <Project Path="src/Maomi.Runtime/Maomi.Runtime.csproj" />
+    <Project Path="src/Maomi.Cli/Maomi.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Maomi.Embedding.Cpu.Tests/Maomi.Embedding.Cpu.Tests.csproj" />
+    <Project Path="tests/Maomi.WattFlash.Cpu.Tests/Maomi.WattFlash.Cpu.Tests.csproj" />
+    <Project Path="tests/Maomi.Hunyuan.PublicConsumer/Maomi.Hunyuan.PublicConsumer.csproj" />
+    <Project Path="tests/Maomi.Hunyuan.Tests/Maomi.Hunyuan.Tests.csproj" />
+    <Project Path="tests/Maomi.IndexTranslate.PublicConsumer/Maomi.IndexTranslate.PublicConsumer.csproj" />
+    <Project Path="tests/Maomi.IndexTranslate.Tests/Maomi.IndexTranslate.Tests.csproj" />
+    <Project Path="tests/Maomi.M2M100.PublicConsumer/Maomi.M2M100.PublicConsumer.csproj" />
+    <Project Path="tests/Maomi.M2M100.Tests/Maomi.M2M100.Tests.csproj" />
+    <Project Path="tests/Maomi.Ocr.MultiModel.PublicConsumer/Maomi.Ocr.MultiModel.PublicConsumer.csproj" />
+    <Project Path="tests/Maomi.Onnx.Ctc.PublicConsumer/Maomi.Onnx.Ctc.PublicConsumer.csproj" />
+    <Project Path="tests/Maomi.Onnx.Tests/Maomi.Onnx.Tests.csproj" />
+    <Project Path="tests/Maomi.Oxr.PublicConsumer/Maomi.Oxr.PublicConsumer.csproj" />
+    <Project Path="tests/Maomi.Oxr.Tests/Maomi.Oxr.Tests.csproj" />
+    <Project Path="tests/Maomi.Plamo.PublicConsumer/Maomi.Plamo.PublicConsumer.csproj" />
+    <Project Path="tests/Maomi.Plamo.Tests/Maomi.Plamo.Tests.csproj" />
+    <Project Path="tests/Maomi.Translation.Compatibility.Tests/Maomi.Translation.Compatibility.Tests.csproj" />
+    <Project Path="tests/Maomi.Translation.Inference.Tests/Maomi.Translation.Inference.Tests.csproj" />
+    <Project Path="tests/Maomi.JevOS.Inference.PackageConsumer/Maomi.JevOS.Inference.PackageConsumer.csproj" />
+    <Project Path="tests/Maomi.CommunityDecision.PackageConsumer/Maomi.CommunityDecision.PackageConsumer.csproj" />
+    <Project Path="tests/Maomi.CommunityDecision.Tests/Maomi.CommunityDecision.Tests.csproj" /><Project Path="tests/Maomi.CoreOnly.Tests/Maomi.CoreOnly.Tests.csproj" />
+    <Project Path="tests/Maomi.Inference.PublicConsumer/Maomi.Inference.PublicConsumer.csproj" />
+    <Project Path="tests/Maomi.Inference.MiniLmConsumer/Maomi.Inference.MiniLmConsumer.csproj" />
+    <Project Path="tests/Maomi.Embedding.Families.Tests/Maomi.Embedding.Families.Tests.csproj" />
+    <Project Path="tests/Maomi.Embedding.Community.Tests/Maomi.Embedding.Community.Tests.csproj" />
+    <Project Path="tests/Maomi.Runtime.Embedding.Tests/Maomi.Runtime.Embedding.Tests.csproj" />
+    <Project Path="tests/Maomi.Runtime.Tests/Maomi.Runtime.Tests.csproj" />
+    <Project Path="tests/Maomi.JevEmbed.Tests/Maomi.JevEmbed.Tests.csproj" />
+    <Project Path="tests/Maomi.JevOS.Tests/Maomi.JevOS.Tests.csproj" />
+    <Project Path="tests/Maomi.Ocr.PublicConsumer/Maomi.Ocr.PublicConsumer.csproj" />
+    <Project Path="tests/Maomi.RealModel.Tests/Maomi.RealModel.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Maomi.CoreSoak/Maomi.CoreSoak.csproj" />
+    <Project Path="tools/Maomi.ModelProbe/Maomi.ModelProbe.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Maomi.Ocr.Demo/Maomi.Ocr.Demo.csproj" />
+    <Project Path="benchmarks/Maomi.CommunityDecision.Benchmarks/Maomi.CommunityDecision.Benchmarks.csproj" />
+    <Project Path="benchmarks/Maomi.Core.Benchmarks/Maomi.Core.Benchmarks.csproj" />
+    <Project Path="benchmarks/Maomi.Benchmarks/Maomi.Benchmarks.csproj" />
+    <Project Path="benchmarks/Maomi.Embedding.Benchmarks/Maomi.Embedding.Benchmarks.csproj" />
+    <Project Path="benchmarks/Maomi.Embedding.Families.Benchmarks/Maomi.Embedding.Families.Benchmarks.csproj" />
+    <Project Path="benchmarks/Maomi.Embedding.Community.Benchmarks/Maomi.Embedding.Community.Benchmarks.csproj" />
+    <Project Path="benchmarks/Maomi.FamilyComparison/Maomi.FamilyComparison.csproj" />
+    <Project Path="benchmarks/Maomi.Jev.Benchmarks/Maomi.Jev.Benchmarks.csproj" />
+    <Project Path="benchmarks/Maomi.JevEmbed.Benchmarks/Maomi.JevEmbed.Benchmarks.csproj" />
+    <Project Path="benchmarks/Maomi.JevOS.Benchmarks/Maomi.JevOS.Benchmarks.csproj" />
+    <Project Path="benchmarks/Maomi.ModelScaling.Benchmarks/Maomi.ModelScaling.Benchmarks.csproj" />
+    <Project Path="benchmarks/Maomi.Ocr.PpOcrV4.Benchmarks/Maomi.Ocr.PpOcrV4.Benchmarks.csproj" />
+    <Project Path="benchmarks/Maomi.Translation.Benchmarks/Maomi.Translation.Benchmarks.csproj" />
+  </Folder>
+</Solution>

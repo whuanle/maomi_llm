@@ -1,0 +1,60 @@
+using System.Security.Cryptography;
+using System.Text;
+using Maomi.Runtime.Extensibility;
+using Maomi.Runtime.Formats.Gguf;
+
+namespace Maomi.Runtime.Models.Embedding.JevEmbed;
+
+internal sealed class JevEmbedProfile(JevEmbedSpec spec, GgufTensorInfo[] bindings, JevEmbedBuffers buffers) : ValidatedModelProfile(bindings,
+    256UL * 1024 * 1024, (ulong)buffers.CapacityBytes + 63 + 256 + 16UL * 1024 * 1024)
+{
+    internal JevEmbedBuffers Buffers { get; } = buffers;
+    internal JevEmbedSpec Spec { get; } = spec;
+    public override string ProfileName => Spec.Profile;
+    internal static JevEmbedProfile? Validate(ModelValidationContext context, JevEmbedSpec spec, CancellationToken ct)
+    {
+        var doc = context.Document; var issues = context.Diagnostics; int before = issues.Count;
+        void Invalid(string key) => issues.Add(EngineError.InvalidModelSchema, key, null, "JevEmbed metadata/tensor differs from the frozen derived F32 GGUF profile.");
+        if (Text(doc, "maomi.profile") != spec.Profile)
+        { issues.Add(EngineError.UnsupportedProfile, "maomi.profile", null, "Only the exact JevEmbed derived GGUF F32 profile is supported."); return null; }
+        if (doc.FileFormat != ModelFileFormat.Gguf || !BitConverter.IsLittleEndian) { Invalid("format/endianness"); return null; }
+        foreach (var (key, value) in new (string, string)[] {
+            ("general.architecture",spec.Architecture),("general.name",spec.Profile),("general.license","apache-2.0"),
+            ("maomi.pooling",spec.Causal ? "last" : "mean"),("maomi.source_sha256",spec.SourceHash),
+            ("maomi.config_sha256",spec.ConfigHash),("maomi.tokenizer_sha256",spec.TokenizerHash),
+            ("maomi.rope.cos_sha256",spec.CosHash),("maomi.rope.sin_sha256",spec.SinHash) })
+            if (Text(doc, key) != value) Invalid(key);
+        foreach (var (key, value) in new (string, uint)[] { ("general.alignment",32),("maomi.schema_version",1),("maomi.max_tokens",1024) })
+            if (!doc.Metadata.TryGetValue(key, out var v) || v.Type != GgufValueType.UInt32 || (uint)v.Value != value) Invalid(key);
+        if (!doc.Metadata.TryGetValue("maomi.causal", out var causal) || causal.Type != GgufValueType.Bool || (bool)causal.Value != spec.Causal) Invalid("maomi.causal");
+        string? config = Text(doc, "maomi.config");
+        if (config is null || config.Length > 4096 || Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(config))) != spec.CompactConfigHash) Invalid("maomi.config");
+        var specs = spec.TensorSpecs(); GgufTensorInfo[] bindings = new GgufTensorInfo[specs.Count];
+        if (doc.Tensors.Count != specs.Count || !doc.HasCompleteTensorRanges) Invalid("tensors");
+        // Reader already rejects duplicate names. Never allocate tokenizer dictionaries before resident admission.
+        var byName = doc.Tensors.ToDictionary(t => t.Name, StringComparer.Ordinal);
+        for (int i = 0; i < specs.Count; i++)
+        {
+            ct.ThrowIfCancellationRequested(); var s = specs[i]; var tensor = byName.GetValueOrDefault(s.Name);
+            uint type = i == spec.TokenizerSlot ? 24U : 0;
+            ulong elements = 1; foreach (int axis in s.Shape) elements = checked(elements * (ulong)axis);
+            if (tensor is null || tensor.Type != type || !tensor.Dimensions.SequenceEqual(s.Shape.Reverse().Select(x => (ulong)x)) || tensor.ByteLength != elements * (type == 24 ? 1UL : 4UL)) Invalid(s.Name);
+            else bindings[i] = tensor;
+        }
+        if (issues.Count != before) return null;
+        Span<byte> scratch = stackalloc byte[64 * 1024];
+        foreach (var (slot, expected) in new (int, string)[] { (spec.TokenizerSlot,spec.TokenizerHash),(spec.CosSlot,spec.CosHash),(spec.SinSlot,spec.SinHash) })
+        {
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var tensor = bindings[slot]; long length = checked((long)tensor.ByteLength!.Value);
+            for (long offset = 0; offset < length;)
+            {
+                ct.ThrowIfCancellationRequested(); int count = (int)Math.Min(scratch.Length, length - offset);
+                context.ReadTensorBytes(tensor, offset, scratch[..count], ct); hash.AppendData(scratch[..count]); offset += count;
+            }
+            if (Convert.ToHexStringLower(hash.GetHashAndReset()) != expected) Invalid(tensor.Name + ".sha256");
+        }
+        return issues.Count == before ? new(spec, bindings, new(spec)) : null;
+    }
+    private static string? Text(GgufDocument doc, string key) => doc.Metadata.TryGetValue(key, out var v) && v.Type == GgufValueType.String ? (string)v.Value : null;
+}

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable><TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.Runtime/Maomi.Runtime.csproj" />
+  <ProjectReference Include="../../src/Maomi.Runtime.Jev/Maomi.Runtime.Jev.csproj" /><ProjectReference Include="../../src/Maomi.Runtime.Embedding.MiniLM/Maomi.Runtime.Embedding.MiniLM.csproj" /><ProjectReference Include="../../src/Maomi.Runtime.Ocr.PpOcrV4/Maomi.Runtime.Ocr.PpOcrV4.csproj" /><ProjectReference Include="../../src/Maomi.Runtime.Translation.Marian/Maomi.Runtime.Translation.Marian.csproj" /></ItemGroup>
+</Project>

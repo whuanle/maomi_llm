@@ -1,0 +1,13 @@
+OXR-1.0 architecture and mathematical behavior follow SoMarkAI/OXR:
+https://github.com/SoMarkAI/OXR at b2ee4ac12ed220bf7fefa74951babf0d3b05e766
+https://huggingface.co/SoMarkAI/OXR-1.0 at 5dee44e7086f92eb48b21889cd2fb8c4b663b94e
+Original checkpoint/license holder: SoMarkAI. See OXR-LICENSE.txt for the exact
+Apache-2.0-based license WITH additional commercial funding/revenue terms.
+The model weights and optional layout detector are not distributed in this package.
+
+Native C# implementation is original code. Pixel resize implements Pillow's
+separable bilinear 8-bit coefficient and rounding semantics; learned position
+interpolation follows PyTorch bicubic semantics. Neither Pillow, PyTorch,
+Transformers, Python nor vLLM is linked or invoked by this production module.
+
+The optional upstream D-FINE layout pipeline is not implemented by this package.

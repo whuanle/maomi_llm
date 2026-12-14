@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Maomi.Runtime.Jev.JevOS.V5" Version="[$(MaomiPackageVersion)]" />
+    <PackageReference Include="Maomi.Runtime.Decision.VerdictSmall" Version="[$(MaomiPackageVersion)]" />
+    <PackageReference Include="Maomi.Runtime.Decision.WattFlash" Version="[$(MaomiPackageVersion)]" />
+    <Compile Include="../../benchmarks/Maomi.CommunityDecision.Benchmarks/Program.cs" Link="Program.cs" Condition="'$(DecisionQualification)' != 'true'" />
+    <Compile Include="../Maomi.CommunityDecision.Tests/*.cs" Link="Qualification/%(Filename)%(Extension)" Condition="'$(DecisionQualification)' == 'true'" />
+  </ItemGroup>
+  <Target Name="ReusePackagedJevOsResourceConformance" BeforeTargets="CoreCompile" Condition="'$(DecisionQualification)' == 'true'">
+    <PropertyGroup>
+      <_ConformancePath>$(IntermediateOutputPath)JevOsV5InferenceTests.cs</_ConformancePath>
+      <_Conformance>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../Maomi.JevOS.Tests/InferenceTests.cs').Replace('using Maomi.Runtime.Models.Jev.JevOS;', 'using Maomi.Runtime.Models.Jev.JevOS.V5;').Replace('artifacts/jevos-reference/reference-full.json', 'artifacts/jevos-inference-migration/20261209-model-expansion-01a25920/jevos-v5-reference.json'))))</_Conformance>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_ConformancePath)" Lines="$(_Conformance)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+    <ItemGroup><Compile Include="$(_ConformancePath)" /></ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,209 @@
+{
+  "manifest_version": 1,
+  "input": {
+    "file": "ebpf_jev_model.bin",
+    "bytes": 21280,
+    "sha256": "AFA761AC56556F1B3D185417198861FA2DF32CFA1D92EC7594D31B9662440313"
+  },
+  "output": {
+    "file": "maomi-jev-reference.gguf",
+    "bytes": 22880,
+    "sha256": "E210C711507AAC710B1D6D0E8D64F33E232E3E16308AA8C23C664EBC6DBD5E63"
+  },
+  "source": {
+    "repository": "https://github.com/alesha-pro/llm.asm",
+    "commit": "31ec3af03ce17c3179488357e24adcf0b3db738e",
+    "path": "05-ebpf-jev/ml/out/ebpf_jev_model.bin",
+    "reserved_bytes": [
+      0,
+      0,
+      0
+    ],
+    "provenance": "SOURCE.md"
+  },
+  "licenses": [
+    {
+      "license": "MIT",
+      "file": "llm-asm-LICENSE.txt",
+      "upstream": "https://github.com/alesha-pro/llm.asm/blob/31ec3af03ce17c3179488357e24adcf0b3db738e/LICENSE"
+    },
+    {
+      "license": "MIT",
+      "file": "../gguf/ggml-LICENSE.txt",
+      "upstream": "https://github.com/ggml-org/ggml/blob/4b326040f9303c302abf1ab9703261be2286b167/LICENSE"
+    }
+  ],
+  "ggml_spec_commit": "4b326040f9303c302abf1ab9703261be2286b167",
+  "gguf_version": 3,
+  "byte_order": "little",
+  "alignment": 32,
+  "architecture": "maomijev",
+  "profile": "jev.int8-recurrent.v1",
+  "schema_version": 1,
+  "data_offset": 832,
+  "weight_bytes": 22032,
+  "metadata": [
+    {
+      "key": "general.architecture",
+      "type": "STRING",
+      "value": "maomijev"
+    },
+    {
+      "key": "general.name",
+      "type": "STRING",
+      "value": "maomi-jev-reference"
+    },
+    {
+      "key": "general.alignment",
+      "type": "UINT32",
+      "value": 32
+    },
+    {
+      "key": "maomi.profile",
+      "type": "STRING",
+      "value": "jev.int8-recurrent.v1"
+    },
+    {
+      "key": "maomi.schema_version",
+      "type": "UINT32",
+      "value": 1
+    },
+    {
+      "key": "maomi.reference_revision",
+      "type": "STRING",
+      "value": "llm.asm:31ec3af03ce17c3179488357e24adcf0b3db738e"
+    },
+    {
+      "key": "maomi.jev.model_gen",
+      "type": "UINT32",
+      "value": 1
+    },
+    {
+      "key": "maomi.jev.shift1",
+      "type": "UINT32",
+      "value": 6
+    },
+    {
+      "key": "maomi.jev.shift2",
+      "type": "UINT32",
+      "value": 6
+    },
+    {
+      "key": "maomi.jev.emb_shift",
+      "type": "UINT32",
+      "value": 3
+    },
+    {
+      "key": "maomi.jev.thresh_deny",
+      "type": "UINT32",
+      "value": 192
+    },
+    {
+      "key": "maomi.jev.max_uncertainty",
+      "type": "UINT32",
+      "value": 127
+    }
+  ],
+  "tensors": [
+    {
+      "name": "jev.emb",
+      "type": "I8",
+      "type_id": 24,
+      "dimensions": [
+        16,
+        1024
+      ],
+      "relative_offset": 0,
+      "source_range": {
+        "offset": 16,
+        "bytes": 16384
+      },
+      "bytes": 16384,
+      "transform": "bitwise copy",
+      "absolute_offset": 832
+    },
+    {
+      "name": "jev.w1",
+      "type": "I8",
+      "type_id": 24,
+      "dimensions": [
+        64,
+        64
+      ],
+      "relative_offset": 16384,
+      "source_range": {
+        "offset": 16400,
+        "bytes": 4096
+      },
+      "bytes": 4096,
+      "transform": "bitwise copy",
+      "absolute_offset": 17216
+    },
+    {
+      "name": "jev.b1",
+      "type": "I32",
+      "type_id": 26,
+      "dimensions": [
+        64
+      ],
+      "relative_offset": 20480,
+      "source_range": {
+        "offset": 20496,
+        "bytes": 256
+      },
+      "bytes": 256,
+      "transform": "bitwise copy",
+      "absolute_offset": 21312
+    },
+    {
+      "name": "jev.w2",
+      "type": "I8",
+      "type_id": 24,
+      "dimensions": [
+        64,
+        4
+      ],
+      "relative_offset": 20736,
+      "source_range": {
+        "offset": 20752,
+        "bytes": 256
+      },
+      "bytes": 256,
+      "transform": "bitwise copy",
+      "absolute_offset": 21568
+    },
+    {
+      "name": "jev.b2",
+      "type": "I32",
+      "type_id": 26,
+      "dimensions": [
+        4
+      ],
+      "relative_offset": 20992,
+      "source_range": {
+        "offset": 21008,
+        "bytes": 16
+      },
+      "bytes": 16,
+      "transform": "bitwise copy",
+      "absolute_offset": 21824
+    },
+    {
+      "name": "jev.sigmoid_lut",
+      "type": "I32",
+      "type_id": 26,
+      "dimensions": [
+        256
+      ],
+      "relative_offset": 21024,
+      "source_range": {
+        "offset": 21024,
+        "bytes": 256
+      },
+      "bytes": 1024,
+      "transform": "U8 to little-endian I32",
+      "absolute_offset": 21856
+    }
+  ],
+  "scope": "Only the pinned reference asset; no quality or performance claim."
+}

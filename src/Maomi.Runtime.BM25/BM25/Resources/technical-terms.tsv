@@ -1,0 +1,79 @@
+api	application programming interface	application programming interfaces	应用程序编程接口
+ai	artificial intelligence	人工智能
+http	hypertext transfer protocol	超文本传输协议
+https
+node.js	nodejs
+cpu	central processing unit	中央处理器
+gpu	graphics processing unit	图形处理器
+sdk	software development kit	软件开发工具包
+llm	llms	large language model	large language models	大语言模型	大型语言模型
+rag	retrieval augmented generation	retrieval-augmented generation	检索增强生成
+kubernetes	k8s
+postgresql	postgres
+javascript	java script
+typescript	type script
+c++	cpp	c plus plus
+c#	csharp	c sharp
+.net	dotnet
+http/2	http2
+oauth2	oauth 2.0	oauth2.0
+sql	structured query language	结构化查询语言
+json	javascript object notation
+xml	extensible markup language
+grpc
+tcp	transmission control protocol	传输控制协议
+tls	transport layer security	传输层安全协议
+ci/cd	continuous integration and continuous delivery	持续集成与持续交付
+opentelemetry	otel	open telemetry
+prometheus
+redis
+nginx
+linux
+windows
+docker
+clickhouse
+elasticsearch
+mysql
+mariadb
+sqlite
+mongodb
+apache kafka	kafka
+rabbitmq	rabbit mq
+apache pulsar	pulsar
+nats
+message queue	message queues	mq	消息队列
+data warehouse	data warehouses	数仓	数据仓库
+data lake	data lakes	数据湖
+lakehouse	data lakehouse	湖仓一体
+etl	extract transform load	抽取转换加载
+elt	extract load transform
+olap	online analytical processing	联机分析处理
+oltp	online transaction processing	联机事务处理
+cdc	change data capture	变更数据捕获
+embedding	embeddings	文本嵌入
+embedding model	embedding models	嵌入模型
+vector database	vector databases	vector db	向量数据库	向量库
+reranker	rerankers	re-ranker	重排模型
+rrf	reciprocal rank fusion	倒数排名融合
+bm25	okapi bm25
+observability	可观测性
+distributed tracing	分布式追踪
+slo	service level objective	服务等级目标
+sla	service level agreement	服务等级协议
+api gateway	api gateways	api网关
+oidc	openid connect
+rpc	remote procedure call	远程过程调用
+rest	representational state transfer
+nosql
+git
+github
+gitlab
+openai
+pytorch
+tensorflow
+onnx
+onnx runtime	onnxruntime
+gguf
+cuda
+llama.cpp
+vllm

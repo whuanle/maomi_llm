@@ -1,0 +1,32 @@
+name: Community decision
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      real_models:
+        description: Run fixed real models on the provisioned Windows host
+        type: boolean
+        default: false
+jobs:
+  basic:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - shell: pwsh
+        run: ./tools/test-community-decision.ps1 -Lane basic
+  real-models:
+    if: github.event_name == 'workflow_dispatch' && inputs.real_models
+    runs-on: [self-hosted, Windows, X64, maomi-models]
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./tools/test-community-decision.ps1 -Lane real -Aot
+  real-model-status:
+    if: github.event_name != 'workflow_dispatch' || !inputs.real_models
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo '::notice::Real-model tests SKIPPED. Fixed weights and independent oracles require the explicit provisioned lane. Basic success is not model qualification.'

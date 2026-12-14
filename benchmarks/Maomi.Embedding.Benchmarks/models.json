@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "minilm-l6-v2-f32",
+      "path": "minilm-l6-v2/minilm-l6-v2-f32.gguf",
+      "bytes": 91317984,
+      "sha256": "a479633e1b70d61f6cecc720542e0e7aeaa4c7dae021c526a7be855223d6b62f",
+      "sourceArchitecture": "BertModel (MiniLM-L6-v2, 22.7M)",
+      "expectedSupported": true,
+      "expectedError": null,
+      "minimumF32Cosine": 0.99999
+    },
+    {
+      "id": "minilm-l6-v2-f16",
+      "path": "minilm-l6-v2/minilm-l6-v2-f16.gguf",
+      "bytes": 45953920,
+      "sha256": "23a31aeead48266a291984c18d4131aed3f921faea97c70926c7721e2a034cf2",
+      "sourceArchitecture": "BertModel (MiniLM-L6-v2, 22.7M)",
+      "expectedSupported": true,
+      "expectedError": null,
+      "minimumF32Cosine": 0.999
+    },
+    {
+      "id": "minilm-l6-v2-q8_0",
+      "path": "minilm-l6-v2/minilm-l6-v2-q8_0.gguf",
+      "bytes": 24689536,
+      "sha256": "aa31bceecfaa67751d132597a36c3e7b019f2d7e766490d00f0c960bf1343281",
+      "sourceArchitecture": "BertModel (MiniLM-L6-v2, 22.7M)",
+      "expectedSupported": true,
+      "expectedError": null,
+      "minimumF32Cosine": 0.995
+    },
+    {
+      "id": "jevembed-kalm-mini",
+      "path": "jevembed-kalm-mini/model.safetensors",
+      "bytes": 1976161736,
+      "sha256": "f2723301353e6fbba47c483f2fe8ddeec045b0f2dd53c149298736f9937b1ddc",
+      "sourceArchitecture": "Qwen2Model (24 layers, hidden 896)",
+      "expectedSupported": false,
+      "expectedError": "UnsupportedArchitecture",
+      "minimumF32Cosine": 0
+    },
+    {
+      "id": "jevembed-qwen3-0.6b",
+      "path": "jevembed-qwen3-0.6b/model.safetensors",
+      "bytes": 2383139480,
+      "sha256": "d3e90fdeb21415b57f474d5ac24b9c9f557c538d54e28b651f8ce637c42f4032",
+      "sourceArchitecture": "Qwen3Model (28 layers, hidden 1024)",
+      "expectedSupported": false,
+      "expectedError": "UnsupportedArchitecture",
+      "minimumF32Cosine": 0
+    }
+  ]
+}

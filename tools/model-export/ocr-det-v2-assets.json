@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "derivation": "only-frozen-empty-ROI-to-typed-metadata; preserve-exact-plan-and-nonempty-F32-payload",
+  "models": [
+    {
+      "profile": "maomi.ppocrv4.det320.f32.v2",
+      "path": "det320-f32-v2.gguf",
+      "bytes": 4924128,
+      "sha256": "322b0c2258183b46d3ce9425c082e0a87206a69c20ee10f635800961db6716a3",
+      "source": "det320-f32.gguf",
+      "source_bytes": 4924000,
+      "source_sha256": "2fdd3a1272b98c4032e61a59f315bd81c04888e0874f81b00a3862e30f982b5c",
+      "plan_sha256": "f523b36a1e54d1150f7444fb221188def50cfc20849b7baa762340af82f304b3",
+      "tensor_map_sha256": "42db1e9c50450c5a46e4a9d9cbbd8854c874134e08a73419adcbe731b7102b88",
+      "empty_constants_sha256": "55b1a5c01cea6c4f0d8a99d2a333a9910a541d4fc026575e5ea2e4969bcb5782",
+      "physical_tensors": 202,
+      "typed_empty_constants": 1
+    },
+    {
+      "profile": "maomi.ppocrv4.det640.f32.v2",
+      "path": "det640-f32-v2.gguf",
+      "bytes": 4924288,
+      "sha256": "25ff5824f2645e3a4f44338a9b3cfbb6a93ec064651f58ae87390e3089ab3a49",
+      "source": "det640-f32.gguf",
+      "source_bytes": 4924160,
+      "source_sha256": "c7d6b88718477de911c3cc83cc403627811778809219d3a6dabab65e90df3fd4",
+      "plan_sha256": "8f700c9b68cab834889b3b3a228d444925fb69b80bddf01e36fdca2727f30c5f",
+      "tensor_map_sha256": "42db1e9c50450c5a46e4a9d9cbbd8854c874134e08a73419adcbe731b7102b88",
+      "empty_constants_sha256": "55b1a5c01cea6c4f0d8a99d2a333a9910a541d4fc026575e5ea2e4969bcb5782",
+      "physical_tensors": 202,
+      "typed_empty_constants": 1
+    }
+  ]
+}

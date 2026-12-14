@@ -1,0 +1,37 @@
+[
+  {
+    "name": "chat_template.jinja",
+    "size": 517,
+    "sha256": "8d6f5059459a1d4d91da3c9e7d17cb19d4544eaa2dc0c07a10b61be3c918e970"
+  },
+  {
+    "name": "config.json",
+    "size": 2794,
+    "sha256": "758481181d106aef0a0a22c6059f2ab2a224ec1cba2b2c8d8255cb3ce99a0b24"
+  },
+  {
+    "name": "generation_config.json",
+    "size": 117,
+    "sha256": "ce3df60200308da1ed68ac498048baca9464e38b020b64761548cb3973d65948"
+  },
+  {
+    "name": "preprocessor_config.json",
+    "size": 394,
+    "sha256": "63ff380d3e424f93e6fbca5cc8e74eeed882e96fd6be2b7728aed308f3ad1513"
+  },
+  {
+    "name": "special_tokens_map.json",
+    "size": 616,
+    "sha256": "6676f091c8bc4d1b50146427cfde92073402866b87b6e39223227931b70083e9"
+  },
+  {
+    "name": "tokenizer.json",
+    "size": 11422654,
+    "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  },
+  {
+    "name": "tokenizer_config.json",
+    "size": 5447,
+    "sha256": "0e18563d7a30d4d8f8c344410fb256f0c4de7b66146872e5afb01caf7b767372"
+  }
+]

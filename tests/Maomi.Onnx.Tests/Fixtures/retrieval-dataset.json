@@ -1,0 +1,91 @@
+{
+  "provenance": "Self-authored deterministic English smoke retrieval set, 12 documents and 12 queries; NOT a representative public benchmark. Authored before scoring, no training or model-dependent selection.",
+  "documents": [
+    "You can reset your account password from the security settings page.",
+    "Our shop accepts returns within thirty days if you keep the receipt.",
+    "The train to Shanghai departs from platform seven at eight in the morning.",
+    "Water boils at one hundred degrees Celsius at sea level.",
+    "To install the application on Windows, download and run the setup program.",
+    "The library opens at nine and closes at six every weekday.",
+    "Cats need fresh water and suitable food every day.",
+    "Use the camera settings to adjust exposure and image brightness.",
+    "The company offers remote work on Mondays and Fridays.",
+    "A bicycle tire can be repaired by replacing its damaged inner tube.",
+    "The invoice includes the purchase price, tax, and shipping fee.",
+    "Save the document as a PDF before sending it to the customer."
+  ],
+  "queries": [
+    {
+      "text": "I forgot my password. How do I change it?",
+      "relevant": [
+        0
+      ]
+    },
+    {
+      "text": "Can I return a purchase after two weeks?",
+      "relevant": [
+        1
+      ]
+    },
+    {
+      "text": "Where does the morning Shanghai train leave?",
+      "relevant": [
+        2
+      ]
+    },
+    {
+      "text": "At what temperature does water start boiling?",
+      "relevant": [
+        3
+      ]
+    },
+    {
+      "text": "How do I set up this app on my Windows computer?",
+      "relevant": [
+        4
+      ]
+    },
+    {
+      "text": "What time can I visit the library on Tuesday?",
+      "relevant": [
+        5
+      ]
+    },
+    {
+      "text": "How should I feed my pet cat?",
+      "relevant": [
+        6
+      ]
+    },
+    {
+      "text": "My photos are too dark. Which setting should I change?",
+      "relevant": [
+        7
+      ]
+    },
+    {
+      "text": "Which days can employees work from home?",
+      "relevant": [
+        8
+      ]
+    },
+    {
+      "text": "How can I fix a punctured bike tire?",
+      "relevant": [
+        9
+      ]
+    },
+    {
+      "text": "Does the bill include delivery costs and taxes?",
+      "relevant": [
+        10
+      ]
+    },
+    {
+      "text": "Which file format should I use to send the document?",
+      "relevant": [
+        11
+      ]
+    }
+  ]
+}

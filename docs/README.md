@@ -1,0 +1,22 @@
+# Maomi LLM 文档
+
+[返回项目首页](../README.md)
+
+- [模型包架构与 CPU 性能开发指南](model-package-architecture.md)
+- [决策模型 CLI](models/community-decision-cli.md)
+- [模型下载、文件选择与 Maomi LLM 加载指南](models/download-and-load.md)
+- [MiniLM embedding 冻结实现契约（P4，F32/F16/Q8_0 已实现）](models/embedding-reference.md)
+- [JEV 固定参考模型](models/jev-reference.md)
+- [JevOS v4 Q8_0 专属运行协议](models/jevos-v4-reference.md)
+- [PP-OCRv4 Detection 冻结实现契约（P5，尚未实现）](models/ocr-det-reference.md)
+- [OCR 按系列拆包与 Paddle 原格式加载方案](models/ocr-family-modules.md)
+- [PP-OCRv4 Recognition 冻结实现契约（P5，F 已实现，独立复审待完成）](models/ocr-rec-reference.md)
+- [Safetensors 原生加载](models/safetensors.md)
+- [当前支持矩阵](models/support-matrix.md)
+- [Marian 英文→简体中文冻结契约（P6）](models/translation-reference.md)
+- [BM25 英文、专业术语与中英混合](retrieval/bm25-multilingual.md)
+- [Maomi.Runtime.BM25](retrieval/bm25.md)
+- [Runtime 与独立模块](runtime-modules.md)
+- [Maomi.Runtime 的 CPU 执行架构与 Paddle OCR](runtime-ocr-cpu-architecture.md)
+- [Runtime 会话、任务与 KV cache](runtime-sessions-tasks-kv.md)
+- [Translation packages by model family](translation-families.md)

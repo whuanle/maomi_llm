@@ -1,0 +1,70 @@
+# Safetensors 原生加载
+
+2026-12-08：Core 已支持单文件 safetensors 的原生目录解析和原文件只读内存映射。MiniLM 模块已接通 `sentence-transformers/all-MiniLM-L6-v2` 的 F32 原始权重推理，无需先转换成 GGUF。生产路径只有 C#/.NET BCL。
+
+## 直接运行 MiniLM
+
+引用 `Maomi.Runtime`、`Maomi.Runtime.Embedding` 与 `Maomi.Runtime.Embedding.MiniLM`。同一个目录内提供以下四个文件：
+
+- `model.safetensors`：MiniLM 原始 F32 权重，含 `embeddings.position_ids`。
+- `config.json`、`tokenizer.json`、`vocab.txt`：与 [MiniLM 固定源资产清单](../../tools/model-export/minilm_source.json)一致。
+
+```csharp
+using Maomi.Runtime;
+using Maomi.Runtime.Extensibility;
+using Maomi.Runtime.Models.Embedding.MiniLM;
+
+var loader = new ModelLoader(
+    new EngineOptions { MaxControlledBytes = 512L * 1024 * 1024 },
+    adapters: new ModelAdapterRegistry(MiniLmEmbeddingRuntime.Adapter));
+
+using var model = loader.Load("G:/models/all-MiniLM-L6-v2/model.safetensors");
+// 也可传入包含 model.safetensors 的目录。
+using var session = model.CreateMiniLmEmbeddingSession();
+var result = session.Run("hello world");
+Console.WriteLine(result.Vector.Count); // 384
+```
+
+当前原生 profile 为 `maomi.minilm-l6-v2.safetensors.f32.v1`，最长 256 tokens。配置、分词器和词表按既有参考版本的完整字节 SHA-256 验证，改变配置内容或序列化方式也会被拒绝；这保证现有分词与推理契约没有被未经验证的配置改变。权重按名称、dtype、shape、范围验证，位置 ID 通过有界读取验证为 0–511；不会为了验证格式而扫描全部浮点权重。权重来源真实性仍需调用方按资产清单核对 SHA。
+
+Core 默认 64 MiB 预算不足以加载该 F32 模型并建立会话，示例 512 MiB 是显式受控预算，不是最低 RAM 声明。原生模型当前受控 resident 计量为 100,980,968 B，包含保守的独立词表常量额度；OS 映射、工作集和 CLR 开销另计。
+
+## 格式与架构分别支持
+
+| 范围 | 当前行为 |
+|---|---|
+| 单文件 safetensors | 读取头部长度、UTF-8 JSON、metadata、tensor dtype/shape/offset；检查重复键、溢出、越界、重叠、空洞和未索引尾部 |
+| dtype 目录 | F32/F16/BF16/F64、I8/I16/I32/I64、U8/U16/U32/U64、BOOL、F8_E4M3/F8_E5M2/F8_E8M0；未知或其他 packed dtype 返回 `UnsupportedTensorType` |
+| 标量、零维大小 | 允许 rank-0 标量和带零维度的空张量；具体模型仍须满足自身 schema |
+| MiniLM-L6-v2 F32 | 已实现原生推理；与既有 F32 GGUF 使用相同 C# 内核和分词器 |
+| F16/BF16/FP8 原生推理 | 目录可读，不代表 MiniLM 或其他架构已实现这些 dtype 的计算 |
+| Qwen2/Qwen3、Hunyuan 等未注册架构 | 容器合法时报告 `Format=Valid`、`UnsupportedArchitecture`；不创建推理会话 |
+| 分片 / index.json | 本轮明确返回 `UnsupportedSplitModel`；不自动下载、合并或转换 |
+
+采用 [safetensors 格式规范](https://github.com/huggingface/safetensors/blob/main/README.md#format)：8 字节 little-endian 头部长度、UTF-8 JSON、相对于 payload 的 offset，权重按行主序存储。默认头部上限 512 KiB、tensor 数 16384、rank 32、config 64 KiB，可通过 `EngineOptions.SafetensorsReadLimits` 调整；解析分配先计入预算。独立 `SafetensorsReader.Read` 使用同样的结构限制，但调用方负责自己的内存准入。
+
+## SDK 与扩展协议
+
+`ModelLoader` 按内容识别 GGUF/safetensors，保留原句柄用于校验和映射。`ModelDescriptor.FileFormat` 区分容器；safetensors 的 `FileVersion` 为 null。CLI JSON 新增 `fileFormat` 和 tensor 的 `sourceDtype`，保留既有字段。
+
+为保持现有 adapter/lease 接口兼容，目录类型仍叫 `GgufDocument` / `GgufTensorInfo`，但 `FileFormat` 表示真实格式。`Dimensions` 统一为连续维在前：源 shape `[rows, cols]` 对应 `[cols, rows]`，没有改写 payload；原 dtype 保存在 `SourceDtype`。其他 dtype 的内部 type ID 不作为 GGML 格式编号使用，调用方应查看 `SourceDtype`。
+
+宿主必须显式注册模型模块。模块通过 `ModelAdapter.SafetensorsModelType` 声明可识别的 Hugging Face `config.json.model_type`，注册表拒绝重复。源 metadata 中伪造的 `general.architecture` / `maomi.profile` 不参与源架构选择。验证 callback 用 `ModelValidationContext.ReadCompanionFile` 读取同目录 basename；路径穿越、文件大小和累计分配受限，拒绝 companion symlink/reparse 文件，callback 结束后接口失效。MiniLM 在 adapter 验证额度内读取固定 sidecar，不把模型业务逻辑引入 Core。
+
+`ParseReservationBytes` 保留 GGUF 的原有初始准入额度，`SafetensorsParseReservationBytes` 表示 safetensors 解析额度；识别容器后原子调整同一 reservation，再增加 adapter 的验证额度，最终转为 resident 计量。失败、取消、映射错误和关闭沿用既有回滚与 lease 生命周期。
+
+```powershell
+dotnet run --project src/Maomi.Cli -c Release -- inspect artifacts/models/embedding/model.safetensors --json
+dotnet run --project tests/Maomi.Runtime.Tests -c Release -- --suite safetensors --fixtures tests/fixtures
+dotnet run --project tests/Maomi.RealModel.Tests -c Release -- --suite safetensors-embedding --assets artifacts/model-research --models artifacts/models
+```
+
+验收与复跑记录见 Safetensors 验证（本地资料）。
+
+## 社区决策固定原始容器更新（2026-12-09）
+
+Verdict Small 已直接加载固定原始 F32 safetensors；Watt Flash 已直接加载固定原始混合 BF16/F32 safetensors，BF16 投影使用 Core 有界 tile。两个系列强制检查完整原始文件 SHA256、companion SHA、tensor 名称、shape 和原始 dtype；这不扩展到任意 checkpoint。原 F32 GGUF 路径保留。
+
+`EngineOptions.SafetensorsConfigFile` 支持宿主显式指定安全相对路径，Watt 使用 `backbone/config.json`。companion 读取支持受限嵌套目录，拒绝 traversal、绝对路径及 reparse 子路径；不从任意 metadata 选择文件。可选 `ExpectedModelSha256` 提供同一模型句柄上的完整性校验，固定 native profile 另有强制摘要校验。信任预期摘要的来源仍由部署方决定。
+
+固定资产、公开 API、取消与所有权，以及本轮实际 JIT/AOT 和包资格见 集中报告（本地资料）。上方早期矩阵保留原验收范围。

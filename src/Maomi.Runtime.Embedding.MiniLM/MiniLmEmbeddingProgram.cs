@@ -1,0 +1,86 @@
+using System.Runtime.InteropServices;
+using Maomi.Runtime.Execution;
+using Maomi.Runtime.Inference;
+
+namespace Maomi.Runtime.Models.Embedding.MiniLM;
+
+/// <summary>Stateless MiniLM computation. Core owns the lease, CPU admission and scratch.
+/// This single cooperative step preserves the existing arithmetic; it is not a graph executor.</summary>
+public sealed class MiniLmEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
+{
+    private readonly CpuKernelDispatch _kernels;
+    private readonly CpuScheduler? _scheduler;
+    private readonly ModelInstanceId _modelId;
+    private readonly EmbeddingSessionOptions _options;
+    private readonly IEmbeddingTrace? _trace;
+    private readonly IEmbeddingCheckpoint? _checkpoint;
+
+    public MiniLmEmbeddingProgram(LoadedModel model, EmbeddingSessionOptions? options = null)
+        : this(model, options, null, null) { }
+
+    internal MiniLmEmbeddingProgram(LoadedModel model, EmbeddingSessionOptions? options,
+        IEmbeddingTrace? trace, IEmbeddingCheckpoint? checkpoint)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (model.Descriptor.ValidatedProfile is not BertProfile)
+            throw new EngineException(EngineError.UnsupportedProfile, "The loaded model belongs to another adapter.", "maomi.profile");
+        _modelId = model.InstanceId; _kernels = model.Kernels; _options = options ?? new(); _trace = trace; _checkpoint = checkpoint;
+        if (_kernels.Mode == CpuKernelMode.Avx2 && model.CpuScheduler.MaxConcurrency > 1)
+            _scheduler = model.CpuScheduler;
+    }
+
+    public override int WorkspaceBytes => BertBuffers.CapacityBytes;
+    // Preserve the former conservative 16 MiB tokenizer/managed temporary allowance, including
+    // operation headers and the pending owned vector. This is transient task state, not idle session memory.
+    public override long OperationStateBytes => 16 * 1024 * 1024;
+    public override long GetInputBytes(string input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        return checked(24L + input.Length * 2L);
+    }
+    public override InferenceOperation<EmbeddingResult> CreateOperation(string input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        return new Operation(this, input);
+    }
+
+    private sealed class Operation(MiniLmEmbeddingProgram program, string input) : InferenceOperation<EmbeddingResult>
+    {
+        public override InferenceStep<EmbeddingResult> ExecuteStep(InferenceContext context, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (context.ModelInstanceId != program._modelId || context.Profile is not BertProfile || context.HasCache)
+                throw new EngineException(EngineError.UnsupportedProfile, "MiniLM requires its validated profile and no KV cache.", "inference");
+            EmbeddingResult? output = null;
+            var state = new RunState(context, program, input, cancellationToken, ref output);
+            context.WithConstants<BertConstants, RunState>(static (constants, s) =>
+                s.Context.WithWorkspace(0, BertBuffers.CapacityBytes, static (bytes, inner) =>
+                {
+                    var run = inner.Run; var constants = inner.Constants;
+                    Span<int> ids = MemoryMarshal.Cast<byte, int>(bytes.Slice(constants.Plan.Buffers[15].Offset, 256 * 4));
+                    int count = constants.Tokenizer.Encode(run.Input, ids, run.Program._options.RejectTruncation, out bool truncated, run.Ct);
+                    run.Program._trace?.Tokens(ids[..count], truncated);
+                    var cpu = run.Program._scheduler;
+                    var parallel = count >= 8 && cpu != null && cpu.ActiveCompute < cpu.MaxConcurrency
+                        ? new MiniLmParallelProjection(cpu, run.Program._kernels) : null;
+                    BertModel math = new(run.Context, run.Program._kernels, parallel);
+                    math.Forward(bytes, ids[..count], run.Program._trace, constants.Plan, run.Ct);
+                    var snapshot = new EmbeddingResult(math.Buffer(bytes, constants.Plan, 16, 384), count, truncated);
+                    run.Program._checkpoint?.Visit(EmbeddingCheckpoint.BeforePublish);
+                    run.Ct.ThrowIfCancellationRequested(); run.Output = snapshot;
+                }, new ConstantState(constants, s)), state);
+            return InferenceStep<EmbeddingResult>.Complete(output ?? throw new InvalidOperationException("No MiniLM result."));
+        }
+    }
+    private readonly ref struct ConstantState(BertConstants constants, RunState run)
+    { internal readonly BertConstants Constants = constants; internal readonly RunState Run = run; }
+    private readonly ref struct RunState(InferenceContext context, MiniLmEmbeddingProgram program, string input,
+        CancellationToken ct, ref EmbeddingResult? output)
+    {
+        internal readonly InferenceContext Context = context;
+        internal readonly MiniLmEmbeddingProgram Program = program;
+        internal readonly string Input = input;
+        internal readonly CancellationToken Ct = ct;
+        internal readonly ref EmbeddingResult? Output = ref output;
+    }
+}

@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsAotCompatible>true</IsAotCompatible>
+    <MaomiPackageVersion Condition="'$(MaomiPackageVersion)' == ''">0.2.0-alpha.20261209.1a259a1.9</MaomiPackageVersion>
+    <!-- Fixed patched NativeAOT compiler/runtime; FDD development uses the installed shared runtime. -->
+    <IlcPackageVersion Condition="'$(IlcPackageVersion)' == ''">10.0.15</IlcPackageVersion>
+    <RuntimeFrameworkVersion Condition="'$(RuntimeFrameworkVersion)' == '' and ('$(PublishAot)' == 'true' or '$(SelfContained)' == 'true')">10.0.15</RuntimeFrameworkVersion>
+  </PropertyGroup>
+</Project>
+
