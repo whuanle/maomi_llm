@@ -49,7 +49,7 @@ def invoke(ben, output, model, *options):
     if process.returncode:
         raise RuntimeError(f"ben exited {process.returncode}; see {log}")
     files = [ben]
-    for name in ["Maomi.Runtime.dll", "Maomi.Runtime.Translation.Marian.dll", "Maomi.Runtime.Translation.dll"]:
+    for name in ["Maomi.LLM.Runtime.dll", "Maomi.LLM.Runtime.Translation.Marian.dll", "Maomi.LLM.Runtime.Translation.dll"]:
         sibling = ben.parent / name
         if sibling.exists():
             files.append(sibling)
@@ -159,7 +159,7 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("artifacts/translation"))
     parser.add_argument("--run-mode", choices=["auto", "scalar"], default="auto")
     parser.add_argument("--source-only", action="store_true", help="Probe original source containers without inference or timing reruns")
-    parser.add_argument("--ben", type=Path, default=Path("artifacts/translation-marian/build/bin/Maomi.Translation.Benchmarks/release/Maomi.Translation.Benchmarks.dll"))
+    parser.add_argument("--ben", type=Path, default=Path("artifacts/translation-marian/build/bin/Maomi.LLM.Translation.Benchmarks/release/Maomi.LLM.Translation.Benchmarks.dll"))
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.stage == "prepare":

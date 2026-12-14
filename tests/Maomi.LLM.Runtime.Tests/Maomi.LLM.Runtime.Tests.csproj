@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable><TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Maomi.LLM.Runtime.Translation/Bf16Projection.cs" Link="Models/Bf16Projection.cs" />
+    <Compile Include="../../src/Maomi.LLM.Runtime.Translation.IndexTranslate/IndexTranslateRows.cs" Link="Models/IndexTranslateRows.cs" />
+    <Compile Include="../../src/Maomi.LLM.Runtime.Translation/HeadValues.cs" Link="Models/HeadValues.cs" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+  <ProjectReference Include="../../src/Maomi.LLM.Runtime.Jev/Maomi.LLM.Runtime.Jev.csproj" /><ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.MiniLM/Maomi.LLM.Runtime.Embedding.MiniLM.csproj" /><ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV4/Maomi.LLM.Runtime.Ocr.PpOcrV4.csproj" /><ProjectReference Include="../../src/Maomi.LLM.Runtime.Translation.Marian/Maomi.LLM.Runtime.Translation.Marian.csproj" /><ProjectReference Include="../../src/Maomi.LLM.Runtime.BM25/Maomi.LLM.Runtime.BM25.csproj" /></ItemGroup>
+</Project>

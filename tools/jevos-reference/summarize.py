@@ -53,8 +53,8 @@ def main():
                "decisionSamples": len(rows), "maxAggregatedDistributionError": max_distribution, "maxScoreError": max_score,
                "maxConfidenceError": max_confidence, "quality": decision_scores(rows, predictions), "predictions": predictions,
                "note": "Quality scores on original fixed 60 cases. Final distributions derived independently from actual C# binary outputs; separate public Choose/Score suite verifies production aggregation. No case deletion or input-specific model fixes.",
-               "numericBuild": {name: hashlib.sha256((ROOT / "artifacts/jevos-build/bin/Maomi.JevOS.Tests/release" / name).read_bytes()).hexdigest()
-                                for name in ("Maomi.Runtime.dll", "Maomi.Runtime.Jev.JevOS.dll", "Maomi.JevOS.Tests.dll")},
+               "numericBuild": {name: hashlib.sha256((ROOT / "artifacts/jevos-build/bin/Maomi.LLM.JevOS.Tests/release" / name).read_bytes()).hexdigest()
+                                for name in ("Maomi.LLM.Runtime.dll", "Maomi.LLM.Runtime.Jev.JevOS.dll", "Maomi.LLM.JevOS.Tests.dll")},
                "referenceSha256": hashlib.sha256((base / "reference-full.json").read_bytes()).hexdigest(),
                "resources": {k: v for k, v in actual.items() if k not in ("checks", "results")}}
     if max_distribution > .002 or max_score > .002 or max_confidence > .002 or any(summary["resources"].values()):

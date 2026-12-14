@@ -62,7 +62,7 @@ pytorch_model*.bin
 !*.safetensors/
 !/tests/fixtures/gguf/*.gguf
 !/tests/fixtures/jev/maomi-jev-reference.gguf
-!/tests/Maomi.Onnx.Tests/Fixtures/*.onnx
+!/tests/Maomi.LLM.Onnx.Tests/Fixtures/*.onnx
 
 # Local conversations, agent state and planning notes
 .codex/

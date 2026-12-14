@@ -10,7 +10,7 @@ Maomi 的 `ModelLoader.Load(...)` 接收已实现模型 profile 的 GGUF，也�
 
 本轮十个候选系统目前没有已验收的完整 Maomi 原生执行路径。CPU runtime 正在并行开发；下面逐模型给出实际文件和当前缺口，统一加载示例使用仓库内已验证的 JEV 事件参考模型。热门文本决策 JEV/JevOS 与这个事件参考模型不是同一种协议。
 
-核对接口以 [ModelLoader.cs](../../src/Maomi.Runtime/ModelLoader.cs)、[LoadedModel.cs](../../src/Maomi.Runtime/LoadedModel.cs)、[显式适配协议](../../src/Maomi.Runtime/Extensibility/ModelAdapter.cs)和 [CLI 入口](../../src/Maomi.Cli/Program.cs)为依据。使用其他版本时，先执行该版本的 `inspect`，再按该版本已验收的模型文档选择会话 API。
+核对接口以 [ModelLoader.cs](../../src/Maomi.LLM.Runtime/ModelLoader.cs)、[LoadedModel.cs](../../src/Maomi.LLM.Runtime/LoadedModel.cs)、[显式适配协议](../../src/Maomi.LLM.Runtime/Extensibility/ModelAdapter.cs)和 [CLI 入口](../../src/Maomi.LLM.Cli/Program.cs)为依据。使用其他版本时，先执行该版本的 `inspect`，再按该版本已验收的模型文档选择会话 API。
 
 | 模型系统 | 上游主要格式 | 本机准备的 Maomi/GGUF 文件 | 当前加载状态 |
 |---|---|---|---|
@@ -296,13 +296,13 @@ Maomi 当前检查：本轮默认 GGUF 读取策略在 `tokenizer.ggml.tokens` �
 在 CPU runtime 能完整构建的版本上，从项目根目录运行：
 
 ```powershell
-dotnet build Maomi.slnx -c Release
+dotnet build Maomi.LLM.slnx -c Release
 
 # 已验证的事件参考 GGUF，属于可运行样例
-dotnet run --project src/Maomi.Cli -c Release --no-build -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
+dotnet run --project src/Maomi.LLM.Cli -c Release --no-build -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
 
 # 本轮 JevOS 候选；当前会报告读取额度限制，不能把非零退出当作成功
-dotnet run --project src/Maomi.Cli -c Release --no-build -- inspect G:/models/maomi-bench/jevos-v4/jevos-v4-q8_0.gguf --json
+dotnet run --project src/Maomi.LLM.Cli -c Release --no-build -- inspect G:/models/maomi-bench/jevos-v4/jevos-v4-q8_0.gguf --json
 ```
 
 只有 JSON 中的 `format=Valid`、`architectureStatus=Supported`、`compute=Supported` 同时满足，才继续 `Load`。CLI 的 `inspect` 与 ben 清单模式的退出码语义不同：CLI 非零表示拒绝/限制；ben 默认退出 0 可以只表示资产与能力扫描完成。
@@ -310,7 +310,7 @@ dotnet run --project src/Maomi.Cli -c Release --no-build -- inspect G:/models/ma
 `inspect` 已按内容识别 safetensors，并区分容器合法与架构/计算支持；未实现架构返回 `UnsupportedArchitecture`，不能解读成模型质量结果。统一源资产和能力检查也可用 ben：
 
 ```powershell
-dotnet run --project benchmarks/Maomi.Benchmarks -c Release -- --catalog G:/models/maomi-bench/catalog.lock.json --model-root G:/models/maomi-bench --json artifacts/community-reference/results/maomi-catalog.json
+dotnet run --project benchmarks/Maomi.LLM.Benchmarks -c Release -- --catalog G:/models/maomi-bench/catalog.lock.json --model-root G:/models/maomi-bench --json artifacts/community-reference/results/maomi-catalog.json
 ```
 
 若只用 `--only` 下载部分模型，全清单扫描会把其他模型列为缺失，这是预期行为；它不会自动下载缺失文件。CI 要求所有清单模型都可执行时，在 ben 命令后增加 `--require-executable true`，不支持返回 3，资产错误返回 1。
@@ -321,16 +321,16 @@ dotnet run --project benchmarks/Maomi.Benchmarks -c Release -- --catalog G:/mode
 
 ```powershell
 dotnet new console --framework net10.0 --output examples/ModelLoadDemo
-dotnet add examples/ModelLoadDemo/ModelLoadDemo.csproj reference src/Maomi.Runtime/Maomi.Runtime.csproj src/Maomi.Runtime.Jev/Maomi.Runtime.Jev.csproj
+dotnet add examples/ModelLoadDemo/ModelLoadDemo.csproj reference src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj src/Maomi.LLM.Runtime.Jev/Maomi.LLM.Runtime.Jev.csproj
 ```
 
 将示例项目的 `Program.cs` 替换为下面代码；在仓库根目录运行 `dotnet run --project examples/ModelLoadDemo -c Release`。这里使用**事件参考模型**演示真实 API，不承诺十个候选已有对应会话。
 
 ```csharp
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Formats.Gguf;
-using Maomi.Runtime.Models.Jev;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Formats.Gguf;
+using Maomi.LLM.Runtime.Models.Jev;
 
 string modelPath = Path.GetFullPath("tests/fixtures/jev/maomi-jev-reference.gguf");
 var adapters = new ModelAdapterRegistry(JevRuntime.Adapter);

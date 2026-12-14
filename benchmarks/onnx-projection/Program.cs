@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using Maomi.Runtime;
-using Maomi.Runtime.Onnx;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Onnx;
 
 if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("ONNX_BENCH_AFFINITY") is string mask)
     Process.GetCurrentProcess().ProcessorAffinity = nint.Parse(mask);

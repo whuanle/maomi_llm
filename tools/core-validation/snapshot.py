@@ -5,13 +5,13 @@ def digest(path):
  b=path.read_bytes();return {'path':path.relative_to(ROOT).as_posix(),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
 def inputs():
  result=[ROOT/'global.json',ROOT/'Directory.Build.props']
- for directory in ['src/Maomi.Runtime','tests/Maomi.CoreOnly.Tests','tools/Maomi.CoreSoak','tools/core-validation']:
+ for directory in ['src/Maomi.LLM.Runtime','tests/Maomi.LLM.CoreOnly.Tests','tools/Maomi.LLM.CoreSoak','tools/core-validation']:
   for path in (ROOT/directory).rglob('*'):
    if path.is_file() and not {'bin','obj','__pycache__'}.intersection(path.relative_to(ROOT/directory).parts) and path.suffix in ['.cs','.csproj','.md','.py','.sh']:result.append(path)
  import xml.etree.ElementTree as ET
- for compile in ET.parse(ROOT/'tests/Maomi.CoreOnly.Tests/Maomi.CoreOnly.Tests.csproj').iter('Compile'):
-  p=(ROOT/'tests/Maomi.CoreOnly.Tests'/compile.attrib['Include']).resolve()
-  if not p.is_relative_to(ROOT/'tests/Maomi.Runtime.Tests'):raise RuntimeError('Unexpected linked source')
+ for compile in ET.parse(ROOT/'tests/Maomi.LLM.CoreOnly.Tests/Maomi.LLM.CoreOnly.Tests.csproj').iter('Compile'):
+  p=(ROOT/'tests/Maomi.LLM.CoreOnly.Tests'/compile.attrib['Include']).resolve()
+  if not p.is_relative_to(ROOT/'tests/Maomi.LLM.Runtime.Tests'):raise RuntimeError('Unexpected linked source')
   result.append(p)
  for directory in ['gguf','scalar']:
   result += [p for p in (ROOT/'tests/fixtures'/directory).iterdir() if p.is_file()]

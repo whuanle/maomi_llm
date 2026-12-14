@@ -4,12 +4,12 @@ Translation algorithms belong to independently versioned family packages. An app
 
 | Package | Responsibility | Current status |
 |---|---|---|
-| `Maomi.Runtime` | Generic loading/execution primitives; empty default adapter registry | Implemented |
-| `Maomi.Runtime.Translation.Marian` | Marian schema, SentencePiece tokenizer, encoder/decoder, KV cache, decoding and its tests | Implemented for the frozen OPUS en-zh profile, F32/F16/Q8_0 |
-| `Maomi.Runtime.Translation.Nllb` | A future NLLB family implementation and its validation | Naming example only; no package or executable support is shipped |
-| `Maomi.Runtime.Translation.Hunyuan` | A future Hunyuan/Hy-MT family implementation and its validation | Naming example only; no package or executable support is shipped |
+| `Maomi.LLM.Runtime` | Generic loading/execution primitives; empty default adapter registry | Implemented |
+| `Maomi.LLM.Runtime.Translation.Marian` | Marian schema, SentencePiece tokenizer, encoder/decoder, KV cache, decoding and its tests | Implemented for the frozen OPUS en-zh profile, F32/F16/Q8_0 |
+| `Maomi.LLM.Runtime.Translation.Nllb` | A future NLLB family implementation and its validation | Naming example only; no package or executable support is shipped |
+| `Maomi.LLM.Runtime.Translation.Hunyuan` | A future Hunyuan/Hy-MT family implementation and its validation | Naming example only; no package or executable support is shipped |
 
-There is no umbrella `Maomi.Runtime.Translation` implementation or implicit registration of every family. Marian references only Core. Other families must not reference Marian merely to reuse its tokenizer/graph/cache internals. A shared interface-only package can be introduced when a real multi-family consumer needs one; it should contain contracts, without model algorithms, switches or automatic family loading.
+There is no umbrella `Maomi.LLM.Runtime.Translation` implementation or implicit registration of every family. Marian references only Core. Other families must not reference Marian merely to reuse its tokenizer/graph/cache internals. A shared interface-only package can be introduced when a real multi-family consumer needs one; it should contain contracts, without model algorithms, switches or automatic family loading.
 
 ## Family boundaries
 
@@ -22,9 +22,9 @@ There is no umbrella `Maomi.Runtime.Translation` implementation or implicit regi
 ## Marian public API
 
 ```csharp
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Models.Translation.Marian;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Translation.Marian;
 
 var loader = new ModelLoader(new() { MaxControlledBytes = 512L * 1024 * 1024 },
     adapters: new ModelAdapterRegistry(MarianTranslationRuntime.Adapter));
@@ -39,8 +39,8 @@ Migration from the earlier alpha implementation:
 
 | Earlier identity | Family identity |
 |---|---|
-| `Maomi.Runtime.Translation` package/project | `Maomi.Runtime.Translation.Marian` |
-| `Maomi.Runtime.Models.Translation` namespace | `Maomi.Runtime.Models.Translation.Marian` |
+| `Maomi.LLM.Runtime.Translation` package/project | `Maomi.LLM.Runtime.Translation.Marian` |
+| `Maomi.LLM.Runtime.Models.Translation` namespace | `Maomi.LLM.Runtime.Models.Translation.Marian` |
 | `TranslationRuntime.Adapter` | `MarianTranslationRuntime.Adapter` |
 | `CreateTranslationSession()` | `CreateMarianTranslationSession()` |
 | `TranslationSession[Options]`, `TranslationResult` | `MarianTranslationSession[Options]`, `MarianTranslationResult` |

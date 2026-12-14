@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.LLM.Runtime.Ocr.PpOcrV6</PackageId><Description>CPU text line recognition with the PP-OCRv6 Tiny GGUF profile.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PaddleCtc/Maomi.LLM.Runtime.Ocr.PaddleCtc.csproj" /><None Include="README.md" Pack="true" PackagePath="/" /></ItemGroup>
+</Project>

@@ -8,10 +8,10 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-BEN = ROOT / "benchmarks/Maomi.Benchmarks/bin/Release/net10.0/Maomi.Benchmarks.dll"
+BEN = ROOT / "benchmarks/Maomi.LLM.Benchmarks/bin/Release/net10.0/Maomi.LLM.Benchmarks.dll"
 
 
-@unittest.skipUnless(BEN.exists(), "Build Maomi.Benchmarks first")
+@unittest.skipUnless(BEN.exists(), "Build Maomi.LLM.Benchmarks first")
 class CatalogCliTests(unittest.TestCase):
     def test_verified_supported_foreign_and_missing_have_distinct_results(self):
         with tempfile.TemporaryDirectory() as temporary:

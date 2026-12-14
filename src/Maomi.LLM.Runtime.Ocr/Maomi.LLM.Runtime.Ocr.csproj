@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <PackageId>Maomi.LLM.Runtime.Ocr</PackageId>
+    <Description>Shared raw-image and immutable-result contracts for Maomi OCR family modules.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

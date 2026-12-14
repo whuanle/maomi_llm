@@ -2,7 +2,7 @@
 
 2026-12-13 · 适用于新模型接入、已有模型优化和共享内核评审
 
-**Maomi.Runtime 管理资源和执行约束，模型包决定如何计算。** 模型包可以直接实现完整网络、执行计划、权重布局、专用算子和 SIMD 指令。已有共享内核合适时直接用。若通用接口让每次推理多做转置、复制、分派或精度转换，优先在了解模型结构的包里消除这笔成本。
+**Maomi.LLM.Runtime 管理资源和执行约束，模型包决定如何计算。** 模型包可以直接实现完整网络、执行计划、权重布局、专用算子和 SIMD 指令。已有共享内核合适时直接用。若通用接口让每次推理多做转置、复制、分派或精度转换，优先在了解模型结构的包里消除这笔成本。
 
 允许不同包保留少量相似代码。先让每条路径在各自的输入和硬件上跑得正确、跑得快，再根据证据决定是否合并。新模型接入可以直接使用现有资源契约，无需等待统一图执行器。
 
@@ -11,7 +11,7 @@
 ## 强制开发约束
 
 1. **先做具体模型。** 每项性能改动先指出实际模型、权重文件、输入和瓶颈。在模型包内实现并验证，允许包内保留专用网络、量化块读取、指令选择、线程阈值、内存布局和回退路径。禁止以统一接口为由强制转码、常驻展开权重或增加热路径分派。
-2. **按顺序推进。** 先做 GGUF 压缩权重直读、量化计算与 SIMD，再做 Safetensors 的 BF16、F16、FP32 原生路径，然后根据各模型的数据流优化计算与工作区，最后复核 Maomi.Runtime 的资源管理和基础执行边界。ONNX 保留现有能力和对照用途，单独立项才继续专项优化。
+2. **按顺序推进。** 先做 GGUF 压缩权重直读、量化计算与 SIMD，再做 Safetensors 的 BF16、F16、FP32 原生路径，然后根据各模型的数据流优化计算与工作区，最后复核 Maomi.LLM.Runtime 的资源管理和基础执行边界。ONNX 保留现有能力和对照用途，单独立项才继续专项优化。
 3. **复用需要证据。** 已有合适的基础能力可直接使用。新增共享计算进入 Core 前，评审必须列出至少两个实际使用的独立模型家族、相同的计算语义和资源契约，并给出各调用方提取前后的正确性、延迟和内存数据。仅家族内共享就留在家族包。语义仍在变化、需要模型名分支或带来额外复制时，保留私有实现。没有合适的提取项时，Core 零改动即完成边界复核。
 4. **以模型结果验收。** 固定输入、权重、线程和指令环境，与改动前的同一模型对比。记录端到端时间、工作区和输出差异，区分映射权重、临时展开与常驻副本。覆盖标量回退、尾块和取消。单内核计时不能代替模型结果，合成数据和未覆盖的格式须标明。
 5. **收益不足时结束调优。** 如果整条请求的改善与测量波动相近，或加速以其他常用场景退化为代价，保留已验证的默认路径，记录取舍后结束本轮。出现可复现的回退、新的业务目标或明显瓶颈时，再针对相应场景评估。
@@ -24,12 +24,12 @@
 
 | 改动依赖的知识 | 首选位置 | 例子 |
 |---|---|---|
-| 文件读取边界、模型借用、预算、CPU 并发许可、任务取消与事务状态 | `Maomi.Runtime` | [加载器](../src/Maomi.Runtime/ModelLoader.cs)、[会话与任务](runtime-sessions-tasks-kv.md) |
-| 与模型无关且已有多个实际调用方的数学运算 | Core 现有内核，或经验证后新增共享内核 | [MappedLinear](../src/Maomi.Runtime/Kernels/MappedLinear.cs) 直接读取映射权重，调用方决定精度和回退 |
-| 文件格式的算子语义、图依赖、广播和视图 | 对应格式包 | [Maomi.Runtime.Onnx](../src/Maomi.Runtime.Onnx/ChannelsLast.cs) 匹配常量矩阵乘与偏置相加 |
-| 一类任务稳定的输入、选项和结果 | 任务契约包 | [OCR 图像视图](../src/Maomi.Runtime.Ocr/Models/Ocr/ImageView.cs) 供不同识别模型使用 |
-| 同一家族共用的编译器、执行器、预处理、解码和布局 | 家族实现包 | [PaddleCtc](../src/Maomi.Runtime.Ocr.PaddleCtc/FixedGraphExecutor.cs) 组织固定图执行，可在某个节点调用私有内核 |
-| 某个版本的权重、几何、字典或特有的网络结构 | 对应版本包，或家族执行器中有明确匹配条件的私有分支 | [PP-OCRv5](../src/Maomi.Runtime.Ocr.PpOcrV5/PpOcrV5Runtime.cs) 声明支持范围，[注意力重排](../src/Maomi.Runtime.Ocr.PaddleCtc/AttentionLayout.cs) 核对形状和排列 |
+| 文件读取边界、模型借用、预算、CPU 并发许可、任务取消与事务状态 | `Maomi.LLM.Runtime` | [加载器](../src/Maomi.LLM.Runtime/ModelLoader.cs)、[会话与任务](runtime-sessions-tasks-kv.md) |
+| 与模型无关且已有多个实际调用方的数学运算 | Core 现有内核，或经验证后新增共享内核 | [MappedLinear](../src/Maomi.LLM.Runtime/Kernels/MappedLinear.cs) 直接读取映射权重，调用方决定精度和回退 |
+| 文件格式的算子语义、图依赖、广播和视图 | 对应格式包 | [Maomi.LLM.Runtime.Onnx](../src/Maomi.LLM.Runtime.Onnx/ChannelsLast.cs) 匹配常量矩阵乘与偏置相加 |
+| 一类任务稳定的输入、选项和结果 | 任务契约包 | [OCR 图像视图](../src/Maomi.LLM.Runtime.Ocr/Models/Ocr/ImageView.cs) 供不同识别模型使用 |
+| 同一家族共用的编译器、执行器、预处理、解码和布局 | 家族实现包 | [PaddleCtc](../src/Maomi.LLM.Runtime.Ocr.PaddleCtc/FixedGraphExecutor.cs) 组织固定图执行，可在某个节点调用私有内核 |
+| 某个版本的权重、几何、字典或特有的网络结构 | 对应版本包，或家族执行器中有明确匹配条件的私有分支 | [PP-OCRv5](../src/Maomi.LLM.Runtime.Ocr.PpOcrV5/PpOcrV5Runtime.cs) 声明支持范围，[注意力重排](../src/Maomi.LLM.Runtime.Ocr.PaddleCtc/AttentionLayout.cs) 核对形状和排列 |
 
 下面的箭头表示调用或引用方向。可按需选用各条路径。
 
@@ -56,35 +56,35 @@ Core 保持单向依赖边界。不要让 Core 引用某个模型包、按模型
 
 | 场景 | 可沿用的实现 | 哪些决策留在包里 |
 |---|---|---|
-| 静态 OCR 网络 | [固定图编译器](../src/Maomi.Runtime.Ocr.PaddleCtc/FixedGraphPlanProfile.cs) 复用 [TensorGraph](../src/Maomi.Runtime/Execution/TensorGraph.cs) 规划槽位和生命周期 | 选择物理布局、合并哪些节点、需要完整概率还是仅取 Top1 |
-| 已绑定形状的 ONNX 图 | [LoadOnnx 与同步会话](../src/Maomi.Runtime.Onnx/OnnxModel.cs) 共享加载器的预算和 CPU 调度器 | 编译图、匹配融合、为每个会话安排工作区。并发请求使用不同会话 |
-| 多输入 ONNX 词元图 | [LoadOnnxTokens](../src/Maomi.Runtime.Onnx/OnnxTokenModel.cs) 让多个会话共享一份模型镜像 | 在会话创建时绑定批量和序列长度、折叠形状表达式、验证索引类型。分词和句向量池化交给宿主或模型包 |
-| Embedding 编码器 | [BertEmbeddingProgram](../src/Maomi.Runtime.Embedding.Bert/BertEmbeddingProgram.cs) 在一次协作步骤内完成前向计算 | 分词、前缀、注意力掩码、池化和向量归一化 |
-| 自回归翻译 | [MarianTranslationProgram](../src/Maomi.Runtime.Translation.Marian/MarianTranslationProgram.cs) 按编码、逐词解码和发布分步执行 | 词表、解码顺序、停止条件，以及哪些状态需要跨步保留 |
-| 多个决策模型共享部分结构 | [Decision.Common](../src/Maomi.Runtime.Decision.Common/CpuDecisionMath.cs) 按实际容量规划可复用缓冲区 | 各自的候选、分段、窗口和结果解释 |
+| 静态 OCR 网络 | [固定图编译器](../src/Maomi.LLM.Runtime.Ocr.PaddleCtc/FixedGraphPlanProfile.cs) 复用 [TensorGraph](../src/Maomi.LLM.Runtime/Execution/TensorGraph.cs) 规划槽位和生命周期 | 选择物理布局、合并哪些节点、需要完整概率还是仅取 Top1 |
+| 已绑定形状的 ONNX 图 | [LoadOnnx 与同步会话](../src/Maomi.LLM.Runtime.Onnx/OnnxModel.cs) 共享加载器的预算和 CPU 调度器 | 编译图、匹配融合、为每个会话安排工作区。并发请求使用不同会话 |
+| 多输入 ONNX 词元图 | [LoadOnnxTokens](../src/Maomi.LLM.Runtime.Onnx/OnnxTokenModel.cs) 让多个会话共享一份模型镜像 | 在会话创建时绑定批量和序列长度、折叠形状表达式、验证索引类型。分词和句向量池化交给宿主或模型包 |
+| Embedding 编码器 | [BertEmbeddingProgram](../src/Maomi.LLM.Runtime.Embedding.Bert/BertEmbeddingProgram.cs) 在一次协作步骤内完成前向计算 | 分词、前缀、注意力掩码、池化和向量归一化 |
+| 自回归翻译 | [MarianTranslationProgram](../src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationProgram.cs) 按编码、逐词解码和发布分步执行 | 词表、解码顺序、停止条件，以及哪些状态需要跨步保留 |
+| 多个决策模型共享部分结构 | [Decision.Common](../src/Maomi.LLM.Runtime.Decision.Common/CpuDecisionMath.cs) 按实际容量规划可复用缓冲区 | 各自的候选、分段、窗口和结果解释 |
 
-举例来说，宿主可以用 [PaddleCtcPreprocessor](../src/Maomi.Runtime.Ocr.PaddleCtc/PaddleCtcPreprocessor.cs) 准备输入，交给 [ONNX Top1 会话](../src/Maomi.Runtime.Onnx/OnnxTop1Session.cs)，最后调用 [CtcDecoder](../src/Maomi.Runtime.Ocr.PaddleCtc/CtcDecoder.cs)。灰度转换、字典、空白标签与重复字符合并都无需进入 Core。可运行的组合见[独立包使用方](../tests/Maomi.Onnx.Ctc.PublicConsumer/Program.cs)。
+举例来说，宿主可以用 [PaddleCtcPreprocessor](../src/Maomi.LLM.Runtime.Ocr.PaddleCtc/PaddleCtcPreprocessor.cs) 准备输入，交给 [ONNX Top1 会话](../src/Maomi.LLM.Runtime.Onnx/OnnxTop1Session.cs)，最后调用 [CtcDecoder](../src/Maomi.LLM.Runtime.Ocr.PaddleCtc/CtcDecoder.cs)。灰度转换、字典、空白标签与重复字符合并都无需进入 Core。可运行的组合见[独立包使用方](../tests/Maomi.LLM.Onnx.Ctc.PublicConsumer/Program.cs)。
 
 同一个 MiniLM 也可以走两条路径。需要从文本直接得到句向量时，使用 MiniLM 包处理词表、分词和池化。需要运行原始 ONNX 图时，宿主按名称提供三个词元矩阵，得到逐词元隐藏状态。两条路径可以用相同文本核对结果（本地资料），无需给 Core 增加词元或句向量接口。
 
 第二个实例 BGE-small-en-v1.5（本地资料） 与 MiniLM 的隐藏维度都是 384，两个模型对输出的解释却不同。MiniLM 对有效词元取均值，BGE 取首个词元。接入新图时，先验证原始隐藏状态，再验证句向量和检索排名。保留这两层检查能区分图计算、分词和池化问题。
 
-宿主可以组合 [BgeTextProcessor](../src/Maomi.Runtime.Embedding.Bge/BgeTextProcessor.cs) 和 ONNX 会话。前者只读固定词表，复用 [BERT WordPiece](../src/Maomi.Runtime.Embedding.Bert/BertWordPieceTokenizer.cs) 与原生 BGE 的检索前缀规则。它按行填充三个调用方缓冲区，并用显式掩码区分文本中的字面量 `[PAD]` 与右侧补齐。ONNX 包只处理具名张量，BGE 和 ONNX 包互不依赖。宿主按每个会话的批量和长度预分配数组，处理完毕后分行取出 CLS 向量并归一化。
+宿主可以组合 [BgeTextProcessor](../src/Maomi.LLM.Runtime.Embedding.Bge/BgeTextProcessor.cs) 和 ONNX 会话。前者只读固定词表，复用 [BERT WordPiece](../src/Maomi.LLM.Runtime.Embedding.Bert/BertWordPieceTokenizer.cs) 与原生 BGE 的检索前缀规则。它按行填充三个调用方缓冲区，并用显式掩码区分文本中的字面量 `[PAD]` 与右侧补齐。ONNX 包只处理具名张量，BGE 和 ONNX 包互不依赖。宿主按每个会话的批量和长度预分配数组，处理完毕后分行取出 CLS 向量并归一化。
 
 对这类动态输入，可以把权重、形状和单次请求分开管理。模型持有不可变权重。会话按具体形状编译一次并复用工作区，宿主可按常见长度复用会话，限制总数和总预算。每次请求只绑定值。图编译器保留类型信息，索引在进入四字节工作区时检查范围并保留整数位模式，仅显式 Cast 执行数值转换。
 
 ### 区分常量投影与动态注意力
 
-[投影内核](../src/Maomi.Runtime.Onnx/TokenLinear.cs)可以让两类矩阵乘共用同一个 6 × 16 计算块，数据准备方式各自独立。
+[投影内核](../src/Maomi.LLM.Runtime.Onnx/TokenLinear.cs)可以让两类矩阵乘共用同一个 6 × 16 计算块，数据准备方式各自独立。
 
-- **常量投影**在每条序列上使用同一个权重矩阵，可以把批次和序列合并为连续行。若会话请求[预打包](../src/Maomi.Runtime.Onnx/TokenWeights.cs)，先保证会话自身的预算，再为可选缓存申请额度。用原始权重切片与列数定位缓存，避免跨形状复用编译时的临时槽号。一次构建成功后才发布，创建失败或取消时归还新增额度。推理时直接读会话已绑定的数组。
+- **常量投影**在每条序列上使用同一个权重矩阵，可以把批次和序列合并为连续行。若会话请求[预打包](../src/Maomi.LLM.Runtime.Onnx/TokenWeights.cs)，先保证会话自身的预算，再为可选缓存申请额度。用原始权重切片与列数定位缓存，避免跨形状复用编译时的临时槽号。一次构建成功后才发布，创建失败或取消时归还新增额度。推理时直接读会话已绑定的数组。
 - **动态注意力**的矩阵按批次和头变化，必须单独取对应切片。只有两边批次和头数一致时才能按相同步幅索引。广播情况走通用实现。Softmax 的指数结果可暂存在计划分配的输出区，后续归一化复用同一段内存。
 
 把首次构建、常驻额度、会话工作区和热推理延迟分开测量。MiniLM 对照（本地资料）中共享缓存约占 40.51 MiB，收益随输入形状变化。为只运行一次或内存受限的调用者保留原权重路径。
 
 ### 检查矩阵内核的寻址开销
 
-对于 [6 × 16 投影块](../src/Maomi.Runtime.Onnx/TokenLinear.cs)，每次沿内维前进一格，需要读取相邻的两组 8 个 FP32 权重，广播 6 个输入，更新 12 个向量累加器。若内层循环按 `p * stride` 计算元素下标，应先检查目标机器上的 Release 反汇编，确认编译器是否已将乘法转换为按步幅递增。
+对于 [6 × 16 投影块](../src/Maomi.LLM.Runtime.Onnx/TokenLinear.cs)，每次沿内维前进一格，需要读取相邻的两组 8 个 FP32 权重，广播 6 个输入，更新 12 个向量累加器。若内层循环按 `p * stride` 计算元素下标，应先检查目标机器上的 Release 反汇编，确认编译器是否已将乘法转换为按步幅递增。
 
 本机 x64 JIT 对原来的动态步幅保留了整数乘法和宽度转换。改用 `nuint` 元素偏移，每次加一个步幅，第二组权重相对第一组固定偏移 8 个元素。预打包时步幅为 16，原始矩阵和逐头注意力使用实际列数。两种布局共用相同循环，无需额外打包，也没有改变浮点累加顺序。该优化留在 ONNX 包内部。
 
@@ -104,13 +104,13 @@ Core 保持单向依赖边界。不要让 Core 引用某个模型包、按模型
 
 使用这类优化之前，应先核对图规划的生命周期。矩阵乘结果只有一个消费者、未被导出，且已与偏置相加融合，才有机会借用中间位置。若偏置加法的目标复用了输入，必须先写中间位置。此时从中间位置末尾借用缓冲，先计算不会覆盖缓冲的完整行块，待最后一组权重用完再补齐尾行。若缓冲可能覆盖输入、容量不足或可先计算的行数太少，沿用原计算路径。
 
-具体阈值和跨度计算保留在 [ONNX 投影内核](../src/Maomi.Runtime.Onnx/TokenLinear.cs)。通用图规划器无需认识矩阵块的布局。验证时覆盖输出与临时缓冲重叠的情况，切换输入复用同一会话，并与原路径的完整输出做逐字节比较。
+具体阈值和跨度计算保留在 [ONNX 投影内核](../src/Maomi.LLM.Runtime.Onnx/TokenLinear.cs)。通用图规划器无需认识矩阵块的布局。验证时覆盖输出与临时缓冲重叠的情况，切换输入复用同一会话，并与原路径的完整输出做逐字节比较。
 
 ### 在工作区规划前处理长序列注意力
 
 若优化能改变临时张量大小，格式包应在提交给 `TensorGraph.Compile` 之前完成改写。即使执行阶段省略了几个算子，已经为它们预留的工作区仍会占用每个会话的预算。
 
-[ONNX 的实现](../src/Maomi.Runtime.Onnx/TokenAttention.cs)先按具体形状验证两个矩阵乘、可选的常量除法、加掩码和末轴 Softmax。图输出、视图和其他分支都算消费者。只有中间值完全由这条链独占，才可以让原有分数槽位共用一块 12 行的缓冲。最终指令显式依赖 Q、K、V、掩码和缓冲，让 Core 按实际的最后一次读取安排复用。这样输出写入时仍在使用的输入就不会被覆盖。
+[ONNX 的实现](../src/Maomi.LLM.Runtime.Onnx/TokenAttention.cs)先按具体形状验证两个矩阵乘、可选的常量除法、加掩码和末轴 Softmax。图输出、视图和其他分支都算消费者。只有中间值完全由这条链独占，才可以让原有分数槽位共用一块 12 行的缓冲。最终指令显式依赖 Q、K、V、掩码和缓冲，让 Core 按实际的最后一次读取安排复用。这样输出写入时仍在使用的输入就不会被覆盖。
 
 执行时，每个头依次计算 12 行分数，向量化处理掩码和行最大值，原地归一化后立即乘 V。块大小是 6 行矩阵内核的整数倍。对 512 个词元，一块只占 24 KiB。最后不足 12 行时只写有效行。掩码可以按批次或查询行变化。若图本身显式生成了完整的掩码矩阵，仍要为它预留内存。实现条件、适用范围和实测数据见长序列对照（本地资料）。
 
@@ -130,7 +130,7 @@ BGE 端到端测试（本地资料）把文档和查询分成两批，因为这�
 
 将会话数量、CPU 许可、算子线程上限和进程亲和性分别记录。库内不改宿主亲和性。独立矩阵测试、单请求延迟和多会话吞吐分别验收，详见真实模型记录（本地资料）。
 
-性能测试应区分实际计算与排队。例如四个会话共享两个许可时，短句的调用线程可能很快完成一次请求，随即发起下一次。如果每个新调用都能抢先占用刚释放的许可，已经等待的其他会话可能长期得不到执行机会。这个问题会影响所有共享调度器的模型，因此由 [CpuScheduler](../src/Maomi.Runtime/Execution/CpuScheduler.cs) 处理。
+性能测试应区分实际计算与排队。例如四个会话共享两个许可时，短句的调用线程可能很快完成一次请求，随即发起下一次。如果每个新调用都能抢先占用刚释放的许可，已经等待的其他会话可能长期得不到执行机会。这个问题会影响所有共享调度器的模型，因此由 [CpuScheduler](../src/Maomi.LLM.Runtime/Execution/CpuScheduler.cs) 处理。
 
 当某类业务明确要求优先降低短请求尾延迟，可以在进入共享调度器之前限制长请求并发。避免持有共享计算许可再等待业务队列。检查各个长度组的 P50、P95 和总吞吐。MiniLM 实验（本地资料）显示短请求的收益可能伴随中等长度请求更长的等待，因此保留宿主选择权。
 
@@ -164,7 +164,7 @@ BGE 端到端测试（本地资料）把文档和查询分成两批，因为这�
 
 ### 3. 明确快速路径的条件与退出方式
 
-以下是 [PaddleCtc 执行器](../src/Maomi.Runtime.Ocr.PaddleCtc/FixedGraphExecutor.cs) 中的实际调用方式。选择逻辑只在需要重排的节点出现。
+以下是 [PaddleCtc 执行器](../src/Maomi.LLM.Runtime.Ocr.PaddleCtc/FixedGraphExecutor.cs) 中的实际调用方式。选择逻辑只在需要重排的节点出现。
 
 ```csharp
 case FixedOp.Transpose:
@@ -174,8 +174,8 @@ case FixedOp.Transpose:
 ```
 
 - **先验证再写入。** 检查类型、形状、步长、排列、长度、别名和向量尾部。专用实现不适用时，在写入前返回 `false`。无效模型和非法输入由验证层拒绝。执行中发生取消或异常时照常传播，禁止把部分输出当作成功结果。
-- **服从本次加载的 CPU 策略。** 通过 [CpuKernelDispatch](../src/Maomi.Runtime/Execution/CpuKernelDispatch.cs) 判断选定模式和能力。向量复制无需改变累加精度。采用 FP32 FMA 累加的路径检查 `UsesFp32Fma`，保留默认精度、禁用 FMA 和标量路径。不能只检查机器是否支持某条指令。
-- **融合前确认所有读者。** 检查中间值的消费者、图输出、视图别名和观察器。合并后若目标地址复用了仍要读取的输入，使用原有中间区或放弃融合。参见 [CompiledGraph](../src/Maomi.Runtime.Onnx/CompiledGraph.cs)。
+- **服从本次加载的 CPU 策略。** 通过 [CpuKernelDispatch](../src/Maomi.LLM.Runtime/Execution/CpuKernelDispatch.cs) 判断选定模式和能力。向量复制无需改变累加精度。采用 FP32 FMA 累加的路径检查 `UsesFp32Fma`，保留默认精度、禁用 FMA 和标量路径。不能只检查机器是否支持某条指令。
+- **融合前确认所有读者。** 检查中间值的消费者、图输出、视图别名和观察器。合并后若目标地址复用了仍要读取的输入，使用原有中间区或放弃融合。参见 [CompiledGraph](../src/Maomi.LLM.Runtime.Onnx/CompiledGraph.cs)。
 - **预算不足时区分可选加速与必要资源。** 例如 Top1 会话可以放弃权重打包，改读原始矩阵。必要工作区无法预留时，返回预算错误并释放已取得的资源。
 - **控制并行度。** 先测单路，再比较请求间并行和算子内并行。包内线程遵守宿主的 CPU 额度，步骤返回前结束内部并行工作。避免持有许可再次排队等待同一组工作线程。
 
@@ -234,4 +234,4 @@ OCR 同时报告文字、字符错误率和置信度。Embedding 检查向量误
 
 **按矩阵形状选择内核** · PLaMo 与 IndexTranslate 的 BF16 分块实验（本地资料）利用已有的 256 元素舍入边界，在每个工作线程的栈上展开四列权重。多行预填充可以摊薄转换开销，单行解码保留直接读取。混元的整行归约顺序不同，继续用自己的路径。调整分界时分别测内核、预填充占主导的请求和自然结束的翻译，记录输入与生成长度。线程数、临时内存上限和取消检查都要纳入验证。
 
-**复跑入口** · [OCR 基准脚本](../benchmarks/Maomi.Ocr.CpuComparison/README.md) · [ONNX 回归](../tests/Maomi.Onnx.Tests/Program.cs) · [OCR 布局与回退测试](../tests/Maomi.Runtime.Tests/Models/OcrInputTests.cs) · [公开接口对比](../tools/compare-runtime-surface.cs) · [模块打包](../tools/pack-runtime-modules.ps1)
+**复跑入口** · [OCR 基准脚本](../benchmarks/Maomi.LLM.Ocr.CpuComparison/README.md) · [ONNX 回归](../tests/Maomi.LLM.Onnx.Tests/Program.cs) · [OCR 布局与回退测试](../tests/Maomi.LLM.Runtime.Tests/Models/OcrInputTests.cs) · [公开接口对比](../tools/compare-runtime-surface.cs) · [模块打包](../tools/pack-runtime-modules.ps1)

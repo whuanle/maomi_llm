@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PackageId>Maomi.LLM.Runtime.Jev.JevOS.V5</PackageId>
+    <Description>Pure C# CPU decision runtime for the closed JevOS v5 Q8_0 profile.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="../Maomi.LLM.Runtime.Jev.JevOS/Notices/*" Pack="true" PackagePath="Notices/" CopyToOutputDirectory="PreserveNewest" />
+    <JevOsSharedSource Include="../Maomi.LLM.Runtime.Jev.JevOS/*.cs" />
+  </ItemGroup>
+  <!-- One canonical numerical/tokenizer/task implementation; no runtime source loading or reflection.
+       Generation changes only namespace, exact version discriminator and published asset hash.
+       Its output follows the isolated artifacts path and never writes to the v4 source project. -->
+  <Target Name="GenerateClosedJevOsV5Sources" BeforeTargets="CoreCompile">
+    <MakeDir Directories="$(IntermediateOutputPath)JevOsV5" />
+    <ItemGroup>
+      <_V5Source Include="@(JevOsSharedSource)">
+        <GeneratedPath>$(IntermediateOutputPath)JevOsV5/%(Filename).cs</GeneratedPath>
+        <Content>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('%(FullPath)').Replace('namespace Maomi.LLM.Runtime.Models.Jev.JevOS;', 'namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;').Replace('&quot;v4&quot;', '&quot;v5&quot;').Replace('JevOS v4', 'JevOS v5').Replace('7fbb74c20533447d9d01a6642315badf112229551eb48192ff7047e64e5cc76c', 'f20f77d2d49c8863fe23a04c1bd237139182bdc97bd2dfc2275f48ad5e4091fa'))))</Content>
+      </_V5Source>
+    </ItemGroup>
+    <WriteLinesToFile File="%(_V5Source.GeneratedPath)" Lines="%(_V5Source.Content)" Encoding="UTF-8" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup><Compile Include="@(_V5Source->'%(GeneratedPath)')" /></ItemGroup>
+  </Target>
+  <ItemGroup>
+    <Compile Include="../ModelKernels/DenseHeadAttention.cs" Link="Shared/DenseHeadAttention.cs" />
+    <Compile Include="../ModelKernels/JevPanel.cs" Link="Shared/JevPanel.cs" />
+    <Compile Include="../ModelKernels/JevHeadAttention.cs" Link="Shared/JevHeadAttention.cs" />
+    <Compile Include="../ModelKernels/JevHeadWork.cs" Link="Shared/JevHeadWork.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
+  </ItemGroup>
+</Project>

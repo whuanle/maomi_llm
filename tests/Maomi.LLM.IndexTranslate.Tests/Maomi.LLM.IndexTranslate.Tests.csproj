@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><IsPackable>false</IsPackable><IsAotCompatible>false</IsAotCompatible></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/Maomi.LLM.Runtime.Translation.IndexTranslate/Maomi.LLM.Runtime.Translation.IndexTranslate.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="../TranslationBatchTests.cs" Link="TranslationBatchTests.cs" /></ItemGroup>
+  <PropertyGroup><DefineConstants>$(DefineConstants);INDEX_TRANSLATE</DefineConstants></PropertyGroup>
+  <ItemGroup><Compile Include="../TranslationQuantizedFileTests.cs" Link="TranslationQuantizedFileTests.cs" /></ItemGroup>
+</Project>

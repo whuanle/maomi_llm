@@ -1,8 +1,8 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
-using Maomi.Runtime.Execution;
+using Maomi.LLM.Runtime.Execution;
 
-namespace Maomi.Runtime.Models;
+namespace Maomi.LLM.Runtime.Models;
 
 // Only the owner touches the inference context, transaction and tensor lease.
 // Workers read immutable inputs and write disjoint columns before the borrow ends.

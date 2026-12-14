@@ -15,14 +15,14 @@ def main():
     frozen = json.loads((a.baseline_evidence / "source-binary-evidence.json").read_text(encoding="utf-8"))
     hashes = {row["path"]: row["sha256"] for row in frozen["sources"]}
     names = {"TranslationRuntime.cs": "MarianTranslationRuntime.cs", "TranslationSession.cs": "MarianTranslationSession.cs", "MarianModel.cs": "MarianModel.cs", "MarianProfile.cs": "MarianProfile.cs", "MarianTokenizer.cs": "MarianTokenizer.cs"}
-    replacements = [("Maomi.Runtime.Models.Translation.Marian", "Maomi.Runtime.Models.Translation"),
+    replacements = [("Maomi.LLM.Runtime.Models.Translation.Marian", "Maomi.LLM.Runtime.Models.Translation"),
                     ("MarianTranslationRuntime", "TranslationRuntime"), ("CreateMarianTranslationSession", "CreateTranslationSession"),
                     ("MarianTranslationSessionOptions", "TranslationSessionOptions"), ("MarianTranslationSession", "TranslationSession"), ("MarianTranslationResult", "TranslationResult")]
     records = []
     for old, new in names.items():
-        old_path = "src/Maomi.Runtime.Translation/" + old
+        old_path = "src/Maomi.LLM.Runtime.Translation/" + old
         source = a.baseline_evidence / "source-snapshot" / old_path
-        destination = root / "src/Maomi.Runtime.Translation.Marian" / new
+        destination = root / "src/Maomi.LLM.Runtime.Translation.Marian" / new
         if hashlib.sha256(source.read_bytes()).hexdigest() != hashes[old_path]:
             raise ValueError(f"Frozen baseline hash mismatch: {source}")
         actual = destination.read_text(encoding="utf-8-sig").replace("\r\n", "\n")

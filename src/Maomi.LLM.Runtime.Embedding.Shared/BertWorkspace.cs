@@ -1,0 +1,150 @@
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
+using Maomi.LLM.Runtime.Execution;
+using Maomi.LLM.Runtime.Kernels;
+using Maomi.LLM.Runtime.Kernels.Scalar;
+using Maomi.LLM.Runtime.Memory;
+
+namespace Maomi.LLM.Runtime.Models.Embedding;
+
+internal static class BertWorkspace
+{
+    private const int Panel = 4;
+    internal const int DecodeSlot = 13;
+
+    internal static ExecutionPlan Plan(int tokens, int width, int intermediate)
+    {
+        int h = checked(tokens * width), f = checked(tokens * intermediate);
+        static BufferLifetime Slot(string name, int elements, int first, int last)
+            => new(name, checked(elements * sizeof(float)), 64, first, last);
+        // One layer repeats phases 2..7. Only hidden crosses the back edge.
+        return BufferLifetimePlanner.Plan(
+            ["tokenize", "embedding", "qkv", "split", "attention", "merge", "output", "ffn", "pool"],
+            [
+                Slot("hidden", h, 1, 8), Slot("tmp", h, 1, 7), Slot("residual", h, 1, 7),
+                Slot("q", h, 2, 3), Slot("k", h, 2, 3), Slot("v", h, 2, 3),
+                Slot("qh", h, 3, 4), Slot("kh", h, 3, 4), Slot("vh", h, 3, 4),
+                Slot("ah", h, 4, 5), Slot("merged", h, 5, 6), Slot("projection", h, 2, 7),
+                Slot("ff", f, 7, 7), Slot("decode", Panel * intermediate, 2, 7),
+                Slot("scores", tokens, 4, 4), Slot("tokens", tokens, 0, 1), Slot("pooled", width, 8, 8)
+            ]);
+    }
+
+    // After the projection releases the decode panel, borrow it for bias
+    // addition and put the activated values back into the same FFN rows.
+    internal static void Activate(CpuKernelDispatch cpu, Span<float> ff, ReadOnlySpan<float> bias,
+        Span<float> panel, int rows, CancellationToken ct)
+    {
+        int width = bias.Length;
+        if (width == 0 || rows < 1 || ff.Length != (long)rows * width ||
+            panel.Length < (long)Math.Min(rows, Panel) * width ||
+            ff.Overlaps(panel) || bias.Overlaps(panel) || bias.Overlaps(ff))
+            throw new ArgumentException("Invalid FFN activation storage.");
+        for (int r = 0; r < rows; r += Panel)
+        {
+            int count = Math.Min(rows - r, Panel);
+            var values = ff.Slice(r * width, count * width);
+            var tmp = panel[..values.Length];
+            AddBias(cpu, values, bias, tmp, count, ct);
+            TransformerKernels.GeluErf(tmp, values, ct);
+        }
+    }
+
+    internal static void AddBias(CpuKernelDispatch cpu, ReadOnlySpan<float> input, ReadOnlySpan<float> bias,
+        Span<float> output, int rows, CancellationToken ct)
+    {
+        int width = bias.Length;
+        if (cpu.Mode != CpuKernelMode.Avx2 || !Avx2.IsSupported || width % 8 != 0 ||
+            input.Length != (long)rows * width || output.Length != input.Length ||
+            input.Overlaps(output) || bias.Overlaps(output))
+        {
+            TensorOps.AddBiasRows(input, bias, output, rows, width, ct);
+            return;
+        }
+        for (int r = 0; r < rows; r++)
+        {
+            ct.ThrowIfCancellationRequested();
+            for (int k = 0; k < width; k += 8)
+            {
+                int i = r * width + k;
+                var sum = Vector256.Create(input.Slice(i, 8)) + Vector256.Create(bias.Slice(k, 8));
+                if (Vector256.IsFinite(sum).AsInt32() != Vector256<int>.AllBitsSet)
+                {
+                    // Replay for the original invalid-input versus overflow diagnostics.
+                    TensorOps.AddBiasRows(input, bias, output, rows, width, ct);
+                    return;
+                }
+                sum.CopyTo(output[i..]);
+            }
+        }
+        ct.ThrowIfCancellationRequested();
+    }
+
+    internal static void Project(CpuKernelDispatch cpu, ReadOnlySpan<byte> bytes, WeightEncoding encoding,
+        ReadOnlySpan<float> input, Span<float> output, Span<float> tile, int rows, int width,
+        int outputs, int rowBytes, CancellationToken ct, int stride = 0)
+    {
+        if (stride == 0) stride = outputs;
+        if (encoding == WeightEncoding.F32)
+        {
+            EmbeddingProjection.Project(cpu, MemoryMarshal.Cast<byte, float>(bytes), input, output, rows, width, stride, 0, outputs, ct, encoder: true);
+            return;
+        }
+        // Both frozen families guarantee multiples of 32. Decode each learned
+        // weight once per call, retaining at most Panel rows in the admitted arena.
+        for (int col = 0; col < outputs; col += Panel)
+        {
+            int count = Math.Min(Panel, outputs - col);
+            var decoded = tile[..(count * width)];
+            if (encoding == WeightEncoding.Q8_0)
+                CpuWeightTiles.DecodeQ8(cpu, bytes.Slice(col * rowBytes, count * rowBytes), decoded, ct);
+            else if (encoding == WeightEncoding.F16)
+            {
+                ct.ThrowIfCancellationRequested();
+                ExpandHalf(MemoryMarshal.Cast<byte, ushort>(bytes.Slice(col * rowBytes, count * rowBytes)),
+                    decoded, cpu.Mode == CpuKernelMode.Avx2);
+            }
+            else
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var row = bytes.Slice((col + i) * rowBytes, rowBytes);
+                    var dst = decoded.Slice(i * width, width);
+                    for (int k = 0; k < width; k += 32)
+                        QuantizedKernels.Decode(row, encoding, k, dst.Slice(k, 32));
+                }
+            }
+            EmbeddingProjection.Project(cpu, decoded, input, output, rows, width, stride, col, count, ct, encoder: true);
+        }
+    }
+
+    internal static void ExpandHalf(ReadOnlySpan<ushort> source, Span<float> destination, bool vectorize)
+    {
+        if (source.Length != destination.Length) throw new ArgumentException("Inconsistent half row.");
+        int k = 0;
+        if (vectorize && Avx2.IsSupported)
+        {
+            for (; k <= source.Length - 8; k += 8)
+            {
+                var bits = Avx2.ConvertToVector256Int32(Vector128.Create(source.Slice(k, 8)));
+                var sign = (bits & Vector256.Create(0x8000)) << 16;
+                var magnitude = bits & Vector256.Create(0x7fff);
+                var normal = (magnitude << 13) + Vector256.Create(0x38000000);
+                // Subnormals (and zero) are unsigned integer multiples of 2^-24.
+                var small = Vector256.ConvertToSingle(magnitude) * (1f / 16777216);
+                var value = Vector256.ConditionalSelect(Vector256.LessThan(magnitude, Vector256.Create(1024)),
+                    small.AsInt32(), normal);
+                var special = Vector256.GreaterThan(magnitude, Vector256.Create(0x7bff));
+                if (special != Vector256<int>.Zero)
+                {
+                    // Use the runtime's NaN payload and infinity semantics.
+                    for (int i = 0; i < 8; i++) destination[k+i] = (float)BitConverter.UInt16BitsToHalf(source[k+i]);
+                }
+                else (value | sign).AsSingle().CopyTo(destination[k..]);
+            }
+        }
+        for (; k < source.Length; k++) destination[k] = (float)BitConverter.UInt16BitsToHalf(source[k]);
+    }
+}

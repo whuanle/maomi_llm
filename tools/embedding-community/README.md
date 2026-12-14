@@ -16,7 +16,7 @@ The canonical tokenizer is the pinned `tokenizer.json`, with single-request padd
 $python = 'artifacts/embedding-community-current-20261209/reference-venv/Scripts/python.exe'
 & $python tools/embedding-community/reference.py --output artifacts/embedding-community-current-20261209/qualified-final/reference
 & $python tools/embedding-community/tokenizer_cases.py
-dotnet run --project tests/Maomi.Embedding.Community.Tests -c Release -- --root G:/models/maomi-bench --reference artifacts/embedding-community-current-20261209/qualified-final/reference --json artifacts/embedding-community-current-20261209/result.json --suite all --mode auto
+dotnet run --project tests/Maomi.LLM.Embedding.Community.Tests -c Release -- --root G:/models/maomi-bench --reference artifacts/embedding-community-current-20261209/qualified-final/reference --json artifacts/embedding-community-current-20261209/result.json --suite all --mode auto
 ```
 
 Golden directories are immutable; select a fresh output for a new reference run. `freeze_catalog.py` is a maintainer generator for intentionally updating the closed source schema, not runtime discovery. `create_test_harness.py` was the initial scaffold and refuses to overwrite existing source files; subsequent tests are maintained directly.

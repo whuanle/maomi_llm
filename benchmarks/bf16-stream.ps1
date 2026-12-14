@@ -9,18 +9,20 @@ $ErrorActionPreference = 'Stop'
 if (Test-Path -LiteralPath $Output) { throw 'Select a fresh output directory.' }
 $root = (New-Item -Type Directory $Output).FullName
 $project = (New-Item -Type Directory "$root/stream").FullName
-$package = 'src/Maomi.Runtime.Translation'
+$package = 'src/Maomi.LLM.Runtime.Translation'
 $baseline = '65ee7f2'
 foreach ($file in 'Bf16Projection','Bf16ParallelProjection') {
-    $old = git show "${baseline}:$package/$file.cs"
+    # Read the pre-rename source and compile it against today's runtime.
+    $old = git show "${baseline}:src/Maomi.Runtime.Translation/$file.cs"
     if ($LASTEXITCODE) { throw 'Missing baseline' }
+    $old = $old -creplace 'Maomi\.Runtime\b', 'Maomi.LLM.Runtime'
     $old -replace '\bBf16Projection\b','BaseProjection' -replace '\bBf16ParallelProjection\b','PreviousParallel' |
         Set-Content "$project/Previous$file.cs" -Encoding utf8
     Copy-Item "$package/$file.cs" $project
 }
 Copy-Item 'src/ModelKernels/ParallelProjection.cs' $project
 Copy-Item "$PSScriptRoot/bf16-stream.cs" "$project/Program.cs"
-$runtime = [Security.SecurityElement]::Escape((Resolve-Path src/Maomi.Runtime/Maomi.Runtime.csproj).Path)
+$runtime = [Security.SecurityElement]::Escape((Resolve-Path src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj).Path)
 @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>

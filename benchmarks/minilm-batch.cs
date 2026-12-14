@@ -2,14 +2,14 @@
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property EnableTrimAnalyzer=false
-#:project ../src/Maomi.Runtime.Embedding.MiniLM/Maomi.Runtime.Embedding.MiniLM.csproj
+#:project ../src/Maomi.LLM.Runtime.Embedding.MiniLM/Maomi.LLM.Runtime.Embedding.MiniLM.csproj
 using System.Diagnostics;
 using System.Globalization;
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Inference;
-using Maomi.Runtime.Models.Embedding;
-using Maomi.Runtime.Models.Embedding.MiniLM;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Inference;
+using Maomi.LLM.Runtime.Models.Embedding;
+using Maomi.LLM.Runtime.Models.Embedding.MiniLM;
 
 if (args.Length != 3) throw new ArgumentException("Expected model root, CPU permits and rounds.");
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;

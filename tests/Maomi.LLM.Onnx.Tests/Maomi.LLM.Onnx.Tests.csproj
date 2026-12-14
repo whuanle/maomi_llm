@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseOnnxPackage)' != 'true'">
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Onnx/Maomi.LLM.Runtime.Onnx.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseOnnxPackage)' == 'true'">
+    <PackageReference Include="Maomi.LLM.Runtime.Onnx" Version="[$(MaomiPackageVersion)]" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(CheckMiniLmParity)' == 'true'">
+    <DefineConstants>$(DefineConstants);MINILM_PARITY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(CheckMiniLmParity)' == 'true' and '$(UseOnnxPackage)' != 'true'">
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.MiniLM/Maomi.LLM.Runtime.Embedding.MiniLM.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CheckMiniLmParity)' == 'true' and '$(UseOnnxPackage)' == 'true'">
+    <PackageReference Include="Maomi.LLM.Runtime.Embedding.MiniLM" Version="[$(MaomiPackageVersion)]" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(CheckBgeParity)' == 'true'">
+    <DefineConstants>$(DefineConstants);BGE_PARITY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(CheckBgeParity)' == 'true' and '$(UseOnnxPackage)' != 'true'">
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.Bge/Maomi.LLM.Runtime.Embedding.Bge.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CheckBgeParity)' == 'true' and '$(UseOnnxPackage)' == 'true'">
+    <PackageReference Include="Maomi.LLM.Runtime.Embedding.Bge" Version="[$(MaomiPackageVersion)]" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="Fixtures/*.onnx" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

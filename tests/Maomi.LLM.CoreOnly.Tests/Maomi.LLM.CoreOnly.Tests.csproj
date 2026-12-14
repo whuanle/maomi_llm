@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>$(MaomiAppFramework)</TargetFramework><IsPackable>false</IsPackable><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Maomi.LLM.Runtime.Tests/AssertEx.cs" Link="Shared/AssertEx.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/TestCase.cs" Link="Shared/TestCase.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/TestContext.cs" Link="Shared/TestContext.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/TestRunner.cs" Link="Shared/TestRunner.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/HarnessTests.cs" Link="Shared/HarnessTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/FixtureManifestTests.cs" Link="Shared/FixtureManifestTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Formats/GgufTestBytes.cs" Link="Shared/Formats/GgufTestBytes.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Formats/GgufReaderTests.cs" Link="Shared/Formats/GgufReaderTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Formats/GgufMetadataTests.cs" Link="Shared/Formats/GgufMetadataTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Formats/GgufRangeTests.cs" Link="Shared/Formats/GgufRangeTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Formats/GgufStreamTests.cs" Link="Shared/Formats/GgufStreamTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Formats/SafetensorsTests.cs" Link="Shared/Formats/SafetensorsTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Formats/SafetensorsAdapterTests.cs" Link="Shared/Formats/SafetensorsAdapterTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Kernels/ScalarKernelTests.cs" Link="Shared/Kernels/ScalarKernelTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Kernels/ScalarBoundaryTests.cs" Link="Shared/Kernels/ScalarBoundaryTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Kernels/TransformerKernelTests.cs" Link="Shared/Kernels/TransformerKernelTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Kernels/TensorTransformTests.cs" Link="Shared/Kernels/TensorTransformTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Memory/ArenaTests.cs" Link="Shared/Memory/ArenaTests.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Execution/CpuSchedulerTests.Core.cs" Link="Shared/Execution/CpuSchedulerTests.Core.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Execution/DispatchTests.Core.cs" Link="Shared/Execution/DispatchTests.Core.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Tests/Memory/BudgetTests.Core.cs" Link="Shared/Memory/BudgetTests.Core.cs" />
+  </ItemGroup>
+</Project>

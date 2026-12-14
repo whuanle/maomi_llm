@@ -4,17 +4,58 @@ Maomi LLM 是面向 CPU 的纯 C# 模型运行时。核心管理加载、内存�
 
 - [文档目录](docs/README.md) · [模型下载和加载](docs/models/download-and-load.md) · [支持矩阵](docs/models/support-matrix.md)
 - [模型包开发指南](docs/model-package-architecture.md) · [模块扩展](docs/runtime-modules.md) · [任务和缓存](docs/runtime-sessions-tasks-kv.md)
-- [OCR 架构](docs/runtime-ocr-cpu-architecture.md) · [BM25 检索](docs/retrieval/bm25.md) · [ONNX 示例](src/Maomi.Runtime.Onnx/README.md)
+- [OCR 架构](docs/runtime-ocr-cpu-architecture.md) · [BM25 检索](docs/retrieval/bm25.md) · [ONNX 示例](src/Maomi.LLM.Runtime.Onnx/README.md)
+
+## 下载和使用模型
+
+[Maomi.LLM.Models](https://www.nuget.org/packages/Maomi.LLM.Models/0.1.0-beta.2) 可以独立下载模型。在仓库根目录运行以下命令可查看清单、下载模型。用本地代理时将端口换成实际值。
+
+```bash
+dotnet run --project tools/Maomi.LLM.ModelDownload -- --list
+dotnet run --project tools/Maomi.LLM.ModelDownload -- bge-small-zh-v1.5
+dotnet run --project tools/Maomi.LLM.ModelDownload -- bge-small-en-v1.5 --proxy http://127.0.0.1:7890
+```
+
+引用同一版本的 `Maomi.LLM.Models` 和 `Maomi.LLM.Runtime.Embedding.Bge` 后，可以在 C# 中下载并加载模型。
+
+```csharp
+using Maomi.LLM.Models;
+using Maomi.LLM.Runtime.Models.Embedding.Bge;
+
+using var downloader = new ModelDownloader();
+var file = await downloader.DownloadAsync("bge-small-zh-v1.5");
+using var model = BgeEmbeddingRuntime.Load(file.EntryPath);
+Console.WriteLine(model.Embed("猫咪智能助手").Count);
+```
+
+[模型清单](src/Maomi.LLM.Models/catalog.json)中的 `Ready` 可直接加载，`Source` 需转换，`Reference` 用于评测。图片处理请看 [OCR 示例](src/Maomi.LLM.Runtime.Ocr.StbImageSharp/README.md)。
+
+## 项目与包命名
+
+解决方案为 `Maomi.LLM.slnx`，项目、程序集、NuGet 包和 C# 命名空间统一使用 `Maomi.LLM.` 前缀。核心包为 `Maomi.LLM.Runtime`，例如 OCR v6 使用 `Maomi.LLM.Runtime.Ocr.PpOcrV6`，BGE 使用 `Maomi.LLM.Runtime.Embedding.Bge`，命令行入口为 `Maomi.LLM.Cli`。
+
+升级已有应用时，在本仓库提供的包名和命名空间中将 `LLM.` 插入 `Maomi.` 之后。同步更新项目引用、反射使用的类型名、DLL 路径和部署脚本，重新还原并编译。模型 profile、权重文件和词表无需更名或重新导出。
+
+## 安装 NuGet 测试版
+
+[Maomi.LLM.Runtime 0.1.0-beta.2](https://www.nuget.org/packages/Maomi.LLM.Runtime/0.1.0-beta.2) 支持 .NET 8、9、10、11。按需安装具体模块，NuGet 会还原它需要的同版本依赖。例如，使用 PP-OCRv6 Tiny 行识别时运行以下命令。
+
+```powershell
+dotnet add package Maomi.LLM.Runtime.Ocr.PpOcrV6 --version 0.1.0-beta.2
+dotnet add package Maomi.LLM.Runtime.Ocr.StbImageSharp --version 0.1.0-beta.2
+```
+
+模型权重需要单独准备。其他模块可在 [NuGet.org](https://www.nuget.org/packages?q=Maomi.LLM.Runtime&prerel=true) 查看，使用图形界面时勾选“包括预发行版”。
 
 ## .NET 版本
 
-Maomi.Runtime 和各模型 NuGet 包同时提供 `net8.0`、`net9.0`、`net10.0` 和 `net11.0` 程序集。应用按自身的目标框架引用同一版本的包，NuGet 自动选择对应程序集。
+Maomi.LLM.Runtime 和各模型 NuGet 包同时提供 `net8.0`、`net9.0`、`net10.0` 和 `net11.0` 程序集。应用按自身的目标框架引用同一版本的包，NuGet 自动选择对应程序集。
 
 从源码构建使用 [.NET 11 SDK](global.json)（11.0.100 功能带，允许补丁更新）。CLI、OCR Demo 和核心测试默认运行在 .NET 10，保留原有脚本的输出路径。可以用 `MaomiAppFramework` 选择其他版本，运行时需要安装对应的 .NET Runtime。
 
 ```powershell
-dotnet run --project src/Maomi.Cli -c Release -p:MaomiAppFramework=net11.0 -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
-dotnet run --project tests/Maomi.Runtime.Tests -c Release -p:MaomiAppFramework=net8.0 -- --suite all --fixtures tests/fixtures
+dotnet run --project src/Maomi.LLM.Cli -c Release -p:MaomiAppFramework=net11.0 -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
+dotnet run --project tests/Maomi.LLM.Runtime.Tests -c Release -p:MaomiAppFramework=net8.0 -- --suite all --fixtures tests/fixtures
 ```
 
 在安装四个运行时的机器上，执行 `pwsh -File tools/test-target-frameworks.ps1` 可打包全部模块、检查独立消费项目实际引用的 DLL、运行 JEV 示例和各版本的 Core、Runtime 与 CLI 测试。脚本只使用本地包源中的 Maomi 包，不发布到 NuGet。
@@ -26,14 +67,15 @@ dotnet run --project tests/Maomi.Runtime.Tests -c Release -p:MaomiAppFramework=n
 解决方案中的部分测试和基准项目会直接引用 NuGet 包。在没有这些包的环境中，先在仓库根目录生成同版本依赖，再构建。每次重打包请指定新版本和新目录。
 
 ```powershell
-$version = '0.2.0-alpha.local.' + (Get-Date -Format yyyyMMddHHmmss)
+$baseVersion = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.MaomiPackageVersion.InnerText.Split('-')[0]
+$version = "$baseVersion-alpha.local." + (Get-Date -Format yyyyMMddHHmmss)
 $feed = "artifacts/local-$version"
 ./tools/pack-runtime-modules.ps1 -Version $version -OutputPath $feed
-dotnet build Maomi.slnx -c Release "-p:MaomiPackageVersion=$version" "-p:RestoreAdditionalProjectSources=$((Resolve-Path $feed).Path)"
-dotnet run --project src/Maomi.Cli -c Release -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
-dotnet run --project src/Maomi.Cli -c Release -- run-jev tests/fixtures/jev/maomi-jev-reference.gguf --events tests/fixtures/jev/events.jsonl
-dotnet run --project tests/Maomi.Runtime.Tests -c Release -- --suite all --fixtures tests/fixtures
-pwsh -NoProfile -File tests/Maomi.Cli.Tests.ps1 -CliPath src/Maomi.Cli/bin/Release/net10.0/Maomi.Cli.dll
+dotnet build Maomi.LLM.slnx -c Release "-p:MaomiPackageVersion=$version" "-p:RestoreAdditionalProjectSources=$((Resolve-Path $feed).Path)"
+dotnet run --project src/Maomi.LLM.Cli -c Release -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
+dotnet run --project src/Maomi.LLM.Cli -c Release -- run-jev tests/fixtures/jev/maomi-jev-reference.gguf --events tests/fixtures/jev/events.jsonl
+dotnet run --project tests/Maomi.LLM.Runtime.Tests -c Release -- --suite all --fixtures tests/fixtures
+pwsh -NoProfile -File tests/Maomi.LLM.Cli.Tests.ps1 -CliPath src/Maomi.LLM.Cli/bin/Release/net10.0/Maomi.LLM.Cli.dll
 ```
 
 `inspect` 可省略 `--json`。它读取有界目录、元数据与必需小常量，不 hash 或读取整个权重；JSON 给出独立 Format/Architecture/Compute 状态、具体 issues、张量形状/类型/bytes 与策略估算。未证实的信息为 null/NotEvaluated。
@@ -50,12 +92,12 @@ pwsh -NoProfile -File tests/Maomi.Cli.Tests.ps1 -CliPath src/Maomi.Cli/bin/Relea
 
 退出码：0=完整可执行检查/成功运行；1=损坏、schema/事件格式或IO错误；2=命令参数；3=不支持或仅部分可识别；4=资源或输入上限；5=取消。多 issue 时损坏/IO优先于资源上限，再优先于不支持。Ctrl+C/Break 安装取消 handler；本机实际 Ctrl+Break 阻塞读取测试见验收记录。
 
-SDK 使用（引用 `Maomi.Runtime` 与 `Maomi.Runtime.Jev` 项目/包；[模块依赖与扩展契约](docs/runtime-modules.md)）：
+SDK 使用（引用 `Maomi.LLM.Runtime` 与 `Maomi.LLM.Runtime.Jev` 项目/包；[模块依赖与扩展契约](docs/runtime-modules.md)）：
 
 ```csharp
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Models.Jev;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Jev;
 
 var adapters = new ModelAdapterRegistry(JevRuntime.Adapter);
 ModelLoader loader = new(adapters: adapters);

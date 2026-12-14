@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PackageId>Maomi.LLM.Runtime.Jev.JevOS</PackageId>
+    <DefineConstants>$(DefineConstants);JEVOS_V4</DefineConstants>
+    <Description>Pure C# CPU runtime for the validated JevOS v4 Q8_0 and Q4_K_M binary decision profiles.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="Notices/*" Pack="true" PackagePath="Notices/" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../ModelKernels/DenseHeadAttention.cs" Link="Shared/DenseHeadAttention.cs" />
+    <Compile Include="../ModelKernels/JevPanel.cs" Link="Shared/JevPanel.cs" />
+    <Compile Include="../ModelKernels/JevHeadAttention.cs" Link="Shared/JevHeadAttention.cs" />
+    <Compile Include="../ModelKernels/JevHeadWork.cs" Link="Shared/JevHeadWork.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
+  </ItemGroup>
+</Project>

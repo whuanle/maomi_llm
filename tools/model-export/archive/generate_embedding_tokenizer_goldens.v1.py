@@ -15,7 +15,7 @@ for name,text in samples:
  tokenizer.enable_truncation(max_length=256); limited=tokenizer.encode(text)
  records.append({'name':name,'text':text,'ids':limited.ids,'pieces':limited.tokens,'full_ids':full.ids,'truncated':len(full.ids)>256})
 result={'generator':'tools/generate_embedding_tokenizer_goldens.py','generator_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'source':'artifacts/models/embedding/tokenizer.json','source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'tokenizers_version':importlib.metadata.version('tokenizers'),'records':records}
-dest=ROOT/'tests/Maomi.RealModel.Tests/EmbeddingTokenizerGoldens.json';dest.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+dest=ROOT/'tests/Maomi.LLM.RealModel.Tests/EmbeddingTokenizerGoldens.json';dest.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print(f'{len(records)} independent cases written: {dest}')
 for r in records:
  print(r['name'],len(r['ids']),r['truncated'],r['ids'] if len(r['ids'])<40 else r['ids'][:5])

@@ -26,18 +26,18 @@ if __name__ == "__main__":
         definitions.append(f'''        "{family}" => new("{mid}", "{family}", "{source['repo']}", "{source['revision']}", "{config['model_type']}", {config['hidden_size']}, {config['intermediate_size']}, {config['num_attention_heads']}, {limit}, {epsilon}f,
             "{hashes['config.json']}", "{hashes['tokenizer.json']}", "{hashes['model.safetensors']}",
             "{schema}"),''')
-        project=ROOT/"src"/("Maomi.Runtime.Embedding."+name)
+        project=ROOT/"src"/("Maomi.LLM.Runtime.Embedding."+name)
         project.mkdir(exist_ok=True)
         (project/(project.name+".csproj")).write_text(f'''<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>{project.name}</PackageId><Version>0.1.0-alpha.1</Version><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile><Description>Native CPU {name} embedding compatibility with Core sessions and tasks.</Description></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../Maomi.Runtime.Embedding.Encoders/Maomi.Runtime.Embedding.Encoders.csproj"/><None Include="README.md" Pack="true" PackagePath="/"/><None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/"/></ItemGroup>
+  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>{project.name}</PackageId><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile><Description>Native CPU {name} embedding compatibility with Core sessions and tasks.</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Encoders/Maomi.LLM.Runtime.Embedding.Encoders.csproj"/><None Include="README.md" Pack="true" PackagePath="/"/><None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/"/></ItemGroup>
 </Project>
 ''',encoding="utf8")
-        (project/(name+"EmbeddingRuntime.cs")).write_text(f'''using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Inference;
-using Maomi.Runtime.Models.Embedding.Encoders;
+        (project/(name+"EmbeddingRuntime.cs")).write_text(f'''using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Inference;
+using Maomi.LLM.Runtime.Models.Embedding.Encoders;
 
-namespace Maomi.Runtime.Models.Embedding.{name};
+namespace Maomi.LLM.Runtime.Models.Embedding.{name};
 
 public static class {name}EmbeddingRuntime
 {{
@@ -74,9 +74,9 @@ Qualified token bound: {limit} including wrappers; truncation is reported or rej
 See `docs/benchmarks/popular-community-embeddings-2026-12-09.md` in the source workspace for actual qualification and limits.
 ''',encoding="utf8")
         (project/"THIRD-PARTY-NOTICES.md").write_text(f"# Model source\n\n{source['repo']} at {source['revision']}; source license: {source['license']}.\nWeights are downloaded separately and are not distributed in this package. Consult the pinned upstream model card and license.\n",encoding="utf8")
-    out=ROOT/"src/Maomi.Runtime.Embedding.Encoders/EncoderCatalog.cs"
+    out=ROOT/"src/Maomi.LLM.Runtime.Embedding.Encoders/EncoderCatalog.cs"
     out.write_text('''// Frozen schemas generated from hash-verified source receipts; runtime never reads this schema from model files.
-namespace Maomi.Runtime.Models.Embedding.Encoders;
+namespace Maomi.LLM.Runtime.Models.Embedding.Encoders;
 internal static class EncoderCatalog
 {
     internal static EncoderDefinition Get(string family)=>family switch

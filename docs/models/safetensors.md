@@ -4,15 +4,15 @@
 
 ## 直接运行 MiniLM
 
-引用 `Maomi.Runtime`、`Maomi.Runtime.Embedding` 与 `Maomi.Runtime.Embedding.MiniLM`。同一个目录内提供以下四个文件：
+引用 `Maomi.LLM.Runtime`、`Maomi.LLM.Runtime.Embedding` 与 `Maomi.LLM.Runtime.Embedding.MiniLM`。同一个目录内提供以下四个文件：
 
 - `model.safetensors`：MiniLM 原始 F32 权重，含 `embeddings.position_ids`。
 - `config.json`、`tokenizer.json`、`vocab.txt`：与 [MiniLM 固定源资产清单](../../tools/model-export/minilm_source.json)一致。
 
 ```csharp
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Models.Embedding.MiniLM;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Embedding.MiniLM;
 
 var loader = new ModelLoader(
     new EngineOptions { MaxControlledBytes = 512L * 1024 * 1024 },
@@ -54,9 +54,9 @@ Core 默认 64 MiB 预算不足以加载该 F32 模型并建立会话，示例 5
 `ParseReservationBytes` 保留 GGUF 的原有初始准入额度，`SafetensorsParseReservationBytes` 表示 safetensors 解析额度；识别容器后原子调整同一 reservation，再增加 adapter 的验证额度，最终转为 resident 计量。失败、取消、映射错误和关闭沿用既有回滚与 lease 生命周期。
 
 ```powershell
-dotnet run --project src/Maomi.Cli -c Release -- inspect artifacts/models/embedding/model.safetensors --json
-dotnet run --project tests/Maomi.Runtime.Tests -c Release -- --suite safetensors --fixtures tests/fixtures
-dotnet run --project tests/Maomi.RealModel.Tests -c Release -- --suite safetensors-embedding --assets artifacts/model-research --models artifacts/models
+dotnet run --project src/Maomi.LLM.Cli -c Release -- inspect artifacts/models/embedding/model.safetensors --json
+dotnet run --project tests/Maomi.LLM.Runtime.Tests -c Release -- --suite safetensors --fixtures tests/fixtures
+dotnet run --project tests/Maomi.LLM.RealModel.Tests -c Release -- --suite safetensors-embedding --assets artifacts/model-research --models artifacts/models
 ```
 
 验收与复跑记录见 Safetensors 验证（本地资料）。

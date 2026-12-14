@@ -3,8 +3,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
-using Maomi.Runtime.Execution;
-using Maomi.Runtime.Models.Translation;
+using Maomi.LLM.Runtime.Execution;
+using Maomi.LLM.Runtime.Models.Translation;
 
 if (args.Length != 3 && args is not [_, _, _, "groups" or "decode"])
     throw new ArgumentException("Expected worker-count affinity-mask samples [groups|decode].");

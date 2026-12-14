@@ -1,6 +1,6 @@
 # PP-OCRv4 Detection 冻结实现契约（P5，尚未实现）
 
-当前闭合图与后续 detector 实现归 `Maomi.Runtime.Ocr.PpOcrV4`，公共 Ocr 只保留契约。拆包后两个原始尺寸的概率/mask 门仍通过，但公开 detector/DB/page 未激活；见 PP4 系列资格（本地资料）。下文冻结输入、source/oracle SHA 和门槛不变。
+当前闭合图与后续 detector 实现归 `Maomi.LLM.Runtime.Ocr.PpOcrV4`，公共 Ocr 只保留契约。拆包后两个原始尺寸的概率/mask 门仍通过，但公开 detector/DB/page 未激活；见 PP4 系列资格（本地资料）。下文冻结输入、source/oracle SHA 和门槛不变。
 
 本文限定真实 PP-OCRv4 DB 检测器的固定 C# 执行与几何契约；不是已支持或自然文档精度声明。共用来源与图像边界详见 [Recognition合同](ocr-rec-reference.md) 和 离线研究合同（本地资料）。生产仅C# BCL；原ONNX与ORT均为离线参考。
 
@@ -59,7 +59,7 @@ Get-FileHash artifacts/models/gguf/det320-f32.gguf -Algorithm SHA256
 Get-FileHash artifacts/models/gguf/det640-f32.gguf -Algorithm SHA256
 & artifacts/model-research/venv/Scripts/python.exe artifacts/model-research/verify_exports.py
 # P5注册suite后才执行；当前尚未实现：
-dotnet run --project tests/Maomi.RealModel.Tests -c Release -- --suite ocr-det --assets artifacts/model-research --models artifacts/models
+dotnet run --project tests/Maomi.LLM.RealModel.Tests -c Release -- --suite ocr-det --assets artifacts/model-research --models artifacts/models
 ```
 
 S640在这8框没有已证明的质量优势。liveness arena、CPU时延、实际OS RSS和长跑由实现与P7测量；不把Python工作集或推算数冒充512MiB通过。任务拆分见 计划（本地资料）。

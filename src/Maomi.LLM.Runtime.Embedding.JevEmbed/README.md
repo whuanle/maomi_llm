@@ -1,0 +1,29 @@
+# Maomi.LLM.Runtime.Embedding.JevEmbed
+
+With `EngineOptions.MaxCpuConcurrency = 4`, large AVX2 FP32 projections and packed attention heads can use up to four CPU permits including the caller. The default budget of one keeps serial execution. Each exclusive session reuses its own dispatchers.
+
+Pure C# CPU implementation of the two frozen derived GGUF F32 JevEmbed profiles, KaLM mini custom Qwen2 (896 dimensions, noncausal mean pooling) and Qwen3 0.6B (1024 dimensions, causal last pooling). Dependencies are Maomi.LLM.Runtime and the BCL-only Maomi.LLM.Runtime.Embedding contracts.
+
+```csharp
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
+
+var loader = new ModelLoader(new EngineOptions { MaxControlledBytes = 4L * 1024 * 1024 * 1024 },
+    adapters: new ModelAdapterRegistry(JevEmbedRuntime.Qwen2Adapter, JevEmbedRuntime.Qwen3Adapter));
+using var model = loader.Load("jevembed-f32.gguf");
+using var session = model.CreateJevEmbedSession();
+var owned = session.Run("hello world");
+```
+
+The host explicitly registers adapters. Core's default registry stays empty. Only exact exported `maomi.jevembed-kalm-mini.f32.v1` and `maomi.jevembed-qwen3-0.6b.f32.v1` schemas are accepted; arbitrary Qwen files, raw upstream safetensors, F16 and quantized weights are unsupported. No model downloads or inference frameworks run in this package. Adapter existence and successful compilation alone are not model, package or platform qualification; independent frozen-reference tests report qualification separately.
+
+Input is validated as Unicode, stripped using Python's explicit outer whitespace set, and ordinary spans are NFC-normalized. Added tokens match the original text before NFC. Frozen Oniguruma scalar L/N tables, the seven Qwen split alternatives, UTF-8 byte-level BPE and EOS 151643 are used. Both content EOS literals and the appended EOS stay active. No named query prompt or instruction template is added. Callers explicitly render any desired instruction. This package exposes embeddings, with profile pooling and two L2 normalizations; JevEmbed decision/scoring APIs are separate work.
+
+Each original input and the combined normalized ordinary spans have a 65,536 UTF-8 byte bound. Malformed UTF-16, including a truncated-away tail, is rejected. The 1024 total-token limit reserves one appended EOS: 1023 content tokens are exact; more content truncates to the first 1023 unless `EmbeddingSessionOptions.RejectTruncation` rejects it. Sessions are single-operation, synchronous, stateless, unpadded and have no KV cache. Owned immutable results survive subsequent calls and disposal.
+
+Validation pins closed metadata, compact config digest, names/count/shapes/encodings, tokenizer bytes and exported RoPE constants. Source weight/config hashes are provenance declarations; the loader does not freshly hash the complete upstream source or all learned weight bytes. Validation hashes small constant tensors incrementally with 64 KiB scratch before mapping. Resident admission reserves an explicit 256 MiB constant/temporary allowance for JSON/vocabulary/merge construction; one maximum-shape arena plus 16 MiB tokenizer/session allowance is reserved before session allocation. These are controlled accounting policies, not RSS limits. The default Core 64 MiB budget correctly rejects these large models.
+
+GEMM uses the loaded Core dispatch (scalar or AVX2, with the configured FMA policy). On AVX2, inputs with at least 12 tokens use packed, head-major GQA. Four independent FP64 dots share a vector and retain their original dimension order. Shorter inputs use the dense head path. The up projection folds into the gate in bounded worker-local tiles. Qwen3 computes only the pooled position after the final attention merge unless a full diagnostic trace is requested. RMS reduction accumulates F32 squares in double and rounds the mean to F32; split-half RoPE uses exact exported F32 cos/sin tensors, and gating/pooling use model-local helpers. No full time-by-time attention matrix is retained. Arithmetic and numerical gates must be recorded for the actual binaries and host ISA. See THIRD-PARTY-NOTICES.md for upstream model/implementation attribution.
+
+Measured family migration and validation（本地资料） records independent short/1024-token gates, Windows JIT/native and ordinary NuGet consumers. [Dedicated public API benchmark](../../benchmarks/Maomi.LLM.JevEmbed.Benchmarks/README.md) provides finite workloads and raw timing/allocation reports. Model data/export instructions are in [JEVEMBED-OFFLINE.md](../../tools/model-export/JEVEMBED-OFFLINE.md).

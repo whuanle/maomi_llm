@@ -15,15 +15,15 @@ try {
     New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
     $OutputDirectory = (Resolve-Path -LiteralPath $OutputDirectory).Path
     if (!$SkipBuild) {
-        & dotnet build benchmarks/Maomi.Ocr.PpOcrV4.Benchmarks -c Release --nologo --artifacts-path (Join-Path $OutputDirectory 'build')
+        & dotnet build benchmarks/Maomi.LLM.Ocr.PpOcrV4.Benchmarks -c Release --nologo --artifacts-path (Join-Path $OutputDirectory 'build')
         if ($LASTEXITCODE -ne 0) { throw 'ben build failed.' }
     }
-    $sourceBin = if ($SkipBuild) { Join-Path $repoRoot 'benchmarks/Maomi.Ocr.PpOcrV4.Benchmarks/bin/Release/net10.0' } else { Join-Path $OutputDirectory 'build/bin/Maomi.Ocr.PpOcrV4.Benchmarks/release' }
+    $sourceBin = if ($SkipBuild) { Join-Path $repoRoot 'benchmarks/Maomi.LLM.Ocr.PpOcrV4.Benchmarks/bin/Release/net10.0' } else { Join-Path $OutputDirectory 'build/bin/Maomi.LLM.Ocr.PpOcrV4.Benchmarks/release' }
     # A frozen copy avoids locking the shared build outputs during other chats' builds.
     $snapshot = Join-Path $OutputDirectory ('ben-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $snapshot | Out-Null
     Get-ChildItem -LiteralPath $sourceBin -File | Copy-Item -Destination $snapshot
-    $ben = Join-Path $snapshot 'Maomi.Ocr.PpOcrV4.Benchmarks.dll'
+    $ben = Join-Path $snapshot 'Maomi.LLM.Ocr.PpOcrV4.Benchmarks.dll'
     $baselineRoot = Join-Path $ModelRoot '_engine-baseline\pp-ocrv4'
     New-Item -ItemType Directory -Force -Path $baselineRoot | Out-Null
     $sources = @(
@@ -50,13 +50,13 @@ try {
         files = $staged
     } | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 (Join-Path $baselineRoot 'manifest.json')
 
-    $buildPaths = @($ben) + @(Get-ChildItem (Split-Path $ben) -Filter 'Maomi.Runtime*.dll' | ForEach-Object FullName) + @(
-        'benchmarks/Maomi.Benchmarks/OcrBenchmark.cs', 'benchmarks/Maomi.Benchmarks/OcrCompatibility.cs',
-        'benchmarks/Maomi.Benchmarks/Program.cs', 'tools/model-bench/run_ocr.ps1',
-        'benchmarks/Maomi.Ocr.PpOcrV4.Benchmarks/Program.cs',
-        'benchmarks/Maomi.Ocr.PpOcrV4.Benchmarks/Maomi.Ocr.PpOcrV4.Benchmarks.csproj',
+    $buildPaths = @($ben) + @(Get-ChildItem (Split-Path $ben) -Filter 'Maomi.LLM.Runtime*.dll' | ForEach-Object FullName) + @(
+        'benchmarks/Maomi.LLM.Benchmarks/OcrBenchmark.cs', 'benchmarks/Maomi.LLM.Benchmarks/OcrCompatibility.cs',
+        'benchmarks/Maomi.LLM.Benchmarks/Program.cs', 'tools/model-bench/run_ocr.ps1',
+        'benchmarks/Maomi.LLM.Ocr.PpOcrV4.Benchmarks/Program.cs',
+        'benchmarks/Maomi.LLM.Ocr.PpOcrV4.Benchmarks/Maomi.LLM.Ocr.PpOcrV4.Benchmarks.csproj',
         'tests/fixtures/real-models/ocr/manifest.json', 'global.json', 'Directory.Build.props'
-    ) + @(Get-ChildItem src/Maomi.Runtime.Ocr,src/Maomi.Runtime.Ocr.PpOcrV4 -Filter '*.cs' -Recurse | Where-Object { $_.FullName -notmatch '[\\/]obj[\\/]' } | ForEach-Object FullName)
+    ) + @(Get-ChildItem src/Maomi.LLM.Runtime.Ocr,src/Maomi.LLM.Runtime.Ocr.PpOcrV4 -Filter '*.cs' -Recurse | Where-Object { $_.FullName -notmatch '[\\/]obj[\\/]' } | ForEach-Object FullName)
     [ordered]@{
         timestamp = (Get-Date -Format o)
         sdk = (& dotnet --version)

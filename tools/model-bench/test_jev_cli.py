@@ -6,11 +6,11 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-BEN = ROOT / "benchmarks/Maomi.Jev.Benchmarks/bin/Release/net10.0/Maomi.Jev.Benchmarks.dll"
+BEN = ROOT / "benchmarks/Maomi.LLM.Jev.Benchmarks/bin/Release/net10.0/Maomi.LLM.Jev.Benchmarks.dll"
 REFERENCE = ROOT / "tests/fixtures/jev/maomi-jev-reference.gguf"
 
 
-@unittest.skipUnless(BEN.exists(), "Build Maomi.Benchmarks first")
+@unittest.skipUnless(BEN.exists(), "Build Maomi.LLM.Benchmarks first")
 class JevCliTests(unittest.TestCase):
     def probe(self, root, model, expected="supported", extra=()):
         output = root / "result.json"

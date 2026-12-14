@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup Condition="'$(UseDecisionPackages)' != 'true'">
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Jev.JevOS.V5/Maomi.LLM.Runtime.Jev.JevOS.V5.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Decision.VerdictSmall/Maomi.LLM.Runtime.Decision.VerdictSmall.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Decision.WattFlash/Maomi.LLM.Runtime.Decision.WattFlash.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseDecisionPackages)' == 'true'">
+    <PackageReference Include="Maomi.LLM.Runtime.Jev.JevOS.V5" Version="$(MaomiPackageVersion)" />
+    <PackageReference Include="Maomi.LLM.Runtime.Decision.VerdictSmall" Version="$(MaomiPackageVersion)" />
+    <PackageReference Include="Maomi.LLM.Runtime.Decision.WattFlash" Version="$(MaomiPackageVersion)" />
+  </ItemGroup>
+</Project>

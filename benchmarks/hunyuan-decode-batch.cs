@@ -2,29 +2,29 @@
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property EnableTrimAnalyzer=false
-#:project ../src/Maomi.Runtime.Translation.Hunyuan/Maomi.Runtime.Translation.Hunyuan.csproj
-#:project ../src/Maomi.Runtime.Translation.Plamo/Maomi.Runtime.Translation.Plamo.csproj
-#:project ../src/Maomi.Runtime.Translation.IndexTranslate/Maomi.Runtime.Translation.IndexTranslate.csproj
+#:project ../src/Maomi.LLM.Runtime.Translation.Hunyuan/Maomi.LLM.Runtime.Translation.Hunyuan.csproj
+#:project ../src/Maomi.LLM.Runtime.Translation.Plamo/Maomi.LLM.Runtime.Translation.Plamo.csproj
+#:project ../src/Maomi.LLM.Runtime.Translation.IndexTranslate/Maomi.LLM.Runtime.Translation.IndexTranslate.csproj
 using System.Diagnostics;
 using System.Globalization;
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Inference;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Inference;
 #if INDEX_TRANSLATE
-using Maomi.Runtime.Models.Translation.IndexTranslate;
-using TranslationRequest = Maomi.Runtime.Models.Translation.IndexTranslate.IndexTranslateTranslationRequest;
-using TranslationResult = Maomi.Runtime.Models.Translation.IndexTranslate.IndexTranslateTranslationResult;
-using Family = Maomi.Runtime.Models.Translation.IndexTranslate.IndexTranslateRuntime;
+using Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
+using TranslationRequest = Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateTranslationRequest;
+using TranslationResult = Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateTranslationResult;
+using Family = Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateRuntime;
 #elif PLAMO
-using Maomi.Runtime.Models.Translation.Plamo;
-using TranslationRequest = Maomi.Runtime.Models.Translation.Plamo.PlamoTranslationRequest;
-using TranslationResult = Maomi.Runtime.Models.Translation.Plamo.PlamoTranslationResult;
-using Family = Maomi.Runtime.Models.Translation.Plamo.PlamoTranslationRuntime;
+using Maomi.LLM.Runtime.Models.Translation.Plamo;
+using TranslationRequest = Maomi.LLM.Runtime.Models.Translation.Plamo.PlamoTranslationRequest;
+using TranslationResult = Maomi.LLM.Runtime.Models.Translation.Plamo.PlamoTranslationResult;
+using Family = Maomi.LLM.Runtime.Models.Translation.Plamo.PlamoTranslationRuntime;
 #else
-using Maomi.Runtime.Models.Translation.Hunyuan;
-using TranslationRequest = Maomi.Runtime.Models.Translation.Hunyuan.HunyuanTranslationRequest;
-using TranslationResult = Maomi.Runtime.Models.Translation.Hunyuan.HunyuanTranslationResult;
-using Family = Maomi.Runtime.Models.Translation.Hunyuan.HunyuanTranslationRuntime;
+using Maomi.LLM.Runtime.Models.Translation.Hunyuan;
+using TranslationRequest = Maomi.LLM.Runtime.Models.Translation.Hunyuan.HunyuanTranslationRequest;
+using TranslationResult = Maomi.LLM.Runtime.Models.Translation.Hunyuan.HunyuanTranslationResult;
+using Family = Maomi.LLM.Runtime.Models.Translation.Hunyuan.HunyuanTranslationRuntime;
 #endif
 
 if (args.Length != 3 && args is not [_, _, _, "batch"])

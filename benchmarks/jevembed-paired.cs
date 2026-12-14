@@ -2,17 +2,17 @@
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property EnableTrimAnalyzer=false
-#:project ../src/Maomi.Runtime/Maomi.Runtime.csproj
-#:project ../src/Maomi.Runtime.Embedding/Maomi.Runtime.Embedding.csproj
+#:project ../src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj
+#:project ../src/Maomi.LLM.Runtime.Embedding/Maomi.LLM.Runtime.Embedding.csproj
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Models.Embedding;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Embedding;
 
 if (args.Length != 4) throw new ArgumentException("models-root baseline-dir candidate-dir permits");
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -51,7 +51,7 @@ sealed class Runner : IDisposable
 
     public Runner(string directory, string profile, string file, int permits)
     {
-        var path = Path.GetFullPath(Path.Combine(directory, "Maomi.Runtime.Embedding.JevEmbed.dll"));
+        var path = Path.GetFullPath(Path.Combine(directory, "Maomi.LLM.Runtime.Embedding.JevEmbed.dll"));
         var host = context.LoadFromAssemblyPath(path).GetExportedTypes().Single(t => t.Name == "JevEmbedRuntime");
         var adapter = (ModelAdapter)host.GetProperty(profile + "Adapter")!.GetValue(null)!;
         loader = new ModelLoader(new() { MaxControlledBytes = 5L << 30, MaxCpuConcurrency = permits },

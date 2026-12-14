@@ -5,7 +5,8 @@ $repo = Split-Path $PSScriptRoot -Parent
 $run = [guid]::NewGuid().ToString('N')
 $root = Join-Path $repo "artifacts/frameworks/$run"
 $feed = Join-Path $root 'feed'
-$version = "0.2.0-alpha.local.g$run"
+$baseVersion = ([xml](Get-Content -Raw -LiteralPath (Join-Path $repo 'Directory.Build.props'))).Project.PropertyGroup.MaomiPackageVersion.InnerText.Split('-')[0]
+$version = "$baseVersion-alpha.local.g$run"
 function Invoke-CheckedDotnet {
     & dotnet @args
     if ($LASTEXITCODE -ne 0) { throw "dotnet $args failed ($LASTEXITCODE)" }
@@ -15,8 +16,13 @@ Push-Location $repo
 try {
     & ./tools/pack-runtime-modules.ps1 -OutputPath $feed -Version $version
     $packages = @(Get-Content (Join-Path $feed 'manifest.json') -Raw | ConvertFrom-Json)
-    $projects = @(Get-ChildItem src/Maomi.Runtime*/*.csproj -File | ForEach-Object BaseName)
-    if (Compare-Object $projects $packages.id) { throw 'Package list does not match the runtime projects.' }
+    $projects = @(Get-ChildItem src/*/*.csproj -File | Where-Object {
+        ([xml](Get-Content -Raw -LiteralPath $_.FullName)).Project.PropertyGroup.IsPackable -contains 'true'
+    } | ForEach-Object BaseName)
+    foreach ($name in $projects) {
+        if ($name -cnotmatch '^Maomi\.LLM\..+') { throw "Invalid package project name: $name" }
+    }
+    if (Compare-Object $projects $packages.id -CaseSensitive) { throw 'Package list does not match the runtime projects.' }
 
     # Exercise only public NuGet assets, without inheriting the repository's build props or targets.
     $consumer = Join-Path $root 'consumer'
@@ -43,9 +49,9 @@ $($references -join [Environment]::NewLine)
     @'
 using System;
 using System.Linq;
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Models.Jev;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Jev;
 
 var loader = new ModelLoader(adapters: new ModelAdapterRegistry(JevRuntime.Adapter));
 using var model = loader.Load(args[0]);
@@ -73,15 +79,15 @@ Console.WriteLine($"JEV package inference passed on .NET {Environment.Version}")
             } finally { $zip.Dispose() }
         }
         Invoke-CheckedDotnet (Join-Path $output 'Consumer.dll') tests/fixtures/jev/maomi-jev-reference.gguf ($tfm.Substring(3).Split('.')[0])
-        foreach ($path in 'tests/Maomi.CoreOnly.Tests', 'tests/Maomi.Runtime.Tests', 'src/Maomi.Cli') {
+        foreach ($path in 'tests/Maomi.LLM.CoreOnly.Tests', 'tests/Maomi.LLM.Runtime.Tests', 'src/Maomi.LLM.Cli') {
             $name = Split-Path $path -Leaf
             Invoke-CheckedDotnet build $path -c Release "-p:MaomiAppFramework=$tfm"
             $exe = Join-Path $path "bin/Release/$tfm/$name.dll"
             switch ($name) {
-                'Maomi.CoreOnly.Tests' { Invoke-CheckedDotnet $exe --fixtures tests/fixtures }
-                'Maomi.Runtime.Tests' { Invoke-CheckedDotnet $exe --suite all --fixtures tests/fixtures }
-                'Maomi.Cli' {
-                    & pwsh -NoProfile -File tests/Maomi.Cli.Tests.ps1 -CliPath $exe
+                'Maomi.LLM.CoreOnly.Tests' { Invoke-CheckedDotnet $exe --fixtures tests/fixtures }
+                'Maomi.LLM.Runtime.Tests' { Invoke-CheckedDotnet $exe --suite all --fixtures tests/fixtures }
+                'Maomi.LLM.Cli' {
+                    & pwsh -NoProfile -File tests/Maomi.LLM.Cli.Tests.ps1 -CliPath $exe
                     if ($LASTEXITCODE -ne 0) { throw "CLI tests failed on $tfm" }
                 }
             }

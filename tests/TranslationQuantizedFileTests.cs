@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
 using System.Text;
-using Maomi.Runtime.Execution;
-using Maomi.Runtime.Kernels;
-using Maomi.Runtime.Models.Jev.JevOS;
-using Maomi.Runtime.Models.Translation;
+using Maomi.LLM.Runtime.Execution;
+using Maomi.LLM.Runtime.Kernels;
+using Maomi.LLM.Runtime.Models.Jev.JevOS;
+using Maomi.LLM.Runtime.Models.Translation;
 
 static partial class Suite
 {

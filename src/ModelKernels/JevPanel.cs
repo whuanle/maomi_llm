@@ -2,9 +2,9 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
-using Maomi.Runtime.Execution;
+using Maomi.LLM.Runtime.Execution;
 
-namespace Maomi.Runtime.Models;
+namespace Maomi.LLM.Runtime.Models;
 
 internal static class JevPanel
 {

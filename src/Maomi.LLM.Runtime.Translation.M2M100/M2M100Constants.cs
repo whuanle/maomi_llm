@@ -1,0 +1,56 @@
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using Maomi.LLM.Runtime.Extensibility;
+
+namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
+
+internal sealed class M2M100Constants : LoadedModelConstants
+{
+    private float[]? _positions;
+    private M2M100Tokenizer? _tokenizer;
+
+    internal M2M100Tokenizer Tokenizer => _tokenizer ?? throw new ObjectDisposedException(nameof(M2M100Constants));
+    internal ReadOnlySpan<float> PositionEmbeddings => _positions ?? throw new ObjectDisposedException(nameof(M2M100Constants));
+
+    internal M2M100Constants(M2M100Profile profile, ModelLoadContext context, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var positions = new float[M2M100Profile.PositionRows * M2M100Profile.HiddenSize];
+        int slot = M2M100Profile.PositionSlot;
+        context.WithTensorBytes(slot, 0, positions.Length * sizeof(float), static (data, state) =>
+        {
+            VerifyMappedBytes(data, state.Profile, M2M100Profile.PositionSlot);
+            MemoryMarshal.Cast<byte, float>(data).CopyTo(state.Positions);
+        }, (Profile: profile, Positions: positions));
+
+        byte[] sentencePiece = ReadAuxiliary(profile, context, M2M100Profile.SentencePieceSlot, ct);
+        byte[] vocabulary = ReadAuxiliary(profile, context, M2M100Profile.VocabularySlot, ct);
+        byte[] specials = ReadAuxiliary(profile, context, M2M100Profile.SpecialsSlot, ct);
+        _tokenizer = new(profile, sentencePiece, vocabulary, specials, ct);
+        _positions = positions;
+    }
+
+    private static byte[] ReadAuxiliary(M2M100Profile profile, ModelLoadContext context, int slot, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var result = new byte[checked((int)profile.Tensors[slot].ByteLength!.Value)];
+        context.WithTensorBytes(slot, 0, result.Length, static (data, state) =>
+        {
+            VerifyMappedBytes(data, state.Profile, state.Slot);
+            data.CopyTo(state.Result);
+        }, (Profile: profile, Slot: slot, Result: result));
+        return result;
+    }
+
+    private static void VerifyMappedBytes(ReadOnlySpan<byte> data, M2M100Profile profile, int slot)
+    {
+        if (Convert.ToHexStringLower(SHA256.HashData(data)) != profile.AuxiliaryDigest(slot))
+            throw M2M100Profile.SchemaError(profile.Tensors[slot].Name, "Mapped M2M100 auxiliary SHA-256 does not match the export profile.");
+    }
+
+    public override void Dispose()
+    {
+        _tokenizer = null;
+        _positions = null;
+    }
+}

@@ -28,7 +28,7 @@ return missing == 0 ? 0 : 1;
 
 static Dictionary<string, HashSet<string>> Read(string root)
 {
-    var files = Directory.GetFiles(Path.GetFullPath(root), "Maomi.Runtime*.dll");
+    var files = Directory.GetFiles(Path.GetFullPath(root), "Maomi.LLM.Runtime*.dll");
     var context = new AssemblyLoadContext(root, isCollectible: true);
     try
     {

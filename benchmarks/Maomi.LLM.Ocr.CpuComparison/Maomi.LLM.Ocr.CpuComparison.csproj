@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+  <TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType>
+  <IsPackable>false</IsPackable><IsAotCompatible>false</IsAotCompatible><ImplicitUsings>enable</ImplicitUsings>
+</PropertyGroup>
+<ItemGroup>
+  <ProjectReference Include="../../src/Maomi.LLM.Runtime.Onnx/Maomi.LLM.Runtime.Onnx.csproj" />
+  <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV3/Maomi.LLM.Runtime.Ocr.PpOcrV3.csproj" />
+  <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV4/Maomi.LLM.Runtime.Ocr.PpOcrV4.csproj" />
+  <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV5/Maomi.LLM.Runtime.Ocr.PpOcrV5.csproj" />
+  <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
+  <ProjectReference Include="$(SimdRoot)/src/Sdcb.SimdPaddleOCR/Sdcb.SimdPaddleOCR.csproj" />
+</ItemGroup>
+</Project>

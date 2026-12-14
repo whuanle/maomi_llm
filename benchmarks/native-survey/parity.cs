@@ -1,14 +1,14 @@
 #:property PublishAot=false
-#:project ../../src/Maomi.Runtime.Embedding.MiniLM/Maomi.Runtime.Embedding.MiniLM.csproj
-#:project ../../src/Maomi.Runtime.Decision.VerdictSmall/Maomi.Runtime.Decision.VerdictSmall.csproj
-#:project ../../src/Maomi.Runtime.Decision.WattFlash/Maomi.Runtime.Decision.WattFlash.csproj
+#:project ../../src/Maomi.LLM.Runtime.Embedding.MiniLM/Maomi.LLM.Runtime.Embedding.MiniLM.csproj
+#:project ../../src/Maomi.LLM.Runtime.Decision.VerdictSmall/Maomi.LLM.Runtime.Decision.VerdictSmall.csproj
+#:project ../../src/Maomi.LLM.Runtime.Decision.WattFlash/Maomi.LLM.Runtime.Decision.WattFlash.csproj
 using System.Globalization;
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Models.Decision;
-using Maomi.Runtime.Models.Decision.VerdictSmall;
-using Maomi.Runtime.Models.Decision.WattFlash;
-using Maomi.Runtime.Models.Embedding.MiniLM;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Decision;
+using Maomi.LLM.Runtime.Models.Decision.VerdictSmall;
+using Maomi.LLM.Runtime.Models.Decision.WattFlash;
+using Maomi.LLM.Runtime.Models.Embedding.MiniLM;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 const string evidence = "The train from London arrives at noon. The next train leaves for Paris at three in the afternoon.";

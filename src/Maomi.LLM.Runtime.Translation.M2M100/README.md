@@ -1,0 +1,49 @@
+# Maomi.LLM.Runtime.Translation.M2M100
+
+When the first output is a forced target language or the generation limit forces EOS, the decoder still computes every layer and commits the input to its KV cache. It skips the unused vocabulary projection and argmax, saving a logical 500.44 MiB weight scan per forced step. EOS takes priority at a limit of one. Numeric tracing still computes and checks those logits. Normal execution checks finite logits only for steps that select a token from the vocabulary. See the CPU comparison（本地资料）.
+
+Set `M2M100TranslationSessionOptions.RetainedKvBlocks` to reuse up to that many existing self-attention KV blocks per session on reset. It defaults to zero. Core clears all retained data and keeps the blocks charged to the memory budget. Each full block holds 16 tokens and costs 1.5 MiB on M2M100-418M or 384 KiB on SMALL-100 plus metadata.
+
+Raise `EngineOptions.MaxCpuConcurrency` from its default of 1 to 4 to let large FP32 encoder and decoder projections on AVX2 use spare CPU permits. `M2M100TranslationSessionOptions.MaxProjectionThreads` defaults to 4 including the caller. Set it to 1 to disable intra-request parallelism.
+
+This module runs the Maomi F32 safetensors exports of M2M100-418M and SMALL-100 with a native C# tokenizer, encoder and incremental greedy decoder on Maomi.LLM.Runtime.
+
+Register `M2M100TranslationRuntime.Adapter` in the host's `ModelAdapterRegistry` and pass the export's `model.safetensors` to `ModelLoader`. Keep its versioned `config.json` alongside it. Registry dispatch uses Hugging Face model type `m2m_100`. The adapter requires the versioned Maomi export identity and checks the complete schema and auxiliary digests. Hosts can set `EngineOptions.ExpectedModelSha256` to verify the whole export on the same file handle before loading.
+
+| Export | Encoder layers | Decoder layers | Unique F32 parameters | Encoder language prefix | First generated token |
+|---|---:|---:|---:|---|---|
+| `m2m100-418m` | 12 | 12 | 483,905,536 | Source language | Forced target language |
+| `small100` | 12 | 3 | 332,735,488 | Target language | Selected by the model |
+
+Both profiles share the encoder embedding, decoder embedding and output projection as `model.shared.weight`. They use the exported sinusoidal position buffer. Neural tensors stay mapped through Core. The loaded model owns the derived tokenizer and position data for the duration of its leases.
+
+The tokenizer interprets the supplied SentencePiece BPE model and its `nmt_nfkc` character map in C#. It applies literal special-token splitting before normalizing ordinary segments and supports the 100 exact language codes from the export. SMALL-100's literal `<unk>` maps to 128111 while unmapped pieces fall back to 3. Encoder inputs end with EOS 2. The tokenizer rejects malformed Unicode and input exceeding 65,536 UTF-8 bytes, 262,144 normalized UTF-8 bytes or 512 encoder IDs including language and EOS. The declared generation limit is 160 new tokens.
+
+## Running an independent translation
+
+```csharp
+using Maomi.LLM.Runtime.Models.Translation.M2M100;
+
+// model is a LoadedModel opened through the registered adapter.
+await using var runtime = model.CreateInferenceRuntime(new()
+{
+    MaxOperationStateBytes = 80L * 1024 * 1024
+});
+await using var session = runtime.CreateM2M100TranslationSession(model);
+var task = session.Submit(new("Hello, world!", "en", "zh"));
+var result = await task.Completion;
+if (result.Status == Maomi.LLM.Runtime.Inference.InferenceTaskStatus.Completed)
+    Console.WriteLine(result.Output!.Text);
+```
+
+Each session admits one independent request at a time, including queued work. `ExpectedRevision` checks the current snapshot before the facade resets the sequence. Admission failure after a reset advances the revision and changes the sequence ID. Read `Snapshot` before retrying. The synchronous `model.CreateM2M100TranslationSession()` convenience facade configures its own bounded runtime. Call its `Run` and synchronous `Dispose` from outside a scheduler compute callback.
+
+Prefer the family factory for the profile's exact cache layout. If you supply `M2M100TranslationProgram` directly to Core's `CreateSession`, set `KvCacheLayout` to token-major `Float32`, with 12 decoder layers for M2M100-418M or 3 for SMALL-100, 16 heads, head width 64 and a capacity of 160 tokens. The inference context exposes cache operations without exposing the configured layout for inspection. Start with an empty sequence and call `ResetSession()` while idle before submitting the next independent source.
+
+Each admitted task claims 4,194,304 bytes of Core scratch capacity until it completes, including queued time and decoder yields. Core allocates backing arrays lazily, rents and clears their contents per step, and can retain completed arrays for reuse. A shared runtime can retain more arrays than workers; size the budget for admitted tasks rather than worker count alone. At maximum source length the retained cross-attention keys and values take 48 MiB for M2M100-418M and 12 MiB for SMALL-100. The operation allowance also covers 32 MiB of tokenizer and managed state, for totals of 80 MiB and 44 MiB respectively. For a shared runtime, set `MaxOperationStateBytes` to at least the relevant total. Core's 64 MiB default admits SMALL-100. Set the loader's controlled-memory budget to accommodate the loaded model, admitted tasks, session caches and scratch capacity.
+
+The worker runs the encoder and all cross projections in one scheduling step. Cancellation is checked within layers and projection kernels. Other ready tasks can run after this step and after each complete decoder token. A separate publication step decodes the text. Each step returns its scratch to Core for clearing. The encoder uses the operation’s cross KV array for temporary matrices until the final normalization. It then projects through the expired hidden-state buffer and writes the persistent cross KV. The decoder uses Core scratch, and Core owns the sole persistent self KV in its token-major transactional cache. Returned text and read-only token snapshots remain usable after disposal of the task resources, session, runtime and model.
+
+`MaxNewTokens` accepts 1 through 160 and includes EOS. A final allowed step forces EOS, including when the limit is 1. `TokenIds` includes decoder start token 2. `GeneratedTokenIds` contains each sampled token through EOS. Core commits the decoder input IDs, including the start token through the input that predicted EOS. The sampled EOS is only in the output. Streaming yields invariant decimal token ID strings, including EOS. Read the successful completed result's `Output.Text` for the translated text.
+
+See `tools/model-research/m2m100-native/README.md` for export and independent reference provenance.

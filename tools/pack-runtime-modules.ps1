@@ -1,49 +1,59 @@
-param([string]$OutputPath = (Join-Path $PSScriptRoot ('../artifacts/runtime-packages/' + [guid]::NewGuid().ToString('N'))), [string]$Version = '0.2.0-alpha.20261214.1', [string[]]$ModuleIds)
+param([string]$OutputPath = (Join-Path $PSScriptRoot ('../artifacts/runtime-packages/' + [guid]::NewGuid().ToString('N'))), [string]$Version, [string[]]$ModuleIds)
 $ErrorActionPreference='Stop'
 $workspace=[IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
+if (!$Version) {
+    $Version = ([xml](Get-Content -Raw -LiteralPath (Join-Path $workspace 'Directory.Build.props'))).Project.PropertyGroup.MaomiPackageVersion.InnerText
+    if (!$Version) { throw 'MaomiPackageVersion is missing.' }
+}
 $allowed=[IO.Path]::GetFullPath((Join-Path $workspace 'artifacts'))
 $output=[IO.Path]::GetFullPath($OutputPath)
 if($output -ne $allowed -and -not $output.StartsWith($allowed+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) {throw 'Package output must stay in workspace artifacts.'}
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 if (@(Get-ChildItem -LiteralPath $output -Filter '*.nupkg' -File).Count -ne 0) { throw 'Package output already contains packages; choose a fresh directory.' }
 $modules = @(
-    @{ Id = 'Maomi.Runtime'; Dependencies = @() }
-    @{ Id = 'Maomi.Runtime.Onnx'; Dependencies = @('Maomi.Runtime') }
-    @{ Id = 'Maomi.Runtime.Decision.Common'; Dependencies = @('Maomi.Runtime') }
-    @{ Id = 'Maomi.Runtime.Jev.JevOS.V5'; Dependencies = @('Maomi.Runtime') }
-    @{ Id = 'Maomi.Runtime.Decision.VerdictSmall'; Dependencies = @('Maomi.Runtime.Decision.Common') }
-    @{ Id = 'Maomi.Runtime.Decision.WattFlash'; Dependencies = @('Maomi.Runtime.Decision.Common') }
-    @{ Id = 'Maomi.Runtime.Jev'; Dependencies = @('Maomi.Runtime') }
-    @{ Id = 'Maomi.Runtime.Jev.JevOS'; Dependencies = @('Maomi.Runtime') }
-    @{ Id = 'Maomi.Runtime.Embedding'; Dependencies = @() }
-    @{ Id = 'Maomi.Runtime.Embedding.MiniLM'; Dependencies = @('Maomi.Runtime', 'Maomi.Runtime.Embedding') }
-    @{ Id = 'Maomi.Runtime.Embedding.Bert'; Dependencies = @('Maomi.Runtime', 'Maomi.Runtime.Embedding') }
-    @{ Id = 'Maomi.Runtime.Embedding.Bge'; Dependencies = @('Maomi.Runtime.Embedding.Bert') }
-    @{ Id = 'Maomi.Runtime.Embedding.E5'; Dependencies = @('Maomi.Runtime.Embedding.Bert') }
-    @{ Id = 'Maomi.Runtime.Embedding.Gte'; Dependencies = @('Maomi.Runtime.Embedding.Bert') }
-    @{ Id = 'Maomi.Runtime.Embedding.Encoders'; Dependencies = @('Maomi.Runtime', 'Maomi.Runtime.Embedding') }
-    @{ Id = 'Maomi.Runtime.Embedding.MultilingualMiniLM'; Dependencies = @('Maomi.Runtime.Embedding.Encoders') }
-    @{ Id = 'Maomi.Runtime.Embedding.MpNet'; Dependencies = @('Maomi.Runtime.Embedding.Encoders') }
-    @{ Id = 'Maomi.Runtime.Embedding.MultilingualE5'; Dependencies = @('Maomi.Runtime.Embedding.Encoders') }
-    @{ Id = 'Maomi.Runtime.Embedding.Nomic'; Dependencies = @('Maomi.Runtime.Embedding.Encoders') }
-    @{ Id = 'Maomi.Runtime.Embedding.Granite'; Dependencies = @('Maomi.Runtime.Embedding.Encoders') }
-    @{ Id = 'Maomi.Runtime.Embedding.JevEmbed'; Dependencies = @('Maomi.Runtime', 'Maomi.Runtime.Embedding') }
-    @{ Id = 'Maomi.Runtime.Ocr'; Dependencies = @('Maomi.Runtime') }
-    @{ Id = 'Maomi.Runtime.Ocr.PaddleCtc'; Dependencies = @('Maomi.Runtime', 'Maomi.Runtime.Ocr') }
-    @{ Id = 'Maomi.Runtime.Ocr.PpOcrV3'; Dependencies = @('Maomi.Runtime.Ocr.PaddleCtc') }
-    @{ Id = 'Maomi.Runtime.Ocr.PpOcrV4'; Dependencies = @('Maomi.Runtime', 'Maomi.Runtime.Ocr', 'Maomi.Runtime.Ocr.PaddleCtc') }
-    @{ Id = 'Maomi.Runtime.Ocr.PpOcrV5'; Dependencies = @('Maomi.Runtime.Ocr.PaddleCtc') }
-    @{ Id = 'Maomi.Runtime.Ocr.PpOcrV6'; Dependencies = @('Maomi.Runtime.Ocr.PaddleCtc') }
-    @{ Id = 'Maomi.Runtime.Ocr.Oxr'; Dependencies = @('Maomi.Runtime', 'Maomi.Runtime.Ocr') }
-    @{ Id = 'Maomi.Runtime.Translation.Hunyuan'; Dependencies = @('Maomi.Runtime') }
-    @{ Id = 'Maomi.Runtime.Translation.M2M100'; Dependencies = @('Maomi.Runtime') }
-    @{ Id = 'Maomi.Runtime.Translation.IndexTranslate'; Dependencies = @('Maomi.Runtime') }
-    @{ Id = 'Maomi.Runtime.Translation.Plamo'; Dependencies = @('Maomi.Runtime') }
-    @{ Id = 'Maomi.Runtime.Translation.Marian'; Dependencies = @('Maomi.Runtime') }
-    @{ Id = 'Maomi.Runtime.BM25'; Dependencies = @('Maomi.Runtime') }
+    @{ Id = 'Maomi.LLM.Models'; Dependencies = @() }
+    @{ Id = 'Maomi.LLM.Runtime'; Dependencies = @() }
+    @{ Id = 'Maomi.LLM.Runtime.Onnx'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Decision.Common'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Jev.JevOS.V5'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Decision.VerdictSmall'; Dependencies = @('Maomi.LLM.Runtime.Decision.Common') }
+    @{ Id = 'Maomi.LLM.Runtime.Decision.WattFlash'; Dependencies = @('Maomi.LLM.Runtime.Decision.Common') }
+    @{ Id = 'Maomi.LLM.Runtime.Jev'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Jev.JevOS'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding'; Dependencies = @() }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.MiniLM'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Embedding') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.Bert'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Embedding') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.Bge'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Bert') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.E5'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Bert') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.Gte'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Bert') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.Encoders'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Embedding') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.MultilingualMiniLM'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Encoders') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.MpNet'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Encoders') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.MultilingualE5'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Encoders') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.Nomic'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Encoders') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.Granite'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Encoders') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.JevEmbed'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Embedding') }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr.StbImageSharp'; Dependencies = @('Maomi.LLM.Runtime.Ocr'); External = @{ StbImageSharp = '2.30.15' } }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr.PaddleCtc'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Ocr') }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV3'; Dependencies = @('Maomi.LLM.Runtime.Ocr.PaddleCtc') }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV4'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Ocr', 'Maomi.LLM.Runtime.Ocr.PaddleCtc') }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV5'; Dependencies = @('Maomi.LLM.Runtime.Ocr.PaddleCtc') }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV6'; Dependencies = @('Maomi.LLM.Runtime.Ocr.PaddleCtc') }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr.Oxr'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Ocr') }
+    @{ Id = 'Maomi.LLM.Runtime.Translation.Hunyuan'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Translation.M2M100'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Translation.IndexTranslate'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Translation.Plamo'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Translation.Marian'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.BM25'; Dependencies = @('Maomi.LLM.Runtime') }
 )
 $expected = @{}
-foreach ($module in $modules) { $expected[$module.Id] = $module.Dependencies }
+$external = @{}
+foreach ($module in $modules) {
+    $expected[$module.Id] = $module.Dependencies
+    if ($module.External) { $external[$module.Id] = $module.External }
+}
 if ($ModuleIds) {
     $selectedIds = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     function SelectModule([string]$Id) {
@@ -78,9 +88,15 @@ try {
             $reader=[IO.StreamReader]::new($entry.Open())
             try {[xml]$spec=$reader.ReadToEnd()}finally{$reader.Dispose()}
             $id=$spec.package.metadata.id
+            if (!$spec.package.metadata.description -or $spec.package.metadata.description -eq 'Package Description') {
+                throw "Missing package description: $id"
+            }
             if ($spec.package.metadata.version -ne $Version) { throw "Version mismatch: $id" }
             if (-not $expected.ContainsKey([string]$id)) { throw "Unexpected package: $id" }
-            $wanted = @($expected[[string]$id])
+            $versions = @{}
+            foreach ($dependency in $expected[[string]$id]) { $versions[$dependency] = "[$Version]" }
+            if ($external.ContainsKey($id)) { $versions += $external[$id] }
+            $wanted = @($versions.Keys | Sort-Object)
             $groups = @($spec.SelectNodes("//*[local-name()='dependencies']/*[local-name()='group']"))
             if ($groups.Count -ne $frameworks.Count -or (Compare-Object $frameworks $groups.targetFramework)) {
                 throw "Invalid target framework groups for $id"
@@ -93,7 +109,7 @@ try {
             foreach ($group in $groups) {
                 $dependencies = @($group.SelectNodes("./*[local-name()='dependency']"))
                 $actual = @($dependencies | ForEach-Object { [string]$_.id })
-                if ($actual.Count -ne $wanted.Count -or (($wanted | Sort-Object) -join ",") -ne (($actual | Sort-Object) -join ",") -or @($dependencies | Where-Object version -ne "[$Version]").Count -ne 0) {
+                if ($actual.Count -ne $wanted.Count -or ($wanted -join ",") -ne (($actual | Sort-Object) -join ",") -or @($dependencies | Where-Object { $_.version -ne $versions[$_.id] }).Count -ne 0) {
                     throw "Invalid dependencies for $id on $($group.targetFramework)"
                 }
             }

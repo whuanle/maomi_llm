@@ -1,11 +1,11 @@
-using Maomi.Runtime;
-using Maomi.Runtime.Inference;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Inference;
 #if INDEX_TRANSLATE
-using Maomi.Runtime.Models.Translation.IndexTranslate;
-using Request = Maomi.Runtime.Models.Translation.IndexTranslate.IndexTranslateTranslationRequest;
+using Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
+using Request = Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateTranslationRequest;
 #else
-using Maomi.Runtime.Models.Translation.Plamo;
-using Request = Maomi.Runtime.Models.Translation.Plamo.PlamoTranslationRequest;
+using Maomi.LLM.Runtime.Models.Translation.Plamo;
+using Request = Maomi.LLM.Runtime.Models.Translation.Plamo.PlamoTranslationRequest;
 #endif
 
 static partial class Suite

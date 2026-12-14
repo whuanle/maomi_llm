@@ -1,6 +1,6 @@
 # Runtime 会话、任务与 KV cache
 
-本页描述 `Maomi.Runtime.Inference` 与 `Maomi.Runtime.State` 的首版公共契约。它们提供会话/任务调度和独立缓存状态；通用计算图执行器及原系列的图迁移仍是另一项工作。
+本页描述 `Maomi.LLM.Runtime.Inference` 与 `Maomi.LLM.Runtime.State` 的首版公共契约。它们提供会话/任务调度和独立缓存状态；通用计算图执行器及原系列的图迁移仍是另一项工作。
 
 ## 所有权与身份
 
@@ -40,7 +40,7 @@ var task = session.Submit(input, new InferenceSubmissionOptions
 var result = await task.Completion;
 ```
 
-完整、可编译的外部模块见 [Core-only 公开消费者](../tests/Maomi.Inference.PublicConsumer/Program.cs)、[ProbeProgram](../tests/Maomi.Inference.PublicConsumer/ProbeProgram.cs) 和 [公开 Adapter](../tests/Maomi.Inference.PublicConsumer/ProbeModel.cs)。这些程序集没有 Core 友元权限。
+完整、可编译的外部模块见 [Core-only 公开消费者](../tests/Maomi.LLM.Inference.PublicConsumer/Program.cs)、[ProbeProgram](../tests/Maomi.LLM.Inference.PublicConsumer/ProbeProgram.cs) 和 [公开 Adapter](../tests/Maomi.LLM.Inference.PublicConsumer/ProbeModel.cs)。这些程序集没有 Core 友元权限。
 
 同一会话从任务准入开始就持有单写入权，包括排队时；第二次提交返回 `SessionBusy`。不同会话可以并行。`ExpectedRevision` 用于拒绝过时提交，不能把并发消息或重试默认为下一轮输入。
 
@@ -115,7 +115,7 @@ var result = await task.Completion;
 
 ## 兼容与验证范围
 
-[MiniLM 公开消费者](../tests/Maomi.Inference.MiniLmConsumer/Program.cs) 现已直接使用系列生产 `MiniLmEmbeddingProgram` 和 Runtime 扩展入口；旧同步入口也转发到同一程序，执行期间不创建旧 Session。它使用 Core 的单步任务/工作区机制，不宣称已经迁移成通用计算图，也不引入 MiniLM KV。具体变更、兼容性与本轮验证见 MiniLM 生产迁移（本地资料）。历史 REPORT 中的桥接测试记录保持其原有范围，不能代替本轮验收。
+[MiniLM 公开消费者](../tests/Maomi.LLM.Inference.MiniLmConsumer/Program.cs) 现已直接使用系列生产 `MiniLmEmbeddingProgram` 和 Runtime 扩展入口；旧同步入口也转发到同一程序，执行期间不创建旧 Session。它使用 Core 的单步任务/工作区机制，不宣称已经迁移成通用计算图，也不引入 MiniLM KV。具体变更、兼容性与本轮验证见 MiniLM 生产迁移（本地资料）。历史 REPORT 中的桥接测试记录保持其原有范围，不能代替本轮验收。
 
 `LoadedModel.CreateInferenceRuntime(options)` 可使用模型原预算创建调用方拥有的 Runtime；共享宿主仍可直接使用 `new InferenceRuntime(loader.Budget, options)`。准入时维护继续回收过期会话/缓存/终态记录，保留空闲 worker scratch 以供后续任务复用；显式 `TrimIdleResources()` 和 Runtime 关闭会回收空闲 scratch。阻塞兼容入口可用 `CpuScheduler.IsExecutingOnCurrentThread` 检查当前线程是否已持有 CPU permit，避免持有 permit 等待另一 worker 的死锁。
 

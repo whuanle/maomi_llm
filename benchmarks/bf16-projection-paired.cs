@@ -3,9 +3,9 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
-using Maomi.Runtime.Execution;
-using Maomi.Runtime.Kernels;
-using Maomi.Runtime.Models.Translation;
+using Maomi.LLM.Runtime.Execution;
+using Maomi.LLM.Runtime.Kernels;
+using Maomi.LLM.Runtime.Models.Translation;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 bool parallel = args is [_, "--parallel-tiles"];

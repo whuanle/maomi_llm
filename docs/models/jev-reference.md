@@ -69,9 +69,9 @@ Task 8 接入签名、固定栈 payload 和实际分配见 Task 7 阶段记录�
 ## Task 8 公开会话契约与 SDK 示例
 
 ```csharp
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Models.Jev;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Jev;
 
 var adapters = new ModelAdapterRegistry(JevRuntime.Adapter);
 ModelLoader loader = new(adapters: adapters);
@@ -104,8 +104,8 @@ Run 先验证，再在私有 input32 与临时结果上计算。在最终取消�
 从根目录直接运行：
 
 ```powershell
-dotnet run --project src/Maomi.Cli -c Release -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
-dotnet run --project src/Maomi.Cli -c Release -- run-jev tests/fixtures/jev/maomi-jev-reference.gguf --events tests/fixtures/jev/events.jsonl
+dotnet run --project src/Maomi.LLM.Cli -c Release -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
+dotnet run --project src/Maomi.LLM.Cli -c Release -- run-jev tests/fixtures/jev/maomi-jev-reference.gguf --events tests/fixtures/jev/events.jsonl
 ```
 
 新增 `events.jsonl` 是原 `parity_vectors.json` sequence=0 完整五步，仅投影 `features=x[:16]` 与 `name`；原rawbin/GGUF/vectors/export-manifest均未修改。CLI仅给session当前事件，不注入previousState。输出每行含数字数组logits4、scores4、nextState32，五步逐值对原向量验证。此样本是原始全零初始状态的第0组，不代表把原100组都改成零状态。

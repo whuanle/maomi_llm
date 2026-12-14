@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 
-namespace Maomi.Runtime.Models;
+namespace Maomi.LLM.Runtime.Models;
 
 // AVX2 GQA. A group of four keys feeds four independent FP64 dots in
 // dimension order. Keep the original softmax rounding and value order.

@@ -2,14 +2,14 @@
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property EnableTrimAnalyzer=false
-#:project ../src/Maomi.Runtime.Jev.JevOS/Maomi.Runtime.Jev.JevOS.csproj
+#:project ../src/Maomi.LLM.Runtime.Jev.JevOS/Maomi.LLM.Runtime.Jev.JevOS.csproj
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Models.Jev.JevOS;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Jev.JevOS;
 
 if (args.Length != 3) throw new ArgumentException("Expected GGUF path, permits and repetitions.");
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;

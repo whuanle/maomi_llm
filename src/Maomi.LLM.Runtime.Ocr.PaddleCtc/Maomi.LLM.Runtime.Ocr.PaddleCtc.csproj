@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.LLM.Runtime.Ocr.PaddleCtc</PackageId><Description>Shared PaddleOCR line recognition kernels, image preprocessing and CTC decoding for Maomi.LLM.Runtime.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../ModelKernels/RowMean.cs" Link="Shared/RowMean.cs" />
+    <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr/Maomi.LLM.Runtime.Ocr.csproj" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PpOcrV4" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Tests" />
+    <InternalsVisibleTo Include="Maomi.LLM.RealModel.Tests" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Remove="Notices/*" />
+    <None Include="Notices/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="THIRD-PARTY-NOTICES/%(Filename)%(Extension)" Pack="true" PackagePath="notices/%(Filename)%(Extension)" />
+    <None Include="buildTransitive/Maomi.LLM.Runtime.Ocr.PaddleCtc.targets" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
+</Project>

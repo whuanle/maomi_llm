@@ -2,13 +2,13 @@
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property EnableTrimAnalyzer=false
-#:project ../src/Maomi.Runtime/Maomi.Runtime.csproj
+#:project ../src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
-using Maomi.Runtime.Execution;
+using Maomi.LLM.Runtime.Execution;
 
 if (args.Length != 2) throw new ArgumentException("Expected two trusted release directories.");
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -54,8 +54,8 @@ float[] Data(int count, float offset)
 static Chunk Load(string dir)
 {
     var context = new AssemblyLoadContext(null);
-    var assembly = context.LoadFromAssemblyPath(Path.GetFullPath(Path.Combine(dir, "Maomi.Runtime.Translation.IndexTranslate.dll")));
-    var model = assembly.GetType("Maomi.Runtime.Models.Translation.IndexTranslate.IndexTranslateModel", true)!;
+    var assembly = context.LoadFromAssemblyPath(Path.GetFullPath(Path.Combine(dir, "Maomi.LLM.Runtime.Translation.IndexTranslate.dll")));
+    var model = assembly.GetType("Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateModel", true)!;
     return model.GetMethod("ChunkHeads", BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<Chunk>();
 }
 

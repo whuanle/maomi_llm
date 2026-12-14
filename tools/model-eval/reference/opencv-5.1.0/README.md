@@ -9,7 +9,7 @@ The adjacent upstream Apache-2.0 LICENSE has SHA256
 The source retains its original copyright and license header, including its
 file-specific BSD redistribution conditions and disclaimer. Both that notice
 and the repository Apache license are retained under
-`src/Maomi.Runtime/Models/Ocr/Notices/`. Package K/P7 must include these two
+`src/Maomi.LLM.Runtime/Models/Ocr/Notices/`. Package K/P7 must include these two
 files in production distributions and count their actual bytes.
 
 The independent C# BCL implementation in `ImagePreprocessor.cs` follows the

@@ -2,13 +2,13 @@
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property EnableTrimAnalyzer=false
-#:project ../src/Maomi.Runtime/Maomi.Runtime.csproj
+#:project ../src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.Loader;
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
 
 // Keep both versions of each model resident and interleave requests on the
 // same CPU. Supply two trusted release directories containing the family DLLs.
@@ -62,7 +62,7 @@ sealed class Runner : IDisposable
 
     public Runner(string dir, string family, string file, int permits, string scenario)
     {
-        var dll = Path.GetFullPath(Path.Combine(dir, $"Maomi.Runtime.Translation.{family}.dll"));
+        var dll = Path.GetFullPath(Path.Combine(dir, $"Maomi.LLM.Runtime.Translation.{family}.dll"));
         var assembly = context.LoadFromAssemblyPath(dll);
         var types = assembly.GetExportedTypes();
         var host = types.Single(t => t.GetProperty("Adapter", BindingFlags.Static | BindingFlags.Public) != null);

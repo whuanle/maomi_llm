@@ -2,17 +2,17 @@
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property EnableTrimAnalyzer=false
-#:project ../src/Maomi.Runtime.Jev.JevOS/Maomi.Runtime.Jev.JevOS.csproj
-#:project ../src/Maomi.Runtime.Jev.JevOS.V5/Maomi.Runtime.Jev.JevOS.V5.csproj
+#:project ../src/Maomi.LLM.Runtime.Jev.JevOS/Maomi.LLM.Runtime.Jev.JevOS.csproj
+#:project ../src/Maomi.LLM.Runtime.Jev.JevOS.V5/Maomi.LLM.Runtime.Jev.JevOS.V5.csproj
 using System.Diagnostics;
 using System.Globalization;
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Inference;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Inference;
 #if JEV_V5
-using Maomi.Runtime.Models.Jev.JevOS.V5;
+using Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
 #else
-using Maomi.Runtime.Models.Jev.JevOS;
+using Maomi.LLM.Runtime.Models.Jev.JevOS;
 #endif
 
 if (args.Length is < 3 or > 4) throw new ArgumentException("Expected GGUF path, CPU permits, rounds and optional group size (1..3).");

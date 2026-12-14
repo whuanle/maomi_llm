@@ -1,5 +1,5 @@
-using Maomi.Runtime;
-using Maomi.Runtime.Execution;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Execution;
 
 internal static class SliceChecks
 {

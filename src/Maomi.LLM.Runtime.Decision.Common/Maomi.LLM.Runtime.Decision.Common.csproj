@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><Description>Shared decision requests, scores and result contracts for Maomi.LLM.Runtime.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" /><None Include="README.md" Pack="true" PackagePath="/" /></ItemGroup>
+  <PropertyGroup><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
+  </ItemGroup>
+</Project>

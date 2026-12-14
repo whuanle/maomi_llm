@@ -1,0 +1,1732 @@
+[
+  {
+    "id": "jevos-v4",
+    "group": "Decision",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/feder-cr/jev/tree/95575aec49b6e90a30c94fef3d59b315dd060780",
+    "revision": "95575aec49b6e90a30c94fef3d59b315dd060780",
+    "entry": "jevos-v4-q8_0.gguf",
+    "files": [
+      {
+        "path": "jevos-v4-q8_0.gguf",
+        "bytes": 942872288,
+        "sha256": "7fbb74c20533447d9d01a6642315badf112229551eb48192ff7047e64e5cc76c"
+      }
+    ]
+  },
+  {
+    "id": "jevos-v4-q4",
+    "group": "Decision",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/feder-cr/jev/tree/95575aec49b6e90a30c94fef3d59b315dd060780",
+    "revision": "95575aec49b6e90a30c94fef3d59b315dd060780",
+    "entry": "jevos-v4-q4_k_m.gguf",
+    "files": [
+      {
+        "path": "jevos-v4-q4_k_m.gguf",
+        "bytes": 619289312,
+        "sha256": "6303272b640dfd97f37b2a204ead7915cc799b09de18a6a9d1c7659c94ce53a0"
+      }
+    ]
+  },
+  {
+    "id": "jevos-v5",
+    "group": "Decision",
+    "kind": "Ready",
+    "repository": "https://github.com/feder-cr/jev/releases/tag/jevos-v5",
+    "revision": "jevos-v5",
+    "entry": "jevos-v5-q8_0.gguf",
+    "files": [
+      {
+        "path": "jevos-v5-q8_0.gguf",
+        "bytes": 942872288,
+        "sha256": "f20f77d2d49c8863fe23a04c1bd237139182bdc97bd2dfc2275f48ad5e4091fa",
+        "url": "https://github.com/feder-cr/jev/releases/download/jevos-v5/jevos-v5-q8_0.gguf"
+      }
+    ]
+  },
+  {
+    "id": "maomi-jev-reference",
+    "group": "Decision",
+    "kind": "Ready",
+    "repository": "https://github.com/whuanle/maomi_llm/tree/3f24b831a1719950824653e4c1e60dde1df9c778/tests/fixtures/jev",
+    "revision": "3f24b831a1719950824653e4c1e60dde1df9c778",
+    "entry": "maomi-jev-reference.gguf",
+    "files": [
+      {
+        "path": "maomi-jev-reference.gguf",
+        "bytes": 22880,
+        "sha256": "e210c711507aac710b1d6d0e8d64f33e232e3e16308aa8c23c664ebc6dbd5e63",
+        "url": "https://raw.githubusercontent.com/whuanle/maomi_llm/3f24b831a1719950824653e4c1e60dde1df9c778/tests/fixtures/jev/maomi-jev-reference.gguf"
+      }
+    ]
+  },
+  {
+    "id": "verdict-small",
+    "group": "Decision",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/Manav2op/verdict-small/tree/085a41e0ea269f00483dd202a286cfb68f7aa63a",
+    "revision": "085a41e0ea269f00483dd202a286cfb68f7aa63a",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 90,
+        "sha256": "4fef0a7e8c8ee36e74c0fad89bab60ade72324442d43f559ea219bb7c2580710"
+      },
+      {
+        "path": "2_Normalize/config.json",
+        "bytes": 97,
+        "sha256": "cdb09dfca347a56aa2d691744e38d5ad3c7cbc2834e7181272b9a15328b82524"
+      },
+      {
+        "path": "README.md",
+        "bytes": 3683,
+        "sha256": "1fafb0b7b89b6e87f5f547587f0664eccb667c4261d45f8cf84452c31aab2aa5"
+      },
+      {
+        "path": "config.json",
+        "bytes": 756,
+        "sha256": "86b060dde794ff01a1a69ae82c9be1e59eff692f3011ec10d4d9f89e65337568"
+      },
+      {
+        "path": "config_sentence_transformers.json",
+        "bytes": 278,
+        "sha256": "6c07ad23c103d7f69f69b80e31892d59720daee20e70f83a43b55958b8e7bc58"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 470637416,
+        "sha256": "4643c01c30c43c4ee8e1772c3b2c80d82132c96f1fefb2c4b81d96d06809da22"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 413,
+        "sha256": "3d02572a0455b832de67fb8e63a54981bc7e8b46e337c95e917bd8122a533bfd"
+      },
+      {
+        "path": "sentence_bert_config.json",
+        "bytes": 241,
+        "sha256": "3084164002c0bca01b0259c5327123803fce32e660a57feb93184ffead186fc8"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 17082987,
+        "sha256": "f0ce1e901d4fad64a397355e6887839a3a617f2da68f49c393dd6a7388c1f7db"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 407,
+        "sha256": "2a8b7939d87c3a5696b4553cf47baa1142a90b009eaf2d447e305309c1e5eb9a"
+      }
+    ]
+  },
+  {
+    "id": "watt-flash-0.1",
+    "group": "Decision",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/zaitlabs/watt-flash-0.1/tree/d49a3a880b0201b325f2d2299d4c36ffc8735477",
+    "revision": "d49a3a880b0201b325f2d2299d4c36ffc8735477",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 998,
+        "sha256": "1dc108d7e648b7e63db5c5502b5d46b32c109e5bba6925f2c21ee80bb43dca8d"
+      },
+      {
+        "path": "backbone/config.json",
+        "bytes": 1213,
+        "sha256": "06eaa70e6b96658638aee8d8817c18356e1912f8f70a4bab1143fb0667bc0920"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 281301050,
+        "sha256": "099e611bd27c9542732b89be47bcace54964c00d9c7161ebccb061648c9780bf"
+      },
+      {
+        "path": "tokenizer/special_tokens_map.json",
+        "bytes": 1051,
+        "sha256": "6e3204c5a4004719c185007a745d1940471a6fb02521cfa0a00306dbb6bc5903"
+      },
+      {
+        "path": "tokenizer/tokenizer.json",
+        "bytes": 34363188,
+        "sha256": "609d8f4c067cd3950f88594c5a802616cea245823836ef5848ee4fc40aab5b6f"
+      },
+      {
+        "path": "tokenizer/tokenizer_config.json",
+        "bytes": 46475,
+        "sha256": "e9afb129254bdebdf11ec9bf394c2e6290b982c68a9539aaf254527e5a9ff727"
+      },
+      {
+        "path": "watt_config.json",
+        "bytes": 378,
+        "sha256": "6044a947791be2de138c10962f91d13c0beb2f829b606d15cf37df5459ef7499"
+      }
+    ]
+  },
+  {
+    "id": "all-mpnet-base-v2",
+    "group": "Embedding",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/sentence-transformers/all-mpnet-base-v2/tree/e8c3b32edf5434bc2275fc9bab85f82640a19130",
+    "revision": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 190,
+        "sha256": "a37f83ada23e7887be6b88f4998927dbeac0038af301553c7cd5461413bf1a56"
+      },
+      {
+        "path": "README.md",
+        "bytes": 11612,
+        "sha256": "89a1a9c3290fe58e76c939b578c48a14331dc7bfcaaf5a53102adb183da6f96a"
+      },
+      {
+        "path": "config.json",
+        "bytes": 571,
+        "sha256": "d46a3e04ded82bba22528424480697d394eeda6a27484e08c5bb2bdf5906cfa0"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 437971872,
+        "sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 349,
+        "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 239,
+        "sha256": "9ef40e9c160511bf3f46ceb71f1471dafa1e9473d5120bb816c36b2efa75f8ba"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 466021,
+        "sha256": "b8be2c30ba5dd723a6d5ee26d013da103d5408d92ddcb23747622f9e48f1d842"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 363,
+        "sha256": "67f2ff7e223518e729869bb3a70f0caf8368fe549383fc11cfe2dfb42fffc268"
+      },
+      {
+        "path": "vocab.txt",
+        "bytes": 231536,
+        "sha256": "dbd90cb94e2247bd4d4ccaecbf616d2290e66691d7d5e5bb81f063c2d0649ada"
+      }
+    ]
+  },
+  {
+    "id": "bge-small-en-v1.5",
+    "group": "Embedding",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 190,
+        "sha256": "d1caf60c96f5fba2157c0c26b76d80818fad6cf0b8eb5e73ec372ff9818eba5c"
+      },
+      {
+        "path": "README.md",
+        "bytes": 94783,
+        "sha256": "ddb964361a55c6e5dfca6361615854b260c9c960205d04c7520151aaa1d75837"
+      },
+      {
+        "path": "config.json",
+        "bytes": 743,
+        "sha256": "094f8e891b932f2000c92cfc663bac4c62069f5d8af5b5278c4306aef3084750"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 133466304,
+        "sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 349,
+        "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 125,
+        "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 711396,
+        "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 366,
+        "sha256": "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3"
+      },
+      {
+        "path": "vocab.txt",
+        "bytes": 231508,
+        "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+      }
+    ]
+  },
+  {
+    "id": "bge-small-zh-v1.5",
+    "group": "Embedding",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/BAAI/bge-small-zh-v1.5/tree/7999e1d3359715c523056ef9478215996d62a620",
+    "revision": "7999e1d3359715c523056ef9478215996d62a620",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 190,
+        "sha256": "aaa8861589f80c961a03cc86c7eeaef7605c1676b9ab55329d33a304738769c6"
+      },
+      {
+        "path": "README.md",
+        "bytes": 27670,
+        "sha256": "c48a4eeea77f6b1d38b48ec1c5b8d4f86d5550cc43fa345a0db1b2ca1d082369"
+      },
+      {
+        "path": "config.json",
+        "bytes": 776,
+        "sha256": "3853a7979202c348751b753e36f579c41d8da7d36af617d3d907e1fc9b441f2a"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 95827648,
+        "sha256": "354763b9b1357bc9c44f62c6be2276321081ed2567773608c0d0785b61d5a026"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 349,
+        "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 125,
+        "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 439125,
+        "sha256": "48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 367,
+        "sha256": "e6f3b96db926a37d4039995fbf5ad17de158dfb8f6343d607e4dbaad18d75f5a"
+      },
+      {
+        "path": "vocab.txt",
+        "bytes": 109540,
+        "sha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      }
+    ]
+  },
+  {
+    "id": "e5-small-v2",
+    "group": "Embedding",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/intfloat/e5-small-v2/tree/ffb93f3bd4047442299a41ebb6fa998a38507c52",
+    "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 200,
+        "sha256": "987f7a67a38fa564c849bb5d277c52ab9088a84368fc0be31a354125aebb12a0"
+      },
+      {
+        "path": "README.md",
+        "bytes": 67791,
+        "sha256": "0d57eda4766cc7ac045f2bf7e700286ea5a8360bb9b57278f67f9b8ef60b0b24"
+      },
+      {
+        "path": "config.json",
+        "bytes": 615,
+        "sha256": "5dfb0363cd0243be179c03bcaafd1542d0fbb95e8cbcf575fff3e229342adc2f"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 133466304,
+        "sha256": "45bfa60070649aae2244fbc9d508537779b93b6f353c17b0f95ceccb1c5116c1"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 387,
+        "sha256": "c6e29747481e8b5dd2b58401966aeac910de39092f90cda9a704b1545f902b04"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 125,
+        "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 711396,
+        "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 314,
+        "sha256": "ae83fa6ca0333117ff12606020af925d648667ef70d92ff7f27d781ba0ca4544"
+      },
+      {
+        "path": "vocab.txt",
+        "bytes": 231508,
+        "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+      }
+    ]
+  },
+  {
+    "id": "granite-embedding-small-english-r2",
+    "group": "Embedding",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/ibm-granite/granite-embedding-small-english-r2/tree/2ab6fa8ea2d674564defd37171ae19079b864b33",
+    "revision": "2ab6fa8ea2d674564defd37171ae19079b864b33",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 191,
+        "sha256": "7fae3727656cff4a760964a58f1e4b31695c97c75d2e26346df32a87d494bbca"
+      },
+      {
+        "path": "README.md",
+        "bytes": 12373,
+        "sha256": "2cf921ebf63fc2421584205d1ad7c4eb2b3c6a0b3bfb964e84e3dfb82103e7fb"
+      },
+      {
+        "path": "config.json",
+        "bytes": 1315,
+        "sha256": "154518e6452854eb11123ce433d165f2773437aa0f36935d2204249b2c327198"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 95332048,
+        "sha256": "dcbfaf2ee50d358763cbc0c08e5b045ecbf6aeb02dc0e86ffb910029bf9ebb5f"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 230,
+        "sha256": "0580fad756940809b1bc064ce1e7c1275c8b0dd80869562fe0abeb6f7059cb97"
+      },
+      {
+        "path": "sentence_bert_config.json",
+        "bytes": 55,
+        "sha256": "23aa234ef6021d513cdf56947c07aaa6977000d85dcd1fd423f650b3382a39ca"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 694,
+        "sha256": "ea97ecdbcc73713039d8d64dbb05e3689495c96657fbd9a18f5bed381be81049"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 3583228,
+        "sha256": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 20836,
+        "sha256": "c16f1b07f93d05be753ec0acf8cb511d895a8bdb09669f6b156df81e3f96c2eb"
+      }
+    ]
+  },
+  {
+    "id": "gte-small",
+    "group": "Embedding",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/thenlper/gte-small/tree/17e1f347d17fe144873b1201da91788898c639cd",
+    "revision": "17e1f347d17fe144873b1201da91788898c639cd",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 190,
+        "sha256": "4be450dde3b0273bb9787637cfbd28fe04a7ba6ab9d36ac48e92b11e350ffc23"
+      },
+      {
+        "path": "README.md",
+        "bytes": 68084,
+        "sha256": "f3396a9e72f5cde0c3b45a62e57efd8643a7fa6d68966a97aa7e9ace1f70dd69"
+      },
+      {
+        "path": "config.json",
+        "bytes": 583,
+        "sha256": "00273cdfb3e05c7304d180270bdef8adae45023e7bdfc396338bdd815943dc59"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 66746168,
+        "sha256": "9a1eb90bbac323ea08aa5629b624fe6ae75db121b904799c2266a1e2c2de22d2"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 385,
+        "sha256": "73348a3d8f8ae4cc5f851dc6b98be3ea819390b814e83656d5eebbadf75fe43e"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 125,
+        "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 711661,
+        "sha256": "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 394,
+        "sha256": "e1790949631401af1bfb6c9c7aeec7fcf612e274d73579d99f704faea40c8ba7"
+      },
+      {
+        "path": "vocab.txt",
+        "bytes": 231508,
+        "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+      }
+    ]
+  },
+  {
+    "id": "jevembed-kalm-mini",
+    "group": "Embedding",
+    "kind": "Source",
+    "repository": "https://huggingface.co/HIT-TMG/JevEmbed-KaLM-Embedding-V2.5/tree/f23f17857e6a55b164eab868ce21e8a57970371a",
+    "revision": "f23f17857e6a55b164eab868ce21e8a57970371a",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 312,
+        "sha256": "87131035ec8b31efef42d9d92764b4894e516cb462e5d79418865a76594c7e6e"
+      },
+      {
+        "path": "MERGE_MANIFEST.json",
+        "bytes": 971,
+        "sha256": "d88770da2392e9193928c016fd8f15f3aebb7904297b78f2941f55f35bdf2793"
+      },
+      {
+        "path": "README.md",
+        "bytes": 10552,
+        "sha256": "8efb6af5042af2fa1a5fa997da5175d8ef973c685bf5a4a829c40ed393e1881c"
+      },
+      {
+        "path": "added_tokens.json",
+        "bytes": 80,
+        "sha256": "6a475432c61f8d6154d10d28c37671a36e5717daf3d15002a988968fee54a500"
+      },
+      {
+        "path": "config.json",
+        "bytes": 759,
+        "sha256": "54a516551a8777900a696d21407c3cc838331727511ab868f6dddae4dd08d503"
+      },
+      {
+        "path": "config_sentence_transformers.json",
+        "bytes": 359,
+        "sha256": "7de3541c3b184e448a57f4ad025d688d8dafcc8f695be75b17485bba031d84ed"
+      },
+      {
+        "path": "jevembed.yaml",
+        "bytes": 785,
+        "sha256": "0f2bdb886a2d6b82902748866791c8034eb9e3941331d2a29d412fb3fca6086f"
+      },
+      {
+        "path": "merges.txt",
+        "bytes": 1671853,
+        "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 1976161736,
+        "sha256": "f2723301353e6fbba47c483f2fe8ddeec045b0f2dd53c149298736f9937b1ddc"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 349,
+        "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"
+      },
+      {
+        "path": "sentence_bert_config.json",
+        "bytes": 59,
+        "sha256": "ae8658c7cf91db1a3ceee800af0f9bda2c7ad60a88b5c2b4d6d5cb0a4394c9c1"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 370,
+        "sha256": "daf48284de8f4779b1dbf20963a68180002fba2a34a5da72292380c5d9fb6af2"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 11419304,
+        "sha256": "6f04735d1027b7a8f5118534307fd05e80e050b017b4b64e682f5a2100b57731"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 1521,
+        "sha256": "f7d64e83e9748bf609050e04467e28c2edcea4773fc1bd94c1203507ad80c245"
+      },
+      {
+        "path": "vocab.json",
+        "bytes": 2776833,
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      }
+    ]
+  },
+  {
+    "id": "jevembed-qwen3-0.6b",
+    "group": "Embedding",
+    "kind": "Source",
+    "repository": "https://huggingface.co/HIT-TMG/JevEmbed-Qwen3-Embedding-0.6B/tree/e4a71aacd9b47ae6106fe57b7bf1c39992dc7ab1",
+    "revision": "e4a71aacd9b47ae6106fe57b7bf1c39992dc7ab1",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 313,
+        "sha256": "37bf193fa101f19101bfad9c31d3eb0f786e247b7b1e5cb7f007d730eed1ddbd"
+      },
+      {
+        "path": "MERGE_MANIFEST.json",
+        "bytes": 862,
+        "sha256": "4020961b240586e5c69247668decf5c8b24ae7b090ab8ecee0fc0c3323d941ef"
+      },
+      {
+        "path": "README.md",
+        "bytes": 9606,
+        "sha256": "5a3b9dd5352fdd98eb58d2cfb9e52b788d38a4857bf18c6a267dbf98f39e4638"
+      },
+      {
+        "path": "added_tokens.json",
+        "bytes": 707,
+        "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
+      },
+      {
+        "path": "config.json",
+        "bytes": 720,
+        "sha256": "963a06472e5937e45dade2ec35abaa8daa1ce314293b2383c2af186afbce028b"
+      },
+      {
+        "path": "config_sentence_transformers.json",
+        "bytes": 375,
+        "sha256": "994fe2b4348c92a4d6e5aa52b52a6988eaff559e7cd6d7e6031bd90934b67ca7"
+      },
+      {
+        "path": "jevembed.yaml",
+        "bytes": 801,
+        "sha256": "bf05a6519d1b525770587ddea07ef8b79ffcc1fa96df64521c67e9e91e732fdb"
+      },
+      {
+        "path": "merges.txt",
+        "bytes": 1671853,
+        "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 2383139480,
+        "sha256": "d3e90fdeb21415b57f474d5ac24b9c9f557c538d54e28b651f8ce637c42f4032"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 349,
+        "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"
+      },
+      {
+        "path": "sentence_bert_config.json",
+        "bytes": 59,
+        "sha256": "ae8658c7cf91db1a3ceee800af0f9bda2c7ad60a88b5c2b4d6d5cb0a4394c9c1"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 613,
+        "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 11423973,
+        "sha256": "5f45684bb3bd50e1eb753e6bc438efc14329c293af236ecd331667b46657a3cc"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 9706,
+        "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
+      },
+      {
+        "path": "vocab.json",
+        "bytes": 2776833,
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      }
+    ]
+  },
+  {
+    "id": "minilm-l6-v2",
+    "group": "Embedding",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "model.safetensors",
+        "bytes": 90868376,
+        "sha256": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db"
+      },
+      {
+        "path": "config.json",
+        "bytes": 612,
+        "sha256": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 466247,
+        "sha256": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+      },
+      {
+        "path": "vocab.txt",
+        "bytes": 231508,
+        "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+      },
+      {
+        "path": "README.md",
+        "bytes": 10502,
+        "sha256": "dcd602d2fd35c203a247304a06fec6654a12f7941b739f9221a064fe8dc3b7f0"
+      }
+    ]
+  },
+  {
+    "id": "multilingual-e5-small",
+    "group": "Embedding",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 200,
+        "sha256": "987f7a67a38fa564c849bb5d277c52ab9088a84368fc0be31a354125aebb12a0"
+      },
+      {
+        "path": "README.md",
+        "bytes": 497538,
+        "sha256": "0038de97aee16258cecbad7ffda4b4febd6953e747a00e0ddbc8e6ed241e9c1c"
+      },
+      {
+        "path": "config.json",
+        "bytes": 655,
+        "sha256": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 470641600,
+        "sha256": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 387,
+        "sha256": "c6e29747481e8b5dd2b58401966aeac910de39092f90cda9a704b1545f902b04"
+      },
+      {
+        "path": "sentencepiece.bpe.model",
+        "bytes": 5069051,
+        "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 167,
+        "sha256": "d05497f1da52c5e09554c0cd874037a083e1dc1b9cfd48034d1c717f1afc07a7"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 17082730,
+        "sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 443,
+        "sha256": "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b"
+      }
+    ]
+  },
+  {
+    "id": "nomic-embed-text-v1.5",
+    "group": "Embedding",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5/tree/e9b6763023c676ca8431644204f50c2b100d9aab",
+    "revision": "e9b6763023c676ca8431644204f50c2b100d9aab",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 286,
+        "sha256": "3d6180f7233df2f529d65ea60c8db4af614fb78cbe99fd81103dcfeb9f8166a5"
+      },
+      {
+        "path": "README.md",
+        "bytes": 71843,
+        "sha256": "4430178908fbd574fdb6457e302d23e643d733ed036b5777180b0806946767b2"
+      },
+      {
+        "path": "config.json",
+        "bytes": 2538,
+        "sha256": "9ab00bd92cee80a569f708140b7b6c1661a65891ff3765b1519e181ba2f2c92b"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 546938168,
+        "sha256": "9e7d262b1fe5ea350782829496efa831901b77486bbde1cea54a4c822d010d5c"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 255,
+        "sha256": "f93c503b32fa7bc2e186843f0add961caa14eb68f7be516e327df3cadbcd541a"
+      },
+      {
+        "path": "sentence_bert_config.json",
+        "bytes": 58,
+        "sha256": "9ee3935137f87c9ce6662ae17fe7afb7c9c64744a41247359fd228dc37e627b3"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 695,
+        "sha256": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 711396,
+        "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 1191,
+        "sha256": "d7e0000bcc80134debd2222220427e6bf5fa20a669f40a0d0d1409cc18e0a9bc"
+      },
+      {
+        "path": "vocab.txt",
+        "bytes": 231508,
+        "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase-multilingual-MiniLM-L12-v2",
+    "group": "Embedding",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "bytes": 190,
+        "sha256": "4be450dde3b0273bb9787637cfbd28fe04a7ba6ab9d36ac48e92b11e350ffc23"
+      },
+      {
+        "path": "README.md",
+        "bytes": 3888,
+        "sha256": "1e98ea05b0de579fcaad3d625b62ea55647142ed674d5f5ebf1440e4bbbb6f23"
+      },
+      {
+        "path": "config.json",
+        "bytes": 645,
+        "sha256": "6300193cb75e01cf80c96decef7187dfb33094d97cc1490b7ead6ff134476e4e"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 470641600,
+        "sha256": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b"
+      },
+      {
+        "path": "modules.json",
+        "bytes": 229,
+        "sha256": "8f4b264b80206c830bebbdcae377e137925650a433b689343a63bdc9b3145460"
+      },
+      {
+        "path": "sentencepiece.bpe.model",
+        "bytes": 5069051,
+        "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 239,
+        "sha256": "378eb3bf733eb16e65792d7e3fda5b8a4631387ca04d2015199c4d4f22ae554d"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 9081518,
+        "sha256": "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 526,
+        "sha256": "5036ea374ffedd706e3bef33e2e0d6953cb868ef8a490e76e32ba0faa37a6b9b"
+      }
+    ]
+  },
+  {
+    "id": "oxr-1.0",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/SoMarkAI/OXR-1.0/tree/5dee44e7086f92eb48b21889cd2fb8c4b663b94e",
+    "revision": "5dee44e7086f92eb48b21889cd2fb8c4b663b94e",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "chat_template.jinja",
+        "bytes": 517,
+        "sha256": "8d6f5059459a1d4d91da3c9e7d17cb19d4544eaa2dc0c07a10b61be3c918e970"
+      },
+      {
+        "path": "config.json",
+        "bytes": 2794,
+        "sha256": "758481181d106aef0a0a22c6059f2ab2a224ec1cba2b2c8d8255cb3ce99a0b24"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 117,
+        "sha256": "ce3df60200308da1ed68ac498048baca9464e38b020b64761548cb3973d65948"
+      },
+      {
+        "path": "preprocessor_config.json",
+        "bytes": 394,
+        "sha256": "63ff380d3e424f93e6fbca5cc8e74eeed882e96fd6be2b7728aed308f3ad1513"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 616,
+        "sha256": "6676f091c8bc4d1b50146427cfde92073402866b87b6e39223227931b70083e9"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 11422654,
+        "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 5447,
+        "sha256": "0e18563d7a30d4d8f8c344410fb256f0c4de7b66146872e5afb01caf7b767372"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 3068857520,
+        "sha256": "795bb2f1faac579f58829913f2c606202531a96c1203e19ef7a70b103fb7ea51"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv3-rec-en",
+    "group": "OCR",
+    "kind": "Source",
+    "repository": "https://huggingface.co/SWHL/RapidOCR/tree/1cfba2e90fc938db55889873735088de210cc173",
+    "revision": "1cfba2e90fc938db55889873735088de210cc173",
+    "entry": "original.onnx",
+    "files": [
+      {
+        "path": "original.onnx",
+        "bytes": 8967018,
+        "sha256": "ef7abd8bd3629ae57ea2c28b425c1bd258a871b93fd2fe7c433946ade9b5d9ea",
+        "url": "https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv3/en_PP-OCRv3_rec_infer.onnx"
+      },
+      {
+        "path": "MODEL_CARD.md",
+        "bytes": 372,
+        "sha256": "a2aa61e290af1ad9c143ba4212f87c976bc2d756cf676d20bda42d48b5b28b14",
+        "url": "https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/README.md"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 11438,
+        "sha256": "ff6311c56c1b22c9209c96cc8afc16da91c24ee55a15e14ebc46fe1960dbd856",
+        "url": "https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/19ad3d9557f2769f9df2984e391e328b441837f7/LICENSE"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv3-rec-zh",
+    "group": "OCR",
+    "kind": "Source",
+    "repository": "https://huggingface.co/SWHL/RapidOCR/tree/1cfba2e90fc938db55889873735088de210cc173",
+    "revision": "1cfba2e90fc938db55889873735088de210cc173",
+    "entry": "original.onnx",
+    "files": [
+      {
+        "path": "original.onnx",
+        "bytes": 10690752,
+        "sha256": "897a3ededb38fee0dae2c1ccee38241f37df202c9509e3abca02e9217c5ee615",
+        "url": "https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv3/ch_PP-OCRv3_rec_infer.onnx"
+      },
+      {
+        "path": "MODEL_CARD.md",
+        "bytes": 372,
+        "sha256": "a2aa61e290af1ad9c143ba4212f87c976bc2d756cf676d20bda42d48b5b28b14",
+        "url": "https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/README.md"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 11438,
+        "sha256": "ff6311c56c1b22c9209c96cc8afc16da91c24ee55a15e14ebc46fe1960dbd856",
+        "url": "https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/19ad3d9557f2769f9df2984e391e328b441837f7/LICENSE"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv4-rec",
+    "group": "OCR",
+    "kind": "Source",
+    "repository": "https://huggingface.co/SWHL/RapidOCR/tree/1cfba2e90fc938db55889873735088de210cc173",
+    "revision": "1cfba2e90fc938db55889873735088de210cc173",
+    "entry": "PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx",
+    "files": [
+      {
+        "path": "PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx",
+        "bytes": 10857958,
+        "sha256": "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv5-mobile-rec-onnx",
+    "group": "OCR",
+    "kind": "Source",
+    "repository": "https://huggingface.co/ilaylow/PP_OCRv5_mobile_onnx/tree/f97b337b3ac256f9dffcac5fc53955082d919d58",
+    "revision": "f97b337b3ac256f9dffcac5fc53955082d919d58",
+    "entry": "original.onnx",
+    "files": [
+      {
+        "path": "original.onnx",
+        "bytes": 16562373,
+        "sha256": "243a0f06d826761323e9045e9b113ab2c191c3aa50565585e628300b8eda0224",
+        "url": "https://huggingface.co/ilaylow/PP_OCRv5_mobile_onnx/resolve/f97b337b3ac256f9dffcac5fc53955082d919d58/ppocrv5_rec.onnx"
+      },
+      {
+        "path": "MODEL_CARD.md",
+        "bytes": 1432,
+        "sha256": "8b2845a28ca06cbfd04a8de656e2ff4de71cb5b54b380dccd673b4a5067223ed",
+        "url": "https://huggingface.co/ilaylow/PP_OCRv5_mobile_onnx/resolve/f97b337b3ac256f9dffcac5fc53955082d919d58/README.md"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 11438,
+        "sha256": "ff6311c56c1b22c9209c96cc8afc16da91c24ee55a15e14ebc46fe1960dbd856",
+        "url": "https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/19ad3d9557f2769f9df2984e391e328b441837f7/LICENSE"
+      },
+      {
+        "path": "upstream-inference.yml",
+        "bytes": 148345,
+        "sha256": "5dfeb2777f6d0db8177d8128a8acfcf6e6276dc4ac73ea3bf0dc06d6a5e85d8e",
+        "url": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec/resolve/682f20538d8c086cb2128e5cfac775e6c4904e85/inference.yml"
+      },
+      {
+        "path": "UPSTREAM_MODEL_CARD.md",
+        "bytes": 16075,
+        "sha256": "b02727443cef4904a9ee12accdfaf66fcbada7b93a1a05c40dde7582291ba28c",
+        "url": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec/resolve/682f20538d8c086cb2128e5cfac775e6c4904e85/README.md"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-tiny-rec",
+    "group": "OCR",
+    "kind": "Source",
+    "repository": "https://github.com/sdcb/SimdPaddleOCR/tree/6c879aad45de8fcf870a65c9531d3bc7da72fb77/models",
+    "revision": "6c879aad45de8fcf870a65c9531d3bc7da72fb77",
+    "entry": "rec.onnx",
+    "files": [
+      {
+        "path": "rec.onnx",
+        "bytes": 4462639,
+        "sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+        "url": "https://raw.githubusercontent.com/sdcb/SimdPaddleOCR/6c879aad45de8fcf870a65c9531d3bc7da72fb77/models/rec.onnx"
+      },
+      {
+        "path": "ppocr_keys.txt",
+        "bytes": 27156,
+        "sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+        "url": "https://raw.githubusercontent.com/sdcb/SimdPaddleOCR/6c879aad45de8fcf870a65c9531d3bc7da72fb77/models/ppocr_keys.txt"
+      }
+    ]
+  },
+  {
+    "id": "glm-ocr",
+    "group": "Research",
+    "kind": "Reference",
+    "repository": "https://huggingface.co/zai-org/GLM-OCR/tree/2e85a62840ccac27daa451df36c736c4636b8628",
+    "revision": "2e85a62840ccac27daa451df36c736c4636b8628",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 6795,
+        "sha256": "172334449c3df98650bc9a42781c254c64c9d466b440e2ca8ce31f99829212b2"
+      },
+      {
+        "path": "chat_template.jinja",
+        "bytes": 4606,
+        "sha256": "062e7ee4cc8defa88a5938b5d456dc60366ffd80647f918946ee747bf09ddc7c"
+      },
+      {
+        "path": "config.json",
+        "bytes": 1737,
+        "sha256": "ad537817b2becde827cbb23569a1dd83a352ee64cc34ce751a4ef000ecce4b5f"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 165,
+        "sha256": "4e2a3412f65b2a21d315d928986c55723d3e60dfb92c3982a5b9fd56835b0aa5"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 2650579464,
+        "sha256": "a16eb0de98d199293371c560f95f83130d2a2c9612449df16839f08ff9498815"
+      },
+      {
+        "path": "preprocessor_config.json",
+        "bytes": 367,
+        "sha256": "02cc50c36240882ae35e8cd4077a25a379664108185d728d261cb785aefeccff"
+      },
+      {
+        "path": "processor_config.json",
+        "bytes": 1334,
+        "sha256": "a56fbd559186fefd6c22a3acc6a393a18a9fe52c264692a122a143d24042112b"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 6838609,
+        "sha256": "aa0fd058c73a5718bb191f6672dc16d122ee0147b20c123d1726514298f9968a"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 1138,
+        "sha256": "95abd49942be9cdc6e2653528aed7b4c1cb9e180828421d3488ab38da3057016"
+      }
+    ]
+  },
+  {
+    "id": "granite-docling-v2-500m",
+    "group": "Research",
+    "kind": "Reference",
+    "repository": "https://huggingface.co/ibm-granite/granite-docling-v2-500m/tree/5c755096c2bda47ca448794fb842f758dd959a58",
+    "revision": "5c755096c2bda47ca448794fb842f758dd959a58",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 21809,
+        "sha256": "e2f80d3bf40217a1dd1e285dd4f4a567c6e6b12a9a2a5ea36bf7fd925a12452d"
+      },
+      {
+        "path": "chat_template.jinja",
+        "bytes": 588,
+        "sha256": "a4b0bf4348b014acca131da664d05b61e39d5dc8af980f1913846a57ccc6d289"
+      },
+      {
+        "path": "config.json",
+        "bytes": 1798,
+        "sha256": "95410800f2199a6df5b83199712888c8384690f658edc8b8014997a97371b4c9"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 122,
+        "sha256": "a9841f04a9bdc454da2b014adabe9af0e2a8fa7b6a2672db28b61748628badc0"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 1153217716,
+        "sha256": "eb24074394103f012c7286c221bcc44bd90724b1d0ee7a592efb205cdeac8338"
+      },
+      {
+        "path": "processor_config.json",
+        "bytes": 758,
+        "sha256": "cf36736a8c0cdc9cb2e357f293747d8d777e7b96b01c952e5eb569834ef259cd"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 13385514,
+        "sha256": "15021f1dcf6a15acdd41da0894165be39af26e75ca96b0bcd9db9a444fa62461"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 118543,
+        "sha256": "3dbc3e8ffeec5820216ad7dbcf2aadb9c39e2d532ddc95d561693435df444924"
+      }
+    ]
+  },
+  {
+    "id": "hy-mt2-1.8b",
+    "group": "Research",
+    "kind": "Reference",
+    "repository": "https://huggingface.co/tencent/Hy-MT2-1.8B/tree/2518b5470cae9c6752518a7b2d2cdbebcde2e622",
+    "revision": "2518b5470cae9c6752518a7b2d2cdbebcde2e622",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "LICENSE.txt",
+        "bytes": 11629,
+        "sha256": "1af3c6dc0c697277cbb6b68720787c1caa43a79c5626bf9f19cd8c00de9c8cd4"
+      },
+      {
+        "path": "README.md",
+        "bytes": 15036,
+        "sha256": "75108245fe962dbcf0e95ca8f90d9ef7fa5515eb61a605fd4017ad5bb8ce4201"
+      },
+      {
+        "path": "README_CN.md",
+        "bytes": 13987,
+        "sha256": "ee8c3ada36155f2f6870e4a797ed99157e77c8634fc86cff12ed22e4320f5011"
+      },
+      {
+        "path": "chat_template.jinja",
+        "bytes": 654,
+        "sha256": "b7491ec0e9c869dfce20f2176758099bf248d979dd05530ede99deb21698acee"
+      },
+      {
+        "path": "config.json",
+        "bytes": 1348,
+        "sha256": "da40c514cc74a5748a2e591b1b95fca4b7e94de05349abe4ea4164a82641de1a"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 221,
+        "sha256": "0e28667f1cb4c7b880b9223b2d87978f88e79ed7ae037de1021f826c18d4ed6f"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 4077072784,
+        "sha256": "29e9117a44c79f81857613601968ff482d8a23c2d6736a1710bba9e5ca4762e5"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 488,
+        "sha256": "bb9f59990034dae326581b9c62471523975417869f78a244b7ae2ce8cbb085eb"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 9527287,
+        "sha256": "b475bbef1b0b2fd57dcb865332b546475bd1ede2deb3bb91bafd0c047a8a530a"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 165815,
+        "sha256": "53bd8581b601a8ee9caefeb988207de50b3fc0b733295bdf5ad68dec4cc0b07c"
+      }
+    ]
+  },
+  {
+    "id": "lightonocr-3-0.8b",
+    "group": "Research",
+    "kind": "Reference",
+    "repository": "https://huggingface.co/lightonai/LightOnOCR-3-0.8B/tree/36d8636925327c671bd8e479c517a004f7566bd9",
+    "revision": "36d8636925327c671bd8e479c517a004f7566bd9",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 9271,
+        "sha256": "0df44eab78278bad416d8974e96a6a181d59bae8416fa54877bd5b022e76aaf2"
+      },
+      {
+        "path": "chat_template.jinja",
+        "bytes": 7755,
+        "sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80"
+      },
+      {
+        "path": "config.json",
+        "bytes": 2692,
+        "sha256": "842fafd8f06807269960515fa6f0e4b5dd27f9e645b67a2b3e84f1699ee8d60c"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 205,
+        "sha256": "b1cfebea5837fc69aa89c3e2210dbe6494bb29a04e1e88beb227ddad53b9dfc1"
+      },
+      {
+        "path": "merges.txt",
+        "bytes": 3353259,
+        "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 1706030528,
+        "sha256": "ae46aa6fd7136d57297ac006ed9ec345b7a2083feb2e99501bedcb014ca3efdf"
+      },
+      {
+        "path": "preprocessor_config.json",
+        "bytes": 390,
+        "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516"
+      },
+      {
+        "path": "processor_config.json",
+        "bytes": 1191,
+        "sha256": "d89ef49ce9cd37fbf510158e13c1ef063d9286411c1ec9049932dbe0487143b1"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 19989325,
+        "sha256": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 1168,
+        "sha256": "c908cd42c5e6eac721445fb70841e45845a6a269c6ef2c595e97a578a9724671"
+      },
+      {
+        "path": "vocab.json",
+        "bytes": 6722759,
+        "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+      }
+    ]
+  },
+  {
+    "id": "nllb-200-distilled-600m",
+    "group": "Research",
+    "kind": "Reference",
+    "repository": "https://huggingface.co/facebook/nllb-200-distilled-600M/tree/f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+    "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+    "entry": "pytorch_model.bin",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 7667,
+        "sha256": "0964c46d35be00825c73b3a9ca212043b4b4e4f38e18e88c22e4490d31f9f1a3"
+      },
+      {
+        "path": "config.json",
+        "bytes": 846,
+        "sha256": "f9b4081d3d108e9d06532ea8d92b932c04ed3a15ff2f87e6982f8e14db51fbc5"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 189,
+        "sha256": "0bb604cdb8392649176935a447ce994128f170a6908c135a17d0e3dfb8113cb2"
+      },
+      {
+        "path": "pytorch_model.bin",
+        "bytes": 2460457927,
+        "sha256": "c266c2cfd19758b6d09c1fc31ecdf1e485509035f6b51dfe84f1ada83eefcc42"
+      },
+      {
+        "path": "sentencepiece.bpe.model",
+        "bytes": 4852054,
+        "sha256": "14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 3548,
+        "sha256": "992bd4ed610d644d6823081937bcc91bb8878dd556cea4ae5327f2480361330e"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 17331176,
+        "sha256": "e316b82de11d0f951f370943b3c438311629547285129b0b81dadabd01bca665"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 564,
+        "sha256": "d1aa8c3697d3e35674f97b5b7e9c99d22b010f528e80140257d97316be90d044"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-small-det",
+    "group": "Research",
+    "kind": "Reference",
+    "repository": "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det/tree/106c97591b235f607453300d9fc8c1cad1b25488",
+    "revision": "106c97591b235f607453300d9fc8c1cad1b25488",
+    "entry": "inference.pdiparams",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 23234,
+        "sha256": "525eef5858b48c009772cd9df422e8a440e1cc3d0cd7e0b5d4fbe8400dc2ecd1"
+      },
+      {
+        "path": "inference.json",
+        "bytes": 229307,
+        "sha256": "89240f689a4a77aad75ef55a8df0a15c8e1d4980a327d17e58f24bbadde5aeab"
+      },
+      {
+        "path": "inference.pdiparams",
+        "bytes": 9817888,
+        "sha256": "5043d4ccc8d63402ccea8feefcee4db57077431a873e78d2191836a178a492da"
+      },
+      {
+        "path": "inference.yml",
+        "bytes": 885,
+        "sha256": "193f435274bf9f0b5f71a929bbfbcf148282df7e633b34e7c373e8f44741b516"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-small-rec",
+    "group": "Research",
+    "kind": "Reference",
+    "repository": "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec/tree/bd619643acac4b9650c040234da8d944476ee3f1",
+    "revision": "bd619643acac4b9650c040234da8d944476ee3f1",
+    "entry": "inference.pdiparams",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 23473,
+        "sha256": "832f68feddefeffd63ba133b961b7c44a9603d5cde20c14c87383c9440694f7a"
+      },
+      {
+        "path": "inference.json",
+        "bytes": 208004,
+        "sha256": "f0bf53c853937a917affdd74467472167727f8ab0f0f7bded01c4a16c27e46e6"
+      },
+      {
+        "path": "inference.pdiparams",
+        "bytes": 21074618,
+        "sha256": "406e1e689c9a7fbb04178007a3fe10cf852afe7bf8bb3bc6dbb9d532b13bd907"
+      },
+      {
+        "path": "inference.yml",
+        "bytes": 150579,
+        "sha256": "ab078671bb49f06228eadccd34f1bb501e157f7a047095ffb943ba81512c77d1"
+      }
+    ]
+  },
+  {
+    "id": "hy-mt3-1.8b",
+    "group": "Translation",
+    "kind": "Source",
+    "repository": "https://huggingface.co/tencent/Hy-MT3-1.8B/tree/3e6f986e50bc409f31168973183bf653b236174d",
+    "revision": "3e6f986e50bc409f31168973183bf653b236174d",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "LICENSE.txt",
+        "bytes": 9673,
+        "sha256": "974b62424d5627567283a4808181293e3ea53894cea7e75341d8e9f5f1b874cc"
+      },
+      {
+        "path": "README.md",
+        "bytes": 21239,
+        "sha256": "06adce777dddecf6d12e73a2fca686649875448bcecda8401d535fe306f010d4"
+      },
+      {
+        "path": "README_CN.md",
+        "bytes": 20099,
+        "sha256": "04e0b18d25bc86cfa7385ebb4a79ffc603403f25158be0535c03bdbc172aff9d"
+      },
+      {
+        "path": "chat_template.jinja",
+        "bytes": 654,
+        "sha256": "b7491ec0e9c869dfce20f2176758099bf248d979dd05530ede99deb21698acee"
+      },
+      {
+        "path": "config.json",
+        "bytes": 1348,
+        "sha256": "478ada4b2ad7673c55fb76c1fa2501a2751bf55d545c32807275e3198428f0f6"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 221,
+        "sha256": "726f6353ca88628275c13ecab6e7f337c8573a9aa70776eae0bbd3eed6888035"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 3582202056,
+        "sha256": "60f9eeed302c887606f4fee9e96a3113b751123a5132651fdcfd39f2a82bf9f6"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 488,
+        "sha256": "bb9f59990034dae326581b9c62471523975417869f78a244b7ae2ce8cbb085eb"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 9527287,
+        "sha256": "b475bbef1b0b2fd57dcb865332b546475bd1ede2deb3bb91bafd0c047a8a530a"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 165815,
+        "sha256": "53bd8581b601a8ee9caefeb988207de50b3fc0b733295bdf5ad68dec4cc0b07c"
+      }
+    ]
+  },
+  {
+    "id": "index-translate-2b",
+    "group": "Translation",
+    "kind": "Source",
+    "repository": "https://huggingface.co/IndexTeam/Index-Translate-2B/tree/9bc08445315723eb9b77d1b93505915eb03c3f01",
+    "revision": "9bc08445315723eb9b77d1b93505915eb03c3f01",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 24454,
+        "sha256": "26ae36182a7ed07b2f29838c51f6e3db0f2a25078200e3c712ca3ae5f9770052"
+      },
+      {
+        "path": "config.json",
+        "bytes": 2908,
+        "sha256": "ed1c1723241f23f7f4e23430759cbd7dcfb4103cbdfe052bfe7626b57c2615b4"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 100,
+        "sha256": "5b2e05bd687ce6eb52f8beff6d9dc98a0fb1e02ce8898062869218d17264220f"
+      },
+      {
+        "path": "merges.txt",
+        "bytes": 3353259,
+        "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 4548216776,
+        "sha256": "2f499211fe352913464be69365e2e5724f913051efb3ae2b6fd0fa617a4c0b60"
+      },
+      {
+        "path": "preprocessor_config.json",
+        "bytes": 390,
+        "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516"
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 12807196,
+        "sha256": "fe000e3ed39ed12b8d2481d527d44f93c65d37e87645d2dcc80d1bf9d50d2927"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 16712,
+        "sha256": "e611fbccc7c29ef3b1cafb1cb7ea548d189968632901d678fd62be68c47885de"
+      },
+      {
+        "path": "video_preprocessor_config.json",
+        "bytes": 386,
+        "sha256": "d039cd7d88b3502a99edd455496b75b44ecf7dd3b3669748bafac37e6cecc085"
+      },
+      {
+        "path": "vocab.json",
+        "bytes": 6722759,
+        "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+      }
+    ]
+  },
+  {
+    "id": "m2m100-418m",
+    "group": "Translation",
+    "kind": "Source",
+    "repository": "https://huggingface.co/facebook/m2m100_418M/tree/55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+    "revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+    "entry": "pytorch_model.bin",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 4603,
+        "sha256": "1fd660f130aedc5ecf1796b47ab47d43d3c4b36541f5387b7adb3df75cb5dfdb"
+      },
+      {
+        "path": "config.json",
+        "bytes": 908,
+        "sha256": "df0ae43e4e4b0d7e3c97b7f447857a70ef6b6a2aa1f145cedbcc730d95f67134"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 233,
+        "sha256": "aed76366507333ddbb8bd49960f23c82fe6446b3319a46a54befdb45324ccf61"
+      },
+      {
+        "path": "pytorch_model.bin",
+        "bytes": 1935796948,
+        "sha256": "d907ea45e4e4b9db163382a6674f6218b3c59566fe06d77f4055c208b4e87ed1"
+      },
+      {
+        "path": "sentencepiece.bpe.model",
+        "bytes": 2423393,
+        "sha256": "d8f7c76ed2a5e0822be39f0a4f95a55eb19c78f4593ce609e2edbc2aea4d380a"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 1140,
+        "sha256": "c1a4f86c3874d279ae1b2a05162858db5dd6c61665d84223ed886cbcff08fda6"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 298,
+        "sha256": "a53e6aa83da0b82565ed90c3849056307a9453843322ac5b8439ec4b9497fe48"
+      },
+      {
+        "path": "vocab.json",
+        "bytes": 3708092,
+        "sha256": "b6e77e474aeea8f441363aca7614317c06381f3eacfe10fb9856d5081d1074cc"
+      }
+    ]
+  },
+  {
+    "id": "opus-mt-en-zh",
+    "group": "Translation",
+    "kind": "Source",
+    "repository": "https://huggingface.co/Helsinki-NLP/opus-mt-en-zh/tree/408d9bc410a388e1d9aef112a2daba955b945255",
+    "revision": "408d9bc410a388e1d9aef112a2daba955b945255",
+    "entry": "pytorch_model.bin",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 2670,
+        "sha256": "83eee2a6598751f746a057e10d5c9dfd71d6b0cf0146f9e6c1bb3ebd6e90959b"
+      },
+      {
+        "path": "config.json",
+        "bytes": 1403,
+        "sha256": "bcae8ed74fed77fb51c58462b62397fee6b1a1a34aece79183a0dd02ad329e71"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 293,
+        "sha256": "837839ed0534a27084f9b980fc33f47729052dd89cb26cca7ac830765ed30e49"
+      },
+      {
+        "path": "metadata.json",
+        "bytes": 1478,
+        "sha256": "5ee2309b77c5b05171d0d22e4113241febe7bccebbe2980801ebb27cf175ae06"
+      },
+      {
+        "path": "pytorch_model.bin",
+        "bytes": 312087009,
+        "sha256": "69a1d6ec829cee349360b3b677ac0aa99a7d88822d1a6578370029efffdca3f5"
+      },
+      {
+        "path": "source.spm",
+        "bytes": 806435,
+        "sha256": "5775ddc9e3ff2fae91554da56468ad35ff56edaba870fea74447bc7234bfdaa8"
+      },
+      {
+        "path": "target.spm",
+        "bytes": 804600,
+        "sha256": "81dc94efa84e4025ef38d25d5d07429fe41e3eb29d44003f1db6fe98487b0052"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 44,
+        "sha256": "5df181fba586b7cb37d429c13c4f96cb43fb11de7bb6489733d9eded32418179"
+      },
+      {
+        "path": "vocab.json",
+        "bytes": 1617791,
+        "sha256": "f1832ca38f7aa158b9a944ff583e4901e6b37d9d4ad9241f03838e636e9cfb03"
+      }
+    ]
+  },
+  {
+    "id": "plamo-3-translate-0.8b",
+    "group": "Translation",
+    "kind": "Source",
+    "repository": "https://huggingface.co/pfnet/plamo-3-translate-0.8b/tree/81cf269eda669a128657aae7337fe6518eda772a",
+    "revision": "81cf269eda669a128657aae7337fe6518eda772a",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "LICENSE/en",
+        "bytes": 14585,
+        "sha256": "0a91796807d0f1641a0543f2ace9a973190d3acd71a6336251988af410d6c2f7"
+      },
+      {
+        "path": "LICENSE/ja",
+        "bytes": 15669,
+        "sha256": "835e967f5a744c4a337e474f9f23a4cb879a6ac442fcc3e3a557df07d561c68a"
+      },
+      {
+        "path": "README.md",
+        "bytes": 39956,
+        "sha256": "2e96f72b1a52080f4bc1ad44a1916d2cb6f1eca9b713344535a6527341369104"
+      },
+      {
+        "path": "README_ja.md",
+        "bytes": 42061,
+        "sha256": "fb8a8b101dedfa13c56419e0be7c3d0cd0ae41a6baae8d8a6c451e1f24aedd97"
+      },
+      {
+        "path": "chat_template.jinja",
+        "bytes": 5406,
+        "sha256": "633ae24b5166d2c958d9b0a39523f2cc5bd6832752ec2ab0285793cab6415323"
+      },
+      {
+        "path": "config.json",
+        "bytes": 1332,
+        "sha256": "b825929ff52a9b94f911df21622cde1a2edf0a71c0710ab06b0dc60c83cacbd0"
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 120,
+        "sha256": "0410d30499cd9db0a83ecbd59a2811b1c4f63f7c9412126a43e8d2b96ec44a85"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 1780709128,
+        "sha256": "7c9f0066d166c075bdbe83ada3d444e08bd7a6ee3f345f47a1f3c442aa6898c5"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 587,
+        "sha256": "1004b03ad5c184693765d25d8d682e831727b43b84e321fc9dc14d9ef3d1466a"
+      },
+      {
+        "path": "tokenizer.jsonl",
+        "bytes": 3526723,
+        "sha256": "bdce9e430e65931b28c56de2054f52b4cf8ed59b322db125e016d724d06dbb0e"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 1575,
+        "sha256": "5468ed5c68b5cf4cf971bcb34be6bfbfd749fe30cc5bc65ace5835ae3bff65b3"
+      }
+    ]
+  },
+  {
+    "id": "small100",
+    "group": "Translation",
+    "kind": "Source",
+    "repository": "https://huggingface.co/alirezamsh/small100/tree/8ab680e26a596d2e3d2d2d17ae0f68df1037328c",
+    "revision": "8ab680e26a596d2e3d2d2d17ae0f68df1037328c",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 8985,
+        "sha256": "1313919f8b0ebb17880818ccd3006040438ec6022f9a40fb9746571b11e2bd1d"
+      },
+      {
+        "path": "config.json",
+        "bytes": 890,
+        "sha256": "26fd3989cea6037d432c480f5181d05c088a613394d0361edc6605a6a1058715"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 1330973772,
+        "sha256": "dd3b845a36ea4ed90437fd0b9b477e30c21f144d3658679fd5c945e3c96b0fbc"
+      },
+      {
+        "path": "sentencepiece.bpe.model",
+        "bytes": 2423393,
+        "sha256": "d8f7c76ed2a5e0822be39f0a4f95a55eb19c78f4593ce609e2edbc2aea4d380a"
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 1559,
+        "sha256": "009ea667e0ca903c10dac22cf7ae3a3a0b173ff33f8c64154fddd8c043805622"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 1867,
+        "sha256": "d5a67f279887133e8eb8b9749fd1b6b5831bb1a040fcd6ac820296041f303ba2"
+      },
+      {
+        "path": "vocab.json",
+        "bytes": 3708092,
+        "sha256": "b6e77e474aeea8f441363aca7614317c06381f3eacfe10fb9856d5081d1074cc"
+      }
+    ]
+  }
+]

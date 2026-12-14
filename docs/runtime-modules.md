@@ -6,7 +6,7 @@
 
 先按[模型包架构与 CPU 性能开发指南](model-package-architecture.md)确定代码归属。宿主负责组合模块，Core 提供资源、调度和可复用的数学内核。模型包可以拥有完整网络和专用指令路径，遵守同一套预算、取消、精度和生命周期契约。
 
-GGUF 与 Safetensors 模型按系列显式注册适配器，文件选择见[模型加载指南](models/download-and-load.md)。独立的 [ONNX 包](../src/Maomi.Runtime.Onnx/README.md)通过 `LoadOnnx` 或 `LoadOnnxTokens` 扩展方法接入，使用同步会话。[Paddle OCR](runtime-ocr-cpu-architecture.md)提供了家族包与版本包分工的例子。
+GGUF 与 Safetensors 模型按系列显式注册适配器，文件选择见[模型加载指南](models/download-and-load.md)。独立的 [ONNX 包](../src/Maomi.LLM.Runtime.Onnx/README.md)通过 `LoadOnnx` 或 `LoadOnnxTokens` 扩展方法接入，使用同步会话。[Paddle OCR](runtime-ocr-cpu-architecture.md)提供了家族包与版本包分工的例子。
 
 ## 早期拆包与扩展契约
 
@@ -14,25 +14,25 @@ GGUF 与 Safetensors 模型按系列显式注册适配器，文件选择见[模�
 
 2026-12-09 新增：Core 的 `Inference` / `State` 提供有界异步任务与事务 KV，见[会话、任务与 KV cache](runtime-sessions-tasks-kv.md)。系列提供合作式步骤；旧同步模型可桥接为单步。以下历史资格不自动覆盖本次新代码，独立验证记录位于 `artifacts/runtime-sessions-tasks-kv/`。
 
-版本 `0.1.0-alpha.1` 的 Runtime 按模块提供本地 NuGet 包。`Maomi.Runtime` 只拥有格式/来源读取、预算/映射、同步会话/执行、通用数学与扩展协议。当前宿主显式组合 JEV、MiniLM、PP-OCRv4 与 Marian，不引用 BM25。各模型会话继续按算法系列拆分项目；Core 的资格验证不代表所有模型阶段均已完成。
+Runtime 按模块提供 NuGet 包，测试版为 `0.1.0-beta.1`。`Maomi.LLM.Runtime` 只拥有格式/来源读取、预算/映射、同步会话/执行、通用数学与扩展协议。当前宿主显式组合 JEV、MiniLM、PP-OCRv4 与 Marian，不引用 BM25。各模型会话继续按算法系列拆分项目；Core 的资格验证不代表所有模型阶段均已完成。
 
 | 项目 | 职责与直接依赖 |
 | --- | --- |
-| `Maomi.Runtime` | Core，仅 BCL，无模型包依赖 |
-| `Maomi.Runtime.Embedding` | BCL 契约，无 Core 或系列依赖 |
-| `Maomi.Runtime.Embedding.MiniLM` | MiniLM 算法，依赖 Core + Embedding 契约 |
-| `Maomi.Runtime.Embedding.JevEmbed` | JevEmbed 算法，依赖 Core + Embedding 契约；完整模型资格另记 |
-| `Maomi.Runtime.Ocr` | 图像/结果/接口，依赖 Core，不引用系列 |
-| `Maomi.Runtime.Ocr.PpOcrV4` | 固定 PP-OCRv4 算法，依赖 Core + Ocr 契约 |
-| `Maomi.Runtime.Translation.Marian` | Marian 算法，只依赖 Core |
-| `Maomi.Runtime.Jev` | 原固定事件 JEV，只依赖 Core |
-| `Maomi.Runtime.Jev.JevOS` | 独立 JevOS 实现，只依赖 Core；完整模型资格另记 |
-| `Maomi.Runtime.BM25` | BM25，只依赖 Core |
+| `Maomi.LLM.Runtime` | Core，仅 BCL，无模型包依赖 |
+| `Maomi.LLM.Runtime.Embedding` | BCL 契约，无 Core 或系列依赖 |
+| `Maomi.LLM.Runtime.Embedding.MiniLM` | MiniLM 算法，依赖 Core + Embedding 契约 |
+| `Maomi.LLM.Runtime.Embedding.JevEmbed` | JevEmbed 算法，依赖 Core + Embedding 契约；完整模型资格另记 |
+| `Maomi.LLM.Runtime.Ocr` | 图像/结果/接口，依赖 Core，不引用系列 |
+| `Maomi.LLM.Runtime.Ocr.PpOcrV4` | 固定 PP-OCRv4 算法，依赖 Core + Ocr 契约 |
+| `Maomi.LLM.Runtime.Translation.Marian` | Marian 算法，只依赖 Core |
+| `Maomi.LLM.Runtime.Jev` | 原固定事件 JEV，只依赖 Core |
+| `Maomi.LLM.Runtime.Jev.JevOS` | 独立 JevOS 实现，只依赖 Core；完整模型资格另记 |
+| `Maomi.LLM.Runtime.BM25` | BM25，只依赖 Core |
 
 ```csharp
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Models.Jev;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Jev;
 
 var adapters = new ModelAdapterRegistry(JevRuntime.Adapter);
 var loader = new ModelLoader(adapters: adapters);
@@ -43,7 +43,7 @@ var result = session.Run(new sbyte[16], "example.txt");
 
 项目或包同时引用 Core 与所需模块。只创建 `new ModelLoader()` 时注册表为空：可以检查 GGUF 格式、目录、存储，无法执行模型。注册表复制输入并拒绝重复架构，不进行反射扫描或全局注册。其他模块入口为 `MiniLmEmbeddingRuntime.Adapter`、`PpOcrV4Runtime.Adapter`、`MarianTranslationRuntime.Adapter`；BM25 无需模型注册。公共 Embedding/Ocr 包不隐式安装或注册系列算法。
 
-`CreateJevSession`、`CreateMiniLmEmbeddingSession`、`CreatePpOcrV4RecSession`、`CreateMarianTranslationSession` 为各模块的 extension。MiniLM、PP4、Marian 的实现类型分别位于 `Maomi.Runtime.Models.Embedding.MiniLM`、`.Ocr.PpOcrV4`、`.Translation.Marian`；没有装载所有翻译系列的 umbrella 包。`GetJevProfile()` 替代旧 JEV 属性。公开 `ModelAdapter<TProfile,TConstants>` 桥接受信任宿主代码；模型文件只提供数据。profile 基类构造时冻结 schema 顺序绑定及两个账本，Core 核对其属于本次解析目录。重复 slot 可共享权重，不能按文件目录重排。
+`CreateJevSession`、`CreateMiniLmEmbeddingSession`、`CreatePpOcrV4RecSession`、`CreateMarianTranslationSession` 为各模块的 extension。MiniLM、PP4、Marian 的实现类型分别位于 `Maomi.LLM.Runtime.Models.Embedding.MiniLM`、`.Ocr.PpOcrV4`、`.Translation.Marian`；没有装载所有翻译系列的 umbrella 包。`GetJevProfile()` 替代旧 JEV 属性。公开 `ModelAdapter<TProfile,TConstants>` 桥接受信任宿主代码；模型文件只提供数据。profile 基类构造时冻结 schema 顺序绑定及两个账本，Core 核对其属于本次解析目录。重复 slot 可共享权重，不能按文件目录重排。
 
 当前源码在验证前为同一解析 reservation 增加模块临时 allowance：JEV262144B（LUT/schema/诊断）；MiniLM12582912B（schema、词表与新增source-companion解析）；PP412582912B（4MiB JSON、4MiB graph/schema临时对象、4MiB哈希/字典验证/诊断余量）；Marian4194304B（封闭schema及tokenizer blob校验）。上述适配器均最多512项新诊断。额度描述按当前模块源码记录，不能反推历史包的额度。诊断只追加，并在分配记录/增长集合前检查上限；验证回调结束即失效。`Inspect` 归还全部临时额度；`Load` 原子转换同一reservation为resident，成功后才构建常量。Core 自身的账本溢出转换为 `BudgetExceeded`；适配器验证或构建回调自行抛出的 `OverflowException` 保持原实例传播，失败路径仍释放 Core 资源。I/O异常与引擎诊断另按加载/检查协议处理。
 

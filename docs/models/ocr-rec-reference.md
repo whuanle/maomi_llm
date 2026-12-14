@@ -1,6 +1,6 @@
 # PP-OCRv4 Recognition 冻结实现契约（P5，F 已实现，独立复审待完成）
 
-当前系列包为 `Maomi.Runtime.Ocr.PpOcrV4`。公共图像/结果/接口位于 `Maomi.Runtime.Ocr`，模型实现位于 namespace `Maomi.Runtime.Models.Ocr.PpOcrV4`；显式注册 `PpOcrV4Runtime.Adapter`，调用 `CreatePpOcrV4RecSession()`。下文原图、概率、字典和闭合 plan 契约不变；最新拆包 JIT/AOT/普通包消费者证据见 PP4 系列报告（本地资料）。旧阶段叙述保留其历史版本边界。
+当前系列包为 `Maomi.LLM.Runtime.Ocr.PpOcrV4`。公共图像/结果/接口位于 `Maomi.LLM.Runtime.Ocr`，模型实现位于 namespace `Maomi.LLM.Runtime.Models.Ocr.PpOcrV4`；显式注册 `PpOcrV4Runtime.Adapter`，调用 `CreatePpOcrV4RecSession()`。下文原图、概率、字典和闭合 plan 契约不变；最新拆包 JIT/AOT/普通包消费者证据见 PP4 系列报告（本地资料）。旧阶段叙述保留其历史版本边界。
 
 这是轻量 SVTR 识别模型。Package F 已通过现有 ModelLoader 接入原始图片与 CTC 识别；F 的新独立规范/质量复审仍待完成，P5 页面检测流水线仍由 G 负责。完整来源、原图和 oracle 见 研究合同（本地资料）、机器合同（本地资料）。生产执行固定 C# BCL plan，从 GGUF 读取；不读 ONNX，不加载 ORT/Paddle/Python backend。
 
@@ -45,7 +45,7 @@ F32 C#须每个概率 abs≤1e-4、CTC IDs/text完全一致；预处理原始byt
 Get-FileHash artifacts/models/gguf/rec-f32.gguf -Algorithm SHA256
 & artifacts/model-research/venv/Scripts/python.exe artifacts/model-research/verify_exports.py
 # F 已注册的实际原始像素识别验收：
-dotnet run --project tests/Maomi.RealModel.Tests -c Release -- --suite ocr-rec --assets artifacts/model-research --models artifacts/models
+dotnet run --project tests/Maomi.LLM.RealModel.Tests -c Release -- --suite ocr-rec --assets artifacts/model-research --models artifacts/models
 ```
 
 固定arena的峰值从真实365节点liveness导出并在分配前预留；模型映射、arena、返回结果和OS/RSS分别计量。512MiB、并发与长期稳定性由P7实测；本文没有填造容量或延迟结果。实现文件及步骤见 P4–P6计划（本地资料）。

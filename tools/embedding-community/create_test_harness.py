@@ -1,12 +1,12 @@
 """One-time scaffold retaining the qualified public consumer lifecycle assertions."""
 from pathlib import Path
 root=Path(__file__).parents[2]
-source=root/'tests/Maomi.Embedding.Families.Tests'
-target=root/'tests/Maomi.Embedding.Community.Tests'
+source=root/'tests/Maomi.LLM.Embedding.Families.Tests'
+target=root/'tests/Maomi.LLM.Embedding.Community.Tests'
 target.mkdir(exist_ok=True)
 for filename in ['Program.cs','ReferenceData.cs','LifecycleTests.cs','NegativeTests.cs']:
     text=(source/filename).read_text('utf8')
-    for old,new in [('Maomi.Embedding.Families.Tests','Maomi.Embedding.Community.Tests'),('Maomi.Runtime.Models.Embedding.Bert','Maomi.Runtime.Models.Embedding.Encoders'),('BertEmbeddingProfile','EncoderProfile'),('IBertEmbeddingObserver','IEncoderObserver'),('EmbeddingTextRole','EncoderTextRole')]:text=text.replace(old,new)
+    for old,new in [('Maomi.LLM.Embedding.Families.Tests','Maomi.LLM.Embedding.Community.Tests'),('Maomi.LLM.Runtime.Models.Embedding.Bert','Maomi.LLM.Runtime.Models.Embedding.Encoders'),('BertEmbeddingProfile','EncoderProfile'),('IBertEmbeddingObserver','IEncoderObserver'),('EmbeddingTextRole','EncoderTextRole')]:text=text.replace(old,new)
     if filename=='LifecycleTests.cs':
         text=text.replace('bge-small-zh-v1.5','all-mpnet-base-v2').replace('e5-small-v2','multilingual-e5-small').replace('Count == 512','Count == 768').replace('Chinese512+English384','MPNet768+Multilingual384')
     if filename=='NegativeTests.cs':
@@ -35,8 +35,8 @@ new+='    internal static EncoderProgram Program(LoadedModel model,string id,Enc
 new+='    internal static EncoderSession Sync(LoadedModel model,string id,EncoderOptions? options=null)=>Family(id) switch { '+switch('model.Create{name}EmbeddingSession(options)')+' };\n'
 new+='    internal static InferenceSession<string,EmbeddingResult> Async(InferenceRuntime runtime,LoadedModel model,string id,EncoderOptions? options=null,InferenceSessionOptions? sessionOptions=null)=>Family(id) switch { '+switch('runtime.Create{name}EmbeddingSession(model,options,sessionOptions)')+' };\n'
 text=text[:start]+new+text[end:]
-text=text.replace('Maomi.Embedding.Families.Tests','Maomi.Embedding.Community.Tests').replace('using Maomi.Runtime.Models.Embedding.Bert;','using Maomi.Runtime.Models.Embedding.Encoders;')
-for old in ['Bge','E5','Gte']:text=text.replace('using Maomi.Runtime.Models.Embedding.'+old+';','')
-text='\n'.join('using Maomi.Runtime.Models.Embedding.'+name+';' for name in names)+'\n'+text
+text=text.replace('Maomi.LLM.Embedding.Families.Tests','Maomi.LLM.Embedding.Community.Tests').replace('using Maomi.LLM.Runtime.Models.Embedding.Bert;','using Maomi.LLM.Runtime.Models.Embedding.Encoders;')
+for old in ['Bge','E5','Gte']:text=text.replace('using Maomi.LLM.Runtime.Models.Embedding.'+old+';','')
+text='\n'.join('using Maomi.LLM.Runtime.Models.Embedding.'+name+';' for name in names)+'\n'+text
 (target/'FamilyHost.cs').write_text(text,encoding='utf8')
-(target/(target.name+'.csproj')).write_text('<Project Sdk="Microsoft.NET.Sdk">\n<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup>\n<ItemGroup>'+''.join('<ProjectReference Include="../../src/Maomi.Runtime.Embedding.'+name+'/Maomi.Runtime.Embedding.'+name+'.csproj"/>' for name in names)+'</ItemGroup>\n</Project>\n',encoding='utf8')
+(target/(target.name+'.csproj')).write_text('<Project Sdk="Microsoft.NET.Sdk">\n<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup>\n<ItemGroup>'+''.join('<ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.'+name+'/Maomi.LLM.Runtime.Embedding.'+name+'.csproj"/>' for name in names)+'</ItemGroup>\n</Project>\n',encoding='utf8')

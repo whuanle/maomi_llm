@@ -10,9 +10,9 @@ Push-Location $repo
 $jevTieredBefore = [Environment]::GetEnvironmentVariable('DOTNET_TieredCompilation', 'Process')
 try {
     $env:DOTNET_TieredCompilation = '0'
-    dotnet build benchmarks/Maomi.JevOS.Benchmarks -c Release --artifacts-path (Join-Path $root 'build') *> (Join-Path $root 'build.log')
+    dotnet build benchmarks/Maomi.LLM.JevOS.Benchmarks -c Release --artifacts-path (Join-Path $root 'build') *> (Join-Path $root 'build.log')
     if ($LASTEXITCODE -ne 0) { throw 'JevOS ben build failed.' }
-    $dll = Join-Path $root 'build/bin/Maomi.JevOS.Benchmarks/release/Maomi.JevOS.Benchmarks.dll'
+    $dll = Join-Path $root 'build/bin/Maomi.LLM.JevOS.Benchmarks/release/Maomi.LLM.JevOS.Benchmarks.dll'
     $manifest = @()
     foreach ($case in @(
         @{ Name='jit-auto-1x1'; Mode='auto'; Threads=1; Sessions=1; Iterations=3; Warmup=1 },
@@ -25,7 +25,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw ('Benchmark failed: '+$case.Name) }
         $manifest += [ordered]@{name=$case.Name;command=@('dotnet')+$jevBenchArguments;exitCode=$LASTEXITCODE}
     }
-    $native = Join-Path $repo 'artifacts/jevos-aot/Maomi.JevOS.Benchmarks.exe'
+    $native = Join-Path $repo 'artifacts/jevos-aot/Maomi.LLM.JevOS.Benchmarks.exe'
     if (Test-Path -LiteralPath $native) {
         $jevBenchArguments = @('--mode', 'auto', '--threads', '1', '--sessions', '1', '--iterations', '1', '--warmup', '0', '--json', (Join-Path $root 'aot-auto-1x1.json'))
         & $native @jevBenchArguments *> (Join-Path $root 'aot-auto-1x1.log')

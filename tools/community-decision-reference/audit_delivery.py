@@ -42,12 +42,12 @@ for name, digest in {
     assets.append(row)
 
 consumer_dirs = {
-    'qualification-jit': root / 'package9-jit-build/bin/Maomi.CommunityDecision.PackageConsumer/release',
-    'qualification-aot-input': root / 'package9-aot-build/bin/Maomi.CommunityDecision.PackageConsumer/release_win-x64',
-    'v4-jit': root / 'package9-v4-consumer/jit-build/bin/Maomi.JevOS.Inference.PackageConsumer/release',
-    'v4-aot-input': root / 'package9-v4-consumer/aot-build/bin/Maomi.JevOS.Inference.PackageConsumer/release_win-x64',
-    'benchmark-jit': root / 'benchmark9-jit-build/bin/Maomi.CommunityDecision.PackageConsumer/release',
-    'benchmark-aot-input': root / 'benchmark9-aot-build/bin/Maomi.CommunityDecision.PackageConsumer/release_win-x64',
+    'qualification-jit': root / 'package9-jit-build/bin/Maomi.LLM.CommunityDecision.PackageConsumer/release',
+    'qualification-aot-input': root / 'package9-aot-build/bin/Maomi.LLM.CommunityDecision.PackageConsumer/release_win-x64',
+    'v4-jit': root / 'package9-v4-consumer/jit-build/bin/Maomi.LLM.JevOS.Inference.PackageConsumer/release',
+    'v4-aot-input': root / 'package9-v4-consumer/aot-build/bin/Maomi.LLM.JevOS.Inference.PackageConsumer/release_win-x64',
+    'benchmark-jit': root / 'benchmark9-jit-build/bin/Maomi.LLM.CommunityDecision.PackageConsumer/release',
+    'benchmark-aot-input': root / 'benchmark9-aot-build/bin/Maomi.LLM.CommunityDecision.PackageConsumer/release_win-x64',
 }
 packages = []
 binding_count = 0
@@ -75,7 +75,7 @@ for path in sorted(feed.glob('*.nupkg')):
                 if row['sha256'] != dll_sha: raise RuntimeError('Package/consumer mismatch: ' + str(dll))
                 bindings.append({'stage': stage, **row}); binding_count += 1
         notices = []
-        source_id = 'Maomi.Runtime.Jev.JevOS' if package_id.endswith('.V5') else package_id
+        source_id = 'Maomi.LLM.Runtime.Jev.JevOS' if package_id.endswith('.V5') else package_id
         for entry in archive.namelist():
             if entry.startswith('Notices/') and not entry.endswith('/'):
                 data = archive.read(entry)
@@ -98,16 +98,16 @@ for cache in [root/'consumer9/fresh-cache',root/'package9-v4-consumer/fresh-nuge
 
 stages = []
 for label, binary, logs in [
-    ('core-jit', 'release9-core-final-build/bin/Maomi.CoreOnly.Tests/release/Maomi.CoreOnly.Tests.dll', ['release9-core-final.log']),
-    ('core-aot', 'core9-aot/Maomi.CoreOnly.Tests.exe', ['core9-aot.log']),
-    ('package-jit', 'package9-jit-build/bin/Maomi.CommunityDecision.PackageConsumer/release/Maomi.CommunityDecision.PackageConsumer.dll', ['package9-jit-'+s+'.log' for s in ['tokenizer','native','edges','facades','resources','v5','extended']]),
-    ('package-aot', 'package9-aot/Maomi.CommunityDecision.PackageConsumer.exe', ['package9-aot-'+s+'.log' for s in ['tokenizer','native','edges','facades','resources','v5','extended']]),
-    ('cli-jit', 'cli9-jit-build/bin/Maomi.Cli/release/Maomi.Cli.dll', ['cli9-legacy-jit.log','cli9-cases.log']),
-    ('cli-aot', 'cli9-aot/Maomi.Cli.exe', ['cli9-legacy-aot.log','cli9-cases.log']),
-    ('v4-jit', 'package9-v4-consumer/jit-build/bin/Maomi.JevOS.Inference.PackageConsumer/release/Maomi.JevOS.Inference.PackageConsumer.dll', ['package9-v4-consumer.log']),
-    ('v4-aot', 'package9-v4-consumer/aot/Maomi.JevOS.Inference.PackageConsumer.exe', ['package9-v4-consumer.log']),
-    ('benchmark-jit', 'benchmark9-jit-build/bin/Maomi.CommunityDecision.PackageConsumer/release/Maomi.CommunityDecision.PackageConsumer.dll', ['benchmark9-jit.log']),
-    ('benchmark-aot', 'benchmark9-aot/Maomi.CommunityDecision.PackageConsumer.exe', ['benchmark9-aot.log']),
+    ('core-jit', 'release9-core-final-build/bin/Maomi.LLM.CoreOnly.Tests/release/Maomi.LLM.CoreOnly.Tests.dll', ['release9-core-final.log']),
+    ('core-aot', 'core9-aot/Maomi.LLM.CoreOnly.Tests.exe', ['core9-aot.log']),
+    ('package-jit', 'package9-jit-build/bin/Maomi.LLM.CommunityDecision.PackageConsumer/release/Maomi.LLM.CommunityDecision.PackageConsumer.dll', ['package9-jit-'+s+'.log' for s in ['tokenizer','native','edges','facades','resources','v5','extended']]),
+    ('package-aot', 'package9-aot/Maomi.LLM.CommunityDecision.PackageConsumer.exe', ['package9-aot-'+s+'.log' for s in ['tokenizer','native','edges','facades','resources','v5','extended']]),
+    ('cli-jit', 'cli9-jit-build/bin/Maomi.LLM.Cli/release/Maomi.LLM.Cli.dll', ['cli9-legacy-jit.log','cli9-cases.log']),
+    ('cli-aot', 'cli9-aot/Maomi.LLM.Cli.exe', ['cli9-legacy-aot.log','cli9-cases.log']),
+    ('v4-jit', 'package9-v4-consumer/jit-build/bin/Maomi.LLM.JevOS.Inference.PackageConsumer/release/Maomi.LLM.JevOS.Inference.PackageConsumer.dll', ['package9-v4-consumer.log']),
+    ('v4-aot', 'package9-v4-consumer/aot/Maomi.LLM.JevOS.Inference.PackageConsumer.exe', ['package9-v4-consumer.log']),
+    ('benchmark-jit', 'benchmark9-jit-build/bin/Maomi.LLM.CommunityDecision.PackageConsumer/release/Maomi.LLM.CommunityDecision.PackageConsumer.dll', ['benchmark9-jit.log']),
+    ('benchmark-aot', 'benchmark9-aot/Maomi.LLM.CommunityDecision.PackageConsumer.exe', ['benchmark9-aot.log']),
 ]:
     binary_path = root / binary
     if not binary_path.exists(): continue
@@ -120,8 +120,8 @@ for label, binary, logs in [
         evidence.append({**info(log), 'status': status, 'lastLine': lines[-1] if lines else ''})
     stages.append({'stage': label, 'binary': info(binary_path), 'logs': evidence})
 
-source_files = [repo / 'Directory.Build.props', repo / 'Directory.Build.targets', repo / 'Maomi.slnx']
-for folder in ['Maomi.Runtime','Maomi.Runtime.Decision.Common','Maomi.Runtime.Decision.VerdictSmall','Maomi.Runtime.Decision.WattFlash','Maomi.Runtime.Jev.JevOS','Maomi.Runtime.Jev.JevOS.V5','Maomi.Cli']:
+source_files = [repo / 'Directory.Build.props', repo / 'Directory.Build.targets', repo / 'Maomi.LLM.slnx']
+for folder in ['Maomi.LLM.Runtime','Maomi.LLM.Runtime.Decision.Common','Maomi.LLM.Runtime.Decision.VerdictSmall','Maomi.LLM.Runtime.Decision.WattFlash','Maomi.LLM.Runtime.Jev.JevOS','Maomi.LLM.Runtime.Jev.JevOS.V5','Maomi.LLM.Cli']:
     source_files += [p for p in (repo/'src'/folder).rglob('*') if p.is_file() and not any(x in p.parts for x in ['bin','obj']) and p.suffix in ['.cs','.csproj','.md']]
 sources = [info(p) for p in sorted(set(source_files))]
 references = [info(p) for p in sorted((root / 'reference-v4').glob('*.json'))]

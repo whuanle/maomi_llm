@@ -58,7 +58,7 @@ Get-FileHash artifacts/models/opus-mt-en-zh/maomi-marian-en-zh-q8_0.gguf -Algori
 & artifacts/model-research/translation/venv/Scripts/python.exe artifacts/model-research/translation/verify_gguf.py
 & artifacts/model-research/translation/venv/Scripts/python.exe artifacts/model-research/translation/verify_detokenizer.py
 # P6新增suite后执行；当前未实现：
-dotnet run --project tests/Maomi.RealModel.Tests -c Release -- --suite translation --assets artifacts/model-research --models artifacts/models
+dotnet run --project tests/Maomi.LLM.RealModel.Tests -c Release -- --suite translation --assets artifacts/model-research --models artifacts/models
 ```
 
 不要重下载模型。先复核SHA；新增F32开发导出只能使用本地固定checkpoint。实施文件、oracle封装与JEV回归命令见 P4–P6计划（本地资料）。

@@ -2,32 +2,32 @@
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property EnableTrimAnalyzer=false
-#:project ../src/Maomi.Runtime.Translation.Hunyuan/Maomi.Runtime.Translation.Hunyuan.csproj
-#:project ../src/Maomi.Runtime.Translation.Plamo/Maomi.Runtime.Translation.Plamo.csproj
-#:project ../src/Maomi.Runtime.Translation.IndexTranslate/Maomi.Runtime.Translation.IndexTranslate.csproj
+#:project ../src/Maomi.LLM.Runtime.Translation.Hunyuan/Maomi.LLM.Runtime.Translation.Hunyuan.csproj
+#:project ../src/Maomi.LLM.Runtime.Translation.Plamo/Maomi.LLM.Runtime.Translation.Plamo.csproj
+#:project ../src/Maomi.LLM.Runtime.Translation.IndexTranslate/Maomi.LLM.Runtime.Translation.IndexTranslate.csproj
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Inference;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Inference;
 #if PLAMO
-using Maomi.Runtime.Models.Translation.Plamo;
-using Family = Maomi.Runtime.Models.Translation.Plamo.PlamoTranslationRuntime;
-using Options = Maomi.Runtime.Models.Translation.Plamo.PlamoTranslationSessionOptions;
-using TranslationResult = Maomi.Runtime.Models.Translation.Plamo.PlamoTranslationResult;
+using Maomi.LLM.Runtime.Models.Translation.Plamo;
+using Family = Maomi.LLM.Runtime.Models.Translation.Plamo.PlamoTranslationRuntime;
+using Options = Maomi.LLM.Runtime.Models.Translation.Plamo.PlamoTranslationSessionOptions;
+using TranslationResult = Maomi.LLM.Runtime.Models.Translation.Plamo.PlamoTranslationResult;
 const string prefix = "plamo-3-translate-0.8b", profile = prefix;
 #elif INDEX_TRANSLATE
-using Maomi.Runtime.Models.Translation.IndexTranslate;
-using Family = Maomi.Runtime.Models.Translation.IndexTranslate.IndexTranslateRuntime;
-using Options = Maomi.Runtime.Models.Translation.IndexTranslate.IndexTranslateTranslationSessionOptions;
-using TranslationResult = Maomi.Runtime.Models.Translation.IndexTranslate.IndexTranslateTranslationResult;
+using Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
+using Family = Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateRuntime;
+using Options = Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateTranslationSessionOptions;
+using TranslationResult = Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateTranslationResult;
 const string prefix = "index-translate-2b-text", profile = prefix + "-bf16";
 #else
-using Maomi.Runtime.Models.Translation.Hunyuan;
-using Family = Maomi.Runtime.Models.Translation.Hunyuan.HunyuanTranslationRuntime;
-using Options = Maomi.Runtime.Models.Translation.Hunyuan.HunyuanTranslationSessionOptions;
-using TranslationResult = Maomi.Runtime.Models.Translation.Hunyuan.HunyuanTranslationResult;
+using Maomi.LLM.Runtime.Models.Translation.Hunyuan;
+using Family = Maomi.LLM.Runtime.Models.Translation.Hunyuan.HunyuanTranslationRuntime;
+using Options = Maomi.LLM.Runtime.Models.Translation.Hunyuan.HunyuanTranslationSessionOptions;
+using TranslationResult = Maomi.LLM.Runtime.Models.Translation.Hunyuan.HunyuanTranslationResult;
 const string prefix = "hy-mt3-1.8b", profile = prefix;
 #endif
 

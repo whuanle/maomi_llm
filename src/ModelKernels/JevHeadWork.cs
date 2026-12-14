@@ -1,6 +1,6 @@
-using Maomi.Runtime.Execution;
+using Maomi.LLM.Runtime.Execution;
 
-namespace Maomi.Runtime.Models;
+namespace Maomi.LLM.Runtime.Models;
 
 internal readonly record struct JevHeads(int Count, int KvCount, int Width, bool Causal);
 

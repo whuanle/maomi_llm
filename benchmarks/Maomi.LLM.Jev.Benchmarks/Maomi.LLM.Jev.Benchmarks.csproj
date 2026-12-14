@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Jev/Maomi.LLM.Runtime.Jev.csproj" />
+    <Compile Include="../Maomi.LLM.Benchmarks/BenchmarkApp.cs" Link="BenchmarkApp.cs" />
+    <Compile Include="../Maomi.LLM.Benchmarks/BenchmarkReport.cs" Link="BenchmarkReport.cs" />
+    <Compile Include="../Maomi.LLM.Benchmarks/JevCompatibilityBenchmark.cs" Link="JevCompatibilityBenchmark.cs" />
+  </ItemGroup>
+</Project>

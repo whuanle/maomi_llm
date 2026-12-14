@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <PackageId>Maomi.LLM.Runtime.Ocr.StbImageSharp</PackageId>
+    <Description>Recognize text lines from image files or encoded bytes with StbImageSharp and Maomi OCR sessions.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr/Maomi.LLM.Runtime.Ocr.csproj" />
+    <PackageReference Include="StbImageSharp" Version="2.30.15" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

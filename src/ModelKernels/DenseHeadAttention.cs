@@ -1,9 +1,9 @@
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
-using Maomi.Runtime.Execution;
-using Maomi.Runtime.Kernels.Scalar;
+using Maomi.LLM.Runtime.Execution;
+using Maomi.LLM.Runtime.Kernels.Scalar;
 
-namespace Maomi.Runtime.Models;
+namespace Maomi.LLM.Runtime.Models;
 
 // Compiled into the model packages that use unpadded, head-major attention.
 // Keep the scalar oracle's double dot and rounded F32 exponentials.

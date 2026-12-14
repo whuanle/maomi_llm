@@ -15,8 +15,8 @@ import time
 from download import fetch, read_json, verify, write_json
 
 ROOT = Path(__file__).resolve().parents[2]
-BEN = ROOT / "benchmarks/Maomi.Jev.Benchmarks/bin/Release/net10.0/Maomi.Jev.Benchmarks.dll"
-TESTS = ROOT / "tests/Maomi.Runtime.Tests/bin/Release/net10.0/Maomi.Runtime.Tests.dll"
+BEN = ROOT / "benchmarks/Maomi.LLM.Jev.Benchmarks/bin/Release/net10.0/Maomi.LLM.Jev.Benchmarks.dll"
+TESTS = ROOT / "tests/Maomi.LLM.Runtime.Tests/bin/Release/net10.0/Maomi.LLM.Runtime.Tests.dll"
 
 
 def write_results(output, summary):
@@ -78,8 +78,8 @@ def main():
             raise RuntimeError(f"{name}: exit {result.returncode}, expected {expected}; see {output / (name + '.log')}")
         print(f"{name}: exit={result.returncode}", flush=True)
 
-    run("build", ["dotnet", "build", "benchmarks/Maomi.Jev.Benchmarks", "-c", "Release"])
-    run("build-tests", ["dotnet", "build", "tests/Maomi.Runtime.Tests", "-c", "Release"])
+    run("build", ["dotnet", "build", "benchmarks/Maomi.LLM.Jev.Benchmarks", "-c", "Release"])
+    run("build-tests", ["dotnet", "build", "tests/Maomi.LLM.Runtime.Tests", "-c", "Release"])
     for suite in ("jev-parity", "jev-session", "capability", "memory"):
         run(suite, ["dotnet", TESTS, "--suite", suite, "--fixtures", ROOT / "tests/fixtures"])
 
@@ -148,7 +148,7 @@ def main():
                         raise RuntimeError(f"Benchmark leaked reservations: {key}")
                     measurements.append({"name": key, "report": report})
 
-    summary = {"scope": "Maomi.Runtime.Jev CPU only; community rejections are incompatibilities, not inference wins.",
+    summary = {"scope": "Maomi.LLM.Runtime.Jev CPU only; community rejections are incompatibilities, not inference wins.",
                "benchmarkEnvironment": {"DOTNET_TieredCompilation": "0"},
                "validationCompleted": True, "allModelsExecutable": all(r["loaded"] for r in probes),
                "compatibility": probes, "benchmarks": measurements, "commands": commands}

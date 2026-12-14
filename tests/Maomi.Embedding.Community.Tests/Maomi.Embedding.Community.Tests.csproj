@@ -1,4 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup>
-<ItemGroup><ProjectReference Include="../../src/Maomi.Runtime.Embedding.MultilingualMiniLM/Maomi.Runtime.Embedding.MultilingualMiniLM.csproj"/><ProjectReference Include="../../src/Maomi.Runtime.Embedding.MpNet/Maomi.Runtime.Embedding.MpNet.csproj"/><ProjectReference Include="../../src/Maomi.Runtime.Embedding.MultilingualE5/Maomi.Runtime.Embedding.MultilingualE5.csproj"/><ProjectReference Include="../../src/Maomi.Runtime.Embedding.Nomic/Maomi.Runtime.Embedding.Nomic.csproj"/><ProjectReference Include="../../src/Maomi.Runtime.Embedding.Granite/Maomi.Runtime.Embedding.Granite.csproj"/></ItemGroup>
-</Project>

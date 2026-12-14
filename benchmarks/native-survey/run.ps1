@@ -19,8 +19,8 @@ try {
         $previous[$key] = [Environment]::GetEnvironmentVariable($key)
         [Environment]::SetEnvironmentVariable($key, $settings[$key])
     }
-    $name = 'Maomi.ModelScaling.Benchmarks'
-    foreach ($project in $name,'Maomi.Ocr.Demo') {
+    $name = 'Maomi.LLM.ModelScaling.Benchmarks'
+    foreach ($project in $name,'Maomi.LLM.Ocr.Demo') {
         dotnet build "$PSScriptRoot/../$project" -c Release --artifacts-path "$root/build" -p:NuGetAudit=false -v:q -m:4
         if ($LASTEXITCODE) { throw "Build failed for $project" }
     }
@@ -28,7 +28,7 @@ try {
     & $bench $Models > "$root/scale.csv"
     if ($LASTEXITCODE) { throw 'Single-request scaling failed' }
     $process.ProcessorAffinity = 256
-    & "$root/build/bin/Maomi.Ocr.Demo/release/Maomi.Ocr.Demo.exe" oxr "$Models/oxr-1.0/model.safetensors" tests/fixtures/real-models/ocr auto 1 1 "$root/oxr.json"
+    & "$root/build/bin/Maomi.LLM.Ocr.Demo/release/Maomi.LLM.Ocr.Demo.exe" oxr "$Models/oxr-1.0/model.safetensors" tests/fixtures/real-models/ocr auto 1 1 "$root/oxr.json"
     $process.ProcessorAffinity = $mask
     if ($LASTEXITCODE) { throw 'Page recognition failed' }
     & $bench $Models --survey > "$root/survey.csv"

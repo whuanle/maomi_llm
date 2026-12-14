@@ -70,7 +70,7 @@ Reproduction with the committed lock (substitute any CPython 3.12 executable in 
 & artifacts/fixture-tools/venv/Scripts/python.exe -m pip download --index-url https://pypi.org/simple --only-binary=:all: --require-hashes -r tools/test-fixtures/reference-tool-win-py312.lock --dest artifacts/fixture-tools/wheels
 & artifacts/fixture-tools/venv/Scripts/python.exe -m pip install --no-index --find-links artifacts/fixture-tools/wheels --require-hashes -r tools/test-fixtures/reference-tool-win-py312.lock
 & artifacts/fixture-tools/venv/Scripts/python.exe tools/test-fixtures/generate_gguf_fixtures.py --output tests/fixtures/gguf --wheel-directory artifacts/fixture-tools/wheels
-dotnet run --project tests/Maomi.Runtime.Tests -c Release -- --suite fixture-manifest --fixtures tests/fixtures
+dotnet run --project tests/Maomi.LLM.Runtime.Tests -c Release -- --suite fixture-manifest --fixtures tests/fixtures
 ```
 
 The generator rewrites the binary assets and manifest, and requires the downloaded wheel directory to match the committed lock hashes and installed versions. It does not rewrite the lock. No Python, numpy or gguf dependency is introduced into Runtime/CLI or the production exporter. Normal C# fixture verification runs offline and needs none of these tools.

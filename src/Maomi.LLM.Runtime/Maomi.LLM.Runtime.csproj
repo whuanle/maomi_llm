@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><AllowUnsafeBlocks>true</AllowUnsafeBlocks><PackageId>Maomi.LLM.Runtime</PackageId><Description>Business-neutral GGUF and safetensors, bounded CPU execution and memory runtime.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup><ItemGroup><InternalsVisibleTo Include="Maomi.LLM.Runtime.Tests" /><InternalsVisibleTo Include="Maomi.LLM.RealModel.Tests" /><InternalsVisibleTo Include="Maomi.LLM.CoreOnly.Tests" /><None Include="README.md" Pack="true" PackagePath="/" /></ItemGroup>
+  <!-- .NET 8 uses typed callbacks in the model assemblies for stack-only state. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.BM25" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Decision.Common" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Decision.VerdictSmall" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Decision.WattFlash" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Embedding.Bert" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Embedding.Encoders" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Embedding.JevEmbed" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Embedding.MiniLM" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Jev" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Jev.JevOS" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Jev.JevOS.V5" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.Oxr" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PaddleCtc" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PpOcrV4" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Onnx" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.Hunyuan" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.IndexTranslate" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.M2M100" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.Marian" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.Plamo" />
+  </ItemGroup>
+</Project>

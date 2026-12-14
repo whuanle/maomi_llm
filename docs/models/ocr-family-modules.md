@@ -8,14 +8,14 @@
 
 | 包 | 职责 | 首期格式/状态 |
 | --- | --- | --- |
-| `Maomi.Runtime` | 文件与权重生命周期、内存准入、调度、取消、KV 和通用数学 | `InferenceContext.Kernels` 提供已选 CPU 模式 |
-| `Maomi.Runtime.Ocr` | 像素视图、按行复制、识别结果和同步识别接口 | Gray8、RGB24，可带行填充 |
-| `Maomi.Runtime.Ocr.PaddleCtc` | 固定图编译与执行、预处理、CTC、池化和缩放 | 调用 Core 的卷积与预打包线性层 |
-| `Maomi.Runtime.Ocr.PpOcrV3` | 英文和中文字典、模型摘要、输出和会话入口 | 两种固定识别模型 |
-| `Maomi.Runtime.Ocr.PpOcrV4` | 版本、权重和字典校验、检测专属约束、借用图像与任务入口 | 公开行识别，Det320/640 验证原始张量 |
-| `Maomi.Runtime.Ocr.PpOcrV5` | Mobile 的字典、摘要、输出和会话入口 | 固定 Mobile 识别模型 |
-| `Maomi.Runtime.Ocr.PpOcrV6` | Tiny 的字典、摘要、输出和会话入口 | 固定 Tiny 识别模型，6906 类 |
-| `Maomi.Runtime.Ocr.Oxr` | 图像预处理、视觉编码、BF16 展开、提示词、生成与终止 | OXR-1.0，独立文档结果 |
+| `Maomi.LLM.Runtime` | 文件与权重生命周期、内存准入、调度、取消、KV 和通用数学 | `InferenceContext.Kernels` 提供已选 CPU 模式 |
+| `Maomi.LLM.Runtime.Ocr` | 像素视图、按行复制、识别结果和同步识别接口 | Gray8、RGB24，可带行填充 |
+| `Maomi.LLM.Runtime.Ocr.PaddleCtc` | 固定图编译与执行、预处理、CTC、池化和缩放 | 调用 Core 的卷积与预打包线性层 |
+| `Maomi.LLM.Runtime.Ocr.PpOcrV3` | 英文和中文字典、模型摘要、输出和会话入口 | 两种固定识别模型 |
+| `Maomi.LLM.Runtime.Ocr.PpOcrV4` | 版本、权重和字典校验、检测专属约束、借用图像与任务入口 | 公开行识别，Det320/640 验证原始张量 |
+| `Maomi.LLM.Runtime.Ocr.PpOcrV5` | Mobile 的字典、摘要、输出和会话入口 | 固定 Mobile 识别模型 |
+| `Maomi.LLM.Runtime.Ocr.PpOcrV6` | Tiny 的字典、摘要、输出和会话入口 | 固定 Tiny 识别模型，6906 类 |
+| `Maomi.LLM.Runtime.Ocr.Oxr` | 图像预处理、视觉编码、BF16 展开、提示词、生成与终止 | OXR-1.0，独立文档结果 |
 
 宿主显式注册所用系列的 `Adapter`。V3、V5、V6 通过 `PaddleCtcModule` 提供固定配置。V4 另行验证检测版本、空 ROI 和字典，再调用 PaddleCtc 内部实现。V4 与 PaddleCtc 使用相同版本，内部图类型不暴露给宿主。OXR 独立使用 Core 的调度和 KV 事务。
 
@@ -34,13 +34,13 @@ flowchart TD
 
 `ImageView.CopyPackedPixels` 复制可见行，跳过填充与尾部。各模型在分配前自行检查尺寸和任务限制。Paddle 的识别结果保留字符 ID 和概率，OXR 返回生成的文本、token 和终止原因。
 
-旧版 Core 公开的 `Maomi.Runtime.Kernels.Scalar.NchwKernels` 已移除。直接调用该类的代码需要迁移。使用系列会话的应用只需同时更新相关包。PaddleCtc 根据已加载模型的 CPU 模式选择路径。无填充、步长为 1 的 1×1 卷积按连续像素向量化，保持通道累加顺序和双精度累加。普通、分组与深度卷积按形状选用 AVX2 或回退标量。OXR 在线性层中用 AVX2 展开 BF16 并保留标量回退。
+旧版 Core 公开的 `Maomi.LLM.Runtime.Kernels.Scalar.NchwKernels` 已移除。直接调用该类的代码需要迁移。使用系列会话的应用只需同时更新相关包。PaddleCtc 根据已加载模型的 CPU 模式选择路径。无填充、步长为 1 的 1×1 卷积按连续像素向量化，保持通道累加顺序和双精度累加。普通、分组与深度卷积按形状选用 AVX2 或回退标量。OXR 在线性层中用 AVX2 展开 BF16 并保留标量回退。
 
-PP4 公开类型位于 `Maomi.Runtime.Models.Ocr.PpOcrV4`，工厂为 `PpOcrV4Runtime`，公开 session 为 `PpOcrV4RecSession`。公共 `ImageView`、`ImagePixelFormat`、`OcrRecResult`、`IOcrRecognitionSession` 保持 `Maomi.Runtime.Models.Ocr`；结果工厂复制 spans，不建立系列包到公共包的生产 friend 依赖。V6 入口为 `PpOcrV6Runtime`，使用[离线导出工具](../../tools/model-export/export_ppocrv6_tiny.py)。
+PP4 公开类型位于 `Maomi.LLM.Runtime.Models.Ocr.PpOcrV4`，工厂为 `PpOcrV4Runtime`，公开 session 为 `PpOcrV4RecSession`。公共 `ImageView`、`ImagePixelFormat`、`OcrRecResult`、`IOcrRecognitionSession` 保持 `Maomi.LLM.Runtime.Models.Ocr`；结果工厂复制 spans，不建立系列包到公共包的生产 friend 依赖。V6 入口为 `PpOcrV6Runtime`，使用[离线导出工具](../../tools/model-export/export_ppocrv6_tiny.py)。
 
 ## 2026-12-12 双机基准（本轮优化前）
 
-[Demo 与复现步骤](../../benchmarks/Maomi.Ocr.Demo/README.md) · 本地报告（本地资料） · 双机对比（本地资料） · 离线图表（本地资料）
+[Demo 与复现步骤](../../benchmarks/Maomi.LLM.Ocr.Demo/README.md) · 本地报告（本地资料） · 双机对比（本地资料） · 离线图表（本地资料）
 
 同一份 Release 程序在 Windows 和 Ubuntu 上运行。四个行识别模型分别测标量、自动单会话和自动双会话。OXR 另测两张整页。报告保留原文、预热后逐次耗时和资源统计，标量基线取自当时的工作区。
 
@@ -67,15 +67,15 @@ Core 独立测试通过 182 项，OCR 算子和输入测试分别通过 12 项�
 本地包版本为 `0.2.0-alpha.20261212.ocr.1`，目录为 `artifacts/ocr-family-20261212/packages`。使用 `-p:UseOcrPackages=true -p:MaomiPackageVersion=0.2.0-alpha.20261212.ocr.1` 并指定本地包源可以验证包依赖。下列命令在仓库根目录使用项目引用复测。
 
 ```powershell
-dotnet run -c Release --project tests/Maomi.CoreOnly.Tests -- --fixtures tests/fixtures
-dotnet run -c Release --project tests/Maomi.Runtime.Tests -- --suite ocr-kernels --fixtures tests/fixtures
-dotnet run -c Release --project tests/Maomi.Runtime.Tests -- --suite ocr-input --fixtures tests/fixtures
-dotnet run -c Release --project tests/Maomi.Ocr.MultiModel.PublicConsumer -- --assets artifacts/ocr-inference-migration/20261209-multimodel-01a25922/assets --report artifacts/ocr-replay/results.json --iterations 1
-dotnet run -c Release --project tests/Maomi.Ocr.PublicConsumer -- --model artifacts/models/gguf/rec-f32.gguf --fixtures tests/fixtures/real-models/ocr
+dotnet run -c Release --project tests/Maomi.LLM.CoreOnly.Tests -- --fixtures tests/fixtures
+dotnet run -c Release --project tests/Maomi.LLM.Runtime.Tests -- --suite ocr-kernels --fixtures tests/fixtures
+dotnet run -c Release --project tests/Maomi.LLM.Runtime.Tests -- --suite ocr-input --fixtures tests/fixtures
+dotnet run -c Release --project tests/Maomi.LLM.Ocr.MultiModel.PublicConsumer -- --assets artifacts/ocr-inference-migration/20261209-multimodel-01a25922/assets --report artifacts/ocr-replay/results.json --iterations 1
+dotnet run -c Release --project tests/Maomi.LLM.Ocr.PublicConsumer -- --model artifacts/models/gguf/rec-f32.gguf --fixtures tests/fixtures/real-models/ocr
 foreach ($suite in 'ocr-plans','ocr-graphs','ocr-rec') {
-    dotnet run -c Release --project tests/Maomi.RealModel.Tests -- --suite $suite --assets artifacts/model-research --models artifacts/models --fixtures tests/fixtures
+    dotnet run -c Release --project tests/Maomi.LLM.RealModel.Tests -- --suite $suite --assets artifacts/model-research --models artifacts/models --fixtures tests/fixtures
 }
-dotnet run -c Release --project tests/Maomi.Oxr.PublicConsumer -- --references artifacts/ocr-inference-migration/20261209-oxr-01a25922/assets/reference --model G:\models\maomi-bench\oxr-1.0\model.safetensors
+dotnet run -c Release --project tests/Maomi.LLM.Oxr.PublicConsumer -- --references artifacts/ocr-inference-migration/20261209-oxr-01a25922/assets/reference --model G:\models\maomi-bench\oxr-1.0\model.safetensors
 ```
 
 ## 早期设计：Paddle 的加载与执行路线
@@ -150,7 +150,7 @@ Params 只需按单个句柄顺序扫描有界的头/descriptor（每个 descrip
 
 ## 实施顺序与保持门
 
-1. **先拆已支持的 PP4。** 将 `FixedGraphPlanProfile`、executor、preprocessor、CTC、session、adapter、OpenCV notices 移入 `src/Maomi.Runtime.Ocr.PpOcrV4/`；公共 Ocr 留输入/结果/接口。系列 namespace/factory 显式化。先补模块边界测试：公共 Ocr 不带 graph/字典/adapter，也不依赖任何系列；只装 PP4 不带 PP6 或文档模型。
+1. **先拆已支持的 PP4。** 将 `FixedGraphPlanProfile`、executor、preprocessor、CTC、session、adapter、OpenCV notices 移入 `src/Maomi.LLM.Runtime.Ocr.PpOcrV4/`；公共 Ocr 留输入/结果/接口。系列 namespace/factory 显式化。先补模块边界测试：公共 Ocr 不带 graph/字典/adapter，也不依赖任何系列；只装 PP4 不带 PP6 或文档模型。
 2. **在同一迁移中更新使用处。** CLI/test/ben 只增量变更 OCR 项，保留各 owner 已拆出的 Marian/JEV/Embedding。旧 API 兼容桥若保留，应位于独立兼容层；不能让公共 Ocr 反向依赖 PP4 成为隐式默认系列。当前 alpha 源 API 的变更需在迁移说明中列清，不能声称无破坏。
 3. **由 Core owner 实现新格式基础。** 不在 OCR 中绕过 Core 再实现私有 ModelLoader/Session/预算，不放宽 GGUF reader。新 csproj、slnx、pack/dependency gates 由 owner 增量整合。
 4. **实现 PP6 reader，先拿到真实加载。** 固定上述三文件与全部 tensor 字节；验证缺失/截断/重复/错名/shape/dtype/版本/LoD/尾随字节/溢出/取消/预算回滚，再用独立官方读回验证。文件可读阶段仍禁止宣称可推理。

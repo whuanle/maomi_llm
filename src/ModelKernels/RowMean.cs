@@ -1,8 +1,8 @@
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
-using Maomi.Runtime.Execution;
+using Maomi.LLM.Runtime.Execution;
 
-namespace Maomi.Runtime.Models;
+namespace Maomi.LLM.Runtime.Models;
 
 // For graphs with validated shapes. The last axis is contiguous. Keep each
 // lane's additions in scalar order, including conversion to double before adding.

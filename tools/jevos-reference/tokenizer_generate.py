@@ -11,7 +11,7 @@ for cp in points:
  while i+1<len(ranges) and ranges[i+1][0]<=cp:i+=1
  flags=((1 if ranges[i][1]&2 else 0)|(2 if ranges[i][1]&4 else 0)|(4 if cp in white else 0))
  if flags!=prev:packed.append((cp<<3)|flags); prev=flags
-prod=ROOT/'src/Maomi.Runtime.Jev.JevOS/JevOsTokenizer.cs'
+prod=ROOT/'src/Maomi.LLM.Runtime.Jev.JevOS/JevOsTokenizer.cs'
 out='\n'+ '\n'.join('        '+', '.join('0x%Xu'%x for x in packed[i:i+12])+',' for i in range(0,len(packed),12))+'\n    '
 code=prod.read_text(encoding='utf8')
 code, replacements=re.subn(r'(private static ReadOnlySpan<uint> UnicodeRanges => \[).*?(\];)',lambda m:m.group(1)+out+m.group(2),code,flags=re.S)

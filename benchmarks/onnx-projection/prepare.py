@@ -11,9 +11,9 @@ if not out.is_relative_to(root / "artifacts"):
 out.mkdir(parents=True, exist_ok=False)
 for name in ["Directory.Build.props", "Directory.Build.targets"]:
     copy2(root / name, out)
-for project in ["Maomi.Runtime", "Maomi.Runtime.Onnx", "ModelKernels"]:
+for project in ["Maomi.LLM.Runtime", "Maomi.LLM.Runtime.Onnx", "ModelKernels"]:
     copytree(root / "src" / project, out / project, ignore=ignore_patterns("bin", "obj"))
-graph = out / "Maomi.Runtime.Onnx" / "CompiledGraph.cs"
+graph = out / "Maomi.LLM.Runtime.Onnx" / "CompiledGraph.cs"
 source = graph.read_text(encoding="utf-8-sig")
 marker = "else if (!TryStreamProjection("
 if source.count(marker) != 1:
@@ -25,6 +25,6 @@ app.mkdir()
 copy2(here / "Program.cs", app)
 (app / "Probe.csproj").write_text("""<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../Maomi.Runtime.Onnx/Maomi.Runtime.Onnx.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime.Onnx/Maomi.LLM.Runtime.Onnx.csproj" /></ItemGroup>
 </Project>
 """, encoding="utf-8")

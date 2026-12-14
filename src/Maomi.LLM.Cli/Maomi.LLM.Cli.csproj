@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable><TargetFramework>$(MaomiAppFramework)</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Maomi.LLM.Runtime.Jev.JevOS/Maomi.LLM.Runtime.Jev.JevOS.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Jev.JevOS.V5/Maomi.LLM.Runtime.Jev.JevOS.V5.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Decision.VerdictSmall/Maomi.LLM.Runtime.Decision.VerdictSmall.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Decision.WattFlash/Maomi.LLM.Runtime.Decision.WattFlash.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+  <ProjectReference Include="../Maomi.LLM.Runtime.Jev/Maomi.LLM.Runtime.Jev.csproj" /><ProjectReference Include="../Maomi.LLM.Runtime.Embedding.MiniLM/Maomi.LLM.Runtime.Embedding.MiniLM.csproj" /><ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PpOcrV4/Maomi.LLM.Runtime.Ocr.PpOcrV4.csproj" /><ProjectReference Include="../Maomi.LLM.Runtime.Translation.Marian/Maomi.LLM.Runtime.Translation.Marian.csproj" /></ItemGroup>
+</Project>

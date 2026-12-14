@@ -1,7 +1,7 @@
-using Maomi.Runtime.Execution;
-using Maomi.Runtime.Kernels;
+using Maomi.LLM.Runtime.Execution;
+using Maomi.LLM.Runtime.Kernels;
 
-namespace Maomi.Runtime.Models;
+namespace Maomi.LLM.Runtime.Models;
 
 // The same mapped F32 kernel and FMA policy as the serial projection.
 internal sealed class Float32ParallelProjection(CpuScheduler scheduler, int threads, CpuKernelDispatch cpu,

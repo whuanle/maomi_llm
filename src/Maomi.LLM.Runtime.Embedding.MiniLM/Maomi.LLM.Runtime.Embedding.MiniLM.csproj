@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PackageId>Maomi.LLM.Runtime.Embedding.MiniLM</PackageId>
+    <Description>Pure C# CPU MiniLM embedding implementation for Maomi.LLM.Runtime.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding/Maomi.LLM.Runtime.Embedding.csproj" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Tests" />
+    <InternalsVisibleTo Include="Maomi.LLM.RealModel.Tests" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/EmbeddingProjection.cs" Link="Shared/EmbeddingProjection.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertWorkspace.cs" Link="Shared/BertWorkspace.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertParallelActivation.cs" Link="Shared/BertParallelActivation.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
+    <Compile Include="../ModelKernels/DenseHeadAttention.cs" Link="Shared/DenseHeadAttention.cs" />
+    <Compile Include="../ModelKernels/JevHeadAttention.cs" Link="Shared/JevHeadAttention.cs" />
+    <Compile Include="../ModelKernels/JevHeadWork.cs" Link="Shared/JevHeadWork.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertAttention.cs" Link="Shared/BertAttention.cs" />
+  </ItemGroup>
+</Project>

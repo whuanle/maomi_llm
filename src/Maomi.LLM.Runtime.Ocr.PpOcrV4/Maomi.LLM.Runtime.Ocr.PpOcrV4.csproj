@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <PackageId>Maomi.LLM.Runtime.Ocr.PpOcrV4</PackageId>
+    <Description>Pure C# CPU frozen PP-OCRv4 family implementation for Maomi.LLM.Runtime.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr/Maomi.LLM.Runtime.Ocr.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PaddleCtc/Maomi.LLM.Runtime.Ocr.PaddleCtc.csproj" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Tests" />
+    <InternalsVisibleTo Include="Maomi.LLM.RealModel.Tests" />
+    <None Remove="Models/Ocr/Notices/*" />
+    <None Include="Models/Ocr/Notices/*" Pack="true" PackagePath="notices/%(Filename)%(Extension)" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

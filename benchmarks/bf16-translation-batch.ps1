@@ -23,7 +23,7 @@ foreach ($family in $Families) {
     $driver = "$root/driver-$family"
     dotnet build "$PSScriptRoot/hunyuan-decode-batch.cs" -c Release -p:SelfContained=false -p:PublishAot=false -p:NuGetAudit=false "-p:DefineConstants=$($symbols[$family])" -o $driver -v:q
     if ($LASTEXITCODE) { throw "Failed to build $family benchmark" }
-    $dll = "Maomi.Runtime.Translation.$family.dll"
+    $dll = "Maomi.LLM.Runtime.Translation.$family.dll"
     foreach ($version in 'old','new') {
         $dir = (New-Item -ItemType Directory -Path "$root/$family-$version").FullName
         Copy-Item "$driver/*" $dir

@@ -8,22 +8,22 @@ function Checked([scriptblock]$Action) { & $Action; if ($LASTEXITCODE -ne 0) { t
 Push-Location $root
 $previousOs = $env:OS
 try {
-    Checked { dotnet build Maomi.slnx -c Release }
-    Checked { dotnet tests/Maomi.Runtime.Tests/bin/Release/net10.0/Maomi.Runtime.Tests.dll --suite all --fixtures tests/fixtures }
-    Checked { pwsh -NoProfile -File tests/Maomi.Cli.Tests.ps1 -CliPath src/Maomi.Cli/bin/Release/net10.0/Maomi.Cli.dll }
+    Checked { dotnet build Maomi.LLM.slnx -c Release }
+    Checked { dotnet tests/Maomi.LLM.Runtime.Tests/bin/Release/net10.0/Maomi.LLM.Runtime.Tests.dll --suite all --fixtures tests/fixtures }
+    Checked { pwsh -NoProfile -File tests/Maomi.LLM.Cli.Tests.ps1 -CliPath src/Maomi.LLM.Cli/bin/Release/net10.0/Maomi.LLM.Cli.dll }
     # Work around this tool host's missing OS variable only in the current process; never set a global variable.
     $env:OS = 'Windows_NT'
     $cliOut = Join-Path $artifacts 'cli/win-x64'
     $testsOut = Join-Path $artifacts 'tests/win-x64'
     # Sequential: both projects share Runtime intermediate outputs.
-    Checked { dotnet publish src/Maomi.Cli -c Release -r win-x64 -p:PublishAot=true -p:StripSymbols=true -o $cliOut }
-    Checked { dotnet publish tests/Maomi.Runtime.Tests -c Release -r win-x64 -p:PublishAot=true -p:StripSymbols=true -o $testsOut }
-    Checked { & (Join-Path $testsOut 'Maomi.Runtime.Tests.exe') --suite all --fixtures tests/fixtures }
-    Checked { pwsh -NoProfile -File tests/Maomi.Cli.Tests.ps1 -CliPath (Join-Path $cliOut 'Maomi.Cli.exe') }
-    Checked { & (Join-Path $cliOut 'Maomi.Cli.exe') inspect tests/fixtures/jev/maomi-jev-reference.gguf --json }
-    Checked { & (Join-Path $cliOut 'Maomi.Cli.exe') run-jev tests/fixtures/jev/maomi-jev-reference.gguf --events tests/fixtures/jev/events.jsonl }
+    Checked { dotnet publish src/Maomi.LLM.Cli -c Release -r win-x64 -p:PublishAot=true -p:StripSymbols=true -o $cliOut }
+    Checked { dotnet publish tests/Maomi.LLM.Runtime.Tests -c Release -r win-x64 -p:PublishAot=true -p:StripSymbols=true -o $testsOut }
+    Checked { & (Join-Path $testsOut 'Maomi.LLM.Runtime.Tests.exe') --suite all --fixtures tests/fixtures }
+    Checked { pwsh -NoProfile -File tests/Maomi.LLM.Cli.Tests.ps1 -CliPath (Join-Path $cliOut 'Maomi.LLM.Cli.exe') }
+    Checked { & (Join-Path $cliOut 'Maomi.LLM.Cli.exe') inspect tests/fixtures/jev/maomi-jev-reference.gguf --json }
+    Checked { & (Join-Path $cliOut 'Maomi.LLM.Cli.exe') run-jev tests/fixtures/jev/maomi-jev-reference.gguf --events tests/fixtures/jev/events.jsonl }
     # Preserve upstream license text beside the binary; all notice files count toward the gate/archive.
-    $assets = Get-Content src/Maomi.Cli/obj/project.assets.json -Raw | ConvertFrom-Json
+    $assets = Get-Content src/Maomi.LLM.Cli/obj/project.assets.json -Raw | ConvertFrom-Json
     if ('Microsoft.DotNet.ILCompiler/10.0.11' -notin $assets.libraries.PSObject.Properties.Name) { throw 'Review bundled .NET notice provenance for changed compiler version.' }
     Copy-Item tools/publish-notices/* -Destination $cliOut
     $files = @(Get-ChildItem $cliOut -File -Recurse | ForEach-Object {

@@ -2,22 +2,22 @@
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property EnableTrimAnalyzer=false
-#:project ../../src/Maomi.Runtime.Embedding.Bge/Maomi.Runtime.Embedding.Bge.csproj
-#:project ../../src/Maomi.Runtime.Embedding.E5/Maomi.Runtime.Embedding.E5.csproj
-#:project ../../src/Maomi.Runtime.Embedding.Gte/Maomi.Runtime.Embedding.Gte.csproj
-#:project ../../src/Maomi.Runtime.Embedding.MiniLM/Maomi.Runtime.Embedding.MiniLM.csproj
-#:project ../../src/Maomi.Runtime.Translation.M2M100/Maomi.Runtime.Translation.M2M100.csproj
+#:project ../../src/Maomi.LLM.Runtime.Embedding.Bge/Maomi.LLM.Runtime.Embedding.Bge.csproj
+#:project ../../src/Maomi.LLM.Runtime.Embedding.E5/Maomi.LLM.Runtime.Embedding.E5.csproj
+#:project ../../src/Maomi.LLM.Runtime.Embedding.Gte/Maomi.LLM.Runtime.Embedding.Gte.csproj
+#:project ../../src/Maomi.LLM.Runtime.Embedding.MiniLM/Maomi.LLM.Runtime.Embedding.MiniLM.csproj
+#:project ../../src/Maomi.LLM.Runtime.Translation.M2M100/Maomi.LLM.Runtime.Translation.M2M100.csproj
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Models.Embedding.Bert;
-using Maomi.Runtime.Models.Embedding.E5;
-using Maomi.Runtime.Models.Embedding.Gte;
-using Maomi.Runtime.Models.Embedding.MiniLM;
-using Maomi.Runtime.Models.Embedding.Bge;
-using Maomi.Runtime.Models.Translation.M2M100;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Embedding.Bert;
+using Maomi.LLM.Runtime.Models.Embedding.E5;
+using Maomi.LLM.Runtime.Models.Embedding.Gte;
+using Maomi.LLM.Runtime.Models.Embedding.MiniLM;
+using Maomi.LLM.Runtime.Models.Embedding.Bge;
+using Maomi.LLM.Runtime.Models.Translation.M2M100;
 
 if (!OperatingSystem.IsWindows() || args.Length is < 2 or > 3)
     throw new ArgumentException("Windows: expected model directory and CPU permits (1 or 4), optionally mini or a BERT profile ID.");

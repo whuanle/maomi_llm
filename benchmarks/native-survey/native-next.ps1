@@ -9,8 +9,8 @@ param(
     [Parameter(Mandatory)][string]$SimdRoot
 )
 $ErrorActionPreference = 'Stop'
-$name = 'Maomi.ModelScaling.Benchmarks'
-$demo = 'Maomi.Ocr.Demo'
+$name = 'Maomi.LLM.ModelScaling.Benchmarks'
+$demo = 'Maomi.LLM.Ocr.Demo'
 $old = (Resolve-Path "$Before/build/bin/$name/release").Path
 $oldDemo = (Resolve-Path "$Before/build/bin/$demo/release/$demo.exe").Path
 $inventory = Import-Csv "$Before/survey.csv" | Where-Object lanes -eq 1

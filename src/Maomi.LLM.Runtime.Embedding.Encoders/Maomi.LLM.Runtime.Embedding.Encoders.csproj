@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.LLM.Runtime.Embedding.Encoders</PackageId><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile><Description>Bounded native CPU encoder primitives for explicitly registered embedding checkpoints.</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj"/><ProjectReference Include="../Maomi.LLM.Runtime.Embedding/Maomi.LLM.Runtime.Embedding.csproj"/><None Include="README.md" Pack="true" PackagePath="/"/><None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/"/></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/EmbeddingProjection.cs" Link="Shared/EmbeddingProjection.cs" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,5 @@
 // Experiment only. Compiled into an isolated copy of the runtime.
-namespace Maomi.Runtime.Execution;
+namespace Maomi.LLM.Runtime.Execution;
 
 public delegate void SlicedWork<T>(T state, CpuScheduler.Slice slice, CancellationToken ct)
     where T : allows ref struct;

@@ -21,7 +21,7 @@
 
 ## 内置软件／AI／运维／数据术语
 
-当前维护 **79 个标准术语**及其显式别名，数据在 [technical-terms.tsv](../../src/Maomi.Runtime.BM25/BM25/Resources/technical-terms.tsv)。它覆盖少量常见名称，不是所有领域的完整专业词库。例如：
+当前维护 **79 个标准术语**及其显式别名，数据在 [technical-terms.tsv](../../src/Maomi.LLM.Runtime.BM25/BM25/Resources/technical-terms.tsv)。它覆盖少量常见名称，不是所有领域的完整专业词库。例如：
 
 - 软件：`C++/CPP`、`C#/CSharp`、`.NET/dotnet`、`Node.js/nodejs`、`API`、`OAuth2`、`gRPC`。
 - AI：`LLM/大语言模型`、`RAG/检索增强生成`、`Embedding model/嵌入模型`、`Reranker/重排模型`、`向量数据库`。
@@ -35,7 +35,7 @@
 `Bm25Word` 决定中文/混合词的切分；`Bm25Term` 决定哪些完整表达可用同一个标准术语检索。带空格的英文专业短语使用 `Bm25Term`。
 
 ```csharp
-using Maomi.Runtime.BM25;
+using Maomi.LLM.Runtime.BM25;
 
 var tokenizer = new Bm25MultilingualTokenizer(
     userWords: new[] { new Bm25Word("猫咪推理平台") },
@@ -114,4 +114,4 @@ var tokenizer = new Bm25MultilingualTokenizer(options: new()
 2026-12-08 本机验证：BM25 **44/44**，当前全量 Runtime Release JIT／Windows x64 本地 AOT **222/222**，现有 CLI **54/54**；解决方案构建零警告、零错误。详细命令、数据版本及日志位置见实施与验证记录（本地资料）。
 
 
-模块迁移后，调用方需引用 `Maomi.Runtime.BM25`（仅依赖Core）；公开namespace和检索/持久化API保持。CLI无BM25命令，不引用此包。[模块契约](../runtime-modules.md)。
+模块迁移后，调用方需引用 `Maomi.LLM.Runtime.BM25`（仅依赖Core）；公开namespace和检索/持久化API保持。CLI无BM25命令，不引用此包。[模块契约](../runtime-modules.md)。

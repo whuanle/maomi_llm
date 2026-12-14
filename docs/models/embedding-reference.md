@@ -1,6 +1,6 @@
 # MiniLM embedding 冻结实现契约（P4，F32/F16/Q8_0 已实现）
 
-2026-12-13 更新。本页记录原 GGUF 验证契约。下表的原始 ONNX 文件现在也可通过 [Maomi.Runtime.Onnx](../../src/Maomi.Runtime.Onnx/README.md) 直接运行。该入口返回词元隐藏状态，实测报告（本地资料）包含池化后与 Safetensors 的对照。
+2026-12-13 更新。本页记录原 GGUF 验证契约。下表的原始 ONNX 文件现在也可通过 [Maomi.LLM.Runtime.Onnx](../../src/Maomi.LLM.Runtime.Onnx/README.md) 直接运行。该入口返回词元隐藏状态，实测报告（本地资料）包含池化后与 Safetensors 的对照。
 
 本文冻结真实模型的来源、推理边界和验收门槛。Package D 实现纯 C# F32 六层推理；D2 扩展实际 F16/标准 Q8_0 并通过下述质量门槛。独立 D2 包复核由协调方继续，Q4 尚未启用。实际数据见 embedding-validation.md（本地资料）。完整离线研究为 embedding-ocr-contract.md（本地资料） 和 机器合同（本地资料）。生产仅使用 C# BCL 从 GGUF 执行；Python、HF tokenizers、ONNX 和 ONNX Runtime 仅是离线 oracle。
 
@@ -67,7 +67,7 @@ P4–P6计划（本地资料） 的 P4 包负责 adapter、共享 float/norm/sof
 Get-FileHash artifacts/models/gguf/minilm-l6-v2-f32.gguf -Algorithm SHA256
 & artifacts/model-research/venv/Scripts/python.exe artifacts/model-research/verify_exports.py
 # 实际执行过的质量命令；默认64MiB不足以加载此模型，runner显式设置512MiB预算。
-dotnet run --project tests/Maomi.RealModel.Tests -c Release -- --suite embedding --assets artifacts/model-research --models artifacts/models
+dotnet run --project tests/Maomi.LLM.RealModel.Tests -c Release -- --suite embedding --assets artifacts/model-research --models artifacts/models
 ```
 
 D2 的 F16/标准 Q8_0 独立读回、实际 C# 质量与 portable win-x64 NativeAOT 质量均已通过；Q4、AVX2专用NativeAOT、平台/长期/P7验证仍待完成，OCR/Marian按各自包继续。Portable win-x64 NativeAOT 三种精度均实际选择Scalar（每种请求Scalar/Auto各31条），未冒称其执行AVX2。新增12个边界tokenizer golden由固定本地HF tokenizers0.23.3生成，稳定脚本为 `tools/generate_embedding_tokenizer_goldens.py`，不修改原31条/历史资产。D2时序数据仅作探索：JIT阶层、固定顺序及已知外部编译/测试干扰使其不能支持量化加速或默认精度结论；P7另做受控测量。

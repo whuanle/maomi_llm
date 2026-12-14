@@ -3,8 +3,8 @@
 从仓库根目录构建，给每次构建独立 artifacts path：
 
 ```powershell
-dotnet build src/Maomi.Cli -c Release --artifacts-path artifacts/my-unique-decision-cli
-$cli='artifacts/my-unique-decision-cli/bin/Maomi.Cli/release/Maomi.Cli.dll'
+dotnet build src/Maomi.LLM.Cli -c Release --artifacts-path artifacts/my-unique-decision-cli
+$cli='artifacts/my-unique-decision-cli/bin/Maomi.LLM.Cli/release/Maomi.LLM.Cli.dll'
 dotnet $cli decision --profile verdict-small --model G:/models/maomi-bench/verdict-small/model.safetensors --input request.json --request-id route-1 --timeout-ms 30000
 ```
 

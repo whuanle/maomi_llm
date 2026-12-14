@@ -1,22 +1,22 @@
 # JevOS v4 Q8_0 专属运行协议
 
-`Maomi.Runtime.Jev.JevOS` 是独立模型系列包，仅依赖 `Maomi.Runtime`。本协议的来源与验收入口见 实施计划（本地资料）。当前模型权重、tokenizer 与输入协议固定；读取成功、数值正确、模型任务质量、性能和发布验证分别记录。
+`Maomi.LLM.Runtime.Jev.JevOS` 是独立模型系列包，仅依赖 `Maomi.LLM.Runtime`。本协议的来源与验收入口见 实施计划（本地资料）。当前模型权重、tokenizer 与输入协议固定；读取成功、数值正确、模型任务质量、性能和发布验证分别记录。
 
 ## 系列边界
 
 | 包 | 所属模型 / 算法 | 本次范围 |
 | --- | --- | --- |
-| `Maomi.Runtime.Jev` | 微型 I8 事件递归模型 | 原 API/状态链/500 条参考保持独立 |
-| `Maomi.Runtime.Jev.JevOS` | JevOS v4 Q8_0，Llama 目录，专属维度和 MiniCPM5 tokenizer | 本次实现 |
-| `Maomi.Runtime.Jev.JevEmbed.Qwen2` | KaLM 基于 Qwen2 的非因果 embedding | 后续独立包；本次没有创建空包或声明支持 |
-| `Maomi.Runtime.Jev.JevEmbed.Qwen3` | Qwen3 embedding / 不同 QK/head 配置 | 后续独立包；本次没有创建空包或声明支持 |
+| `Maomi.LLM.Runtime.Jev` | 微型 I8 事件递归模型 | 原 API/状态链/500 条参考保持独立 |
+| `Maomi.LLM.Runtime.Jev.JevOS` | JevOS v4 Q8_0，Llama 目录，专属维度和 MiniCPM5 tokenizer | 本次实现 |
+| `Maomi.LLM.Runtime.Jev.JevEmbed.Qwen2` | KaLM 基于 Qwen2 的非因果 embedding | 后续独立包；本次没有创建空包或声明支持 |
+| `Maomi.LLM.Runtime.Jev.JevEmbed.Qwen3` | Qwen3 embedding / 不同 QK/head 配置 | 后续独立包；本次没有创建空包或声明支持 |
 
 每个系列自行拥有 profile、tensor/schema 校验、输入编码、session、executor、result、质量门和 ben；禁止在事件 JEV 中增加 `if modelKind` 分支。Core 只提供容器/格式、预算、映射/lease、会话门、调度与通用算子，不出现 JevOS 业务字段、默认模型注册或 tokenizer 特判。宿主显式注册所选系列；Core 目前按 `general.architecture` 选择 adapter，多个同为 `llama` 的不兼容系列使用各自显式 loader，不靠自动扫描或宽松 fallback。
 
 ```csharp
-using Maomi.Runtime;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Models.Jev.JevOS;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Jev.JevOS;
 
 var loader = new ModelLoader(JevOsRuntime.CreateEngineOptions(),
     adapters: new ModelAdapterRegistry(JevOsRuntime.Adapter));

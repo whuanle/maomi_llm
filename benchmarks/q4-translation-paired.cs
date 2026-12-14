@@ -2,7 +2,7 @@
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property EnableTrimAnalyzer=false
-#:project ../src/Maomi.Runtime/Maomi.Runtime.csproj
+#:project ../src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
@@ -10,10 +10,10 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using System.Text.Json;
-using Maomi.Runtime;
-using Maomi.Runtime.Execution;
-using Maomi.Runtime.Extensibility;
-using Maomi.Runtime.Inference;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Execution;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Inference;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 if (args.Length < 3) throw new ArgumentException("Expected baseline-dir candidate-dir micro or family gguf threads.");
@@ -21,7 +21,7 @@ if ((OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) && Environment.Ge
     Process.GetCurrentProcess().ProcessorAffinity = nint.Parse(mask);
 Assembly Load(int i, string family)
 {
-    var path = Path.GetFullPath(Path.Combine(args[i], $"Maomi.Runtime.Translation.{family}.dll"));
+    var path = Path.GetFullPath(Path.Combine(args[i], $"Maomi.LLM.Runtime.Translation.{family}.dll"));
     return new AssemblyLoadContext(null, isCollectible: true).LoadFromAssemblyPath(path);
 }
 if (args is [_, _, "micro" or "context", ..])
@@ -39,7 +39,7 @@ if (args is [_, _, "micro" or "context", ..])
     var cpu = CpuKernelDispatch.Prepare();
     Project Bind(int i)
     {
-        var type = Load(i, "Hunyuan").GetType("Maomi.Runtime.Models.Translation.QuantProjection", true)!;
+        var type = Load(i, "Hunyuan").GetType("Maomi.LLM.Runtime.Models.Translation.QuantProjection", true)!;
         var instance = Activator.CreateInstance(type, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public,
             null, [scheduler, degree, cpu, encoding], null)!;
         return type.GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic)!.CreateDelegate<Project>(instance);
@@ -132,7 +132,7 @@ sealed class Runner : IAsyncDisposable
 
     public Runner(Assembly assembly, string family, string path, int threads, string scene)
     {
-        collect = assembly.GetType("Maomi.Runtime.Models.SpareCpuWork")?
+        collect = assembly.GetType("Maomi.LLM.Runtime.Models.SpareCpuWork")?
             .GetMethod("TakeMetrics", BindingFlags.Static | BindingFlags.NonPublic)?.CreateDelegate<Func<double[]>>();
         var host = assembly.GetExportedTypes().Single(t => t.GetProperty("Adapter", BindingFlags.Static | BindingFlags.Public) != null);
         var adapter = (ModelAdapter)host.GetProperty("Adapter")!.GetValue(null)!;

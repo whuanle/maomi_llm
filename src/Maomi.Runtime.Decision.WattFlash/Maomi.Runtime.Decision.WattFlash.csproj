@@ -1,4 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><Version>0.1.0-alpha.1</Version><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../Maomi.Runtime.Decision.Common/Maomi.Runtime.Decision.Common.csproj" /><None Include="README.md" Pack="true" PackagePath="/" /><None Include="Notices/*" Pack="true" PackagePath="Notices/" TargetPath="Notices/WattFlash/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
-</Project>

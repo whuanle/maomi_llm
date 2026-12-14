@@ -23,7 +23,7 @@ $profiles = [ordered]@{
     'v5' = $V5
     'v6' = $V6
 }
-$bench = 'Maomi.Ocr.CpuComparison'
+$bench = 'Maomi.LLM.Ocr.CpuComparison'
 $simd = (Resolve-Path $SimdRoot).Path
 dotnet build "$PSScriptRoot/../$bench" -c Release --artifacts-path "$Output/build" "-p:SimdRoot=$simd" -p:NuGetAudit=false -v:q -m:4
 if ($LASTEXITCODE) { throw 'OCR build failed' }

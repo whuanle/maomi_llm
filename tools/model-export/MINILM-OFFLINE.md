@@ -39,7 +39,7 @@ The independent readback entry compares all 103 tensors / 22,713,216 elements: F
 
 ## Tokenizer golden provenance
 
-The maintained golden script now requires `--model-dir` and `--output`, verifies tokenizer.json length/SHA, and refuses existing output. Its changed generator SHA belongs in a newly generated output. The accepted `tests/Maomi.RealModel.Tests/EmbeddingTokenizerGoldens.json` intentionally retains the original D generator SHA and content. The exact original1979-byte generator source is preserved at [archive/generate_embedding_tokenizer_goldens.v1.py](archive/generate_embedding_tokenizer_goldens.v1.py), SHA256 `b44ca16be3577063fd59725e20ab14f03473550b55cc1212fb132cf42fb6d662`; its actual final CRLF is intentional. D2 regenerated to a separate evidence file and verified all 12 records, IDs, token pieces and truncation flags exactly unchanged. Historical expected IDs are never silently regenerated.
+The maintained golden script now requires `--model-dir` and `--output`, verifies tokenizer.json length/SHA, and refuses existing output. Its changed generator SHA belongs in a newly generated output. The accepted `tests/Maomi.LLM.RealModel.Tests/EmbeddingTokenizerGoldens.json` intentionally retains the original D generator SHA and content. The exact original1979-byte generator source is preserved at [archive/generate_embedding_tokenizer_goldens.v1.py](archive/generate_embedding_tokenizer_goldens.v1.py), SHA256 `b44ca16be3577063fd59725e20ab14f03473550b55cc1212fb132cf42fb6d662`; its actual final CRLF is intentional. D2 regenerated to a separate evidence file and verified all 12 records, IDs, token pieces and truncation flags exactly unchanged. Historical expected IDs are never silently regenerated.
 
 ## Scope handed to K
 

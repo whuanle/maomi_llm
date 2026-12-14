@@ -1,18 +1,20 @@
 """Local-package integration checks, including optimized-Python corruption gates."""
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from zipfile import ZipFile
+from verify_ocr_packages import VERSION
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGES = ROOT / 'artifacts/ocr-ppocrv4-family/packages'
+PACKAGES = (ROOT / os.environ.get('MAOMI_OCR_PACKAGES', 'artifacts/ocr-ppocrv4-family/packages')).resolve()
 TOOL = ROOT / 'tools/model-bench/verify_ocr_packages.py'
 
 
-@unittest.skipUnless((PACKAGES/'Maomi.Runtime.Ocr.PpOcrV4.0.1.0-alpha.1.nupkg').is_file(), 'Pack OCR family first')
+@unittest.skipUnless((PACKAGES/f'Maomi.LLM.Runtime.Ocr.PpOcrV4.{VERSION}.nupkg').is_file(), 'Pack OCR family first')
 class OcrPackageBoundaries(unittest.TestCase):
     def invoke(self, folder, optimized):
         return subprocess.run([sys.executable, *(['-O'] if optimized else []), str(TOOL), '--packages', str(folder)],
@@ -28,18 +30,19 @@ class OcrPackageBoundaries(unittest.TestCase):
             for optimized in (False, True):
                 with self.subTest(mutation=mutation, optimized=optimized), tempfile.TemporaryDirectory() as temporary:
                     folder = Path(temporary)
-                    for source in PACKAGES.glob('Maomi.Runtime.Ocr*.nupkg'):
+                    for source in PACKAGES.glob('Maomi.LLM.Runtime.Ocr*.nupkg'):
                         shutil.copyfile(source, folder/source.name)
-                    package = folder / ('Maomi.Runtime.Ocr.0.1.0-alpha.1.nupkg' if mutation == 'dependency' else 'Maomi.Runtime.Ocr.PpOcrV4.0.1.0-alpha.1.nupkg')
+                    suffix = {'dependency': '', 'target': '.PaddleCtc', 'notice': '.PpOcrV4'}[mutation]
+                    package = folder / f'Maomi.LLM.Runtime.Ocr{suffix}.{VERSION}.nupkg'
                     with ZipFile(package) as archive:
                         entries = {entry.filename: archive.read(entry) for entry in archive.infolist()}
                     if mutation == 'notice':
                         entries['notices/OpenCV-resize-NOTICE.txt'] = b'corrupt notice'
                     elif mutation == 'target':
-                        del entries['buildTransitive/Maomi.Runtime.Ocr.PpOcrV4.targets']
+                        del entries['buildTransitive/Maomi.LLM.Runtime.Ocr.PaddleCtc.targets']
                     else:
-                        name = 'Maomi.Runtime.Ocr.nuspec'
-                        entries[name] = entries[name].replace(b'id="Maomi.Runtime"', b'id="Maomi.Runtime.Ocr.PpOcrV4"')
+                        name = 'Maomi.LLM.Runtime.Ocr.nuspec'
+                        entries[name] = entries[name].replace(b'id="Maomi.LLM.Runtime"', b'id="Maomi.LLM.Runtime.Ocr.PpOcrV4"')
                     with ZipFile(package, 'w') as archive:
                         for name, content in entries.items():
                             archive.writestr(name, content)

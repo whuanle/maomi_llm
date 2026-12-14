@@ -14,10 +14,10 @@ function Checked([scriptblock]$Action) { & $Action; if ($LASTEXITCODE -ne 0) { t
 Push-Location $repo
 try {
     if ($Lane -eq 'basic') {
-        Checked { dotnet build tests/Maomi.CoreOnly.Tests -c Release --artifacts-path (Join-Path $root 'core-build') }
-        Checked { dotnet (Join-Path $root 'core-build/bin/Maomi.CoreOnly.Tests/release/Maomi.CoreOnly.Tests.dll') --fixtures tests/fixtures }
-        Checked { dotnet build tests/Maomi.CommunityDecision.Tests -c Release --artifacts-path (Join-Path $root 'models-build') }
-        Checked { dotnet build src/Maomi.Cli -c Release --artifacts-path (Join-Path $root 'cli-build') }
+        Checked { dotnet build tests/Maomi.LLM.CoreOnly.Tests -c Release --artifacts-path (Join-Path $root 'core-build') }
+        Checked { dotnet (Join-Path $root 'core-build/bin/Maomi.LLM.CoreOnly.Tests/release/Maomi.LLM.CoreOnly.Tests.dll') --fixtures tests/fixtures }
+        Checked { dotnet build tests/Maomi.LLM.CommunityDecision.Tests -c Release --artifacts-path (Join-Path $root 'models-build') }
+        Checked { dotnet build src/Maomi.LLM.Cli -c Release --artifacts-path (Join-Path $root 'cli-build') }
         Write-Output 'SKIP real-model lane: basic lane intentionally uses no model assets; no model numeric qualification claimed.'
         [ordered]@{lane='basic';core='passed';realModels='skipped';reason='Opt-in real lane requires fixed weights and independent references.'} | ConvertTo-Json | Set-Content (Join-Path $root 'lane-result.json')
     } else {
@@ -39,12 +39,12 @@ try {
             throw ('Explicit real-model lane has missing assets: ' + ($missing -join ', '))
         }
         $env:MAOMI_DECISION_OUTPUT = Join-Path $root 'results'
-        Checked { dotnet build tests/Maomi.CommunityDecision.Tests -c Release --artifacts-path (Join-Path $root 'real-build') }
-        Checked { dotnet (Join-Path $root 'real-build/bin/Maomi.CommunityDecision.Tests/release/Maomi.CommunityDecision.Tests.dll') --suite all }
+        Checked { dotnet build tests/Maomi.LLM.CommunityDecision.Tests -c Release --artifacts-path (Join-Path $root 'real-build') }
+        Checked { dotnet (Join-Path $root 'real-build/bin/Maomi.LLM.CommunityDecision.Tests/release/Maomi.LLM.CommunityDecision.Tests.dll') --suite all }
         if ($Aot) {
-            Checked { dotnet publish tests/Maomi.CommunityDecision.Tests -c Release -r win-x64 -p:PublishAot=true -p:OS=Windows_NT -p:IlcInstructionSet=avx2 --artifacts-path (Join-Path $root 'aot-build') -o (Join-Path $root 'aot') }
+            Checked { dotnet publish tests/Maomi.LLM.CommunityDecision.Tests -c Release -r win-x64 -p:PublishAot=true -p:OS=Windows_NT -p:IlcInstructionSet=avx2 --artifacts-path (Join-Path $root 'aot-build') -o (Join-Path $root 'aot') }
             $env:MAOMI_DECISION_OUTPUT = Join-Path $root 'aot-results'
-            Checked { & (Join-Path $root 'aot/Maomi.CommunityDecision.Tests.exe') --suite all }
+            Checked { & (Join-Path $root 'aot/Maomi.LLM.CommunityDecision.Tests.exe') --suite all }
         }
         [ordered]@{lane='real';status='passed';aot=[bool]$Aot} | ConvertTo-Json | Set-Content (Join-Path $root 'lane-result.json')
     }

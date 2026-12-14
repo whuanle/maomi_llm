@@ -11,9 +11,9 @@ if not out.is_relative_to(root / "artifacts"):
 out.mkdir(parents=True, exist_ok=False)
 for name in ["Directory.Build.props", "Directory.Build.targets"]:
     copy2(root / name, out)
-core = Path("src/Maomi.Runtime")
-onnx = Path("src/Maomi.Runtime.Onnx")
-tests = Path("tests/Maomi.Onnx.Tests")
+core = Path("src/Maomi.LLM.Runtime")
+onnx = Path("src/Maomi.LLM.Runtime.Onnx")
+tests = Path("tests/Maomi.LLM.Onnx.Tests")
 for project in [core, onnx, tests, Path("src/ModelKernels")]:
     copytree(root / project, out / project, ignore=ignore_patterns("obj", "bin", "__pycache__"))
 

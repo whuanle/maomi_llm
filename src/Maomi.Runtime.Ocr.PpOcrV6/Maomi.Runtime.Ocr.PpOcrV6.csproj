@@ -1,4 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.Runtime.Ocr.PpOcrV6</PackageId><Version>0.1.0-alpha.1</Version><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../Maomi.Runtime.Ocr.PaddleCtc/Maomi.Runtime.Ocr.PaddleCtc.csproj" /><None Include="README.md" Pack="true" PackagePath="/" /></ItemGroup>
-</Project>
