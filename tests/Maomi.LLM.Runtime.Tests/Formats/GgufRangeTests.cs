@@ -20,14 +20,14 @@ internal static class GgufRangeTests
 
     private static void Layouts(TestContext context)
     {
-        foreach ((uint type, int size) in new (uint, int)[] { (12, 144), (14, 210) })
+        foreach ((uint type, int size) in new (uint, int)[] { (11, 110), (12, 144), (13, 176), (14, 210) })
         {
             byte[] bytes = Build([], [new("k", [256, 2], type, 0)], payloadBytes: size * 2);
             AssertEx.Equal((ulong)(size * 2), Parse(bytes).WeightBytes);
             Fails(bytes[..^1], EngineError.TruncatedFile, "k");
             Fails(Build([], [new("k", [128, 4], type, 0)], payloadBytes: size * 2), EngineError.InvalidFormat, "k");
         }
-        foreach ((uint type, int length) in new (uint, int)[] { (24, 64), (26, 256), (0, 256), (1, 128), (8, 68), (2, 36) })
+        foreach ((uint type, int length) in new (uint, int)[] { (24, 64), (26, 256), (0, 256), (1, 128), (8, 68), (6, 44), (2, 36) })
         {
             byte[] bytes = Build([], [new("x", [32, 2], type, 0)], payloadBytes: length);
             GgufDocument document = Parse(bytes);
@@ -42,7 +42,7 @@ internal static class GgufRangeTests
 
     private static void Rows(TestContext context)
     {
-        foreach (uint type in new uint[] { 8, 2 })
+        foreach (uint type in new uint[] { 8, 6, 2 })
         {
             Fails(Build([], [new("x", [16, 2], type, 0)], payloadBytes: 34), EngineError.InvalidFormat, "x");
             Fails(Build([], [new("x", [31, 32], type, 0)], payloadBytes: 2048), EngineError.InvalidFormat, "x");

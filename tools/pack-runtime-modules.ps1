@@ -39,7 +39,7 @@ $modules = @(
     @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV3'; Dependencies = @('Maomi.LLM.Runtime.Ocr.PaddleCtc') }
     @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV4'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Ocr', 'Maomi.LLM.Runtime.Ocr.PaddleCtc') }
     @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV5'; Dependencies = @('Maomi.LLM.Runtime.Ocr.PaddleCtc') }
-    @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV6'; Dependencies = @('Maomi.LLM.Runtime.Ocr.PaddleCtc') }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV6'; Dependencies = @('Maomi.LLM.Runtime.Ocr.PaddleCtc', 'Maomi.LLM.Runtime.Onnx') }
     @{ Id = 'Maomi.LLM.Runtime.Ocr.Oxr'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Ocr') }
     @{ Id = 'Maomi.LLM.Runtime.Translation.Hunyuan'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Translation.M2M100'; Dependencies = @('Maomi.LLM.Runtime') }

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <IsAotCompatible>false</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.StbImageSharp/Maomi.LLM.Runtime.Ocr.StbImageSharp.csproj" />
+  </ItemGroup>
+</Project>

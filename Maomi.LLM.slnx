@@ -35,6 +35,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Maomi.LLM.Models.Tests/Maomi.LLM.Models.Tests.csproj" />
+    <Project Path="tests/Maomi.LLM.NativeSafetensors.Tests/Maomi.LLM.NativeSafetensors.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Ocr.QuickStart.Tests/Maomi.LLM.Ocr.QuickStart.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Embedding.Cpu.Tests/Maomi.LLM.Embedding.Cpu.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.WattFlash.Cpu.Tests/Maomi.LLM.WattFlash.Cpu.Tests.csproj" />

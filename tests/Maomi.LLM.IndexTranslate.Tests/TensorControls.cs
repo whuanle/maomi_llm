@@ -59,7 +59,13 @@ static partial class Suite
         Reject("neural-byte-and-whole-source-hash",_=>{},wholeHash:true);
         File.WriteAllText(Path.Combine(output,"tensor-control-results.json"),JsonSerializer.Serialize(new{rejected=controls,count=controls.Count,neuralCopies="zero-filled sparse files retain all original auxiliaries; whole-file hash check rejects substituted neural bytes"},new JsonSerializerOptions{WriteIndented=true}));
         string originalDirectory=Path.GetFullPath(Path.Combine(export,"../.."));
-        if(File.Exists(Path.Combine(originalDirectory,"model.safetensors")))Check.True(Loader().Inspect(originalDirectory).Capability.Compute!=SupportStatus.Supported,"original632 source checkpoint rejected");
+        if (File.Exists(Path.Combine(originalDirectory, "model.safetensors")))
+        {
+            var source = Loader().Inspect(originalDirectory);
+            Check.True(source.Capability.Compute == SupportStatus.Supported, "pinned original checkpoint accepted");
+            Check.Equal(632, source.Tensors.Count, "upstream tensor count");
+            Check.Equal(320, source.ValidatedProfile!.Tensors.Count, "only language tensors bound");
+        }
         Console.WriteLine("PASS complete tensor schema/vision/MTP/unknown/missing/dtype/shape/range,all12 aux bytes,and mandatory neural whole-file SHA controls");
     }
 }

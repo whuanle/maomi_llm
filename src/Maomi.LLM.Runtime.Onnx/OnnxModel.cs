@@ -15,13 +15,20 @@ public static partial class OnnxLoaderExtensions
         cancellationToken.ThrowIfCancellationRequested();
         using var parse = loader.Budget.Reserve(16 << 20);
         var (bytes, resident) = ReadImage(loader, path, cancellationToken);
+        return CompileImage(loader, bytes, inputShape, resident, parse.Bytes, null, cancellationToken);
+    }
+
+    internal static OnnxModel CompileImage(ModelLoader loader, byte[] bytes, ReadOnlySpan<int> inputShape,
+        MemoryReservation resident, long parseBytes, Func<string, int[], ReadOnlyMemory<byte>>? bindWeight,
+        CancellationToken cancellationToken)
+    {
         MemoryReservation? packed = null;
         try
         {
-            var plan = Compiler.Compile(bytes, inputShape, cancellationToken);
+            var plan = Compiler.Compile(bytes, inputShape, cancellationToken, bindWeight: bindWeight);
             cancellationToken.ThrowIfCancellationRequested();
             if (loader.Kernels.UsesFp32Fma)
-                packed = plan.Optimize(loader.Budget, parse.Bytes, cancellationToken);
+                packed = plan.Optimize(loader.Budget, parseBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             return new OnnxModel(loader, plan, resident, packed);
         }
@@ -90,7 +97,7 @@ public sealed partial class OnnxModel : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_closed, this);
-            var reservation = _loader.Budget.ReserveSession(WorkspaceBytes + 256L);
+            var reservation = _loader.Budget.ReserveSession(WorkspaceBytes + 256L + _plan!.WorkerBytes(_loader));
             try
             {
                 var session = new OnnxSession(this, _loader, _plan!, reservation);
@@ -132,6 +139,7 @@ public sealed partial class OnnxModel : IDisposable
 /// <summary>Reusable synchronous session. Use distinct sessions for concurrent calls.</summary>
 public sealed class OnnxSession : IDisposable
 {
+    private readonly CompiledGraph.ImageWork? _work;
     private readonly OnnxModel _model;
     private readonly ModelLoader _loader;
     private readonly MemoryReservation _reservation;
@@ -146,6 +154,7 @@ public sealed class OnnxSession : IDisposable
         _plan = plan;
         _reservation = reservation;
         _scratch = new float[model.WorkspaceBytes / sizeof(float)];
+        if (plan.WorkerBytes(loader) != 0) _work = new(loader.CpuScheduler);
     }
 
     internal readonly ref struct Request(OnnxSession session, ReadOnlySpan<float> source, Span<float> destination)
@@ -156,7 +165,7 @@ public sealed class OnnxSession : IDisposable
         {
             ct.ThrowIfCancellationRequested();
             input.CopyTo(session._scratch.AsSpan(session._model.Graph.Offsets[0] / 4, input.Length));
-            session._plan!.Execute(session._loader.Kernels, session._scratch, ct);
+            session._plan!.Execute(session._loader.Kernels, session._scratch, ct, work: session._work);
             ct.ThrowIfCancellationRequested();
             session._scratch.AsSpan(session._model.Graph.Offsets[session._model.Graph.Output] / 4,
                 output.Length).CopyTo(output);

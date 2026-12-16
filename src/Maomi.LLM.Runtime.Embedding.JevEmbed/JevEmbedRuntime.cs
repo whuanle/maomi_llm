@@ -2,7 +2,7 @@ using Maomi.LLM.Runtime.Extensibility;
 
 namespace Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 
-/// <summary>Explicit host registration for the two derived GGUF F32 JevEmbed profiles.</summary>
+/// <summary>Explicit host registration for the two F32 JevEmbed profiles (original Safetensors and derived GGUF).</summary>
 public static class JevEmbedRuntime
 {
     /// <summary>Loads one reusable text encoder. The returned encoder owns the model and its session.</summary>
@@ -25,6 +25,7 @@ public static class JevEmbedRuntime
 
 internal sealed class JevEmbedAdapter(JevEmbedSpec spec) : ModelAdapter<JevEmbedProfile, JevEmbedConstants>(spec.Architecture, 1024 * 1024, 512)
 {
+    public override string SafetensorsModelType => spec.IsQwen3 ? "qwen3" : "qwen2";
     protected override JevEmbedProfile? Validate(ModelValidationContext context, CancellationToken ct) => JevEmbedProfile.Validate(context, spec, ct);
     protected override JevEmbedConstants BuildConstants(JevEmbedProfile profile, ModelLoadContext context, CancellationToken ct) => new(profile, context, ct);
 }

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsAotCompatible>false</IsAotCompatible>
+    <!-- This benchmark exercises the same internal CPU session as PaddleOcrDetector. -->
+    <AssemblyName>Sdcb.SimdPaddleOCR.Benchmarks</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.StbImageSharp/Maomi.LLM.Runtime.Ocr.StbImageSharp.csproj" />
+    <ProjectReference Include="$(SimdRoot)/src/Sdcb.SimdPaddleOCR/Sdcb.SimdPaddleOCR.csproj" />
+  </ItemGroup>
+</Project>

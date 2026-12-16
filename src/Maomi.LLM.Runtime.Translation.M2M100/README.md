@@ -1,5 +1,7 @@
 # Maomi.LLM.Runtime.Translation.M2M100
 
+For SMALL-100, use `M2M100TranslationRuntime.Load("models/small100/model.safetensors")` with the pinned `config.json`, `sentencepiece.bpe.model` and `vocab.json`. The original F32 weights are mapped directly. M2M100-418M still requires the Maomi export.
+
 When the first output is a forced target language or the generation limit forces EOS, the decoder still computes every layer and commits the input to its KV cache. It skips the unused vocabulary projection and argmax, saving a logical 500.44 MiB weight scan per forced step. EOS takes priority at a limit of one. Numeric tracing still computes and checks those logits. Normal execution checks finite logits only for steps that select a token from the vocabulary. See the CPU comparison（本地资料）.
 
 Set `M2M100TranslationSessionOptions.RetainedKvBlocks` to reuse up to that many existing self-attention KV blocks per session on reset. It defaults to zero. Core clears all retained data and keeps the blocks charged to the memory budget. Each full block holds 16 tokens and costs 1.5 MiB on M2M100-418M or 384 KiB on SMALL-100 plus metadata.
@@ -8,7 +10,7 @@ Raise `EngineOptions.MaxCpuConcurrency` from its default of 1 to 4 to let large 
 
 This module runs the Maomi F32 safetensors exports of M2M100-418M and SMALL-100 with a native C# tokenizer, encoder and incremental greedy decoder on Maomi.LLM.Runtime.
 
-Register `M2M100TranslationRuntime.Adapter` in the host's `ModelAdapterRegistry` and pass the export's `model.safetensors` to `ModelLoader`. Keep its versioned `config.json` alongside it. Registry dispatch uses Hugging Face model type `m2m_100`. The adapter requires the versioned Maomi export identity and checks the complete schema and auxiliary digests. Hosts can set `EngineOptions.ExpectedModelSha256` to verify the whole export on the same file handle before loading.
+Register `M2M100TranslationRuntime.Adapter` in the host's `ModelAdapterRegistry` and pass the export's `model.safetensors` to `ModelLoader`. Keep its versioned `config.json` alongside it. Registry dispatch uses Hugging Face model type `m2m_100`. For exported files the adapter requires the versioned Maomi export identity and checks the complete schema and auxiliary digests. Hosts can set `EngineOptions.ExpectedModelSha256` to verify the whole export on the same file handle before loading.
 
 | Export | Encoder layers | Decoder layers | Unique F32 parameters | Encoder language prefix | First generated token |
 |---|---:|---:|---:|---|---|

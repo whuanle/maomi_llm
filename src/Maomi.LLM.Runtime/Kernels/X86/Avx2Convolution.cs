@@ -149,6 +149,62 @@ internal static class Avx2Convolution
         Avx.ConvertToVector128Single(c).CopyTo(output[8..]);
     }
 
+    // Four output channels share the same 16 spatial samples. Keep nearby output
+    // tiles together to reuse the weight rows while the input block fits in L2.
+    internal static void PointwiseFp32(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
+        ReadOnlySpan<float> bias, Span<float> output, int plane, CancellationToken ct)
+    {
+        if (plane <= 0 || plane % 16 != 0 || input.Length % plane != 0 || output.Length % plane != 0)
+            throw new ArgumentException("Invalid FP32 pointwise plane.");
+        int inputs = input.Length / plane, outputs = output.Length / plane;
+        Validate(input, weights, bias, output, inputs, outputs, 1);
+        if (outputs % 4 != 0) throw new ArgumentException("Invalid FP32 pointwise channels.");
+        ref float src = ref MemoryMarshal.GetReference(input);
+        for (int block = 0; block < plane; block += 128)
+        for (int o = 0; o < outputs; o += 4)
+        {
+            ct.ThrowIfCancellationRequested();
+            var rows = weights.Slice(o * inputs, 4 * inputs);
+            for (int x = block; x < Math.Min(block + 128, plane); x += 16)
+            {
+                var a0 = Vector256.Create(bias.IsEmpty ? 0f : bias[o]);
+                var a1 = Vector256.Create(bias.IsEmpty ? 0f : bias[o + 1]);
+                var a2 = Vector256.Create(bias.IsEmpty ? 0f : bias[o + 2]);
+                var a3 = Vector256.Create(bias.IsEmpty ? 0f : bias[o + 3]);
+                var b0 = a0;
+                var b1 = a1;
+                var b2 = a2;
+                var b3 = a3;
+                for (int i = 0, p = x; i < inputs; i++, p += plane)
+                {
+                    var a = Vector256.LoadUnsafe(ref src, (nuint)p);
+                    var b = Vector256.LoadUnsafe(ref src, (nuint)(p + 8));
+                    var k0 = Vector256.Create(rows[i]);
+                    a0 = Fma.MultiplyAdd(a, k0, a0);
+                    b0 = Fma.MultiplyAdd(b, k0, b0);
+                    var k1 = Vector256.Create(rows[inputs + i]);
+                    a1 = Fma.MultiplyAdd(a, k1, a1);
+                    b1 = Fma.MultiplyAdd(b, k1, b1);
+                    var k2 = Vector256.Create(rows[2 * inputs + i]);
+                    a2 = Fma.MultiplyAdd(a, k2, a2);
+                    b2 = Fma.MultiplyAdd(b, k2, b2);
+                    var k3 = Vector256.Create(rows[3 * inputs + i]);
+                    a3 = Fma.MultiplyAdd(a, k3, a3);
+                    b3 = Fma.MultiplyAdd(b, k3, b3);
+                }
+                int pos = o * plane + x;
+                a0.CopyTo(output[pos..]);
+                b0.CopyTo(output[(pos + 8)..]);
+                a1.CopyTo(output[(pos + plane)..]);
+                b1.CopyTo(output[(pos + plane + 8)..]);
+                a2.CopyTo(output[(pos + plane * 2)..]);
+                b2.CopyTo(output[(pos + plane * 2 + 8)..]);
+                a3.CopyTo(output[(pos + plane * 3)..]);
+                b3.CopyTo(output[(pos + plane * 3 + 8)..]);
+            }
+        }
+    }
+
     // A width-40 sequence fits in five YMM vectors. Keep two output channels
     // live and share every input load. The final odd channel reuses its own weights.
     internal static void Sequence40(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
@@ -297,7 +353,7 @@ internal static class Avx2Convolution
         CancellationToken ct) where T : struct
     {
         if (height <= 0 || width <= 0 || outputHeight <= 0 || outputWidth <= 0 ||
-            kernelHeight is not (1 or 3 or 5) || kernelWidth is not (3 or 5) ||
+            kernelHeight is not (1 or 2 or 3 or 5 or 7) || kernelWidth is not (2 or 3 or 5 or 7) ||
             strideX is not (1 or 2) || strideY is not (1 or 2) || padTop < 0 || padLeft < 0)
             throw new ArgumentException("Unsupported spatial convolution geometry.");
         int plane = checked(height * width), area = checked(outputHeight * outputWidth);

@@ -240,20 +240,22 @@ internal static class CapabilityTests
 
     private static void Quantization(TestContext context)
     {
-        foreach (uint type in new uint[] { 2, 8 })
+        foreach ((uint type, ulong elements, int bytes) in new (uint, ulong, int)[]
+                 { (2, 32, 18), (6, 32, 22), (8, 32, 34), (11, 256, 110), (13, 256, 176) })
         foreach (uint? version in new uint?[] { null, 0, 1, 2, uint.MaxValue })
         {
             List<GgufTestBytes.Metadata> metadata = [JevTestBytes.Text("general.architecture", "future")];
             if (version.HasValue) metadata.Add(JevTestBytes.Number("general.quantization_version", version.Value));
-            ModelDescriptor model = Inspect(GgufTestBytes.Build(metadata.ToArray(), [new("q", [32], type, 0)], payloadBytes: type == 8 ? 34 : 18));
+            ModelDescriptor model = Inspect(GgufTestBytes.Build(metadata.ToArray(), [new("q", [elements], type, 0)], payloadBytes: bytes));
             AssertEx.Equal(FormatStatus.Valid, model.Capability.Format);
             AssertEx.Equal(SupportStatus.Unsupported, model.Capability.Architecture);
             AssertEx.Equal(SupportStatus.NotEvaluated, model.Capability.Compute);
             AssertEx.Equal(SupportStatus.Supported, model.Capability.Tensors[0].StorageLayout);
-            AssertEx.Equal(version == 2 ? SupportStatus.Supported : SupportStatus.Unsupported, model.Capability.Tensors[0].Compute);
+            AssertEx.Equal(version == 2 && type is 2 or 8 ? SupportStatus.Supported : SupportStatus.Unsupported,
+                model.Capability.Tensors[0].Compute);
             if (version != 2) AssertIssue(model, EngineError.UnsupportedQuantizationVersion, "general.quantization_version");
             else AssertEx.True(!model.Capability.Issues.Any(i => i.Code == EngineError.UnsupportedQuantizationVersion));
-            AssertEx.Equal(type == 8 ? 34UL : 18UL, model.WeightBytes);
+            AssertEx.Equal((ulong)bytes, model.WeightBytes);
         }
         JevTestBytes jev = new(); jev.Tensors[1] = jev.Tensors[1] with { Type = 8 };
         ModelDescriptor mismatch = Inspect(jev);

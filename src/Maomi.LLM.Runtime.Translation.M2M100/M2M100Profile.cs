@@ -27,6 +27,12 @@ internal sealed class M2M100Profile : ValidatedModelProfile
             _slots.Add(tensors[index].Name, index);
     }
 
+    internal bool IsOriginal { get; private init; }
+    internal static readonly ModelCompanion SentencePieceFile = new("sentencepiece.bpe.model", 2423393,
+        "d8f7c76ed2a5e0822be39f0a4f95a55eb19c78f4593ce609e2edbc2aea4d380a");
+    internal static readonly ModelCompanion VocabularyFile = new("vocab.json", 3708092,
+        "b6e77e474aeea8f441363aca7614317c06381f3eacfe10fb9856d5081d1074cc");
+
     public override string ProfileName => _identity.Id;
     internal int DecoderLayers => _identity.DecoderLayers;
     internal bool ForceDecoderLanguage => _identity.ForceDecoderLanguage;
@@ -57,10 +63,8 @@ internal sealed class M2M100Profile : ValidatedModelProfile
     [
         new("maomi.position_embeddings", "F32", [HiddenSize, PositionRows],
             "613daf130d7105e6e63c6f721a4946bd2f7df255e79255ac886b600cdaa34dbe"),
-        new("maomi.tokenizer.spm", "I8", [2423393],
-            "d8f7c76ed2a5e0822be39f0a4f95a55eb19c78f4593ce609e2edbc2aea4d380a"),
-        new("maomi.tokenizer.vocab_json", "I8", [3708092],
-            "b6e77e474aeea8f441363aca7614317c06381f3eacfe10fb9856d5081d1074cc")
+        new("maomi.tokenizer.spm", "I8", [(ulong)SentencePieceFile.Bytes], SentencePieceFile.Sha256),
+        new("maomi.tokenizer.vocab_json", "I8", [(ulong)VocabularyFile.Bytes], VocabularyFile.Sha256)
     ];
 
     internal static M2M100Profile? Validate(ModelValidationContext context, CancellationToken ct)
@@ -72,8 +76,12 @@ internal sealed class M2M100Profile : ValidatedModelProfile
             if (!BitConverter.IsLittleEndian)
                 throw new EngineException(EngineError.UnsupportedEndian, "M2M100 requires a little-endian host.", "endianness");
 
-            ExportIdentity identity = ReadConfig(context.ReadCompanionFile("config.json", 8192, ct));
+            var config = context.ReadCompanionFile("config.json", 8192, ct);
+            bool original = Convert.ToHexStringLower(SHA256.HashData(config.Span)) ==
+                "26fd3989cea6037d432c480f5181d05c088a613394d0361edc6605a6a1058715";
+            ExportIdentity identity = original ? Small : ReadConfig(config);
             var specs = BuildSchema(identity);
+            if (original) specs.RemoveAll(spec => spec.Digest.Length != 0);
             if (!context.Document.HasCompleteTensorRanges || context.Document.Tensors.Count != specs.Count)
                 throw SchemaError("tensors", "Unexpected M2M100 tensor count or incomplete tensor directory.");
 
@@ -97,7 +105,13 @@ internal sealed class M2M100Profile : ValidatedModelProfile
 
             if (neuralParameters != identity.NeuralParameterCount)
                 throw SchemaError("tensors", "Unexpected M2M100 neural parameter count.");
-            return new(identity, bindings);
+            if (original)
+            {
+                context.VerifyCompanion(SentencePieceFile, ct);
+                context.VerifyCompanion(VocabularyFile, ct);
+                context.VerifyFileSha256(Small.SourceDigest, ct);
+            }
+            return new(identity, bindings) { IsOriginal = original };
         }
         catch (EngineException error)
         {

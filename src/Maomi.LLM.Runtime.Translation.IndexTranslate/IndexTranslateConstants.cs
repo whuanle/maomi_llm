@@ -19,7 +19,15 @@ internal sealed class IndexTranslateConstants : LoadedModelConstants
         try
         {
             using var expected = IndexTranslateProfile.Expected();
-            foreach(var spec in expected.RootElement.GetProperty("maomi_indextranslate").GetProperty("auxiliarySchema").EnumerateObject())
+            var contract = expected.RootElement.GetProperty("maomi_indextranslate");
+            if (profile.IsOriginal)
+            {
+                _tokenizer = LoadOriginal(context, contract, auxiliary, ct);
+                _auxiliary = auxiliary;
+                ct.ThrowIfCancellationRequested();
+                return;
+            }
+            foreach(var spec in contract.GetProperty("auxiliarySchema").EnumerateObject())
             {
                 ct.ThrowIfCancellationRequested();
                 int slot=profile.Slot(spec.Name);
@@ -41,6 +49,32 @@ internal sealed class IndexTranslateConstants : LoadedModelConstants
         }
         catch { _tokenizer=null; _auxiliary=null; auxiliary.Clear(); throw; }
     }
+    private static IndexTranslateTokenizer LoadOriginal(ModelLoadContext context, System.Text.Json.JsonElement contract,
+        Dictionary<string, byte[]> auxiliary, CancellationToken ct)
+    {
+        using var config = System.Text.Json.JsonDocument.Parse(context.ReadCompanion(IndexTranslateProfile.TokenizerConfig, ct));
+        var tokenizer = config.RootElement;
+        const int rows = IndexTranslateProfile.MaximumPromptTokens + IndexTranslateProfile.MaximumNewTokens;
+        var (cos, sin) = RotaryTables.Create(rows, RotaryFrequencies.Default, ct);
+        auxiliary.Add("maomi.rope.cos", MemoryMarshal.AsBytes(cos.AsSpan()).ToArray());
+        auxiliary.Add("maomi.rope.sin", MemoryMarshal.AsBytes(sin.AsSpan()).ToArray());
+        auxiliary.Add("maomi.rope.inv_freq", MemoryMarshal.AsBytes(RotaryFrequencies.Default).ToArray());
+        var ids = new long[3 * rows];
+        for (int i = 0; i < ids.Length; i++) ids[i] = i % rows;
+        auxiliary.Add("maomi.rope.position_ids", MemoryMarshal.AsBytes(ids.AsSpan()).ToArray());
+        ReadOnlySpan<int> whitespace = [9, 10, 11, 12, 13, 28, 29, 30, 31, 32, 133, 160, 5760,
+            8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202, 8232, 8233, 8239, 8287, 12288];
+        auxiliary.Add("maomi.python_whitespace_i32", MemoryMarshal.AsBytes(whitespace).ToArray());
+        auxiliary.Add("maomi.languages_json", System.Text.Encoding.UTF8.GetBytes(
+            contract.GetProperty("requestProfile").GetProperty("languages").GetRawText()));
+        auxiliary.Add("maomi.prompt_template_utf8", System.Text.Encoding.UTF8.GetBytes(tokenizer.GetProperty("chat_template").GetString()!));
+        auxiliary.Add("maomi.tokenizer.scalar_categories_json", NativeResources.Read("categories"));
+        auxiliary.Add("maomi.tokenizer.scalar_case_maps_json", NativeResources.Read("case"));
+        auxiliary.Add("maomi.tokenizer.nfc_tables_json", NativeResources.Read("nfc"));
+        auxiliary.Add("maomi.tokenizer.effective_tokenizer_json", context.ReadCompanion(IndexTranslateProfile.TokenizerFile, ct));
+        return new(auxiliary, ct, tokenizer.GetProperty("added_tokens_decoder"));
+    }
+
     public override void Dispose()
     {
         StatePool?.Dispose();

@@ -8,6 +8,7 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../ModelKernels/RotaryTables.cs" Link="Shared/RotaryTables.cs" />
     <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Embedding/Maomi.LLM.Runtime.Embedding.csproj" />
     <InternalsVisibleTo Include="Maomi.LLM.JevEmbed.Tests" />

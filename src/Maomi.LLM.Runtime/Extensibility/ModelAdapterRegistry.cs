@@ -13,6 +13,10 @@ public sealed class ModelAdapterRegistry
         {
             ArgumentNullException.ThrowIfNull(adapter);
             if (!_adapters.TryAdd(adapter.Architecture, adapter)) throw new ArgumentException("Duplicate adapter or architecture.", nameof(adapters));
+            foreach (var alias in adapter.GgufAliases)
+                if (string.IsNullOrWhiteSpace(alias) || alias.Any(c => c is not (>= 'a' and <= 'z') and not (>= '0' and <= '9')) ||
+                    !_adapters.TryAdd(alias, adapter))
+                    throw new ArgumentException("Duplicate or invalid GGUF architecture.", nameof(adapters));
             if (adapter.SafetensorsModelType is { } modelType &&
                 (string.IsNullOrWhiteSpace(modelType) || !_safetensors.TryAdd(modelType, adapter)))
                 throw new ArgumentException("Duplicate or invalid safetensors model_type.", nameof(adapters));

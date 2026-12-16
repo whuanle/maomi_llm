@@ -1,8 +1,19 @@
 # Maomi.LLM.Runtime.Ocr.PpOcrV5
 
+Use [Maomi.LLM.Models](https://www.nuget.org/packages/Maomi.LLM.Models) to download the pinned [PaddlePaddle Safetensors](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_safetensors/tree/485a9a9781535ad477de3b1eea5f96a2e7300d8d) and its matching `config.json`. Keep both files in the same directory. The recognition package includes the CTC alphabet and graph structure. All weights come from the downloaded file.
+
+```csharp
+using Maomi.LLM.Models;
+using Maomi.LLM.Runtime.Models.Ocr.PpOcrV5;
+
+using var downloader = new ModelDownloader();
+var model = await downloader.DownloadAsync("pp-ocrv5-mobile-rec-safetensors");
+using var session = PpOcrV5Runtime.Load(model.EntryPath);
+```
+
 Use `using var ocr = PpOcrV5Runtime.Load(path);` for a single reusable recognition session. Install `Maomi.LLM.Runtime.Ocr.StbImageSharp` and import `Maomi.LLM.Runtime.Models.Ocr` to call `ocr.Recognize("line.png").Text`.
 
-Native CPU recognition for these exact frozen profiles:
+The original Maomi GGUF profile remains available.
 
 - `maomi.ppocrv5.mobile.rec.f32.v1`: 18385 CTC classes, 309 nodes; model SHA256 `48d77c63ba70617f9f51aa693de53df5a7067be2fdef712ba7131c6737a09a1c`.
 

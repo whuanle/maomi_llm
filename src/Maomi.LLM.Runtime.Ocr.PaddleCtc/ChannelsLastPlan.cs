@@ -102,7 +102,7 @@ internal sealed class ChannelsLastPlan
         return new(end, bytes, trace);
     }
 
-    internal ChannelsLastPlan(FixedGraph g, Layout layout, ModelLoadContext context, CancellationToken ct)
+    internal ChannelsLastPlan(FixedGraph g, Layout layout, GraphSlots context, CancellationToken ct)
     {
         _erfGates = new ErfGate?[layout.End + 1];
         _layers = new Layer?[layout.End + 1];
@@ -139,7 +139,7 @@ internal sealed class ChannelsLastPlan
         }
     }
 
-    private static float Scalar(ModelLoadContext context, FixedValue value)
+    private static float Scalar(GraphSlots context, FixedValue value)
     {
         float result = 0;
         context.WithTensorBytes(value.TensorSlot, 0, sizeof(float), (bytes, _) => result = MemoryMarshal.Read<float>(bytes), 0);

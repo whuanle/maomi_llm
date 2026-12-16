@@ -18,6 +18,8 @@ public abstract class ModelAdapter
     public string Architecture { get; }
     /// <summary>Explicit Hugging Face config model_type recognized by this adapter; null disables native safetensors.</summary>
     public virtual string? SafetensorsModelType => null;
+    /// <summary>Additional GGUF architecture names explicitly accepted by this adapter.</summary>
+    public virtual IReadOnlyList<string> GgufAliases => Array.Empty<string>();
     public long ValidationAllowanceBytes { get; }
     public int MaximumIssues { get; }
     internal abstract ValidatedModelProfile? ValidateCore(ModelValidationContext context, CancellationToken cancellationToken);

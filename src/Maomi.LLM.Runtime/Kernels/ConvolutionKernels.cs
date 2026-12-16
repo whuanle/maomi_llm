@@ -40,7 +40,7 @@ internal static class ConvolutionKernels
         ct.ThrowIfCancellationRequested();
         if (y.IsEmpty) return;
         bool pointwise = sw[2] == 1 && sw[3] == 1 && strides[0] == 1 && strides[1] == 1 && oh == h && ow == width;
-        bool spatial = sw[2] is 1 or 3 or 5 && sw[3] is 3 or 5 &&
+        bool spatial = sw[2] is 1 or 2 or 3 or 5 or 7 && sw[3] is 2 or 3 or 5 or 7 &&
             strides[0] <= 2 && strides[1] <= 2 && dilations[0] == 1 && dilations[1] == 1 &&
             width >= sw[3] + 15 * strides[1] && ow >= 16;
         if (mode == CpuKernelMode.Avx2 && Avx2.IsSupported && !x.IsEmpty && !w.IsEmpty && (pointwise || spatial))
@@ -61,6 +61,9 @@ internal static class ConvolutionKernels
                 var output = y.Slice(block * outputCount, outputCount);
                 if (sequence)
                     Avx2Convolution.Sequence40(input, weights, initial, output, sw[3], ct);
+                else if (pointwise && useFp32 && useFma && Fma.IsSupported &&
+                    inputsPerGroup >= 32 && outputsPerGroup % 4 == 0 && h * width % 16 == 0)
+                    Avx2Convolution.PointwiseFp32(input, weights, initial, output, h * width, ct);
                 else if (pointwise)
                     Avx2Convolution.Pointwise(input, weights, initial, output, h * width, ct, useFma);
                 else

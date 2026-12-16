@@ -27,6 +27,24 @@ def save(name, inputs, output, shape, nodes, constants):
     onnx.save(model, folder / (name + ".onnx"))
 
 
+# Legacy Paddle recognition graphs combine anonymous axes, scalar Clip
+# and short INT32 shape expressions before converting back to INT64.
+save("paddle_shape", [-1, 3, "?", "?"], "y", [-1, -1], [
+    node("Clip", "c", "x", "lo", "hi"),
+    node("Shape", "dims", "c"),
+    node("Cast", "dims32", "dims", to=6),
+    node("Slice", "batch", "dims32", "start", "end"),
+    node("Cast", "batch64", "batch", to=7),
+    node("Cast", "rest64", "rest", to=7),
+    node("Concat", "shape", "batch64", "rest64", axis=0),
+    node("Reshape", "y", "c", "shape"),
+], [
+    tensor("lo", 0), tensor("hi", 6),
+    onnx.numpy_helper.from_array(np.array([0], dtype=np.int64), "start"),
+    onnx.numpy_helper.from_array(np.array([1], dtype=np.int64), "end"),
+    onnx.numpy_helper.from_array(np.array([-1], dtype=np.int32), "rest"),
+])
+
 w = ((np.arange(144) % 7 - 3) / 16).reshape(16, 1, 3, 3)
 constants = [
     tensor("w", w), tensor("d", w[::-1]), tensor("b", np.arange(16).reshape(1, 16, 1, 1) / 16),
@@ -110,3 +128,126 @@ save("reshape", [8, 1], "p", [4, 2 * columns], [
     tensor("b", np.zeros(columns)),
     onnx.numpy_helper.from_array(np.array([4, 2 * columns], dtype=np.int64), "shape"),
 ])
+
+
+# Tiny/Small text detector primitive operations, including the unused empty ROI.
+save("db_resize", [1, 1, 1, 2], "y", [1, 1, 4, 8], [
+    node("Resize", "up", "x", "roi", "scales", mode="nearest",
+         coordinate_transformation_mode="asymmetric", nearest_mode="floor"),
+    node("ConvTranspose", "y", "up", "w", strides=[2, 2]),
+], [tensor("roi", []), tensor("scales", [1, 1, 2, 2]), tensor("w", [[[[1, 2], [3, 4]]]])])
+save("same_pool", [1, 1, 2, 2], "y", [1, 1, 2, 2], [
+    node("Conv", "p", "x", "w", auto_pad="SAME_LOWER"),
+    node("MaxPool", "y", "p", kernel_shape=[2, 2], auto_pad="SAME_UPPER"),
+], [tensor("w", [[[[0, 0], [0, 1]]]])])
+
+# Odd width, partial input-channel tile, asymmetric padding and both strides.
+# Include enough work to exercise the session's shared CPU budget.
+rng = np.random.default_rng(42)
+
+
+def weights(name, shape, scale):
+    return tensor(name, rng.uniform(-scale, scale, shape))
+
+
+save("image_blocks", [1, 20, 63, 79], "y", [1, 4, 64, 80], [
+    node("Conv", "stem", "x", "a", "bias", auto_pad="SAME_UPPER"),
+    node("Relu", "relu", "stem"),
+    node("MaxPool", "pool", "relu", kernel_shape=[2, 2], auto_pad="SAME_UPPER"),
+    node("Conv", "down", "pool", "b", pads=[1]*4, strides=[2, 2]),
+    node("Conv", "u", "down", "d3", group=32, pads=[1]*4),
+    node("Conv", "v", "u", "d5", "db", group=32, pads=[2]*4),
+    node("Conv", "z", "v", "d7", group=32, pads=[3]*4),
+    node("Conv", "mix", "z", "p", "db"),
+    node("ConvTranspose", "y", "mix", "up", strides=[2, 2]),
+], [
+    weights("a", (16, 20, 2, 2), 0.18), weights("bias", 16, 0.2),
+    weights("b", (32, 16, 3, 3), 0.12), weights("db", 32, 0.1),
+    weights("d3", (32, 1, 3, 3), 0.5), weights("d5", (32, 1, 5, 5), 0.3),
+    weights("d7", (32, 1, 7, 7), 0.22), weights("p", (32, 32, 1, 1), 0.3),
+    weights("up", (32, 4, 2, 2), 0.3),
+])
+save("pool_edges", [1, 2, 3, 21], "y", [1, 2, 3, 21], [
+    node("MaxPool", "y", "x", kernel_shape=[2, 2], auto_pad="SAME_UPPER"),
+], [])
+
+# A second consumer of the first projection must prevent gate fusion.
+# The 132-channel projection crosses the 128-input block boundary.
+pair_weights = [
+    weights("fc1", (32, 32, 1, 1), 0.14), weights("b1", 32, 0.1),
+    weights("fc2", (32, 32, 1, 1), 0.14), weights("b2", 32, 0.1),
+    tensor("div", np.sqrt(2)), tensor("one", 1.0), tensor("half", 0.5),
+    weights("factor", (1, 32, 1, 1), 0.9),
+]
+for branched in (False, True):
+    save("gate_branch" if branched else "gate_pair", [1, 32, 64, 64], "y", [1, 32, 64, 64], [
+        node("Conv", "a", "x", "fc1", "b1"),
+        node("Div", "d", "a", "div"),
+        node("Erf", "e", "d"),
+        node("Add", "u", "e", "one"),
+        node("Mul", "v", "a", "u"),
+        node("Mul", "scaled", "v", "half"),
+        node("Conv", "b", "scaled", "fc2", "b2"),
+        node("Add", "sum", "b", "a" if branched else "x"),
+        node("Relu", "r", "sum"),
+        node("MaxPool", "m", "r", kernel_shape=[2, 2], auto_pad="SAME_UPPER"),
+        node("Mul", "g", "m", "factor"),
+        node("ReduceMean", "avg", "g", axes=[2, 3], keepdims=1),
+        node("Add", "y", "g", "avg"),
+    ], pair_weights)
+save("pointwise_blocks", [1, 132, 32, 32], "y", [1, 16, 32, 32], [
+    node("Conv", "y", "x", "w"),
+], [weights("w", (16, 132, 1, 1), 0.12)])
+
+# Detector joins, channel residuals and the two stride-two projections.
+rng = np.random.default_rng(64)
+save("pool_join", [1, 3, 96, 96], "y", [1, 16, 96, 96], [
+    node("Conv", "a", "x", "w", pads=[1]*4),
+    node("Relu", "r", "a"),
+    node("MaxPool", "m", "a", kernel_shape=[2, 2], auto_pad="SAME_UPPER"),
+    node("Concat", "joined", "m", "r", axis=1),
+    node("Sigmoid", "y", "joined"),
+], [weights("w", (8, 3, 3, 3), 0.16)])
+
+
+def enlarge(name, x):
+    return node("Resize", name, x, "roi", "scales", mode="nearest",
+                coordinate_transformation_mode="asymmetric", nearest_mode="floor")
+
+
+save("pyramid_join", [1, 4, 48, 48], "y", [1, 32, 96, 96], [
+    node("Conv", "a", "x", "w", pads=[1]*4),
+    enlarge("base", "a"),
+    node("Mul", "scaled", "base", "factor"),
+    node("Add", "res", "base", "scaled"),
+    enlarge("up", "a"),
+    node("Add", "merged", "res", "up"),
+    node("Relu", "pos", "a"),
+    node("Mul", "neg", "a", "minus"),
+    enlarge("u", "pos"), enlarge("v", "neg"), enlarge("z", "a"),
+    node("Concat", "y", "u", "v", "z", "merged", axis=1),
+], [weights("w", (8, 4, 3, 3), 0.18), weights("factor", (1, 8, 1, 1), 0.45),
+    tensor("minus", -1), tensor("roi", []), tensor("scales", [1, 1, 2, 2])])
+save("upsample_pair", [1, 8, 48, 48], "y", [1, 1, 192, 192], [
+    node("ConvTranspose", "a", "x", "w1", strides=[2, 2]),
+    node("Add", "b", "a", "b1"),
+    node("Relu", "r", "b"),
+    node("ConvTranspose", "c", "r", "w2", strides=[2, 2]),
+    node("Add", "out", "c", "b2"),
+    node("ReduceMean", "avg", "x", axes=[1, 2, 3], keepdims=1),
+    node("Add", "y", "out", "avg"),
+], [weights("w1", (8, 12, 2, 2), 0.15), weights("b1", (1, 12, 1, 1), 0.2),
+    weights("w2", (12, 1, 2, 2), 0.3), tensor("b2", 0.2)])
+
+# Hidden channels cross two 96-channel tiles. The residual keeps the input live.
+save("wide_gate", [1, 32, 16, 16], "y", [1, 32, 16, 16], [
+    node("Conv", "a", "x", "w1"),
+    node("Div", "d", "a", "div"),
+    node("Erf", "e", "d"),
+    node("Add", "u", "e", "one"),
+    node("Mul", "v", "a", "u"),
+    node("Mul", "scaled", "v", "half"),
+    node("Conv", "b", "scaled", "w2"),
+    node("Add", "y", "x", "b"),
+], [weights("w1", (192, 32, 1, 1), 0.13), weights("w2", (32, 192, 1, 1), 0.11),
+    tensor("div", np.sqrt(2)), tensor("one", 1.0), tensor("half", 0.5)])

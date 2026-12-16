@@ -48,6 +48,13 @@ internal sealed partial class Compiler
             case Op.Cast:
                 Require(args.Length == 1);
                 var to = (Element)attr.Int("to", -1);
+                if (to is Element.Int32 or Element.Int64)
+                {
+                    Require(x.Type is Element.Int32 or Element.Int64 && x.Integers is { Length: <= 5 });
+                    if (to == Element.Int32) Require(x.Integers!.All(v => v is >= int.MinValue and <= int.MaxValue));
+                    Fold(name, x.Shape, x.Integers!, to);
+                    return true;
+                }
                 Require(to is Element.Float or Element.Bool);
                 if (x.Integers is { } numbers)
                 {

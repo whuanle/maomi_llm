@@ -127,6 +127,41 @@ if (args.Length != 0)
 }
 
 TokenTests.Run();
+ImageKernelTests.Run();
+
+{
+    var loader = new ModelLoader();
+    using var cpu = loader.CpuScheduler;
+    void CheckSpatial(string name, float[] input, float[] expected)
+    {
+        using var model = loader.LoadOnnx(Path.Combine(AppContext.BaseDirectory, "Fixtures", name + ".onnx"));
+        using var session = model.CreateSession();
+        var actual = new float[model.Output.Elements];
+        session.Run(input, actual);
+        Check(actual.SequenceEqual(expected));
+    }
+    CheckSpatial("same_pool", [-1, -2, -3, -4], [-1, -2, -3, -4]);
+    float[] tile = [1, 2, 1, 2, -1, -2, -1, -2, 3, 4, 3, 4, -3, -4, -3, -4];
+    CheckSpatial("db_resize", [1, -1], [.. tile, .. tile]);
+    Check(loader.Budget.ReservedBytes == 0);
+}
+
+{
+    string file = Path.Combine(AppContext.BaseDirectory, "Fixtures", "paddle_shape.onnx");
+    var engine = new ModelLoader();
+    using var cpu = engine.CpuScheduler;
+    Expect<NotSupportedException>(() => engine.LoadOnnx(file));
+    Expect<InvalidDataException>(() => engine.LoadOnnx(file, [1, 1, 1, 2]));
+    Expect<InvalidDataException>(() => engine.LoadOnnx(file, [0, 3, 1, 2]));
+    Check(engine.Budget.ReservedBytes == 0);
+    using var model = engine.LoadOnnx(file, [2, 3, 1, 2]);
+    Check(model.Output.Shape is [2, 6]);
+    using var session = model.CreateSession();
+    var output = new float[12];
+    session.Run([-1, 0, 1, 5, 6, 7, 12, 6, 4, 3, 1, -2], output);
+    Check(output.SequenceEqual([0f, 0, 1, 5, 6, 6, 6, 6, 4, 3, 1, 0]));
+}
+Console.WriteLine("PASS Paddle dynamic axes, Clip and INT32 shape casts.");
 
 foreach (var name in new[] { "channels", "reductions", "branch", "encoder", "encoder_branch", "wide" })
 {

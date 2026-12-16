@@ -74,8 +74,9 @@ Console.WriteLine(loader.Budget.ReservedBytes);
 
 ## 当前边界
 
+- 已验证 PP-OCRv3 英文与中文、v4 中文、v5 Mobile、v6 Tiny 原始识别图，输入为 `[1, 3, 48, 320]`。支持这些图使用的双标量边界 FP32 Clip、最多 5 项的原始字节 INT32 形状常量和编译时 INT32/INT64 形状转换。旧版 Paddle 图中的 `-1` 与 `?` 作为独立动态维度处理。
 - 支持 IR 4–10、单个默认域 opset 11–17 的算子子集。连续行主序，最多 5 维，维度为正。只接收内嵌权重，支持 FP32 原始字节或打包 float_data，以及用于形状的短 INT64 常量和最多 4096 项的单行位置索引。文件上限 512 MiB，最多 2048 个节点、4096 个值。模型要满足独立的字段数、名字和属性限制。
-- 支持 Conv、BatchNormalization、AveragePool、GlobalAveragePool、Add、Sub、Mul、Div、Pow、Gemm、MatMul、ReduceMean、Relu、Sigmoid、HardSigmoid、Sqrt、Erf、Softmax、Identity、Constant、Shape、Flatten、Reshape、Transpose、Slice、Concat、Squeeze、Unsqueeze。具体限制由加载器校验。卷积和池化限定二维 NCHW、显式填充。Slice 步长为正，MatMul 输入至少二维。opset 13 起 Softmax 限最后一轴。Constant 限 tensor 属性。INT64 形状表达式只支持可在加载时求值的子集。
+- 支持 Conv、ConvTranspose、Resize、BatchNormalization、MaxPool、AveragePool、GlobalAveragePool、Add、Sub、Mul、Div、Pow、Gemm、MatMul、ReduceMean、Relu、Sigmoid、HardSigmoid、Sqrt、Erf、Softmax、Identity、Constant、Shape、Flatten、Reshape、Transpose、Slice、Concat、Squeeze、Unsqueeze。具体限制由加载器校验。卷积和池化支持二维 NCHW 的显式填充、VALID 和 SAME_UPPER / SAME_LOWER。MaxPool 限单输出、无膨胀。ConvTranspose 限无偏置、无填充、步长 2 的 2×2 核。Resize 限空 ROI、整数等比放大和 asymmetric / floor 最近邻。Slice 步长为正，MatMul 输入至少二维。opset 13 起 Softmax 限最后一轴。Constant 限 tensor 属性。INT64 形状表达式只支持可在加载时求值的子集。
 - 不支持外部数据、训练图、控制流、量化、自定义域、动态运行时形状、混合类型输入、通用多输入 Transformer 或任意 ONNX 模型。遇到不支持的操作会在编译阶段拒绝该图。模型输入归一化、词表、CTC 解码由调用方负责。
 - 读取时保留单份文件镜像，以切片访问权重。额外预留 16 MiB 解析额度和 8 MiB 模型元数据额度。单输入 FP32 完整输出会话另按图的峰值工作区加 256 字节预留。默认总预算为 64 MiB。预算为受控资源额度，不能代表进程 RSS。使用可信来源模型，建议配置 ExpectedModelSha256。
 - 默认保留 Runtime 的严格累加策略。不同图优化、浮点精度与归约顺序会造成舍入差异。`CreateSession()` 始终输出完整张量。
@@ -87,9 +88,12 @@ Console.WriteLine(loader.Budget.ReservedBytes);
 ```csharp
 var loader = new ModelLoader(new EngineOptions
 {
+    MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount),
     CpuKernels = new() { AllowFp32Accumulation = true }
 });
 ```
+
+处理单张 NCHW 图像时，卷积按像素或通道分块。连续的 1×1 卷积、GELU 和 1×1 卷积在满足形状与内存复用条件时共用分块缓冲区。连续两层 2×2 转置卷积可按块完成上采样。对满足条件的池化和缩放分支，计算结果直接写入拼接后的张量，省去一次整图复制。大图的池化、激活、缩放和逐通道运算也可以并行执行。每次最多使用 4 个线程，所有会话共享同一个加载器的 CPU 并发额度。`MaxCpuConcurrency` 默认为 1。启用并行卷积的会话额外预留 384 字节。
 
 加载时检查从首层卷积到第一次 AveragePool 的单图像卷积段。符合条件时，模型预打包权重，首层直接读 NCHW，内部按 NHWC 计算，池化时恢复 NCHW。公开图、输入输出和会话工作区布局约定保持不变。卷积段存在外部引用、形状不匹配或额外预算不足时保留原布局。打包额度由同一模型的会话共享，模型关闭且最后一个会话释放后归还。
 

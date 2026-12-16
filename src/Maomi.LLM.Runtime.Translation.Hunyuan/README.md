@@ -1,10 +1,12 @@
 # Maomi.LLM.Runtime.Translation.Hunyuan
 
+Load the original Hy-MT3 checkpoint with `HunyuanTranslationRuntime.Load("models/hy-mt3-1.8b/model.safetensors")`. Keep the catalog revision's `config.json` and `tokenizer.json` beside it. The 354 BF16 tensors are mapped directly. The following export checks apply to the older deployment format.
+
 Pure C# CPU inference for the pinned `tencent/Hy-MT3-1.8B`
 revision `3e6f986e50bc409f31168973183bf653b236174d` Maomi BF16 export and its Q8_0, Q4_K and Q4_K_M GGUF conversions.
 
 Register `HunyuanTranslationRuntime.Adapter` in an explicit Core
-`ModelAdapterRegistry`. BF16 loading validates the closed effective config, pinned
+`ModelAdapterRegistry`. Exported BF16 loading validates the closed effective config, pinned
 export manifest, complete 360-tensor directory (354 BF16 neural tensors and six
 auxiliaries), unique 1,791,080,448 neural elements, and all auxiliary SHA-256
 digests. Use Core's `ExpectedModelSha256` to verify complete weight bytes against

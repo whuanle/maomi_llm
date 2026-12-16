@@ -7,8 +7,8 @@ internal enum Op
 {
     Gather, Cast, Expand, Where, Equal, ConstantOfShape,
     Identity, Reshape, Flatten, Squeeze, Unsqueeze, Shape, Transpose, Slice, Concat,
-    Add, Sub, Mul, Div, Pow, Relu, HardSigmoid, Sigmoid, Sqrt, Erf, Softmax,
-    Gemm, MatMul, Conv, BatchNormalization, AveragePool, GlobalAveragePool, ReduceMean,
+    Add, Sub, Mul, Div, Pow, Relu, Clip, HardSigmoid, Sigmoid, Sqrt, Erf, Softmax,
+    Gemm, MatMul, Resize, ConvTranspose, Conv, BatchNormalization, MaxPool, AveragePool, GlobalAveragePool, ReduceMean,
     AttentionScratch, TokenAttention
 }
 
@@ -161,6 +161,9 @@ internal sealed partial class Compiler
             case Op.Erf: case Op.Relu: case Op.Sigmoid: case Op.Sqrt:
                 Require(count == 1);
                 break;
+            case Op.Clip:
+                Require(count == 3 && b.Length == 0 && args[2].Shape.Length == 0, "Clip requires scalar min and max.");
+                break;
             case Op.HardSigmoid:
                 Require(count == 1);
                 n.Alpha = attr.Float("alpha", .2f);
@@ -194,6 +197,25 @@ internal sealed partial class Compiler
                 y = [a[n.TransA ? 1 : 0], b[n.TransB ? 0 : 1]];
                 if (count == 3) Require(Broadcast(y, args[2].Shape).SequenceEqual(y));
                 break;
+            case Op.Resize:
+                Require(count == 3 && rank == 4 && args[1].Shape is [0] &&
+                    args[2].Shape is [4] && args[2].Slot >= 0 && _weights[args[2].Slot].Length == 16);
+                Require(attr.Text("mode", "nearest") == "nearest" &&
+                    attr.Text("coordinate_transformation_mode", "half_pixel") == "asymmetric" &&
+                    attr.Text("nearest_mode", "round_prefer_floor") == "floor", "Unsupported Resize mode.");
+                var scales = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(_weights[args[2].Slot].Span);
+                Require(scales[0] == 1 && scales[1] == 1 && scales[2] == scales[3] &&
+                    scales[2] is >= 1 and <= 16 && scales[2] == (int)scales[2], "Expected integral spatial upsampling.");
+                n = new Instruction(op, [x]) { Axis = (int)scales[2] };
+                y = [a[0], a[1], checked(a[2] * n.Axis), checked(a[3] * n.Axis)];
+                break;
+            case Op.ConvTranspose:
+                Require(count == 2 && rank == 4 && b is [_, _, 2, 2] && b[0] == a[1] &&
+                    attr.Int("group", 1) == 1 && attr.List("kernel_shape", b[2..]) is [2, 2] &&
+                    attr.List("strides", [1, 1]) is [2, 2] && attr.List("dilations", [1, 1]) is [1, 1] &&
+                    attr.List("pads", [0, 0, 0, 0]) is [0, 0, 0, 0], "Expected non-overlapping 2x2 transposed convolution.");
+                y = [a[0], b[1], checked(a[2] * 2), checked(a[3] * 2)];
+                break;
             case Op.Conv:
                 Require(count is 2 or 3 && rank == 4 && b.Length == 4);
                 n.Groups = attr.Int("group", 1);
@@ -204,9 +226,12 @@ internal sealed partial class Compiler
                 n.Dilations = attr.List("dilations", [1, 1]);
                 y = Spatial(n, attr, a, b[0]);
                 break;
+            case Op.MaxPool:
             case Op.AveragePool:
                 Require(count == 1 && rank == 4 && !attr.Flag("ceil_mode"));
-                n.Keep = attr.Flag("count_include_pad");
+                n.Keep = op == Op.AveragePool && attr.Flag("count_include_pad");
+                if (op == Op.MaxPool)
+                    Require(attr.Int("storage_order", 0) == 0 && attr.List("dilations", [1, 1]) is [1, 1]);
                 n.Kernel = attr.List("kernel_shape", []);
                 n.Dilations = [1, 1];
                 y = Spatial(n, attr, a, a[1]);
@@ -254,8 +279,22 @@ internal sealed partial class Compiler
     private static int[] Spatial(Instruction n, Attributes attr, int[] a, int channels)
     {
         n.Strides = attr.List("strides", [1, 1]);
-        n.Pads = attr.List("pads", [0, 0, 0, 0]);
+        string padding = attr.Text("auto_pad", "NOTSET");
+        n.Pads = padding == "NOTSET" ? attr.List("pads", [0, 0, 0, 0]) : new int[4];
         Require(n.Kernel.Length == 2 && n.Dilations.Length == 2 && n.Strides.Length == 2 && n.Pads.Length == 4);
+        if (padding is "SAME_UPPER" or "SAME_LOWER")
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                int stride = n.Strides[i], kernel = n.Kernel[i], dilation = n.Dilations[i];
+                Require(stride > 0 && kernel > 0 && dilation > 0);
+                long effective = (long)(kernel - 1) * dilation + 1;
+                int total = checked((int)Math.Max(0, effective - (a[i + 2] - 1) % stride - 1));
+                n.Pads[i] = total / 2 + (padding == "SAME_LOWER" ? total % 2 : 0);
+                n.Pads[i + 2] = total - n.Pads[i];
+            }
+        }
+        else Require(padding is "NOTSET" or "VALID", "Unsupported auto_pad.");
         int Axis(int i) => CpuKernelDispatch.ConvolutionExtent(a[i + 2], n.Kernel[i], n.Strides[i],
             n.Pads[i], n.Pads[i + 2], n.Dilations[i]);
         return [a[0], channels, Axis(0), Axis(1)];

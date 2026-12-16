@@ -13,4 +13,9 @@ Console.WriteLine(model.EntryPath);
 使用本地代理时改用 `new ModelDownloader(proxy: "http://127.0.0.1:7890")`，端口以本机配置为准。
 通过 `ModelCatalog.All` 和 `ModelCatalog.Get(id).Files` 查询仓库、版本、文件地址和大小。
 `ModelKind.Ready` 可直接交给对应模型包，`Source` 需要转换，`Reference` 仅供对照。
+PP-OCR 的 ONNX 识别模型使用 `Maomi.LLM.Runtime.Onnx` 的 `loader.LoadOnnx(model.EntryPath, [1, 3, 48, 320])` 加载。识别文字还需要与模型匹配的字典和 CTC 解码。
 重复执行会校验已有文件并续传未完成的下载。已存在但校验失败的正式文件会保留，请另选目录或移走冲突文件。
+
+PP-OCRv5 Mobile 可选 `pp-ocrv5-mobile-rec-safetensors`。PP-OCRv6 Tiny 可选 `pp-ocrv6-tiny-rec-safetensors`、`pp-ocrv6-tiny-rec-gguf-f16` 或 `pp-ocrv6-tiny-rec-gguf-f32`。下载后将 `model.EntryPath` 交给对应的 `PpOcrV5Runtime.Load` 或 `PpOcrV6Runtime.Load`。下载器会为 Safetensors 同时获取 `config.json`。
+
+PP-OCRv6 Small 和 Medium 的识别 ID 分别以 `pp-ocrv6-small-rec-` 和 `pp-ocrv6-medium-rec-` 开头，可选 `onnx`、`safetensors`、`gguf-f16` 或 `gguf-f32`。使用 `PpOcrV6Runtime.Load` 加载。检测模型 `pp-ocrv6-tiny-det-onnx` 和 `pp-ocrv6-small-det-onnx` 使用 `PpOcrV6Runtime.LoadDetector` 加载。

@@ -10,6 +10,7 @@ internal static class SafetensorsAdapterTests
         new("explicit-source-adapter-and-original-mapped-bytes", DirectLoad),
         new("config-errors-and-source-metadata-cannot-spoof-dispatch", Config),
         new("companion-path-size-cumulative-budget-and-cancellation", Companion),
+        new("pinned-companion-rechecked-after-admission", PinnedCompanion),
         new("source-mapping-failure-and-budget-rollback", Rollback),
         new("shards-and-limits-are-explicit", Shards),
     ];
@@ -86,6 +87,26 @@ internal static class SafetensorsAdapterTests
             AssertEx.Equal(0L,cancelled.Budget.ReservedBytes);
         }
     }
+    private static void PinnedCompanion(TestContext context)
+    {
+        string path = Create(context, out var temp);
+        using (temp)
+        {
+            string vocab = Path.Combine(temp.DirectoryPath, "vocab.txt");
+            var adapter = new SyntheticAdapter(mode: 4);
+            var loader = new ModelLoader(adapters: new(adapter));
+            using (loader.Load(path)) { }
+            AssertEx.Equal(1, adapter.Builds);
+            adapter.AfterCheck = () => File.WriteAllBytes(vocab, [1, 2, 3, 5]);
+            AssertEx.ThrowsWithCode<EngineException, EngineError>(() => loader.Load(path), e => e.Code, EngineError.InvalidModelSchema);
+            AssertEx.Equal(2, adapter.Builds);
+            AssertEx.ThrowsWithCode<EngineException, EngineError>(() => loader.Load(path), e => e.Code, EngineError.InvalidModelSchema);
+            AssertEx.Equal(2, adapter.Builds);
+            File.Delete(vocab);
+            AssertEx.ThrowsWithCode<EngineException, EngineError>(() => loader.Load(path), e => e.Code, EngineError.IoError);
+            AssertEx.Equal(0L, loader.Budget.ReservedBytes);
+        }
+    }
     private static void Rollback(TestContext context)
     {
         string path = Create(context,out var temp); using (temp)
@@ -115,16 +136,25 @@ internal static class SafetensorsAdapterTests
             AssertEx.Throws<ArgumentOutOfRangeException>(()=>new ModelLoader(new(){SafetensorsReadLimits=limits}));
     }
 
-    private sealed class SyntheticProfile(IEnumerable<GgufTensorInfo> tensors):ValidatedModelProfile(tensors,0,0)
+    private sealed class SyntheticProfile(IEnumerable<GgufTensorInfo> tensors, ulong bytes = 0):ValidatedModelProfile(tensors,bytes,0)
     { public override string? ProfileName => "synthetic-native"; }
     private sealed class Constants(Action dispose):LoadedModelConstants
     { public override void Dispose()=>dispose(); }
-    private sealed class SyntheticAdapter(string architecture="synthetic",int mode=0):ModelAdapter<SyntheticProfile,Constants>(architecture,2048,16)
+    private sealed class SyntheticAdapter(string architecture="synthetic",int mode=0):ModelAdapter<SyntheticProfile,Constants>(architecture,mode == 4 ? 131072 : 2048,16)
     {
         public override string? SafetensorsModelType=>"synthetic";
         internal int Builds,Disposals;
+        internal Action? AfterCheck;
+        private static readonly ModelCompanion Vocab = new("vocab.txt", 4,
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(new byte[] { 1, 2, 3, 4 })));
         protected override SyntheticProfile? Validate(ModelValidationContext context,CancellationToken ct)
         {
+            if (mode == 4)
+            {
+                context.VerifyCompanion(Vocab, ct);
+                AfterCheck?.Invoke();
+                return new(context.Document.Tensors, 2048);
+            }
             if(mode==1) context.ReadCompanionFile("../vocab.txt",4,ct);
             else if(mode==2) context.ReadCompanionFile("vocab.txt",3,ct);
             else
@@ -136,6 +166,10 @@ internal static class SafetensorsAdapterTests
             return new(context.Document.Tensors);
         }
         protected override Constants BuildConstants(SyntheticProfile profile,ModelLoadContext context,CancellationToken ct)
-        { Builds++;return new(()=>Disposals++); }
+        {
+            Builds++;
+            if (mode == 4) AssertEx.True(context.ReadCompanion(Vocab, ct).AsSpan().SequenceEqual(new byte[] { 1, 2, 3, 4 }));
+            return new(()=>Disposals++);
+        }
     }
 }

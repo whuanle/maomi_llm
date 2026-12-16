@@ -10,6 +10,23 @@ internal enum TranslationEncoding { Bf16, Q8_0, Q4_K, Q4_K_M }
 
 internal static class TranslationWeights
 {
+    // Upstream files have no Maomi auxiliaries. Pin the original revision as a whole:
+    // authenticating the header and data on the mapping handle also fixes shapes and offsets.
+    internal static GgufTensorInfo[] BindOriginal(ModelValidationContext context, string configHash,
+        string modelHash, int count, string prefix, CancellationToken ct, params ModelCompanion[] companions)
+    {
+        var config = context.ReadCompanionFile("config.json", 64 * 1024, ct);
+        if (!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(config.Span))
+            .Equals(configHash, StringComparison.OrdinalIgnoreCase))
+            throw new EngineException(EngineError.InvalidModelSchema, "Unexpected upstream model configuration.", "config.json");
+        var tensors = context.Document.Tensors.Where(t => t.Name.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+        if (!context.Document.HasCompleteTensorRanges || tensors.Length != count || tensors.Any(t => t.SourceDtype != "BF16"))
+            throw new EngineException(EngineError.InvalidModelSchema, "Unexpected upstream BF16 tensor layout.", "tensors");
+        foreach (var file in companions) context.VerifyCompanion(file, ct);
+        context.VerifyFileSha256(modelHash, ct);
+        return tensors;
+    }
+
     internal static TranslationEncoding Read(ModelValidationContext context, string architecture,
         int configLimit, int manifestLimit, CancellationToken ct,
         out ReadOnlyMemory<byte> config, out ReadOnlyMemory<byte> manifest)

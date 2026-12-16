@@ -8,13 +8,36 @@ namespace Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 internal sealed class JevEmbedProfile(JevEmbedSpec spec, GgufTensorInfo[] bindings, JevEmbedBuffers buffers) : ValidatedModelProfile(bindings,
     256UL * 1024 * 1024, (ulong)buffers.CapacityBytes + 63 + 256 + 16UL * 1024 * 1024)
 {
+    internal bool IsOriginal => Tensors.Count == Spec.LearnedCount;
     internal JevEmbedBuffers Buffers { get; } = buffers;
     internal JevEmbedSpec Spec { get; } = spec;
     public override string ProfileName => Spec.Profile;
     internal static JevEmbedProfile? Validate(ModelValidationContext context, JevEmbedSpec spec, CancellationToken ct)
     {
         var doc = context.Document; var issues = context.Diagnostics; int before = issues.Count;
-        void Invalid(string key) => issues.Add(EngineError.InvalidModelSchema, key, null, "JevEmbed metadata/tensor differs from the frozen derived F32 GGUF profile.");
+        void Invalid(string key) => issues.Add(EngineError.InvalidModelSchema, key, null, "JevEmbed metadata/tensor differs from the frozen F32 profile.");
+        if (doc.FileFormat == ModelFileFormat.Safetensors)
+        {
+            if (!BitConverter.IsLittleEndian || !doc.HasCompleteTensorRanges || doc.Tensors.Count != spec.LearnedCount)
+            { Invalid("tensors"); return null; }
+            var rawConfig = context.ReadCompanionFile("config.json", 4096, ct);
+            if (Convert.ToHexStringLower(SHA256.HashData(rawConfig.Span)) != spec.ConfigHash)
+            { Invalid("config.json"); return null; }
+            var shapes = spec.TensorSpecs();
+            var original = new GgufTensorInfo[spec.LearnedCount];
+            var source = doc.Tensors.ToDictionary(t => t.Name, StringComparer.Ordinal);
+            for (int i = 0; i < original.Length; i++)
+            {
+                var (name, shape) = shapes[i];
+                if (!source.TryGetValue(name, out var t) || t.SourceDtype != "F32" ||
+                    !t.Dimensions.SequenceEqual(shape.AsEnumerable().Reverse().Select(x => (ulong)x)))
+                { Invalid(name); return null; }
+                original[i] = t;
+            }
+            context.VerifyCompanion(spec.TokenizerFile, ct);
+            context.VerifyFileSha256(spec.SourceHash, ct);
+            return new(spec, original, new(spec));
+        }
         if (Text(doc, "maomi.profile") != spec.Profile)
         { issues.Add(EngineError.UnsupportedProfile, "maomi.profile", null, "Only the exact JevEmbed derived GGUF F32 profile is supported."); return null; }
         if (doc.FileFormat != ModelFileFormat.Gguf || !BitConverter.IsLittleEndian) { Invalid("format/endianness"); return null; }

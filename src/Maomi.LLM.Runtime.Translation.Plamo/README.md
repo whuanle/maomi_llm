@@ -1,5 +1,7 @@
 # Maomi.LLM.Runtime.Translation.Plamo
 
+可直接调用 `PlamoTranslationRuntime.Load("models/plamo-3-translate-0.8b/model.safetensors")`。同目录保留固定版本的 `config.json` 和 `tokenizer.jsonl`。运行时直接映射 163 个 BF16 张量，从词表计算分词代价，在内存中生成全局与局部位置表。
+
 ## GGUF 单文件加载
 
 使用[导出工具](../../tools/model-export/export_hunyuan_gguf.py)将固定的 BF16 目录转换为 `maomiplamo` 布局。

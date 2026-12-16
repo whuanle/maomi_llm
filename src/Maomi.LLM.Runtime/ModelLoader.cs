@@ -109,7 +109,13 @@ public sealed class ModelLoader
             if (_buildConstants is not null) constants = _buildConstants(descriptor.ValidatedProfile, mapping, cancellationToken);
             else {
                 AdapterScope scope = new();
-                try { constants = descriptor.Adapter!.BuildConstantsCore(descriptor.ValidatedProfile,new(mapping,descriptor.Document!,descriptor.ValidatedProfile,scope),cancellationToken); }
+                try
+                {
+                    string? directory = descriptor.Document!.FileFormat == ModelFileFormat.Safetensors
+                        ? Path.GetDirectoryName(stream.Name) : null;
+                    constants = descriptor.Adapter!.BuildConstantsCore(descriptor.ValidatedProfile,
+                        new(mapping, descriptor.Document, descriptor.ValidatedProfile, scope, directory), cancellationToken);
+                }
                 finally { scope.Active=false; }
             }
             if (constants is null) throw new EngineException(EngineError.UnsupportedProfile,"Adapter returned no constants owner.","maomi.profile");
@@ -219,7 +225,7 @@ public sealed class ModelLoader
                 compute = profile is null ? SupportStatus.Unsupported : SupportStatus.Supported;
             }
 
-            bool quantized = !safetensors && document.Tensors.Any(t => t.Type is 2 or 8 or 12 or 14);
+            bool quantized = !safetensors && document.Tensors.Any(t => IsQuantized(t.Type));
             if (quantized && !HasSupportedQuantization(document))
             {
                 // Only version 2 is verified against independent official block decoder fixtures.
@@ -274,6 +280,8 @@ public sealed class ModelLoader
         return read == 9 && prefix[8] == (byte)'{' && !prefix[..4].SequenceEqual("GGUF"u8) && !prefix[..4].SequenceEqual("FUGG"u8);
     }
 
+    private static bool IsQuantized(uint type) => type is 2 or 6 or 8 or 11 or 12 or 13 or 14;
+
     private static bool HasSupportedQuantization(GgufDocument document) =>
         document.Metadata.TryGetValue("general.quantization_version", out GgufValue? value) &&
         value.Type == GgufValueType.UInt32 && value.Value is uint version &&
@@ -284,7 +292,7 @@ public sealed class ModelLoader
         document.Tensors.Select(t => new TensorCapability(t,
             t.ByteLength.HasValue ? SupportStatus.Supported : SupportStatus.Unsupported,
             compute == SupportStatus.Supported || (t.Type is 2 or 8 && HasSupportedQuantization(document)) ? SupportStatus.Supported :
-                architecture == SupportStatus.Supported || t.Type is 2 or 8 or 12 or 14 || !t.ByteLength.HasValue ?
+                architecture == SupportStatus.Supported || IsQuantized(t.Type) || !t.ByteLength.HasValue ?
                     SupportStatus.Unsupported : SupportStatus.NotEvaluated)).ToArray();
 }
 

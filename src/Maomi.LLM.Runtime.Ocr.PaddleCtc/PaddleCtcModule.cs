@@ -55,8 +55,15 @@ public sealed class PaddleCtcModule
     private sealed class AdapterImpl(PaddleCtcDefinition[] definitions)
         : ModelAdapter<FixedGraphPlanProfile, FixedGraphConstants>(definitions[0].Architecture, 32 * 1024 * 1024, 64)
     {
+        private readonly PaddleSource? _source = definitions.Length == 1 ? definitions[0].Source : null;
+        public override string? SafetensorsModelType => _source?.ModelType;
+        public override IReadOnlyList<string> GgufAliases => _source?.Aliases ?? base.GgufAliases;
+
         protected override FixedGraphPlanProfile? Validate(ModelValidationContext context, CancellationToken cancellationToken)
         {
+            if (_source is not null && (context.Document.FileFormat == ModelFileFormat.Safetensors ||
+                context.Document.Metadata["general.architecture"].Value as string != Architecture))
+                return FixedGraphPlanProfile.ValidateSource(context, definitions[0], _source, cancellationToken);
             string? id = context.Document.Metadata.TryGetValue("maomi.profile", out var value) ? value.Value as string : null;
             var definition = definitions.SingleOrDefault(d => d.Profile == id);
             if (definition is not null) return FixedGraphPlanProfile.Validate(context, definition, cancellationToken);

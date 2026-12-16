@@ -36,6 +36,9 @@ internal sealed class PlamoProfile : ValidatedModelProfile
         ("maomi.tokenizer.vocab_jsonl", "bdce9e430e65931b28c56de2054f52b4cf8ed59b322db125e016d724d06dbb0e")
     ];
 
+    internal static readonly ModelCompanion TokenizerFile = new("tokenizer.jsonl", 3526723,
+        "bdce9e430e65931b28c56de2054f52b4cf8ed59b322db125e016d724d06dbb0e");
+    internal bool IsOriginal { get; private init; }
     internal TranslationEncoding EncodingKind { get; }
     public override string ProfileName => EncodingKind == TranslationEncoding.Bf16
         ? "plamo-3-translate-0.8b" : "plamo-3-translate-0.8b-" + EncodingKind.ToString().ToLowerInvariant();
@@ -55,6 +58,15 @@ internal sealed class PlamoProfile : ValidatedModelProfile
             ct.ThrowIfCancellationRequested();
             if (!BitConverter.IsLittleEndian)
                 throw new EngineException(EngineError.UnsupportedEndian, "Plamo requires little endian.", "endianness");
+            if (context.Document.FileFormat == ModelFileFormat.Safetensors &&
+                context.Document.Tensors.Count == 163)
+            {
+                var original = TranslationWeights.BindOriginal(context,
+                    "b825929ff52a9b94f911df21622cde1a2edf0a71c0710ab06b0dc60c83cacbd0",
+                    "7c9f0066d166c075bdbe83ada3d444e08bd7a6ee3f345f47a1f3c442aa6898c5",
+                    163, "", ct, TokenizerFile);
+                return new(TranslationEncoding.Bf16, original) { IsOriginal = true };
+            }
             var encoding = TranslationWeights.Read(context, "maomiplamo", MaximumConfigBytes, 256 * 1024,
                 ct, out var config, out var manifestBytes);
             ValidateConfig(config, ct);

@@ -6,7 +6,7 @@ namespace Maomi.LLM.Runtime.Extensibility;
 internal sealed class ModelSourceFiles(string? directory, long allowance)
 {
     private long _charged;
-    internal byte[] Read(string name, int maximumBytes, CancellationToken ct)
+    private FileStream Open(string name, int maximumBytes, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(name);
         if (directory is null) throw new EngineException(EngineError.InvalidModelSchema, "Companion files require a local safetensors path.", name);
@@ -22,7 +22,26 @@ internal sealed class ModelSourceFiles(string? directory, long allowance)
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
                 throw new EngineException(EngineError.IoError, "Companion files must not be symlinks or reparse points.", name);
         }
-        using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1);
+        return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1);
+    }
+
+    internal void Verify(ModelCompanion companion, CancellationToken ct)
+    {
+        if (ModelIntegrity.BufferBytes > allowance - _charged)
+            throw new EngineException(EngineError.BudgetExceeded, "Insufficient companion verification allowance.", companion.Name);
+        using var stream = Open(companion.Name, companion.Bytes, ct);
+        if (stream.Length != companion.Bytes)
+            throw new EngineException(EngineError.InvalidModelSchema, "Unexpected companion length.", companion.Name);
+        try { ModelIntegrity.Verify(stream, companion.Sha256, ct); }
+        catch (EngineException ex) when (ex.Code == EngineError.InvalidModelSchema)
+        {
+            throw new EngineException(ex.Code, $"Integrity check failed for {companion.Name}.", companion.Name, innerException: ex);
+        }
+    }
+
+    internal byte[] Read(string name, int maximumBytes, CancellationToken ct)
+    {
+        using var stream = Open(name, maximumBytes, ct);
         if (!stream.CanRead || !stream.CanSeek) throw new EngineException(EngineError.IoError, "Companion must be readable and seekable.", name);
         long length = stream.Length;
         if (length > maximumBytes || length > Array.MaxLength) throw new EngineException(EngineError.LimitExceeded, "Companion file exceeds policy.", name);

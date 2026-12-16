@@ -8,6 +8,8 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Maomi.LLM.Runtime.Translation/NativeResources.cs" Link="Shared/NativeResources.cs" />
+    <EmbeddedResource Include="Native/*.json" LogicalName="Native.%(Filename).json" />
     <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
     <InternalsVisibleTo Include="Maomi.LLM.M2M100.Tests" />
     <None Remove="README.md" />

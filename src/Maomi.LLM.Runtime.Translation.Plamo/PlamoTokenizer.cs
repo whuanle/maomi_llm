@@ -20,9 +20,9 @@ internal sealed class PlamoTokenizer
     internal IReadOnlyDictionary<string, string> Languages => _languages;
     internal static bool IsPythonWhitespace(int scalar) => scalar is >= 9 and <= 13 or >= 28 and <= 32 or 133 or 160 or 5760 or >= 8192 and <= 8202 or 8232 or 8233 or 8239 or 8287 or 12288;
 
-    internal PlamoTokenizer(byte[] vocab, byte[] costs, byte[] prompt, CancellationToken ct)
+    internal PlamoTokenizer(byte[] vocab, byte[]? costs, byte[] prompt, CancellationToken ct)
     {
-        if (costs.Length != _costs.Length * 4) throw PlamoProfile.SchemaError("costs", "Wrong unigram cost count.");
+        if (costs is not null && costs.Length != _costs.Length * 4) throw PlamoProfile.SchemaError("costs", "Wrong unigram cost count.");
         var seen = new HashSet<string>(StringComparer.Ordinal);
         int id = 0, unknown = 0, control = 0, normal = 0, bytes = 0;
         using var reader = new StringReader(StrictUtf8.GetString(vocab));
@@ -39,8 +39,8 @@ internal sealed class PlamoTokenizer
             int[] scalars = Scalars(token);
             if (token.Length == 0 || !seen.Add(token) || scalars.Contains(Boundary) || scalars.Length > 32 || StrictUtf8.GetByteCount(token) > 48 || !double.IsFinite(score))
                 throw PlamoProfile.SchemaError("vocab", "Invalid vocabulary spelling or score.");
-            int cost = BinaryPrimitives.ReadInt32LittleEndian(costs.AsSpan(id * 4, 4));
-            if (Math.Round(score * 10000, MidpointRounding.ToEven) != cost) throw PlamoProfile.SchemaError("costs", "Exported cost disagrees with finite rounded score.");
+            int cost = checked((int)Math.Round(score * 10000, MidpointRounding.ToEven));
+            if (costs is not null && BinaryPrimitives.ReadInt32LittleEndian(costs.AsSpan(id * 4, 4)) != cost) throw PlamoProfile.SchemaError("costs", "Exported cost disagrees with finite rounded score.");
             _tokens[id] = token; _costs[id] = cost;
             string type = row[2].GetString()!;
             if (type == "BYTE")

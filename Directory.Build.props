@@ -7,6 +7,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsAotCompatible>true</IsAotCompatible>
-    <MaomiPackageVersion Condition="'$(MaomiPackageVersion)' == ''">0.1.0-beta.2</MaomiPackageVersion>
+    <MaomiPackageVersion Condition="'$(MaomiPackageVersion)' == ''">0.1.0-beta.3</MaomiPackageVersion>
   </PropertyGroup>
 </Project>

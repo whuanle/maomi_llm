@@ -17,12 +17,12 @@ Maomi 的 `ModelLoader.Load(...)` 接收已实现模型 profile 的 GGUF，也�
 | Granite Docling v2 500M | safetensors | 尚无该模型的 Maomi 导出 | 待视觉、文档解码和架构适配 |
 | GLM-OCR | safetensors | 尚无该模型的 Maomi 导出 | 待视觉、tokenizer 和架构适配 |
 | LightOnOCR-3 0.8B | safetensors | 尚无该模型的 Maomi 导出 | 待 Qwen3.5 视觉/混合注意力适配 |
-| PP-OCRv6 Small | Paddle，det + rec | 尚无 v6 的 Maomi 导出 | 不能使用 v4 的 profile 代替 |
+| PP-OCRv6 | Tiny / Small 检测，Small / Medium 识别 | ONNX 检测及识别，Safetensors 和 GGUF 识别 | PpOcrV6Runtime.LoadDetector 和 Load |
 | HY-MT2 1.8B | safetensors；官方另有 GGUF | 官方 `Hy-MT2-1.8B-Q8_0.gguf` 可单独取得 | 官方 GGUF 尚不等于 Maomi 已支持 |
 | NLLB-200 distilled 600M | PyTorch | 尚无该模型的 Maomi 导出 | 待 encoder-decoder 和 tokenizer 适配 |
 | Marian OPUS 英中 | PyTorch | 已有本地研究用 F16/Q8_0 自定义 GGUF | 对应可执行 profile 尚未完成 |
-| JevEmbed Qwen3 0.6B | safetensors | 尚无该模型的 Maomi 导出 | 待编码、池化和决策评分适配 |
-| JevEmbed KaLM Mini | safetensors + 自定义编码实现 | 尚无该模型的 Maomi 导出 | 待双向编码、池化和决策评分适配 |
+| JevEmbed Qwen3 0.6B | F32 Safetensors | 原始权重、config.json、tokenizer.json | [直接加载并生成向量](safetensors.md) |
+| JevEmbed KaLM Mini | F32 Safetensors | 原始权重、config.json、tokenizer.json | [直接加载并生成向量](safetensors.md) |
 | JevOS v4 | 官方 Q8 GGUF；另有 OpenVINO | `jevos-v4-q8_0.gguf` | 本轮默认元数据额度先拒绝解析，尚未进入架构/计算验证 |
 
 ## 2. 下载方法与目录
@@ -108,33 +108,30 @@ python tools/model-bench/download.py --root G:/models/maomi-bench --only lighton
 
 Maomi 加载文件：**待 Qwen3.5 视觉、混合注意力和 tokenizer 适配及 GGUF 导出**。本轮使用 OCR-3 的 0.8B，不是早期 OCR-2 1B；不能替换权重后继续沿用另一代模型的执行计划。上游转录模式为图像加空文字提示、关闭 thinking。
 
-### 3.4 飞桨 PP-OCRv6 Small：必须同时准备 det 与 rec
+### 3.4 飞桨 PP-OCRv6 文字检测和识别
 
-来源：[det 固定版本](https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det/tree/106c97591b235f607453300d9fc8c1cad1b25488) · [rec 固定版本](https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec/tree/bd619643acac4b9650c040234da8d944476ee3f1)。
+在 Console 项目中引用 [Maomi.LLM.Models](https://www.nuget.org/packages/Maomi.LLM.Models)、[Maomi.LLM.Runtime.Ocr.PpOcrV6](https://www.nuget.org/packages/Maomi.LLM.Runtime.Ocr.PpOcrV6) 和 [Maomi.LLM.Runtime.Ocr.StbImageSharp](https://www.nuget.org/packages/Maomi.LLM.Runtime.Ocr.StbImageSharp)。新 ID 及检测入口需要对应源码版。将待识别的图片放在项目目录，命名为 `agenda.png`。
 
-```powershell
-python tools/model-bench/download.py --root G:/models/maomi-bench --only pp-ocrv6-small-det pp-ocrv6-small-rec
+```csharp
+using Maomi.LLM.Models;
+using Maomi.LLM.Runtime.Models.Ocr;
+using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
+
+using var downloader = new ModelDownloader();
+var det = await downloader.DownloadAsync("pp-ocrv6-tiny-det-onnx", "models");
+var rec = await downloader.DownloadAsync("pp-ocrv6-small-rec-safetensors", "models");
+
+using var detector = PpOcrV6Runtime.LoadDetector(det.EntryPath);
+using var recognizer = PpOcrV6Runtime.Load(rec.EntryPath);
+var page = OcrImage.Load("agenda.png");
+
+foreach (var (box, result) in detector.Recognize(page.AsView(), recognizer))
+{
+    Console.WriteLine($"({box.X}, {box.Y})  {result.Text}");
+}
 ```
 
-目录必须分开，因为两者有同名文件：
-
-```text
-G:/models/maomi-bench/
-  pp-ocrv6-small-det/
-    inference.pdiparams
-    inference.json
-    inference.yml
-    README.md
-  pp-ocrv6-small-rec/
-    inference.pdiparams
-    inference.json
-    inference.yml
-    README.md
-```
-
-det 权重 9,817,888 B，用来找文本区域；rec 权重 21,074,618 B，用来识别区域中的文字。识别配置中的字符表也须保留，不能拿其他版本的字典替换。
-
-Maomi 加载文件：**尚无 PP-OCRv6 Small 的受支持导出**。需要分别导出/适配 det 和 rec，并实现图像归一化、检测框后处理、区域裁剪与识别解码。项目已有的 PP-OCRv4 合同及 `rec-f32.gguf`、`det320-f32.gguf`、`det640-f32.gguf` 属于另一版本，不能当作 v6 使用。
+已有文字行可跳过检测。Small 和 Medium 的识别 ID 分别以 `pp-ocrv6-small-rec-` 和 `pp-ocrv6-medium-rec-` 开头，可选 `onnx`、`safetensors`、`gguf-f16`、`gguf-f32`。两个检测 ID 为 `pp-ocrv6-tiny-det-onnx` 和 `pp-ocrv6-small-det-onnx`。原始 Paddle 格式的 `pp-ocrv6-small-rec` 和 `pp-ocrv6-small-det` 仍用于源模型研究。
 
 ## 4. 翻译模型
 
@@ -234,7 +231,7 @@ python tools/model-bench/download.py --root G:/models/maomi-bench --only jevembe
 
 下载的是合并权重，日常参考推理不必再下载并叠加 `lora/adapter_model.safetensors`。池化使用该版本发布的 last-token 配置，决策规则按 `jevembed.yaml` 保留。
 
-Maomi 加载文件：**待 Qwen3 编码器、tokenizer、池化/归一化、提示渲染及 Choice/Noul/Score 评分一并适配并导出**。它不使用当前事件参考模型的 16 维事件特征，也不能因为同属 embedding 就直接套用 MiniLM 的 BERT profile。
+使用 `JevEmbedRuntime.Load` 直接加载固定版本的 `model.safetensors`，保留 `config.json` 和 `tokenizer.json`。推理使用 C# 实现。
 
 ### 5.2 JevEmbed KaLM Mini v2.5
 
@@ -257,7 +254,7 @@ python tools/model-bench/download.py --root G:/models/maomi-bench --only jevembe
 
 `config.json` 中的自定义实现绑定到 `modeling.py`，不能删除该文件后换成默认因果 Qwen2 运行，再把不同输出视作同一模型结果。这里同样使用合并权重，无需重复叠加 LoRA。
 
-Maomi 加载文件：**待对应双向编码和均值池化的纯 C# profile 完成并导出**。Python `modeling.py` 是离线参考资产，未来 Maomi 部署由 C# 实现其数学行为，不在运行时执行这段 Python。
+使用 `JevEmbedRuntime.Load` 直接加载固定版本的 `model.safetensors`。双向编码和均值池化均由 C# 实现。
 
 ### 5.3 JevOS v4：GGUF 与 OpenVINO 是两条不同使用路径
 

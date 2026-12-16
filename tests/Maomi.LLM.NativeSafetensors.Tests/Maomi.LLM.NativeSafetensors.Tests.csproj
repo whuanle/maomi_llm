@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.LLM.Models/Maomi.LLM.Models.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.JevEmbed/Maomi.LLM.Runtime.Embedding.JevEmbed.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Translation.Hunyuan/Maomi.LLM.Runtime.Translation.Hunyuan.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Translation.IndexTranslate/Maomi.LLM.Runtime.Translation.IndexTranslate.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Translation.Plamo/Maomi.LLM.Runtime.Translation.Plamo.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Translation.M2M100/Maomi.LLM.Runtime.Translation.M2M100.csproj" />
+  </ItemGroup>
+</Project>

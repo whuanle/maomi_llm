@@ -2,11 +2,14 @@
   <PropertyGroup>
     <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
     <PackageId>Maomi.LLM.Runtime.Onnx</PackageId>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>true</IsPackable>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <Description>Bounded ONNX inference on Maomi.LLM.Runtime CPU kernels.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PpOcrV6" />
+    <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
     <Compile Include="../ModelKernels/RowMean.cs" Link="Shared/RowMean.cs" />
     <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
     <None Remove="README.md" />

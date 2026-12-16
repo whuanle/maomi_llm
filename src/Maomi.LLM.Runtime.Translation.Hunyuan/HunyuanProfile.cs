@@ -29,6 +29,9 @@ internal sealed class HunyuanProfile : ValidatedModelProfile
         ("maomi.tokenizer.unicode_categories_json", "90f91034a867ee40a6bb1fb8ea557b64b578a731591fc4a31264147f8de4f4e1")
     ];
 
+    internal static readonly ModelCompanion TokenizerFile = new("tokenizer.json", 9527287,
+        "b475bbef1b0b2fd57dcb865332b546475bd1ede2deb3bb91bafd0c047a8a530a");
+    internal bool IsOriginal { get; private init; }
     internal TranslationEncoding EncodingKind { get; }
     public override string ProfileName => EncodingKind == TranslationEncoding.Bf16
         ? "hy-mt3-1.8b" : "hy-mt3-1.8b-" + EncodingKind.ToString().ToLowerInvariant();
@@ -48,6 +51,15 @@ internal sealed class HunyuanProfile : ValidatedModelProfile
             ct.ThrowIfCancellationRequested();
             if (!BitConverter.IsLittleEndian)
                 throw new EngineException(EngineError.UnsupportedEndian, "Hunyuan requires little endian.", "endianness");
+            if (context.Document.FileFormat == ModelFileFormat.Safetensors &&
+                context.Document.Tensors.Count == 354)
+            {
+                var original = TranslationWeights.BindOriginal(context,
+                    "478ada4b2ad7673c55fb76c1fa2501a2751bf55d545c32807275e3198428f0f6",
+                    "60f9eeed302c887606f4fee9e96a3113b751123a5132651fdcfd39f2a82bf9f6",
+                    354, "", ct, TokenizerFile);
+                return new(TranslationEncoding.Bf16, original) { IsOriginal = true };
+            }
             var encoding = TranslationWeights.Read(context, "maomihunyuan", MaximumConfigBytes, 256 * 1024,
                 ct, out var config, out var manifestBytes);
             ValidateConfig(config, ct);

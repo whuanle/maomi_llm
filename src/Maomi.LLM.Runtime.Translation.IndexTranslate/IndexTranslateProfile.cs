@@ -12,12 +12,18 @@ internal sealed class IndexTranslateProfile : ValidatedModelProfile
     internal const string ModelDigest = "8101f43f927c614d8e8db09819a7d5c76c55589b9245d8c6df05950fa34d0685";
     internal const string ManifestDigest = "db1b9a372dddedf6ba8d9e2c9d6ec3fc0fd9e8ece25c8132ab8fe092759301cc";
     internal const string ConfigDigest = "ca28c0d8123a4405ec3b3f48e2501c5220309ae35a9b865780e0f1851f883790";
+    // The upstream checkpoint also contains 297 visual and 15 MTP tensors. Only the 320 text tensors are bound.
     // Covers tokenizer JSON/DOM overlap, 248077 token strings/byte fragments, rank dictionary
     // and its construction vocabulary, NFC/category tables, all 12 auxiliary copies and positions.
     // Neural tensors remain mapped. No session workspace is admitted by this foundation.
     internal const ulong ConstantAllowance = 512UL * 1024 * 1024;
     internal const ulong ConstructionAllowance = ConstantAllowance - IndexTranslateStatePool.Capacity * IndexTranslateStatePool.Allowance;
     private readonly Dictionary<string, int> _slots;
+    internal static readonly ModelCompanion TokenizerFile = new("tokenizer.json", 12807196,
+        "fe000e3ed39ed12b8d2481d527d44f93c65d37e87645d2dcc80d1bf9d50d2927");
+    internal static readonly ModelCompanion TokenizerConfig = new("tokenizer_config.json", 16712,
+        "e611fbccc7c29ef3b1cafb1cb7ea548d189968632901d678fd62be68c47885de");
+    internal bool IsOriginal { get; private init; }
     internal TranslationEncoding EncodingKind { get; }
     public override string ProfileName => EncodingKind == TranslationEncoding.Bf16
         ? "index-translate-2b-text-bf16" : "index-translate-2b-text-" + EncodingKind.ToString().ToLowerInvariant();
@@ -43,6 +49,15 @@ internal sealed class IndexTranslateProfile : ValidatedModelProfile
         {
             ct.ThrowIfCancellationRequested();
             if (!BitConverter.IsLittleEndian) throw new EngineException(EngineError.UnsupportedEndian, "Little endian is required.", "endianness");
+            if (context.Document.FileFormat == ModelFileFormat.Safetensors &&
+                context.Document.Tensors.Count == 632)
+            {
+                var original = TranslationWeights.BindOriginal(context,
+                    "ed1c1723241f23f7f4e23430759cbd7dcfb4103cbdfe052bfe7626b57c2615b4",
+                    "2f499211fe352913464be69365e2e5724f913051efb3ae2b6fd0fa617a4c0b60",
+                    320, "model.language_model.", ct, TokenizerFile, TokenizerConfig);
+                return new(TranslationEncoding.Bf16, original) { IsOriginal = true };
+            }
             var encoding = TranslationWeights.Read(context, "maomiindextranslate", 65536, 128 * 1024,
                 ct, out var config, out var manifest);
             ValidateConfig(config, ct);

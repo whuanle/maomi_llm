@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.LLM.Runtime.Ocr.PpOcrV5</PackageId><Description>CPU text line recognition with the PP-OCRv5 Mobile GGUF profile.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
+  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.LLM.Runtime.Ocr.PpOcrV5</PackageId><Description>CPU text line recognition with the PP-OCRv5 Mobile Safetensors and GGUF profiles.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
   <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PaddleCtc/Maomi.LLM.Runtime.Ocr.PaddleCtc.csproj" /><None Include="README.md" Pack="true" PackagePath="/" /></ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="graph.json" LogicalName="graph.json" />
+    <EmbeddedResource Include="characters.json" LogicalName="characters.json" />
+  </ItemGroup>
 </Project>

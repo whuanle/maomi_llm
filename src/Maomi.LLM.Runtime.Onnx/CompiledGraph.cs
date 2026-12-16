@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels.Scalar;
@@ -17,7 +18,7 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
             arena.AsSpan(offset / 4, graph.Tensors[v.Slot].Elements);
     }
 
-    internal void Execute(CpuKernelDispatch cpu, float[] arena, CancellationToken ct, int? stop = null)
+    internal void Execute(CpuKernelDispatch cpu, float[] arena, CancellationToken ct, int? stop = null, ImageWork? work = null)
     {
         int count = stop ?? code.Length;
         for (int i = 0; i < count; i++)
@@ -31,6 +32,31 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
                 var input = Read(arena, args[1]);
                 i = swish.End;
                 Activate(input, arena.AsSpan(graph.Offsets[code[i].Output] / 4, input.Length), swish, ct);
+                continue;
+            }
+            if (cpu.UsesFp32Fma && i > _pool && (n.Op is Op.Relu or Op.Resize) &&
+                MatchJoin(i, count, arena) is int join)
+            {
+                if (work == null || !work.TryRun(this, cpu, join, Partition.Join, arena, ct))
+                    JoinPlanes(join, arena, 0, code[join].Shape[1], ct);
+                i = join;
+                continue;
+            }
+            if (cpu.UsesFp32Fma && i > _pool && i + 1 < count && (n.Op is Op.Mul or Op.Resize) &&
+                CanFuseResidual(i, arena))
+            {
+                if (work == null || !work.TryRun(this, cpu, i, Partition.Residual, arena, ct))
+                    Residual(i, arena, 0, n.Shape[1], ct);
+                i++;
+                continue;
+            }
+            if (work != null && i > _pool && (n.Op == Op.Sigmoid || n.Op == Op.Concat && n.Axis == 1 && args.Length <= 16) &&
+                n.Shape is [1, _, _, _] && graph.Tensors[n.Output].Elements >= 128 * 1024 &&
+                work.TryRun(this, cpu, i, Partition.Stripes, arena, ct)) continue;
+            if (work != null && i > _pool && CanSplitPlanes(i, n) &&
+                work.TryRun(this, cpu, i, Partition.Planes, arena, ct))
+            {
+                if (_gates?[i] is { } fused) i = fused.End;
                 continue;
             }
             var a = Read(arena, args[0]);
@@ -86,6 +112,43 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
                 continue;
             }
             if (i < _pool && RunChannelsLast(cpu, i, n, a, b, c, y, ct)) continue;
+            if (i > _pool && (n.Op is Op.Conv or Op.ConvTranspose) && cpu.UsesFp32Fma && sy[0] == 1)
+            {
+                var partition = Classify(n);
+                if (partition == Partition.Spatial && i + 1 < count && code[i + 1] is { Op: Op.Relu } relu &&
+                    relu.Inputs[0].Slot == n.Output && graph.Consumers[n.Output] == 1 && graph.Output != n.Output &&
+                    FixedWeights(n))
+                {
+                    var dest = arena.AsSpan(graph.Offsets[relu.Output] / 4, y.Length);
+                    if (!a.Overlaps(dest))
+                    {
+                        if (work == null || !work.TryRun(this, cpu, i, Partition.SpatialRelu, arena, ct))
+                            SpatialRows(n, a, b, c, dest, 0, sy[2], ct, true);
+                        i++;
+                        continue;
+                    }
+                }
+                if (partition == Partition.Transposed && i + 4 < count && IsUpsamplePair(i, a, arena))
+                {
+                    if (work == null || !work.TryRun(this, cpu, i, Partition.UpsamplePair, arena, ct))
+                        UpsamplePair(arena, i, 0, sa[2], ct);
+                    i += 4;
+                    continue;
+                }
+                if (partition == Partition.PixelTiles && i + 6 < count && IsGatedPair(i, n))
+                {
+                    if (work == null || !work.TryRun(this, cpu, i, Partition.GatedPair, arena, ct))
+                        GatedPair(cpu, arena, i, 0, Units(n, partition), ct);
+                    i += 6;
+                    continue;
+                }
+                if (work != null && work.TryRun(this, cpu, i, partition, arena, ct)) continue;
+                if (partition is Partition.Spatial or Partition.PixelTiles or Partition.Transposed or Partition.PaddedDepthwise)
+                {
+                    ComputeRange(partition, cpu, n, a, b, c, y, 0, Units(n, partition), ct);
+                    continue;
+                }
+            }
             switch (n.Op)
             {
                 case Op.AttentionScratch: break; // Reserved by the planner. The attention kernel initializes it.
@@ -123,10 +186,20 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
                     };
                     cpu.Binary(a, sa, b, sb, y, sy, kind, ct);
                     break;
+                case Op.Clip:
+                    for (int j = 0; j < y.Length; j++)
+                    {
+                        if ((j & 1023) == 0) ct.ThrowIfCancellationRequested();
+                        y[j] = MathF.Min(c[0], MathF.Max(b[0], a[j]));
+                    }
+                    break;
                 case Op.Sigmoid: cpu.Sigmoid(a, y, ct); break;
                 case Op.Erf: cpu.Erf(a, y, ct); break;
                 case Op.HardSigmoid: K.Unary(a, y, TensorUnaryOperation.HardSigmoid, n.Alpha, n.Beta, ct); break;
-                case Op.Relu: K.Unary(a, y, TensorUnaryOperation.Relu, ct: ct); break;
+                case Op.Relu:
+                    if (cpu.UsesFp32Fma) Relu(a, y, ct);
+                    else K.Unary(a, y, TensorUnaryOperation.Relu, ct: ct);
+                    break;
                 case Op.Sqrt: K.Unary(a, y, TensorUnaryOperation.Sqrt, ct: ct); break;
                 case Op.Softmax:
                     if (n.Axis == sa.Length - 1 && (cpu.UsesFp32Fma && n.Output == graph.Output && sa[^1] >= 1024 ||
@@ -137,7 +210,9 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
                 case Op.Transpose: K.Transpose(a, sa, y, sy, n.Axes, ct); break;
                 case Op.Slice: K.Slice(a, sa, y, sy, n.Axes, n.Steps, ct); break;
                 case Op.ReduceMean:
-                    if (!Models.RowMean.TryReduce(cpu, a, sa, y, n.Axes, ct))
+                    if (sa.Length == 4 && n.Axes is [2, 3])
+                        PlaneMeans(a, y, false, ct);
+                    else if (!Models.RowMean.TryReduce(cpu, a, sa, y, n.Axes, ct))
                         K.ReduceMean(a, sa, y, sy, n.Axes, n.Keep, ct);
                     break;
                 case Op.Concat:
@@ -147,6 +222,12 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
                         K.ConcatPart(Read(arena, input), input.Shape, y, sy, n.Axis, offset, ct);
                         offset += input.Shape[n.Axis];
                     }
+                    break;
+                case Op.Resize:
+                    Upsample(a, y, sy[3], n.Axis, ct);
+                    break;
+                case Op.ConvTranspose:
+                    Transpose2x2(a, b, y, sa, sy[1], ct);
                     break;
                 case Op.Conv:
                     cpu.Conv2D(a, sa, b, sb, c, y, sy, n.Strides, n.Pads, n.Dilations, n.Groups, ct);
@@ -166,19 +247,10 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
                         K.Gemm(a, sa, b, sb, c.IsEmpty ? [0f] : c, c.IsEmpty ? [] : args[2].Shape,
                             y, sy, n.TransA, n.TransB, n.Alpha, n.Beta, ct);
                     break;
-                case Op.AveragePool: Pool(a, sa, y, n, ct, i == _pool); break;
+                case Op.MaxPool:
+                case Op.AveragePool: Pool(a, sa, y, n, ct, i == _pool, cpu.UsesFp32Fma); break;
                 case Op.GlobalAveragePool:
-                    int plane = sa[2] * sa[3];
-                    for (int p = 0; p < y.Length; p++)
-                    {
-                        float sum = 0;
-                        for (int k = 0; k < plane; k++)
-                        {
-                            if ((k & 1023) == 0) ct.ThrowIfCancellationRequested();
-                            sum += a[p * plane + k];
-                        }
-                        y[p] = sum / plane;
-                    }
+                    PlaneMeans(a, y, true, ct);
                     break;
                 case Op.BatchNormalization:
                     Normalize(a, sa, b, c, Read(arena, args[3]), Read(arena, args[4]), y, n.Alpha, ct, i < _pool);
@@ -211,10 +283,58 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
         }
     }
 
-    private static void Pool(ReadOnlySpan<float> x, int[] shape, Span<float> y, Instruction n, CancellationToken ct, bool channelsLast)
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void Upsample(ReadOnlySpan<float> input, Span<float> output, int width, int scale, CancellationToken ct)
+    {
+        int source = 0;
+        for (int pos = 0; pos < output.Length; pos += width * scale)
+        {
+            ct.ThrowIfCancellationRequested();
+            var row = output.Slice(pos, width);
+            for (int col = 0; col < width; col += scale) row.Slice(col, scale).Fill(input[source++]);
+            for (int i = 1; i < scale; i++) row.CopyTo(output.Slice(pos + width * i, width));
+        }
+    }
+
+    // IOHW weights with stride equal to the kernel. Each input pixel writes a distinct 2x2 tile.
+    private static void Transpose2x2(ReadOnlySpan<float> x, ReadOnlySpan<float> weights, Span<float> output,
+        int[] shape, int channels, CancellationToken ct)
+    {
+        int inputs = shape[1], width = shape[3], plane = shape[2] * width;
+        output.Clear();
+        for (int batch = 0; batch < shape[0]; batch++)
+        for (int o = 0; o < channels; o++)
+        for (int i = 0; i < inputs; i++)
+        {
+            var w = weights.Slice((i * channels + o) * 4, 4);
+            int dest = (batch * channels + o) * 4 * plane;
+            int src = (batch * inputs + i) * plane;
+            for (int row = 0; row < shape[2]; row++, dest += 4 * width)
+            {
+                ct.ThrowIfCancellationRequested();
+                for (int col = 0; col < width; col++)
+                {
+                    float value = x[src++];
+                    int j = dest + col * 2;
+                    output[j] += value * w[0];
+                    output[j + 1] += value * w[1];
+                    output[j + width * 2] += value * w[2];
+                    output[j + width * 2 + 1] += value * w[3];
+                }
+            }
+        }
+    }
+
+    private static void Pool(ReadOnlySpan<float> x, int[] shape, Span<float> y, Instruction n, CancellationToken ct, bool channelsLast, bool fast)
     {
         int h = shape[2], w = shape[3], pos = 0;
-        if (channelsLast && h == 3 && w % 2 == 0 && n.Strides is [3, 2] &&
+        if (fast && n.Op == Op.MaxPool && !channelsLast && n.Kernel is [2, 2] &&
+            n.Strides is [1, 1] && n.Pads is [0, 0, 1, 1])
+        {
+            MaxPool2x2(x, y, h, w, ct);
+            return;
+        }
+        if (n.Op == Op.AveragePool && channelsLast && h == 3 && w % 2 == 0 && n.Strides is [3, 2] &&
             n.Kernel is [3, 2] && n.Pads is [0, 0, 0, 0])
         {
             Pool3x2(x, shape[1], w, y, ct);
@@ -228,16 +348,17 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
             long top = (long)r * n.Strides[0] - n.Pads[0], left = (long)col * n.Strides[1] - n.Pads[1];
             int y0 = (int)Math.Max(top, 0), y1 = (int)Math.Min(h, top + n.Kernel[0]);
             int x0 = (int)Math.Max(left, 0), x1 = (int)Math.Min(w, left + n.Kernel[1]);
-            double sum = 0;
+            double sum = n.Op == Op.MaxPool ? double.NegativeInfinity : 0;
             for (int row = y0; row < y1; row++)
             for (int j = x0; j < x1; j++)
             {
                 if ((j & 1023) == 0) ct.ThrowIfCancellationRequested();
                 int pixel = row * w + j;
-                sum += x[channelsLast ? pixel * shape[1] + plane / (h * w) : plane + pixel];
+                float value = x[channelsLast ? pixel * shape[1] + plane / (h * w) : plane + pixel];
+                sum = n.Op == Op.MaxPool ? Math.Max(sum, value) : sum + value;
             }
             long count = n.Keep ? (long)n.Kernel[0] * n.Kernel[1] : (y1 - y0) * (x1 - x0);
-            y[pos++] = (float)(sum / count);
+            y[pos++] = (float)(n.Op == Op.MaxPool ? sum : sum / count);
         }
     }
 }

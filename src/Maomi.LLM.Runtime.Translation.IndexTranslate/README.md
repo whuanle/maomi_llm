@@ -1,5 +1,7 @@
 # IndexTranslate native CPU translation
 
+Use `IndexTranslateRuntime.Load("models/index-translate-2b/model.safetensors")` with the original `config.json`, `tokenizer.json` and `tokenizer_config.json`. The adapter verifies the entire pinned file and binds the 320 language tensors out of 632. Text translation uses the 33 added tokens in the tokenizer configuration. Vision and MTP inference are outside this profile.
+
 ## Standalone GGUF
 
 Convert the pinned BF16 directory with the [exporter](../../tools/model-export/export_hunyuan_gguf.py).

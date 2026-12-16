@@ -12,8 +12,9 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
     private static JevHeads Shape(JevEmbedSpec spec) => new(spec.QueryHeads, spec.KvHeads, spec.HeadWidth, spec.Causal);
     private readonly JevHeadWork _attention = new(model.CpuScheduler, model.Kernels, Shape(lease.Profile.Spec));
     private JevEmbedSpec Spec => lease.Profile.Spec;
-    internal void Forward(Span<byte> arena, ReadOnlySpan<int> ids, JevEmbedBuffers plan, IJevEmbedTrace? trace, CancellationToken ct)
+    internal void Forward(Span<byte> arena, ReadOnlySpan<int> ids, JevEmbedConstants constants, IJevEmbedTrace? trace, CancellationToken ct)
     {
+        var plan = constants.Buffers;
         var s = Spec; int n = ids.Length, h = s.Hidden;
         Span<float> hidden = plan.Float(arena,Slot.Hidden,n*h), norm = plan.Float(arena,Slot.Norm,n*h), projection = plan.Float(arena,Slot.Projected,n*h);
         Span<float> q = plan.Float(arena,Slot.Q,n*s.QueryWidth), k = plan.Float(arena,Slot.K,n*s.KvWidth), v = plan.Float(arena,Slot.V,n*s.KvWidth);
@@ -41,7 +42,12 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
             // already resides in q/k. Rotate and attend directly from that storage.
             var queries = s.IsQwen3 ? q : qh;
             var keys = s.IsQwen3 ? k : kh;
-            Rotate(queries,keys,n,ct);
+            if (constants.Cos is { } cos && constants.Sin is { } sin)
+            {
+                JevEmbedMath.Rope(queries, cos, sin, n, s.QueryHeads, s.HeadWidth, ct);
+                JevEmbedMath.Rope(keys, cos, sin, n, s.KvHeads, s.HeadWidth, ct);
+            }
+            else Rotate(queries,keys,n,ct);
             bool packed = n >= 12 && model.Kernels.Mode == CpuKernelMode.Avx2 && Avx2.IsSupported;
             if (packed)
             {

@@ -39,6 +39,8 @@ internal sealed class FixedNode
 }
 internal sealed class FixedGraph
 {
+    // Native source weights are folded once after admission. Legacy GGUF reads its mapped slots.
+    internal float[][]? Folded { get; set; }
     internal required FixedValue[] Values { get; init; }
     internal required FixedNode[] Nodes { get; init; }
     internal required TensorGraph Graph { get; init; }
@@ -51,30 +53,43 @@ internal sealed class FixedGraph
 // The SHA guard is the registration boundary: there is no arbitrary graph registration.
 // Parsing/compilation during Inspect is temporary. Load rebuilds the accounted immutable
 // nodes after the model reservation has been resized to resident bytes.
-internal sealed class FixedGraphPlanProfile : ValidatedModelProfile
+internal sealed partial class FixedGraphPlanProfile : ValidatedModelProfile
 {
     private readonly PaddleCtcDefinition _definition;
     internal PaddleCtcDefinition Definition => _definition;
     private readonly string _json;
-    private readonly GgufValue _characters;
+    private readonly GgufValue? _characters;
     internal const int RecognitionScratchBytes = 48 * 320 * 3;
     private readonly ChannelsLastPlan.Layout _layout;
     internal int WorkspaceCapacity { get; }
     internal int TraceCapacity => checked(WorkspaceCapacity + _layout.TraceBytes);
     internal int FastWorkspaceCapacity { get; }
     private FixedGraphPlanProfile(PaddleCtcDefinition definition, string json, GgufTensorInfo[] tensors,
-        int workspace, GgufValue characters, ulong packBytes, int fastWorkspace, ChannelsLastPlan.Layout layout) : base(tensors, checked(8UL * 1024 * 1024 + (ulong)definition.Classes * 64 + packBytes + layout.ConstantBytes),
+        int workspace, GgufValue? characters, ulong packBytes, int fastWorkspace, ChannelsLastPlan.Layout layout) : base(tensors, checked(8UL * 1024 * 1024 + (ulong)definition.Classes * 64 + packBytes + layout.ConstantBytes),
             checked((ulong)workspace + (ulong)layout.TraceBytes + RecognitionScratchBytes + 4096 + 256 + 63))
     { _definition = definition; _json = json; _characters = characters; WorkspaceCapacity = workspace; FastWorkspaceCapacity = fastWorkspace; _layout = layout; }
-    public override string? ProfileName => _definition.Profile;
+    public override string? ProfileName => _sourceName ?? _definition.Profile;
     internal FixedGraphConstants BuildConstants(ModelLoadContext context, CancellationToken ct)
     {
         var graph = Compile(_json, _definition, ct);
         if (graph.Plan.PeakWorkspaceBytes != WorkspaceCapacity) throw new InvalidDataException("Workspace drift.");
-        string[] characters = new string[_definition.Classes];
-        for (int i = 0; i < characters.Length; i++) { ct.ThrowIfCancellationRequested(); characters[i] = (string)_characters.Items[i].Value; }
-        var region = _layout.End > 0 ? new ChannelsLastPlan(graph, _layout, context, ct) : null;
-        return new(graph, characters, CtcProjection.Create(graph, context, ct), region);
+        string[] characters;
+        if (_characters is null)
+        {
+            var source = _definition.Source!;
+            characters = source.ReadCharacters(_definition, ct);
+            var weights = new PaddleWeights(graph, Tensors, context, ct);
+            source.Bind(weights);
+            graph.Folded = weights.Finish();
+        }
+        else
+        {
+            characters = new string[_definition.Classes];
+            for (int i = 0; i < characters.Length; i++) { ct.ThrowIfCancellationRequested(); characters[i] = (string)_characters.Items[i].Value; }
+        }
+        var slots = new GraphSlots(context, graph.Folded);
+        var region = _layout.End > 0 ? new ChannelsLastPlan(graph, _layout, slots, ct) : null;
+        return new(graph, characters, CtcProjection.Create(graph, slots, ct), region);
     }
     internal static FixedGraphPlanProfile? Validate(ModelValidationContext context, PaddleCtcDefinition definition, CancellationToken ct)
     {
@@ -141,13 +156,24 @@ internal sealed class FixedGraphPlanProfile : ValidatedModelProfile
     internal static void ValidateCharacters(GgufValue characters, PaddleCtcDefinition definition, CancellationToken ct = default)
     {
         if (characters.Type != GgufValueType.Array || characters.ElementType != GgufValueType.String || characters.Items.Count != definition.Classes) Invalid("CTC dictionary shape/type.");
+        var labels = new string[definition.Classes];
+        for (int i = 0; i < labels.Length; i++)
+        {
+            var entry = characters.Items[i];
+            if (entry.Type != GgufValueType.String) Invalid("CTC dictionary entry.");
+            labels[i] = (string)entry.Value;
+        }
+        ValidateLabels(labels, definition, ct);
+    }
+    internal static void ValidateLabels(string[] labels, PaddleCtcDefinition definition, CancellationToken ct)
+    {
+        if (labels.Length != definition.Classes) Invalid("CTC dictionary length.");
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var utf8 = new UTF8Encoding(false, true); Span<byte> encoded = stackalloc byte[32];
-        for (int i = 0; i < definition.Classes; i++)
+        foreach (string value in labels)
         {
-            ct.ThrowIfCancellationRequested(); var entry = characters.Items[i];
-            if (entry.Type != GgufValueType.String || entry.Value is not string text || text.Length is < 1 or > 5) Invalid("CTC dictionary entry.");
-            string value = (string)entry.Value;
+            ct.ThrowIfCancellationRequested();
+            if (value is null || value.Length is < 1 or > 5) Invalid("CTC dictionary entry.");
             int length = utf8.GetBytes(value, encoded[4..]);
             BinaryPrimitives.WriteInt32LittleEndian(encoded, length); hash.AppendData(encoded[..(4 + length)]);
         }

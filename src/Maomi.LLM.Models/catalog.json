@@ -499,7 +499,7 @@
   {
     "id": "jevembed-kalm-mini",
     "group": "Embedding",
-    "kind": "Source",
+    "kind": "Ready",
     "repository": "https://huggingface.co/HIT-TMG/JevEmbed-KaLM-Embedding-V2.5/tree/f23f17857e6a55b164eab868ce21e8a57970371a",
     "revision": "f23f17857e6a55b164eab868ce21e8a57970371a",
     "entry": "model.safetensors",
@@ -584,7 +584,7 @@
   {
     "id": "jevembed-qwen3-0.6b",
     "group": "Embedding",
-    "kind": "Source",
+    "kind": "Ready",
     "repository": "https://huggingface.co/HIT-TMG/JevEmbed-Qwen3-Embedding-0.6B/tree/e4a71aacd9b47ae6106fe57b7bf1c39992dc7ab1",
     "revision": "e4a71aacd9b47ae6106fe57b7bf1c39992dc7ab1",
     "entry": "model.safetensors",
@@ -924,7 +924,7 @@
   {
     "id": "pp-ocrv3-rec-en",
     "group": "OCR",
-    "kind": "Source",
+    "kind": "Ready",
     "repository": "https://huggingface.co/SWHL/RapidOCR/tree/1cfba2e90fc938db55889873735088de210cc173",
     "revision": "1cfba2e90fc938db55889873735088de210cc173",
     "entry": "original.onnx",
@@ -952,7 +952,7 @@
   {
     "id": "pp-ocrv3-rec-zh",
     "group": "OCR",
-    "kind": "Source",
+    "kind": "Ready",
     "repository": "https://huggingface.co/SWHL/RapidOCR/tree/1cfba2e90fc938db55889873735088de210cc173",
     "revision": "1cfba2e90fc938db55889873735088de210cc173",
     "entry": "original.onnx",
@@ -980,7 +980,7 @@
   {
     "id": "pp-ocrv4-rec",
     "group": "OCR",
-    "kind": "Source",
+    "kind": "Ready",
     "repository": "https://huggingface.co/SWHL/RapidOCR/tree/1cfba2e90fc938db55889873735088de210cc173",
     "revision": "1cfba2e90fc938db55889873735088de210cc173",
     "entry": "PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx",
@@ -995,7 +995,7 @@
   {
     "id": "pp-ocrv5-mobile-rec-onnx",
     "group": "OCR",
-    "kind": "Source",
+    "kind": "Ready",
     "repository": "https://huggingface.co/ilaylow/PP_OCRv5_mobile_onnx/tree/f97b337b3ac256f9dffcac5fc53955082d919d58",
     "revision": "f97b337b3ac256f9dffcac5fc53955082d919d58",
     "entry": "original.onnx",
@@ -1033,9 +1033,169 @@
     ]
   },
   {
+    "id": "pp-ocrv6-small-rec-onnx",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/tree/b8f84f0b80c529de40b4fbb3544b84fa7233a513",
+    "revision": "b8f84f0b80c529de40b4fbb3544b84fa7233a513",
+    "entry": "inference.onnx",
+    "files": [
+      {
+        "path": "inference.onnx",
+        "bytes": 21159378,
+        "sha256": "5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-small-rec-safetensors",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_safetensors/tree/fe049fb103f57443fe8840c54ed06b702f3c1de5",
+    "revision": "fe049fb103f57443fe8840c54ed06b702f3c1de5",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "config.json",
+        "bytes": 1083,
+        "sha256": "8693fd8485e8543e13d0f6dde3891a3f4af9a47fc4e3a391fbed71f8015c899e"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 21204736,
+        "sha256": "f65a332afe5aa663f0b9d5706f4ae8457b5b4058a842d5c1eb22df505c27d642"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-small-rec-gguf-f16",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/cstr/PP-OCRv6_small_rec-GGUF/tree/7bcdd84946a8046c40fab8c383b274ca2cdf04d9",
+    "revision": "7bcdd84946a8046c40fab8c383b274ca2cdf04d9",
+    "entry": "PP-OCRv6_small_rec-f16.gguf",
+    "files": [
+      {
+        "path": "PP-OCRv6_small_rec-f16.gguf",
+        "bytes": 11022496,
+        "sha256": "770fa910a574cb7c4b3924c8b2a8ddce9bc9913d562f9e8eab33397cc7961e98"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-small-rec-gguf-f32",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/cstr/PP-OCRv6_small_rec-GGUF/tree/7bcdd84946a8046c40fab8c383b274ca2cdf04d9",
+    "revision": "7bcdd84946a8046c40fab8c383b274ca2cdf04d9",
+    "entry": "PP-OCRv6_small_rec-f32.gguf",
+    "files": [
+      {
+        "path": "PP-OCRv6_small_rec-f32.gguf",
+        "bytes": 21487968,
+        "sha256": "ee5734d387d2159e6487f66ced565a8482f33504a26844c4156159f4a5f3b14b"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-medium-rec-onnx",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx/tree/50c7eacafc52fa7bcf4194e8cd08e46f8558504b",
+    "revision": "50c7eacafc52fa7bcf4194e8cd08e46f8558504b",
+    "entry": "inference.onnx",
+    "files": [
+      {
+        "path": "inference.onnx",
+        "bytes": 76554979,
+        "sha256": "9c09abf0957f7968c7586464b7397b84ad2387a0497a351af40e9acc71b673ba"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-medium-rec-safetensors",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_safetensors/tree/024cad6a831de75c2c3c26e711ba8c4a82ccd24b",
+    "revision": "024cad6a831de75c2c3c26e711ba8c4a82ccd24b",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "config.json",
+        "bytes": 1131,
+        "sha256": "aa5f351b4a7df95cc4953f013d53a6d44205f1bb0aee0ec7eb243d1d8fae1c27"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 76741720,
+        "sha256": "5f43c16f2a684b1d2284662178bdb604febd3d6bfdb5ca73828d08d0f7c0c3e9"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-medium-rec-gguf-f16",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/cstr/PP-OCRv6_medium_rec-GGUF/tree/c67c83efd46f8efc4a0183fc26afbc06b6235ae7",
+    "revision": "c67c83efd46f8efc4a0183fc26afbc06b6235ae7",
+    "entry": "PP-OCRv6_medium_rec-f16.gguf",
+    "files": [
+      {
+        "path": "PP-OCRv6_medium_rec-f16.gguf",
+        "bytes": 38756416,
+        "sha256": "8aeac742d9a7325f3f487f5c05cb69389e4642f333857e4e95b95891a263f2e7"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-medium-rec-gguf-f32",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/cstr/PP-OCRv6_medium_rec-GGUF/tree/c67c83efd46f8efc4a0183fc26afbc06b6235ae7",
+    "revision": "c67c83efd46f8efc4a0183fc26afbc06b6235ae7",
+    "entry": "PP-OCRv6_medium_rec-f32.gguf",
+    "files": [
+      {
+        "path": "PP-OCRv6_medium_rec-f32.gguf",
+        "bytes": 76876096,
+        "sha256": "53eb0763d858db750540839a575c6e7beb6fa9a44e6ced04f09a2be94cb74f93"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-tiny-det-onnx",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_det_onnx/tree/2ba1506c0380b8f0b03dd142459aac66d4421f6c",
+    "revision": "2ba1506c0380b8f0b03dd142459aac66d4421f6c",
+    "entry": "inference.onnx",
+    "files": [
+      {
+        "path": "inference.onnx",
+        "bytes": 1780590,
+        "sha256": "193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-small-det-onnx",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx/tree/28fe5895c24fd108c19eb3e8479f4ab385fbfc62",
+    "revision": "28fe5895c24fd108c19eb3e8479f4ab385fbfc62",
+    "entry": "inference.onnx",
+    "files": [
+      {
+        "path": "inference.onnx",
+        "bytes": 9880512,
+        "sha256": "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e"
+      }
+    ]
+  },
+  {
     "id": "pp-ocrv6-tiny-rec",
     "group": "OCR",
-    "kind": "Source",
+    "kind": "Ready",
     "repository": "https://github.com/sdcb/SimdPaddleOCR/tree/6c879aad45de8fcf870a65c9531d3bc7da72fb77/models",
     "revision": "6c879aad45de8fcf870a65c9531d3bc7da72fb77",
     "entry": "rec.onnx",
@@ -1051,6 +1211,76 @@
         "bytes": 27156,
         "sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
         "url": "https://raw.githubusercontent.com/sdcb/SimdPaddleOCR/6c879aad45de8fcf870a65c9531d3bc7da72fb77/models/ppocr_keys.txt"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv5-mobile-rec-safetensors",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_safetensors/tree/485a9a9781535ad477de3b1eea5f96a2e7300d8d",
+    "revision": "485a9a9781535ad477de3b1eea5f96a2e7300d8d",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "config.json",
+        "bytes": 1134,
+        "sha256": "e33ccc6f68b0e710bbc5116b38995d8430f4ead7f6e15e745325e844cfe463f4"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 31152668,
+        "sha256": "0bce74901be5dc8aef6d62a09eef40e46d9687fe7b087b37639e80f5d80219a3"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-tiny-rec-safetensors",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_rec_safetensors/tree/6f2d2d51b4b4226d7a2329a02f416f4994106f3a",
+    "revision": "6f2d2d51b4b4226d7a2329a02f416f4994106f3a",
+    "entry": "model.safetensors",
+    "files": [
+      {
+        "path": "config.json",
+        "bytes": 788,
+        "sha256": "d8a130cc18e1833aa5f352e057b5cd0e254c46efc5709823f73d53a8b5a42969"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 4474264,
+        "sha256": "cc3892aba0fbd89afbf6a76d8b7817bb58802668be7a1384ca761ce65612f3f7"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-tiny-rec-gguf-f16",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/cstr/PP-OCRv6_tiny_rec-GGUF/tree/048985e2a4d59ba3cb3387c7b6580a6e8d11886d",
+    "revision": "048985e2a4d59ba3cb3387c7b6580a6e8d11886d",
+    "entry": "PP-OCRv6_tiny_rec-f16.gguf",
+    "files": [
+      {
+        "path": "PP-OCRv6_tiny_rec-f16.gguf",
+        "bytes": 2390272,
+        "sha256": "5520122d9ba917a22895c48a2beeec96ff4f7b7ccb61a40ad4c711be018beb59"
+      }
+    ]
+  },
+  {
+    "id": "pp-ocrv6-tiny-rec-gguf-f32",
+    "group": "OCR",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/cstr/PP-OCRv6_tiny_rec-GGUF/tree/048985e2a4d59ba3cb3387c7b6580a6e8d11886d",
+    "revision": "048985e2a4d59ba3cb3387c7b6580a6e8d11886d",
+    "entry": "PP-OCRv6_tiny_rec-f32.gguf",
+    "files": [
+      {
+        "path": "PP-OCRv6_tiny_rec-f32.gguf",
+        "bytes": 4573856,
+        "sha256": "68d4d3fca67b8b90d085baf4ba04a31332f8938360c8bd261355384bf3cdda04"
       }
     ]
   },
@@ -1397,7 +1627,7 @@
   {
     "id": "hy-mt3-1.8b",
     "group": "Translation",
-    "kind": "Source",
+    "kind": "Ready",
     "repository": "https://huggingface.co/tencent/Hy-MT3-1.8B/tree/3e6f986e50bc409f31168973183bf653b236174d",
     "revision": "3e6f986e50bc409f31168973183bf653b236174d",
     "entry": "model.safetensors",
@@ -1457,7 +1687,7 @@
   {
     "id": "index-translate-2b",
     "group": "Translation",
-    "kind": "Source",
+    "kind": "Ready",
     "repository": "https://huggingface.co/IndexTeam/Index-Translate-2B/tree/9bc08445315723eb9b77d1b93505915eb03c3f01",
     "revision": "9bc08445315723eb9b77d1b93505915eb03c3f01",
     "entry": "model.safetensors",
@@ -1622,7 +1852,7 @@
   {
     "id": "plamo-3-translate-0.8b",
     "group": "Translation",
-    "kind": "Source",
+    "kind": "Ready",
     "repository": "https://huggingface.co/pfnet/plamo-3-translate-0.8b/tree/81cf269eda669a128657aae7337fe6518eda772a",
     "revision": "81cf269eda669a128657aae7337fe6518eda772a",
     "entry": "model.safetensors",
@@ -1687,7 +1917,7 @@
   {
     "id": "small100",
     "group": "Translation",
-    "kind": "Source",
+    "kind": "Ready",
     "repository": "https://huggingface.co/alirezamsh/small100/tree/8ab680e26a596d2e3d2d2d17ae0f68df1037328c",
     "revision": "8ab680e26a596d2e3d2d2d17ae0f68df1037328c",
     "entry": "model.safetensors",

@@ -14,6 +14,14 @@ internal sealed class HunyuanConstants : LoadedModelConstants
 
     internal HunyuanConstants(HunyuanProfile profile, ModelLoadContext context, CancellationToken ct)
     {
+        if (profile.IsOriginal)
+        {
+            _invFrequency = RotaryFrequencies.Default.ToArray();
+            (_cos, _sin) = RotaryTables.Create(HunyuanProfile.PositionRows, _invFrequency, ct);
+            _tokenizer = new(context.ReadCompanion(HunyuanProfile.TokenizerFile, ct),
+                NativeResources.Read("categories"), NativeResources.Read("prompt"), ct);
+            return;
+        }
         byte[] prompt = ReadAuxiliary(profile, context, 0, ct);
         _cos = ReadFloats(profile, context, 1, ct);
         _invFrequency = ReadFloats(profile, context, 2, ct);

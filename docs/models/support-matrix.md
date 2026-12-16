@@ -1,5 +1,7 @@
 # 当前支持矩阵
 
+2026-12-15 新增 JevEmbed KaLM Mini、JevEmbed Qwen3、Hy-MT3、IndexTranslate、PLaMo、SMALL-100 的[原始 Safetensors 直接加载](safetensors.md)。
+
 2026-12-09 新增：BGE-small-en-v1.5、BGE-small-zh-v1.5、E5-small-v2、GTE-small（本地资料），对应独立 BGE/E5/GTE 包，通过 Core 生产会话/任务执行原生 safetensors F32/F16；Windows x64 JIT Scalar/AVX2 与 AVX2 AOT、独立参考、检索排序和任务/资源生命周期均实测。此项不扩展为任意 BERT、其它架构或未知量化类型的承诺，统一 CLI 默认注册范围亦未随之自动扩大。以下早期矩阵继续保留其当时范围。
 
 2026-12-08 补充：Core 已支持单文件 safetensors 解析，MiniLM 模块已支持原始 F32 safetensors 推理；见 [范围与 SDK 示例](safetensors.md)、新验收记录（本地资料）。以下表格保留早期 GGUF/JEV 阶段的验收范围和计数。

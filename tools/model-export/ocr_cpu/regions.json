@@ -1,0 +1,77 @@
+[
+  {
+    "page": "images/page-21967f5d-667d-488e-a5b3-76b9d6f53656.png",
+    "block": "box_id_0",
+    "sha256": "6912247c52c879ea955232c9345fb3a3b253106ba8ba13b248e909ad6b41da46"
+  },
+  {
+    "page": "images/page-74c7629d-b064-4b8f-8667-bf943f5ba367.png",
+    "block": "box_id_1",
+    "sha256": "6d6628e1744c30b2feaf40feed9df2e179b5ebd5a0656db282d9575612975421"
+  },
+  {
+    "page": "images/page-9477c155-19b3-4f2d-ac18-ee3f8997d2f8.png",
+    "block": "box_id_5",
+    "sha256": "fc92cd29cd1bb164b3b2cc434a5e6f9325a20b3c719c45d9051fa9f854f8aa04"
+  },
+  {
+    "page": "images/page-dd5b0a99-4cc6-4fa9-ab63-a277947735b1.png",
+    "block": "box_id_7",
+    "sha256": "972ab75a8b114570ccd3ed7209ed981eb8de70f6efc014a0ef5920effde42aca"
+  },
+  {
+    "page": "images/yanbaopptmerge_m3_Unit_1_Where_did_you_go.pdf_5.jpg",
+    "block": 1,
+    "sha256": "eccaaddd01bf9b338a315c3871354433036c53d1476afd4e4131c14564abf717"
+  },
+  {
+    "page": "images/page-ba4443e6-f432-435f-89e7-ddf0a571d2cd.png",
+    "block": "box_id_2",
+    "sha256": "c5e95fe0daf23e30c2f34660e78871bddcac1535982341b92c6eda47e3c00de0"
+  },
+  {
+    "page": "images/page-d271a2ab-4523-44c4-94b5-303bf54b69e9.png",
+    "block": "box_id_3",
+    "sha256": "4b529de276c249381605c5c9156ae1e9595f92fbf3a2c1ab0d5e0f92e9d3441e"
+  },
+  {
+    "page": "images/page-b145da5c-182f-4d4e-813a-28b8d6971b0f.png",
+    "block": "box_id_0",
+    "sha256": "8e7278d62f6a1af8675cd9bb1babfabe945c73998bd96d3d4604bef976b9bd86"
+  },
+  {
+    "page": "images/page-d127acc0-f8c9-4f01-8e87-b4c19be7cbb0.png",
+    "block": "box_id_2",
+    "sha256": "74daf96f3aba6c9e55cb33d9b9c68aa61ae702d45eb12180f791bd897f54cbca"
+  },
+  {
+    "page": "images/page-6e75aef4-33d0-478a-a3a3-489c782bfa39.png",
+    "block": "box_id_1",
+    "sha256": "795473598510c0c5fad3da84fd62cd84188a1acde35d364314c55ba46c696ff2"
+  },
+  {
+    "page": "images/page-9edf7687-029e-4e72-a9a6-c23faa1e1861.png",
+    "block": "box-8txdmdvl",
+    "sha256": "3316e28cd955c565a680eef7f24181f476e4a5f4c8bb461c69b05493f34ddaf9"
+  },
+  {
+    "page": "images/docstructbench_enbook-zlib-o.O-19091739.pdf_181.jpg",
+    "block": 12,
+    "sha256": "1fcd900929e4e4c069099ff73c09626eae058af8eaa2899812344b829949de7c"
+  },
+  {
+    "page": "images/page-1c08a4a2-8163-44d3-93f0-9449457dbba3.png",
+    "block": "box_id_3",
+    "sha256": "97fc76cf409a29ab16b755ecdbc717b762491f88d1d5a380e432a79bb15fc006"
+  },
+  {
+    "page": "images/newspaper_0edcd83c195557b43279fa73edaa59aa_1.jpg",
+    "block": 32,
+    "sha256": "71c10c15401bd6f3758bc4ba9b6bfff39880a64830d73387ef9cf47588dd0512"
+  },
+  {
+    "page": "images/newspaper_019d4d5296ba8f1c21277d72fb0cf0db_1.jpg",
+    "block": 19,
+    "sha256": "7b21b85039e423054e70048d2a7837d10c3a97fffc88dab30a3ff57307babcaf"
+  }
+]

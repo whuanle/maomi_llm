@@ -128,6 +128,20 @@ internal static class OcrKernelTests
     private static void PointwiseParity(TestContext context)
     {
         var random = new Random(3107);
+        foreach (int width in new[] { 16, 128, 144 })
+        {
+            var x = Enumerable.Range(0, 64 * width).Select(_ => random.NextSingle() - .5f).ToArray();
+            var w = Enumerable.Range(0, 32 * 8).Select(_ => random.NextSingle() - .5f).ToArray();
+            var bias = Enumerable.Range(0, 8).Select(_ => random.NextSingle()).ToArray();
+            var expected = new float[8 * width];
+            var actual = new float[expected.Length];
+            void Run(float[] result, CpuKernelMode mode) =>
+                ConvolutionKernels.Conv(x, [1,64,1,width], w, [8,32,1,1], bias, result, [1,8,1,width],
+                    [1,1], [0,0,0,0], [1,1], 2, mode: mode, useFp32: true);
+            Run(expected, CpuKernelMode.Scalar);
+            Run(actual, CpuKernelMode.Avx2);
+            AssertEx.True(actual.Zip(expected).All(p => Math.Abs(p.First - p.Second) < 1e-5f));
+        }
         foreach (int width in new[] { 7, 8, 11, 32 })
         {
             float[] input = Enumerable.Range(0, 2 * 6 * width).Select(index => random.NextSingle() * 20 - 10).ToArray();
@@ -183,6 +197,8 @@ internal static class OcrKernelTests
             Compare(3, 1, 1, 4, width, 5, 5, 2, 1, [2,2,2,2], true);
             Compare(2, 1, 1, 5, width, 3, 3, 1, 2, [0,1,2,1], false);
         }
+        Compare(1, 3, 4, 4, 40, 2, 2, 1, 1, [0,0,1,1], true);
+        Compare(2, 1, 1, 4, 40, 7, 7, 1, 1, [3,3,3,3], false);
         Compare(1, 480, 4, 3, 80, 1, 1, 1, 1, [0,0,0,0], false);
         Compare(2, 131, 3, 2, 40, 1, 3, 1, 1, [0,1,0,1], false);
         Compare(1, 37, 4, 1, 40, 1, 3, 1, 1, [0,1,0,1], true);

@@ -1,3 +1,5 @@
+using Maomi.LLM.Runtime.Extensibility;
+
 namespace Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 
 // Closed audited specifications, never dimensions read from an arbitrary config.
@@ -6,6 +8,7 @@ internal sealed record JevEmbedSpec(string Architecture, string Profile, int Hid
     string SourceHash, string ConfigHash, string CompactConfigHash, string TokenizerHash, string CosHash, string SinHash)
 {
     internal const int MaxTokens = 1024;
+    internal ModelCompanion TokenizerFile => new("tokenizer.json", TokenizerBytes, TokenizerHash);
     internal int QueryWidth => QueryHeads * HeadWidth;
     internal int KvWidth => KvHeads * HeadWidth;
     internal bool IsQwen3 => Causal;

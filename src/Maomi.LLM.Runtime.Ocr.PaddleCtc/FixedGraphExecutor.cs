@@ -80,6 +80,7 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
         if (value.Integers is not null || value.Empty) { state.Set(default); Bind(state); }
         else if (value.TensorSlot < 0) { state.Set(Buffer(state.Arena, id)); Bind(state); }
         else if (value.Elements == 0) { state.Set(default); Bind(state); }
+        else if (g.Folded is { } weights) { state.Set(weights[value.TensorSlot]); Bind(state); }
         else if (lease is not null) lease.WithTensorBytes(value.TensorSlot, 0, checked(value.Elements * 4), static (bytes, s) => { s.Set(MemoryMarshal.Cast<byte, float>(bytes)); s.Owner.Bind(s); }, state);
         else state.Context.WithTensorBytes(value.TensorSlot, 0, checked(value.Elements * 4), static (bytes, s) => { s.Set(MemoryMarshal.Cast<byte, float>(bytes)); s.Owner.Bind(s); }, state);
     }

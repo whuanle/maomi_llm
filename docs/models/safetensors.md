@@ -1,6 +1,26 @@
 # Safetensors 原生加载
 
-2026-12-08：Core 已支持单文件 safetensors 的原生目录解析和原文件只读内存映射。MiniLM 模块已接通 `sentence-transformers/all-MiniLM-L6-v2` 的 F32 原始权重推理，无需先转换成 GGUF。生产路径只有 C#/.NET BCL。
+从 `0.1.0-beta.3` 起，下面六个模型支持直接加载原始权重。将[模型目录](../../src/Maomi.LLM.Models/catalog.json)中指定的单文件 Safetensors 和配套文件放在同一目录，传入主文件路径或目录即可。
+
+| 模型 ID | 模型入口 | 权重 | 除 config.json 外的必需文件 |
+| --- | --- | --- | --- |
+| `jevembed-kalm-mini`、`jevembed-qwen3-0.6b` | JevEmbedRuntime.Load | F32 | tokenizer.json |
+| `hy-mt3-1.8b` | HunyuanTranslationRuntime.Load | BF16 | tokenizer.json |
+| `index-translate-2b` | IndexTranslateRuntime.Load | BF16 文本部分 | tokenizer.json、tokenizer_config.json |
+| `plamo-3-translate-0.8b` | PlamoTranslationRuntime.Load | BF16 | tokenizer.jsonl |
+| `small100` | M2M100TranslationRuntime.Load | F32 | sentencepiece.bpe.model、vocab.json |
+
+```csharp
+using Maomi.LLM.Models;
+using Maomi.LLM.Runtime.Models.Translation.Hunyuan;
+
+using var downloader = new ModelDownloader();
+var file = await downloader.DownloadAsync("hy-mt3-1.8b");
+using var translator = HunyuanTranslationRuntime.Load(file.EntryPath);
+Console.WriteLine(translator.Translate("The server uses TCP port 8080."));
+```
+
+上述六个入口校验固定版本的文件摘要。启动时会读取完整权重进行 SHA-256 校验，推理时直接映射原文件，位置表在内存中生成。加载不执行仓库中的 Python 文件，也不写入转换文件。建议复用已加载的实例。旧的 Maomi 导出格式继续可用。分片文件、任意微调版本和其他同架构模型不在这次支持范围内。
 
 ## 直接运行 MiniLM
 
@@ -38,7 +58,8 @@ Core 默认 64 MiB 预算不足以加载该 F32 模型并建立会话，示例 5
 | 标量、零维大小 | 允许 rank-0 标量和带零维度的空张量；具体模型仍须满足自身 schema |
 | MiniLM-L6-v2 F32 | 已实现原生推理；与既有 F32 GGUF 使用相同 C# 内核和分词器 |
 | F16/BF16/FP8 原生推理 | 目录可读，不代表 MiniLM 或其他架构已实现这些 dtype 的计算 |
-| Qwen2/Qwen3、Hunyuan 等未注册架构 | 容器合法时报告 `Format=Valid`、`UnsupportedArchitecture`；不创建推理会话 |
+| 已注册的 JevEmbed、混元、IndexTranslate、PLaMo 和 SMALL-100 | 匹配上表中的版本与配套文件时可以加载。IndexTranslate 只绑定语言模型张量 |
+| 未注册模型适配器 | 即使文件格式合法也会报告 `UnsupportedArchitecture` |
 | 分片 / index.json | 本轮明确返回 `UnsupportedSplitModel`；不自动下载、合并或转换 |
 
 采用 [safetensors 格式规范](https://github.com/huggingface/safetensors/blob/main/README.md#format)：8 字节 little-endian 头部长度、UTF-8 JSON、相对于 payload 的 offset，权重按行主序存储。默认头部上限 512 KiB、tensor 数 16384、rank 32、config 64 KiB，可通过 `EngineOptions.SafetensorsReadLimits` 调整；解析分配先计入预算。独立 `SafetensorsReader.Read` 使用同样的结构限制，但调用方负责自己的内存准入。
@@ -50,6 +71,8 @@ Core 默认 64 MiB 预算不足以加载该 F32 模型并建立会话，示例 5
 为保持现有 adapter/lease 接口兼容，目录类型仍叫 `GgufDocument` / `GgufTensorInfo`，但 `FileFormat` 表示真实格式。`Dimensions` 统一为连续维在前：源 shape `[rows, cols]` 对应 `[cols, rows]`，没有改写 payload；原 dtype 保存在 `SourceDtype`。其他 dtype 的内部 type ID 不作为 GGML 格式编号使用，调用方应查看 `SourceDtype`。
 
 宿主必须显式注册模型模块。模块通过 `ModelAdapter.SafetensorsModelType` 声明可识别的 Hugging Face `config.json.model_type`，注册表拒绝重复。源 metadata 中伪造的 `general.architecture` / `maomi.profile` 不参与源架构选择。验证 callback 用 `ModelValidationContext.ReadCompanionFile` 读取同目录 basename；路径穿越、文件大小和累计分配受限，拒绝 companion symlink/reparse 文件，callback 结束后接口失效。MiniLM 在 adapter 验证额度内读取固定 sidecar，不把模型业务逻辑引入 Core。
+
+对较大的分词器文件，适配器可以用 `ModelCompanion` 固定相对路径、字节数和 SHA-256。验证时调用 `ModelValidationContext.VerifyCompanion` 流式检查文件，模型描述符无需持有整个词表。构造模型常量时再调用 `ModelLoadContext.ReadCompanion`，在常量预算内读取并复核实际使用的字节。检查后替换同名同大小的文件也会被拒绝。具体模型的词表解析、位置编码和提示模板仍由各自的模型包负责。
 
 `ParseReservationBytes` 保留 GGUF 的原有初始准入额度，`SafetensorsParseReservationBytes` 表示 safetensors 解析额度；识别容器后原子调整同一 reservation，再增加 adapter 的验证额度，最终转为 resident 计量。失败、取消、映射错误和关闭沿用既有回滚与 lease 生命周期。
 

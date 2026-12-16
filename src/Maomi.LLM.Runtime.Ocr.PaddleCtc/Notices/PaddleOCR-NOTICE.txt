@@ -1,0 +1,20 @@
+PaddleOCR recognition resources
+Copyright (c) 2016 PaddlePaddle Authors. All Rights Reserved
+Apache License 2.0 (see PaddleOCR-Apache-2.0.txt)
+
+The PP-OCRv5 Mobile and PP-OCRv6 Tiny, Small and Medium profiles include modified recognition
+graph descriptions and CTC character lists, with blank and space classes.
+The static graphs use Maomi operator layouts. Learned weights have been removed from the embedded graph descriptions.
+No trained weights are packaged.
+
+v5 character list from PaddlePaddle/PP-OCRv5_mobile_rec, inference.yml,
+revision 682f20538d8c086cb2128e5cfac775e6c4904e85.
+v5 graph derived from the Mobile ONNX export, revision f97b337b3ac256f9dffcac5fc53955082d919d58.
+v6 character list and graph from the PP-OCRv6 Tiny export in
+https://github.com/sdcb/SimdPaddleOCR/tree/6c879aad45de8fcf870a65c9531d3bc7da72fb77/models
+
+PP-OCRv6 Small and Medium graph templates and shared alphabet derived from
+PaddlePaddle/PP-OCRv6_small_rec_onnx revision b8f84f0b80c529de40b4fbb3544b84fa7233a513
+PaddlePaddle/PP-OCRv6_medium_rec_onnx revision 50c7eacafc52fa7bcf4194e8cd08e46f8558504b
+The templates replace head batch normalization with folded convolution biases,
+rename initializer slots and omit learned tensor payloads.

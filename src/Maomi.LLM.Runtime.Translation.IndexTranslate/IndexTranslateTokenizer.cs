@@ -21,7 +21,7 @@ internal sealed partial class IndexTranslateTokenizer
     private readonly IndexTranslateNfc _nfc;
     private readonly record struct Merge(int Rank,int Output);
     private sealed class AddedNode { internal readonly Dictionary<char,AddedNode> Children=new(); internal int Id=-1; }
-    internal IndexTranslateTokenizer(Dictionary<string,byte[]> auxiliary,CancellationToken ct)
+    internal IndexTranslateTokenizer(Dictionary<string,byte[]> auxiliary,CancellationToken ct, JsonElement? addedDecoder = null)
     {
         ct.ThrowIfCancellationRequested();
         using var backend=JsonDocument.Parse(auxiliary["maomi.tokenizer.effective_tokenizer_json"],new JsonDocumentOptions{MaxDepth=16});
@@ -42,15 +42,36 @@ internal sealed partial class IndexTranslateTokenizer
         var outputs=new HashSet<int>(); int rank=0;
         foreach(var pair in model.GetProperty("merges").EnumerateArray())
         {
-            ct.ThrowIfCancellationRequested(); string left=pair[0].GetString()!,right=pair[1].GetString()!;
+            ct.ThrowIfCancellationRequested();
+            string left, right;
+            if (pair.ValueKind == JsonValueKind.String)
+            {
+                string text = pair.GetString()!;
+                int split = text.IndexOf(' ');
+                left = text[..split];
+                right = text[(split + 1)..];
+            }
+            else { left = pair[0].GetString()!; right = pair[1].GetString()!; }
             int output=vocabulary[left+right];
             if(!outputs.Add(output)) throw IndexTranslateProfile.Error("merges","Repeated merge output.");
             _merges.Add(Pair(vocabulary[left],vocabulary[right]),new(rank++,output));
         }
         if(rank!=247587 || vocabulary.Count!=248044 || vocabulary.Count-outputs.Count!=457) throw IndexTranslateProfile.Error("BPE","Invalid BPE inventory.");
-        foreach(var entry in backend.RootElement.GetProperty("added_tokens").EnumerateArray())
+        // Upstream tokenizer.json has only 22 added tokens. The companion defines all 33.
+        if (addedDecoder is { } decoder)
         {
-            ct.ThrowIfCancellationRequested(); int id=entry.GetProperty("id").GetInt32(); string content=entry.GetProperty("content").GetString()!;
+            foreach (var item in decoder.EnumerateObject())
+                AddToken(int.Parse(item.Name, CultureInfo.InvariantCulture), item.Value);
+        }
+        else
+        {
+            foreach (var item in backend.RootElement.GetProperty("added_tokens").EnumerateArray())
+                AddToken(item.GetProperty("id").GetInt32(), item);
+        }
+        void AddToken(int id, JsonElement entry)
+        {
+            ct.ThrowIfCancellationRequested();
+            string content=entry.GetProperty("content").GetString()!;
             _tokens[id]=content; _special[id]=entry.GetProperty("special").GetBoolean();
             AddedNode node=_addedRoot;
             foreach(char c in content) { if(!node.Children.TryGetValue(c,out var child)) node.Children.Add(c,child=new()); node=child; }

@@ -98,6 +98,14 @@ public readonly ref struct ModelValidationContext
         return _sourceFiles.Read(name, maximumBytes, cancellationToken);
     }
 
+    /// <summary>Checks a pinned local companion without keeping its contents in the model descriptor.</summary>
+    public void VerifyCompanion(ModelCompanion companion, CancellationToken cancellationToken = default)
+    {
+        _scope.Check();
+        if (_sourceFiles is null) throw new EngineException(EngineError.UnsupportedProfile, "Companion files are unavailable for this source.", companion.Name);
+        _sourceFiles.Verify(companion, cancellationToken);
+    }
+
     /// <summary>Verifies complete local file bytes under this callback's admitted validation allowance.</summary>
     public ModelIntegrityResult VerifyFileSha256(string expected, CancellationToken cancellationToken = default)
     {

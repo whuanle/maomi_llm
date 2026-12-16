@@ -1,4 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.LLM.Runtime.Ocr.PpOcrV6</PackageId><Description>CPU text line recognition with the PP-OCRv6 Tiny GGUF profile.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
+  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.LLM.Runtime.Ocr.PpOcrV6</PackageId><Description>CPU text line recognition with the PP-OCRv6 Tiny, Small and Medium profiles and horizontal text detection.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
   <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PaddleCtc/Maomi.LLM.Runtime.Ocr.PaddleCtc.csproj" /><None Include="README.md" Pack="true" PackagePath="/" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Maomi.LLM.Runtime.Onnx/Maomi.LLM.Runtime.Onnx.csproj" />
+    <EmbeddedResource Include="*.graph" LogicalName="%(Filename).graph" />
+    <EmbeddedResource Include="svtr-characters.json" LogicalName="svtr-characters.json" />
+    <EmbeddedResource Include="graph.json" LogicalName="graph.json" />
+    <EmbeddedResource Include="characters.json" LogicalName="characters.json" />
+  </ItemGroup>
 </Project>

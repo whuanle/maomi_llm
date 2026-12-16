@@ -66,7 +66,7 @@ internal sealed class CtcProjection
         return checked(256UL + sizeof(float) * ((ulong)graph.Values[ids[1]].Elements + (ulong)graph.Values[ids[2]].Elements));
     }
 
-    internal static CtcProjection? Create(FixedGraph graph, ModelLoadContext context, CancellationToken ct)
+    internal static CtcProjection? Create(FixedGraph graph, GraphSlots context, CancellationToken ct)
     {
         if (!Match(graph)) return null;
         var ids = graph.Nodes[^3].Inputs;

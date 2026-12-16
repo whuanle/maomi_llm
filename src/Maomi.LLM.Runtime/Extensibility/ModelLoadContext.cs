@@ -11,12 +11,27 @@ public readonly ref struct ModelLoadContext
     private readonly GgufDocument _document;
     private readonly ValidatedModelProfile _profile;
     private readonly AdapterScope _scope;
-    internal ModelLoadContext(WeightMapping mapping, GgufDocument document, ValidatedModelProfile profile, AdapterScope scope)
+    private readonly ModelSourceFiles? _sourceFiles;
+
+    /// <summary>Reads a bounded companion after resident admission and rechecks the bytes before parsing.</summary>
+    public byte[] ReadCompanion(ModelCompanion companion, CancellationToken cancellationToken = default)
+    {
+        _scope.Check();
+        if (_sourceFiles is null) throw new EngineException(EngineError.UnsupportedProfile, "Companion files are unavailable for this source.", companion.Name);
+        byte[] bytes = _sourceFiles.Read(companion.Name, companion.Bytes, cancellationToken);
+        if (!companion.Matches(bytes))
+            throw new EngineException(EngineError.InvalidModelSchema, "Unexpected companion content.", companion.Name);
+        cancellationToken.ThrowIfCancellationRequested();
+        return bytes;
+    }
+
+    internal ModelLoadContext(WeightMapping mapping, GgufDocument document, ValidatedModelProfile profile, AdapterScope scope, string? directory = null)
     {
         _mapping = mapping;
         _document = document;
         _profile = profile;
         _scope = scope;
+        _sourceFiles = directory is null ? null : new(directory, checked((long)profile.ConstantBytes));
     }
     /// <summary>Synchronously borrows a checked interval within a validated schema slot. The callback must not retain its span.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The slot or relative interval is outside the immutable profile binding.</exception>

@@ -20,7 +20,7 @@ public sealed partial class OnnxModel
             var projection = _plan!.MatchProjection(_loader.Kernels);
             int rows = Output.Elements / Output.Shape[^1];
             int length = checked((projection?.Peak ?? WorkspaceBytes / sizeof(float)) + 2 * rows);
-            var session = _loader.Budget.ReserveSession(length * 4L + 512);
+            var session = _loader.Budget.ReserveSession(length * 4L + 512 + _plan.WorkerBytes(_loader));
             MemoryReservation? extra = null;
             try
             {
@@ -59,6 +59,7 @@ public sealed partial class OnnxModel
 /// Reuse the session serially. Concurrent calls require separate sessions.</summary>
 public sealed class OnnxTop1Session : IDisposable
 {
+    private readonly CompiledGraph.ImageWork? _work;
     private readonly OnnxModel _model;
     private readonly ModelLoader _loader;
     private readonly MemoryReservation _reservation;
@@ -83,6 +84,7 @@ public sealed class OnnxTop1Session : IDisposable
         _projection = projection;
         _weights = weights;
         _scratch = new float[length];
+        if (plan.WorkerBytes(loader) != 0) _work = new(loader.CpuScheduler);
         Rows = rows;
         WorkspaceBytes = length * 4L;
         UsesPackedWeights = weights != null;
@@ -102,7 +104,7 @@ public sealed class OnnxTop1Session : IDisposable
             var ids = MemoryMarshal.Cast<float, int>(arena.AsSpan(arena.Length - 2 * session.Rows, session.Rows));
             var probabilities = arena.AsSpan(arena.Length - session.Rows);
             session._plan!.ExecuteTop1(session._loader.Kernels, arena, session._projection,
-                session._weights, ids, probabilities, skipBlank, ct);
+                session._weights, ids, probabilities, skipBlank, ct, session._work);
             ct.ThrowIfCancellationRequested();
             ids.CopyTo(indices);
             probabilities.CopyTo(scores);

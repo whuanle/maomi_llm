@@ -8,6 +8,10 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../ModelKernels/RotaryTables.cs" Link="Shared/RotaryTables.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Translation/NativeResources.cs" Link="Shared/NativeResources.cs" />
+    <EmbeddedResource Include="../Maomi.LLM.Runtime.Translation/unicode-categories.json" LogicalName="Native.categories.json" />
+    <EmbeddedResource Include="Native/*.json" LogicalName="Native.%(Filename).json" />
     <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
     <InternalsVisibleTo Include="Maomi.LLM.Hunyuan.Tests" />
     <EmbeddedResource Include="closed-config.json" />

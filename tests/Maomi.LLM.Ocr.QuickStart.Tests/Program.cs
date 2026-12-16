@@ -1,12 +1,19 @@
 using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Inference;
 using Maomi.LLM.Runtime.Models.Ocr;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV3;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV4;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV5;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
 
+if (args is ["v6-page", var root])
+{
+    V6PageTests.Run(root);
+    return;
+}
+
 if (args.Length != 4)
-    throw new ArgumentException("Usage: v3|v4|v5|v6 model.gguf line.png expected-text");
+    throw new ArgumentException("Usage: v3|v4|v5|v6 model-path line.png expected-text");
 
 Func<string, CancellationToken, IOcrRecognitionSession> load = args[0] switch
 {
@@ -48,6 +55,44 @@ using (ocr)
 ocr.Dispose();
 try { ocr.Recognize(bytes); throw new Exception("Disposed session accepted an image."); }
 catch (EngineException e) when (e.Code == EngineError.Disposed) { }
+
+if (args[0] is "v5" or "v6")
+{
+    var module = args[0] == "v5" ? PpOcrV5Runtime.Module : PpOcrV6Runtime.Module;
+    var wrong = args[0] == "v5" ? PpOcrV6Runtime.Module : PpOcrV5Runtime.Module;
+    Expect<EngineException>(() => wrong.Load(args[1]).Dispose());
+    var loader = new ModelLoader(new() { MaxControlledBytes = 512L << 20,
+        CpuKernels = new() { AllowFp32Accumulation = true } },
+        adapters: new(PpOcrV5Runtime.Adapter, PpOcrV6Runtime.Adapter));
+    using var scheduler = loader.CpuScheduler;
+    using var model = loader.Load(args[1]);
+    await using var runtime = new InferenceRuntime(loader.Budget, new() { WorkerCount = 1 });
+    await using var session = module.CreateSession(runtime, model);
+    var input = module.CopyImage(OcrImage.Load(bytes).AsView());
+    var queued = await session.Submit(input).Completion;
+    if (queued.Status != InferenceTaskStatus.Completed || queued.Output?.Text != result.Text)
+        throw new InvalidDataException($"Queued recognition mismatch: {queued.Status} / {queued.Output?.Text}");
+
+    // Changing one payload byte must fail before a session can use any weights.
+    string path = Directory.Exists(args[1]) ? Path.Combine(args[1], "model.safetensors") : args[1];
+    var temp = Directory.CreateTempSubdirectory();
+    try
+    {
+        string copy = Path.Combine(temp.FullName, Path.GetFileName(path));
+        if (path.EndsWith(".safetensors", StringComparison.OrdinalIgnoreCase))
+            File.Copy(Path.Combine(Path.GetDirectoryName(path)!, "config.json"), Path.Combine(temp.FullName, "config.json"));
+        File.Copy(path, copy);
+        using (var stream = File.Open(copy, FileMode.Open, FileAccess.ReadWrite))
+        {
+            stream.Position = stream.Length - 1;
+            int last = stream.ReadByte();
+            stream.Position--;
+            stream.WriteByte((byte)(last ^ 1));
+        }
+        Expect<EngineException>(() => module.Load(copy).Dispose());
+    }
+    finally { temp.Delete(recursive: true); }
+}
 
 Console.WriteLine($"PASS {args[0]} {result.Text} ({result.MeanConfidence:F4})");
 

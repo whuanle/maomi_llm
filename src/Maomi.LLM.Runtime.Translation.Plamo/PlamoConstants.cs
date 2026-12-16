@@ -13,6 +13,25 @@ internal sealed class PlamoConstants : LoadedModelConstants
     internal PlamoConstants(PlamoProfile profile, ModelLoadContext context, CancellationToken ct)
     {
         var position = new Dictionary<string, float[]>(StringComparer.Ordinal);
+        if (profile.IsOriginal)
+        {
+            // PLaMo scales global attention only. Local layers use an independent frequency table.
+            AddRotary("global", RotaryFrequencies.Global, 1.55451775f);
+            AddRotary("local", RotaryFrequencies.Local, 1f);
+            _tokenizer = new(context.ReadCompanion(PlamoProfile.TokenizerFile, ct), null,
+                NativeResources.Read("prompt"), ct);
+            _position = position;
+            return;
+        }
+
+        void AddRotary(string kind, ReadOnlySpan<float> frequencies, float amplitude)
+        {
+            string prefix = $"maomi.rope.{kind}.";
+            (position[prefix + "cos"], position[prefix + "sin"]) =
+                RotaryTables.Create(PlamoProfile.PositionRows, frequencies, ct, amplitude);
+            position[prefix + "inv_freq"] = frequencies.ToArray();
+        }
+
         byte[]? vocab = null, costs = null, prompt = null;
         for (int i = 0; i < PlamoProfile.Auxiliary.Length; i++)
         {

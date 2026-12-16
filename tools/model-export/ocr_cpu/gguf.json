@@ -1,0 +1,76 @@
+{
+  "PaddleOCR-VL-1.8": {
+    "rank": 1,
+    "base": "PaddlePaddle/PaddleOCR-VL-1.8",
+    "repo": "PaddlePaddle/PaddleOCR-VL-1.8-GGUF",
+    "revision": "160d75aebaf1c56c6bd3b8b195e14d2a2b9b52a2",
+    "files": {
+      "PaddleOCR-VL-1.8-GGUF-mmproj.gguf": "7562bdda11508e21e988791409a01b2e65a7e7dd97d8ecd5baec475ec76ab567",
+      "PaddleOCR-VL-1.8-GGUF.gguf": "01583c92c074f87c87b6b79f40097848fdc79c752eb312dd77dfed4af61414ac"
+    },
+    "text": "Q4_K_M",
+    "prompt": "OCR:"
+  },
+  "Sangfor-OCR": {
+    "rank": 3,
+    "base": "zzxxhh0908/Sangfor-OCR",
+    "repo": "zzxxhh0908/Sangfor-OCR",
+    "link": "https://modelscope.cn/models/zzxxhh0908/Sangfor-OCR",
+    "revision": "master",
+    "files": {
+      "Sangfor-OCR-F16.gguf": "55373e7216df4a545952e2501c4b3d9846e6d6ebc79f97f2a25f4a9c8dd8ca5f",
+      "mmproj-Sangfor-OCR-F16.gguf": "d0ba3ffcdda73e9054fb9f149e8be26c1e6552a50461d99d41295ac6a5f0650e"
+    },
+    "checkpoint_sha256": "01dcb5addfa1d6133fd0930e79fa2484817cb0228af21cb4917fa73d04fa3147",
+    "text": "Q4_K_M",
+    "prompt": "Text Recognition:"
+  },
+  "OvisOCR3": {
+    "rank": 7,
+    "base": "ATH-MaaS/OvisOCR3",
+    "repo": "mradermacher/OvisOCR3-GGUF",
+    "revision": "041e883c46e3fe2bbe0a8d7d9bdc73571f6f769a",
+    "files": {
+      "OvisOCR3.f16.gguf": "937afba6f6cb379895f8f5425a11a6ed390bc2d6dc5cede0c7f3722b96256a26",
+      "OvisOCR3.mmproj-f16.gguf": "698d199cf44ff10f99825bbd71ad9715e03a6cf7ad041c8ec1db979bfce905cd"
+    },
+    "text": "Q4_K_M",
+    "prompt": "Read all the text in the image. Output only the original plain text in natural reading order."
+  },
+  "OvisOCR2": {
+    "rank": 8,
+    "base": "ATH-MaaS/OvisOCR2",
+    "repo": "bartowski/ATH-MaaS_OvisOCR2-GGUF",
+    "revision": "ab22420f3d44201d3aa5a62ca49a665a46b507e9",
+    "files": {
+      "ATH-MaaS_OvisOCR2-bf16.gguf": "cad593cde302a875f8363f99eaf9713c3bf666fc73b84848e2602fda572129e0",
+      "mmproj-ATH-MaaS_OvisOCR2-bf16.gguf": "842015fc8bb09d8b953a04b1ba329510e7259081422a9dab50f41ce4fac430a1"
+    },
+    "text": "Q4_K_M",
+    "prompt": "Read all the text in the image. Output only the original plain text in natural reading order."
+  },
+  "MiniCPM-OCR-1.0": {
+    "rank": 9,
+    "base": "openbmb/MiniCPM-OCR-1.0",
+    "repo": "openbmb/MiniCPM-OCR-1.0-gguf",
+    "revision": "0133ad8db635210441a55dcf421e25bfb9915142",
+    "files": {
+      "MiniCPM-OCR-1_0-F16.gguf": "49d08e4dfb3310df2873828257f23fec53d3defad1782ae1fc78cae76dda1859",
+      "mmproj-model-f16-4x.gguf": "ceed82261b3b1380c3165f8b37c10117a50093be1362cbfeeb692fa036444682"
+    },
+    "text": "Q4_K_M",
+    "prompt": "OCR:"
+  },
+  "PaddleOCR-VL-1.6": {
+    "rank": 10,
+    "base": "PaddlePaddle/PaddleOCR-VL-1.6",
+    "repo": "PaddlePaddle/PaddleOCR-VL-1.6-GGUF",
+    "revision": "511b09642bb324401f15f97cc23bc67e8f0a291d",
+    "files": {
+      "PaddleOCR-VL-1.6-GGUF-mmproj.gguf": "204d757d7610d9b3faab10d506d69e5b244e32bf765e2bab2d0167e65e0a058a",
+      "PaddleOCR-VL-1.6-GGUF.gguf": "f3ae46ec885050acf4b3d31944431e1fd90d50664fb09126af4a3c050ba14ee8"
+    },
+    "text": "Q5_K_M",
+    "prompt": "OCR:"
+  }
+}

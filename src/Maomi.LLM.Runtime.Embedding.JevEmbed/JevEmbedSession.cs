@@ -42,7 +42,7 @@ public sealed class JevEmbedSession : ModelSession, IEmbeddingSession
             Span<int> ids=constants.Buffers.Tokens(bytes);
             int count=constants.Tokenizer.Encode(run.Input,ids,session._options.RejectTruncation,out bool truncated,out int original,run.Ct);
             session._trace?.Tokens(ids[..count],truncated,original);
-            session._math.Forward(bytes,ids[..count],constants.Buffers,session._trace,run.Ct);
+            session._math.Forward(bytes,ids[..count],constants,session._trace,run.Ct);
             var result=new EmbeddingResult(constants.Buffers.Float(bytes,JevEmbedBuffers.Slot.Pooled,session._lease.Profile.Spec.Hidden),count,truncated);
             session._trace?.BeforePublish(); run.Ct.ThrowIfCancellationRequested(); run.Result=result;
         },new ConstantState(constants,s)),state);

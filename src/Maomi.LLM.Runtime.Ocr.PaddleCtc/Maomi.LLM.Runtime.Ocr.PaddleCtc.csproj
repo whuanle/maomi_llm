@@ -5,6 +5,8 @@
     <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Ocr/Maomi.LLM.Runtime.Ocr.csproj" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PpOcrV4" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PpOcrV5" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PpOcrV6" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Tests" />
     <InternalsVisibleTo Include="Maomi.LLM.RealModel.Tests" />
     <None Include="README.md" Pack="true" PackagePath="/" />

@@ -16,6 +16,27 @@ internal sealed class M2M100Constants : LoadedModelConstants
     {
         ct.ThrowIfCancellationRequested();
         var positions = new float[M2M100Profile.PositionRows * M2M100Profile.HiddenSize];
+        if (profile.IsOriginal)
+        {
+            // Sinusoidal embedding: padding row is zero, first real token starts at row two.
+            const int half = M2M100Profile.HiddenSize / 2;
+            float step = (float)(Math.Log(10000.0) / (half - 1));
+            for (int i = 0; i < half; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                float frequency = MathF.Exp(-i * step);
+                for (int row = 0; row < M2M100Profile.PositionRows; row++)
+                {
+                    if (row == M2M100Profile.PaddingId) continue;
+                    int index = row * M2M100Profile.HiddenSize + i;
+                    (positions[index], positions[index + half]) = MathF.SinCos(row * frequency);
+                }
+            }
+            _tokenizer = new(profile, context.ReadCompanion(M2M100Profile.SentencePieceFile, ct),
+                context.ReadCompanion(M2M100Profile.VocabularyFile, ct), NativeResources.Read("specials"), ct);
+            _positions = positions;
+            return;
+        }
         int slot = M2M100Profile.PositionSlot;
         context.WithTensorBytes(slot, 0, positions.Length * sizeof(float), static (data, state) =>
         {

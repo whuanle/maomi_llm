@@ -54,12 +54,12 @@ internal sealed partial class CompiledGraph
         PackedLinear.Pack(Constant(p.Weights), p.Weights.Shape[0], p.Weights.Shape[1], ct);
 
     internal void ExecuteTop1(CpuKernelDispatch cpu, float[] arena, Projection? projection,
-        PackedLinear? packed, Span<int> indices, Span<float> scores, bool skipBlank, CancellationToken ct)
+        PackedLinear? packed, Span<int> indices, Span<float> scores, bool skipBlank, CancellationToken ct, ImageWork? work)
     {
         int width = code[^1].Shape[^1];
         if (projection is not { } p)
         {
-            Execute(cpu, arena, ct);
+            Execute(cpu, arena, ct, work: work);
             var output = arena.AsSpan(graph.Offsets[graph.Output] / sizeof(float), indices.Length * width);
             for (int row = 0; row < indices.Length; row++)
             {
@@ -77,7 +77,7 @@ internal sealed partial class CompiledGraph
             return;
         }
 
-        Execute(cpu, arena, ct, p.Start);
+        Execute(cpu, arena, ct, p.Start, work);
         int inner = p.Weights.Shape[0];
         var input = Read(arena, p.Input);
         var bias = Constant(p.Bias);
