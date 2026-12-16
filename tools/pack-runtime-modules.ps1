@@ -9,7 +9,7 @@ $allowed=[IO.Path]::GetFullPath((Join-Path $workspace 'artifacts'))
 $output=[IO.Path]::GetFullPath($OutputPath)
 if($output -ne $allowed -and -not $output.StartsWith($allowed+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) {throw 'Package output must stay in workspace artifacts.'}
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-if (@(Get-ChildItem -LiteralPath $output -Filter '*.nupkg' -File).Count -ne 0) { throw 'Package output already contains packages; choose a fresh directory.' }
+if (Get-ChildItem -LiteralPath $output -File | Where-Object Extension -in '.nupkg', '.snupkg') { throw 'Package output already contains packages; choose a fresh directory.' }
 $modules = @(
     @{ Id = 'Maomi.LLM.Models'; Dependencies = @() }
     @{ Id = 'Maomi.LLM.Runtime'; Dependencies = @() }
@@ -113,7 +113,22 @@ try {
                     throw "Invalid dependencies for $id on $($group.targetFramework)"
                 }
             }
-            [ordered]@{id=$id;file=$package.Name;bytes=$package.Length;sha256=(Get-FileHash -LiteralPath $package.FullName -Algorithm SHA256).Hash.ToLowerInvariant();dependencies=$wanted;frameworks=$frameworks;entries=@($zip.Entries|ForEach-Object{$_.FullName})}
+            $symbols = Get-Item -LiteralPath ([IO.Path]::ChangeExtension($package.FullName, '.snupkg'))
+            $symbolZip = [IO.Compression.ZipFile]::OpenRead($symbols.FullName)
+            try {
+                $pdbs = @($symbolZip.Entries | Where-Object FullName -like '*.pdb' | ForEach-Object FullName)
+                $expectedPdbs = @($frameworks | ForEach-Object { "lib/$_/$id.pdb" })
+                if ($pdbs.Count -ne $expectedPdbs.Count -or (Compare-Object $expectedPdbs $pdbs)) {
+                    throw "Invalid symbol payload for $id"
+                }
+            } finally { $symbolZip.Dispose() }
+            [ordered]@{
+                id=$id; file=$package.Name; bytes=$package.Length
+                sha256=(Get-FileHash -LiteralPath $package.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                symbolFile=$symbols.Name
+                symbolSha256=(Get-FileHash -LiteralPath $symbols.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                dependencies=$wanted; frameworks=$frameworks; entries=@($zip.Entries | ForEach-Object FullName)
+            }
         }finally{$zip.Dispose()}
     }
     $evidence|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $output 'manifest.json') -Encoding utf8

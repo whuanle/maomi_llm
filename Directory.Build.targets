@@ -19,6 +19,10 @@
     <PackageTags>Maomi.LLM;CPU;Inference;$(MSBuildProjectName)</PackageTags>
     <Version>$(MaomiPackageVersion)</Version>
     <PackageVersion>$(MaomiPackageVersion)</PackageVersion>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <DebugType>portable</DebugType>
+    <EmbedAllSources>true</EmbedAllSources>
   </PropertyGroup>
   <Target Name="PinMaomiPackageDependencies" AfterTargets="_GetProjectReferenceVersions">
     <ItemGroup>
