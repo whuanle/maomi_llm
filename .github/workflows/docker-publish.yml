@@ -58,7 +58,10 @@ jobs:
           id=$(docker run -d -e MAOMI_ADMIN_KEY -p 127.0.0.1:8080:8080 "$IMAGE")
           trap 'docker logs "$id"; docker rm -f "$id" >/dev/null' EXIT
           url=http://127.0.0.1:8080
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 "$url/health" | grep -Fx ok
+          # Docker can reset connections before Kestrel starts listening.
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 2 --max-time 3 \
+            "$url/health" -o "$RUNNER_TEMP/health"
+          grep -Fx ok "$RUNNER_TEMP/health"
           curl -fsS "$url/" | grep -F 'blazor.webassembly' >/dev/null
           curl -fsS "$url/scalar/" >/dev/null
           curl -fsS "$url/openapi/v1.json" | jq -e '.paths["/v1/embeddings"].post != null'
