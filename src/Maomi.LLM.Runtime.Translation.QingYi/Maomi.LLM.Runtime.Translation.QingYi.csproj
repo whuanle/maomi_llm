@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <PackageId>Maomi.LLM.Runtime.Translation.QingYi</PackageId>
+    <Description>QingYi-MT-140M Chinese and English translation on the CPU in managed C#.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+    <InternalsVisibleTo Include="Maomi.LLM.QingYi.Tests" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

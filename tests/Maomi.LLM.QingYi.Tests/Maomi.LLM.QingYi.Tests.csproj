@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.LLM.Models/Maomi.LLM.Models.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Translation.QingYi/Maomi.LLM.Runtime.Translation.QingYi.csproj" />
+  </ItemGroup>
+</Project>

@@ -2,6 +2,8 @@
 
 按模型 ID 下载固定版本的权重和配套文件。下载器独立于推理包，支持 HTTP 和 SOCKS5 代理。
 
+从 `0.1.0-beta.4` 起，中英互译可下载 `qingyi-mt-140m`（143.85 MB）。将 `model.EntryPath` 交给 `Maomi.LLM.Runtime.Translation.QingYi` 的 `QingYiTranslationRuntime.Load`。离线部署时保留下载目录中的全部四个文件。
+
 ```csharp
 using Maomi.LLM.Models;
 

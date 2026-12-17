@@ -47,12 +47,19 @@ $result = Invoke-RestMethod http://localhost:8080/v1/embeddings -Headers $header
 $result.vector.Count  # 512
 ```
 
+从镜像 `0.0.2-jit` 和 `0.0.2-aot-avx2` 起，启用 `qingyi-mt-140m` 即可使用 143.85 MB 的 INT8 模型做中英互译。请求使用 `en` 和 `zh`，每句最多 512 个输入词元，包含方向和结束标记。
+
+```powershell
+$body = @{ model = 'qingyi-mt-140m'; input = 'The server uses TCP port 8080.'; source = 'en'; target = 'zh' } | ConvertTo-Json
+Invoke-RestMethod http://localhost:8080/v1/translations -Headers $headers -Method Post -ContentType application/json -Body $body
+```
+
 以下接口均接受 JSON。调用前在控制台启用相应模型。模型名称区分大小写，实际可用列表以 `GET /v1/models` 为准。
 
 | POST 路径 | 示例模型 | 除 model 外的请求字段 | 返回字段 |
 | --- | --- | --- | --- |
 | /v1/embeddings | bge-small-zh-v1.5 | `input` | model、vector |
-| /v1/translations | small100 | `input`、`source`、`target`，如 en 和 zh | text |
+| /v1/translations | qingyi-mt-140m | `input`、`source`、`target`，如 en 和 zh | text |
 | /v1/classifications | verdict-small | `input`、`labels` 字符串数组 | label、confidence |
 | /v1/decisions | jevos-v4 | `evidence`、`question` | answer、yesProbability |
 | /v1/ocr/line | pp-ocrv6-tiny-rec-gguf-f16 | `image`，裁好的文字行 | text、confidence |

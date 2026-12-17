@@ -21,6 +21,7 @@ using Maomi.LLM.Runtime.Models.Translation.Hunyuan;
 using Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
 using Maomi.LLM.Runtime.Models.Translation.M2M100;
 using Maomi.LLM.Runtime.Models.Translation.Plamo;
+using Maomi.LLM.Runtime.Models.Translation.QingYi;
 using V4 = Maomi.LLM.Runtime.Models.Jev.JevOS;
 using V5 = Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
 
@@ -40,6 +41,7 @@ internal sealed record Adapter(string Task, Func<string, CancellationToken, obje
         "multilingual-e5-small" => new("embeddings", (p, t) => MultilingualE5EmbeddingRuntime.Load(p, null, t)),
         "nomic-embed-text-v1.5" => new("embeddings", (p, t) => NomicEmbeddingRuntime.Load(p, null, t)),
         "paraphrase-multilingual-MiniLM-L12-v2" => new("embeddings", (p, t) => MultilingualMiniLMEmbeddingRuntime.Load(p, null, t)),
+        "qingyi-mt-140m" => new("translations", QingYiTranslationRuntime.Load),
         "index-translate-2b" => new("translations", IndexTranslateRuntime.Load),
         "hy-mt3-1.8b" => new("translations", HunyuanTranslationRuntime.Load),
         "plamo-3-translate-0.8b" => new("translations", PlamoTranslationRuntime.Load),
@@ -95,6 +97,7 @@ internal static class Inference
                 string input = Required(request.Input), from = Required(request.Source, 32), to = Required(request.Target, 32);
                 return new TextResult(m switch
                 {
+                    QingYiTranslator x => x.Translate(input, from, to, ct),
                     ModelHandle<M2M100TranslationSession> x => x.Translate(input, from, to, ct),
                     ModelHandle<HunyuanTranslationSession> x => x.Translate(input, from, to, ct),
                     ModelHandle<IndexTranslateTranslationSession> x => x.Translate(input, from, to, ct),

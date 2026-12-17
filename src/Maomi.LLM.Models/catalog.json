@@ -1625,6 +1625,36 @@
     ]
   },
   {
+    "id": "qingyi-mt-140m",
+    "group": "Translation",
+    "kind": "Ready",
+    "repository": "https://huggingface.co/maximeIci/QingYi-MT-140M/tree/771fd312d54e50d406773ac18e44c28de602ebff",
+    "revision": "771fd312d54e50d406773ac18e44c28de602ebff",
+    "entry": "model.bin",
+    "files": [
+      {
+        "path": "model.bin",
+        "bytes": 141899552,
+        "sha256": "27684505978dfa1aa7f2a2dd391e7183111c5a65fb328b561b47b9c966291025"
+      },
+      {
+        "path": "config.json",
+        "bytes": 222,
+        "sha256": "f58dee050c641f595c14d9b45fca84206ced9d5220bb71ba4b1fc3670db51e14"
+      },
+      {
+        "path": "shared_vocabulary.json",
+        "bytes": 897682,
+        "sha256": "5c51598c7c03b9959f916a798613f1f2871478711e8e2a9cd66ef7430fa25641"
+      },
+      {
+        "path": "spm.model",
+        "bytes": 1049940,
+        "sha256": "566aedad5a9b2d88596f81169bd4a764fd9e50eb58295fb314a29365ce606403"
+      }
+    ]
+  },
+  {
     "id": "hy-mt3-1.8b",
     "group": "Translation",
     "kind": "Ready",

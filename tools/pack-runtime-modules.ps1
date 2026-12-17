@@ -45,6 +45,7 @@ $modules = @(
     @{ Id = 'Maomi.LLM.Runtime.Translation.M2M100'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Translation.IndexTranslate'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Translation.Plamo'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Translation.QingYi'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Translation.Marian'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.BM25'; Dependencies = @('Maomi.LLM.Runtime') }
 )

@@ -1,5 +1,7 @@
 # 当前支持矩阵
 
+2026-12-17 新增 [QingYi-MT 140M](../../src/Maomi.LLM.Runtime.Translation.QingYi/README.md) 固定版本 INT8 中英互译。专用 C# 加载器支持原始四文件目录，Windows x64 JIT 和 AVX2 Native AOT 均已用真实权重验证。
+
 2026-12-15 新增 JevEmbed KaLM Mini、JevEmbed Qwen3、Hy-MT3、IndexTranslate、PLaMo、SMALL-100 的[原始 Safetensors 直接加载](safetensors.md)。
 
 2026-12-09 新增：BGE-small-en-v1.5、BGE-small-zh-v1.5、E5-small-v2、GTE-small（本地资料），对应独立 BGE/E5/GTE 包，通过 Core 生产会话/任务执行原生 safetensors F32/F16；Windows x64 JIT Scalar/AVX2 与 AVX2 AOT、独立参考、检索排序和任务/资源生命周期均实测。此项不扩展为任意 BERT、其它架构或未知量化类型的承诺，统一 CLI 默认注册范围亦未随之自动扩大。以下早期矩阵继续保留其当时范围。

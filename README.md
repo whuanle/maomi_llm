@@ -12,6 +12,8 @@ Maomi LLM 是面向 CPU 的纯 C# 模型运行时。核心管理加载、内存�
 
 ## 下载和使用模型
 
+中英互译可用 [QingYi-MT 140M](src/Maomi.LLM.Runtime.Translation.QingYi/README.md)。一份 143.85 MB 的 INT8 模型覆盖两个方向，纯 C# CPU 推理。从 `0.1.0-beta.4` 起，使用模型 ID `qingyi-mt-140m` 下载。
+
 [Maomi.LLM.Models](https://www.nuget.org/packages/Maomi.LLM.Models/) 可以独立下载模型。从 `0.1.0-beta.3` 起，JevEmbed、Hy-MT3、IndexTranslate、PLaMo 和 SMALL-100 支持[直接加载原始 Safetensors](docs/models/safetensors.md)。
 
 引用同一版本的 `Maomi.LLM.Models` 和 `Maomi.LLM.Runtime.Embedding.Bge` 后，可以在 C# 中下载并加载模型。
@@ -36,11 +38,11 @@ Console.WriteLine(model.Embed("猫咪智能助手").Count);
 
 ## 安装 NuGet 测试版
 
-[Maomi.LLM.Runtime](https://www.nuget.org/packages/Maomi.LLM.Runtime/) 支持 .NET 8、9、10、11。当前源码版本为 `0.1.0-beta.3`。如果 NuGet.org 上尚无此版本，可在仓库根目录运行 `pwsh -File tools/pack-runtime-modules.ps1 -OutputPath artifacts/local-beta3`，将生成的目录添加到 NuGet 包源。安装具体模块时，NuGet 会还原同版本依赖。例如，使用 PP-OCRv6 Tiny 行识别时运行以下命令。
+[Maomi.LLM.Runtime](https://www.nuget.org/packages/Maomi.LLM.Runtime/) 支持 .NET 8、9、10、11。当前源码版本为 `0.1.0-beta.4`。如果 NuGet.org 上尚无此版本，可在仓库根目录运行 `pwsh -File tools/pack-runtime-modules.ps1 -OutputPath artifacts/local-beta4`，将生成的目录添加到 NuGet 包源。安装具体模块时，NuGet 会还原同版本依赖。例如，使用 PP-OCRv6 Tiny 行识别时运行以下命令。
 
 ```powershell
-dotnet add package Maomi.LLM.Runtime.Ocr.PpOcrV6 --version 0.1.0-beta.3
-dotnet add package Maomi.LLM.Runtime.Ocr.StbImageSharp --version 0.1.0-beta.3
+dotnet add package Maomi.LLM.Runtime.Ocr.PpOcrV6 --version 0.1.0-beta.4
+dotnet add package Maomi.LLM.Runtime.Ocr.StbImageSharp --version 0.1.0-beta.4
 ```
 
 模型权重需要单独准备。其他模块可在 [NuGet.org](https://www.nuget.org/packages?q=Maomi.LLM.Runtime&prerel=true) 查看，使用图形界面时勾选“包括预发行版”。

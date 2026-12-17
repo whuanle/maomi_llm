@@ -62,7 +62,7 @@ else
                 {
                     <article @key="m.Id">
                         <div class="row">
-                            <div class="name"><strong>@m.Id</strong><small>@m.Format.ToUpperInvariant()</small></div>
+                            <div class="name"><strong>@m.Id</strong><small>@(m.Id == "qingyi-mt-140m" ? "INT8 · 英文 ↔ 简体中文" : m.Format.ToUpperInvariant())</small></div>
                             <div class="task">@tasks[m.Task]<small>/v1/@m.Task</small></div>
                             <div class="size">@Size(m.Bytes)</div>
                             <div class="status">

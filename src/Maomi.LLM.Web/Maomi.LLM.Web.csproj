@@ -37,6 +37,7 @@
     <ProjectReference Include="../Maomi.LLM.Runtime.Translation.IndexTranslate/Maomi.LLM.Runtime.Translation.IndexTranslate.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Translation.M2M100/Maomi.LLM.Runtime.Translation.M2M100.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Translation.Plamo/Maomi.LLM.Runtime.Translation.Plamo.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Translation.QingYi/Maomi.LLM.Runtime.Translation.QingYi.csproj" />
   </ItemGroup>
   <!-- Publish separately so the server RID and Native AOT flags never reach the browser SDK. -->
   <Target Name="PublishConsole" AfterTargets="Publish">

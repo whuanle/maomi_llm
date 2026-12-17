@@ -64,9 +64,9 @@ jobs:
           grep -Fx ok "$RUNNER_TEMP/health"
           curl -fsS "$url/" | grep -F 'blazor.webassembly' >/dev/null
           curl -fsS "$url/scalar/" >/dev/null
-          curl -fsS "$url/openapi/v1.json" | jq -e '.paths["/v1/embeddings"].post != null'
+          curl -fsS "$url/openapi/v1.json" | jq -e '.paths["/v1/embeddings"].post != null and .paths["/v1/translations"].post != null'
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/admin/models")" = 401
-          curl -fsS -H "Authorization: Bearer $MAOMI_ADMIN_KEY" "$url/admin/models" | jq -e 'length > 0'
+          curl -fsS -H "Authorization: Bearer $MAOMI_ADMIN_KEY" "$url/admin/models" | jq -e 'any(.[]; .id == "qingyi-mt-140m" and .task == "translations")'
 
       - name: Save tested image
         if: github.event_name == 'push'
