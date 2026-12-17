@@ -6,7 +6,11 @@ using Maomi.LLM.Runtime.Inference;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 
+#if JEVOS_V5
+namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
+#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
+#endif
 
 internal readonly ref struct JevOsModel(InferenceContext scope, CpuKernelDispatch kernels, JevOsParallelProjection? parallel)
 {

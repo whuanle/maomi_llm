@@ -1,6 +1,10 @@
 using System.Text;
 
+#if JEVOS_V5
+namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
+#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
+#endif
 
 /// <summary>Bounded immutable input owned by the caller; Core accounts its retained representation at Submit.</summary>
 public sealed class JevOsRequest

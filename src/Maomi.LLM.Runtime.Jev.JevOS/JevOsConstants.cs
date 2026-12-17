@@ -1,7 +1,11 @@
 using System.Buffers.Binary;
 using Maomi.LLM.Runtime.Extensibility;
 
+#if JEVOS_V5
+namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
+#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
+#endif
 
 internal sealed class JevOsConstants(JevOsTokenizer tokenizer, float[] norms, float[] cos, float[] sin) : LoadedModelConstants
 {

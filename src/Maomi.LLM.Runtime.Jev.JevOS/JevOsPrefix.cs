@@ -1,6 +1,10 @@
 using System.Buffers;
 
+#if JEVOS_V5
+namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
+#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
+#endif
 
 // Owned by one composite operation. Only post-RoPE keys and values survive a
 // yield. The first forward writes them and subsequent candidates only read.

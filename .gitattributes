@@ -1,0 +1,3 @@
+# BM25 compares embedded bytes and persists their SHA-256 in index snapshots.
+src/Maomi.LLM.Runtime.BM25/BM25/Resources/jieba-dict.txt text eol=lf
+src/Maomi.LLM.Runtime.BM25/BM25/Resources/technical-terms.tsv text eol=lf

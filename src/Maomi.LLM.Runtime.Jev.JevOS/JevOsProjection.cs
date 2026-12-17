@@ -3,7 +3,11 @@ using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels;
 using Maomi.LLM.Runtime.Kernels.Scalar;
 
+#if JEVOS_V5
+namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
+#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
+#endif
 
 internal static class JevOsProjection
 {

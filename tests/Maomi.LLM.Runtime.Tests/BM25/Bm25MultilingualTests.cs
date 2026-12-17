@@ -87,6 +87,8 @@ internal static class Bm25MultilingualTests
 
     private static void BuiltIns(TestContext _)
     {
+        AssertEx.Equal("db895c2b27ee439da657fd35f6f90f7d38709eeca08a0f2b69909017ec5cd5e9",
+            Bm25MultilingualTokenizer.Default.BuiltInTechnicalTermsSha256!);
         (string Text, string Query)[] cases =
         [
             ("Kubernetes deployment.", "K8s"), ("OpenTelemetry collects traces.", "OTel"),

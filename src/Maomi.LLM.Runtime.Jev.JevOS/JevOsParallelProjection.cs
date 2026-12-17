@@ -1,6 +1,10 @@
 using Maomi.LLM.Runtime.Execution;
 
+#if JEVOS_V5
+namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
+#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
+#endif
 
 internal sealed class JevOsParallelProjection(CpuScheduler scheduler, CpuKernelDispatch kernels)
     : ParallelProjection(scheduler, Math.Min(4, scheduler.MaxConcurrency))

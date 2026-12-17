@@ -1,11 +1,15 @@
 using System.Text;
 
+#if JEVOS_V5
+namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
+#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
+#endif
 
 // Splitter semantics: feder-cr/jev f764b70be2fc7d1ac9ef0cfddc5ccc0a41db7965 (MIT).
 // Unicode classification data: ggml-org/llama.cpp b11239 (MIT).
 // Source/distribution notices: tools/jevos-reference/tokenizer_NOTICE.md.
-/// <summary>The frozen JevOS v4 GPT-2 byte BPE, including its two MiniCPM5 splitters.</summary>
+/// <summary>The frozen JevOS GPT-2 byte BPE, including its two MiniCPM5 splitters.</summary>
 internal sealed class JevOsTokenizer
 {
     private const int MaxInputBytes = 32768;
@@ -281,7 +285,7 @@ internal sealed class JevOsTokenizer
         return (byte)(ranges[low] & 7);
     }
 
-    // Generated from llama.cpp b11239 src/unicode-data.cpp (MIT), the version pinned by JevOS v4.
+    // Generated from llama.cpp b11239 src/unicode-data.cpp (MIT), the version pinned by JevOS.
     // Packed category boundaries: (codepoint << 3) | Number/Letter/Whitespace. Independent of host Unicode version.
     private static ReadOnlySpan<uint> UnicodeRanges => [
         0x0u, 0x4Cu, 0x70u, 0x104u, 0x108u, 0x181u, 0x1D0u, 0x20Au, 0x2D8u, 0x30Au, 0x3D8u, 0x42Cu,

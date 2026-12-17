@@ -2,7 +2,11 @@
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Inference;
 
+#if JEVOS_V5
+namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
+#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
+#endif
 
 // .NET 8 cannot pass stack-only state as a generic argument.
 internal static class Net8Callbacks

@@ -2,7 +2,11 @@ using System.Text;
 using Maomi.LLM.Runtime.Inference;
 using Maomi.LLM.Runtime.Execution;
 
+#if JEVOS_V5
+namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
+#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
+#endif
 
 /// <summary>Synchronous compatibility facade over one Core inference session. No persistent KV.</summary>
 public sealed partial class JevOsSession : IDisposable, IAsyncDisposable

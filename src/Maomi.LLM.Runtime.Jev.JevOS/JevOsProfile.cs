@@ -4,7 +4,11 @@ using System.Text;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Formats.Gguf;
 
+#if JEVOS_V5
+namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
+#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
+#endif
 
 internal sealed class JevOsProfile(GgufTensorInfo[] tensors, string[] tokens, string[] merges, int[] types)
     : ValidatedModelProfile(tensors, 96 * 1024 * 1024, JevOsBuffers.Bytes + 16 * 1024 * 1024UL)
@@ -21,9 +25,10 @@ internal sealed class JevOsProfile(GgufTensorInfo[] tensors, string[] tokens, st
         string? Text(string key) => doc.Metadata.TryGetValue(key, out var v) && v.Type == GgufValueType.String ? (string)v.Value : null;
         bool Number(string key, uint expected) => doc.Metadata.TryGetValue(key, out var v) && v.Type == GgufValueType.UInt32 && (uint)v.Value == expected;
         bool Real(string key, float expected) => doc.Metadata.TryGetValue(key, out var v) && v.Type == GgufValueType.Float32 && (float)v.Value == expected;
-        void Invalid(string key) => issues.Add(EngineError.InvalidModelSchema, key, null, "Expected the frozen JevOS v4 binary tensor profile.");
-        if (Text("general.basename") != "jevos" || Text("general.version") != "v4" || Text("jev.prompt_version") != "binary")
-        { issues.Add(EngineError.UnsupportedProfile, "jev.prompt_version", null, "Only JevOS v4 binary decisions are implemented by this package."); return null; }
+        const string version = JevOsRuntime.ModelVersion;
+        void Invalid(string key) => issues.Add(EngineError.InvalidModelSchema, key, null, $"Expected the frozen JevOS {version} binary tensor profile.");
+        if (Text("general.basename") != "jevos" || Text("general.version") != version || Text("jev.prompt_version") != "binary")
+        { issues.Add(EngineError.UnsupportedProfile, "jev.prompt_version", null, $"Only JevOS {version} binary decisions are implemented by this package."); return null; }
         bool mixed = false;
 #if JEVOS_V4
         mixed = Number("general.file_type", 15);

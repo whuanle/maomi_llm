@@ -1,4 +1,8 @@
+#if JEVOS_V5
+namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
+#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
+#endif
 
 /// <summary>Owned binary answer; logits are for vocabulary tokens "0" and "1", not generated text.</summary>
 public sealed record JevOsResult(float NoLogit, float YesLogit, double YesProbability, int PromptTokens,
