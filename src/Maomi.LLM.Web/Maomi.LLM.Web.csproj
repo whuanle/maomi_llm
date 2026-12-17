@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+    <ContainerRepository>maomi-llm</ContainerRepository>
+    <ContainerImageTag>local</ContainerImageTag>
+    <ContainerUser>1654</ContainerUser>
+  </PropertyGroup>
+  <ItemGroup>
+    <ContainerPort Include="8080" Type="tcp" />
+    <ContainerEnvironmentVariable Include="MAOMI_DATA" Value="/app/data" />
+    <ContainerEnvironmentVariable Include="ASPNETCORE_HTTP_PORTS" Value="8080" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageReference Include="Scalar.AspNetCore" Version="2.17.1" />
+    <ProjectReference Include="../Maomi.LLM.Models/Maomi.LLM.Models.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Bge/Maomi.LLM.Runtime.Embedding.Bge.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.E5/Maomi.LLM.Runtime.Embedding.E5.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Granite/Maomi.LLM.Runtime.Embedding.Granite.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Gte/Maomi.LLM.Runtime.Embedding.Gte.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.JevEmbed/Maomi.LLM.Runtime.Embedding.JevEmbed.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.MiniLM/Maomi.LLM.Runtime.Embedding.MiniLM.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.MpNet/Maomi.LLM.Runtime.Embedding.MpNet.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.MultilingualE5/Maomi.LLM.Runtime.Embedding.MultilingualE5.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.MultilingualMiniLM/Maomi.LLM.Runtime.Embedding.MultilingualMiniLM.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Nomic/Maomi.LLM.Runtime.Embedding.Nomic.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Decision.VerdictSmall/Maomi.LLM.Runtime.Decision.VerdictSmall.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Decision.WattFlash/Maomi.LLM.Runtime.Decision.WattFlash.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Jev.JevOS/Maomi.LLM.Runtime.Jev.JevOS.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Jev.JevOS.V5/Maomi.LLM.Runtime.Jev.JevOS.V5.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.StbImageSharp/Maomi.LLM.Runtime.Ocr.StbImageSharp.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.Oxr/Maomi.LLM.Runtime.Ocr.Oxr.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PpOcrV5/Maomi.LLM.Runtime.Ocr.PpOcrV5.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Translation.Hunyuan/Maomi.LLM.Runtime.Translation.Hunyuan.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Translation.IndexTranslate/Maomi.LLM.Runtime.Translation.IndexTranslate.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Translation.M2M100/Maomi.LLM.Runtime.Translation.M2M100.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Translation.Plamo/Maomi.LLM.Runtime.Translation.Plamo.csproj" />
+  </ItemGroup>
+  <!-- Publish separately so the server RID and Native AOT flags never reach the browser SDK. -->
+  <Target Name="PublishConsole" AfterTargets="Publish">
+    <MakeDir Directories="$(PublishDir)data" />
+    <Exec Command="dotnet publish &quot;$(MSBuildProjectDirectory)/../Maomi.LLM.Web.Client&quot; -c $(Configuration) -o &quot;$(MSBuildProjectDirectory)/obj/console/$(Configuration)&quot;" />
+    <ItemGroup>
+      <ConsoleAsset Include="obj/console/$(Configuration)/wwwroot/**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ConsoleAsset)" DestinationFiles="@(ConsoleAsset->'$(PublishDir)wwwroot/%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+</Project>

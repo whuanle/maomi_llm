@@ -1,0 +1,84 @@
+:root{font:14px/1.55 Inter,"Segoe UI","Microsoft YaHei",sans-serif;color:#202435;background:#f6f7fb;--accent:#4d46d9;--line:#e4e6ee;--muted:#667088}
+*{box-sizing:border-box}
+body,h1,p{margin:0}
+button,input,select{font:inherit;color:inherit;border:1px solid #d9dce7;border-radius:8px;padding:8px 14px;background:white}
+button,select{cursor:pointer}
+button:hover:not(:disabled),select:hover{background:#f1f2fa;border-color:#c4c9df}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #b8bbff;outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:white;font-weight:500}
+.primary:hover:not(:disabled){background:#3b35ba;border-color:#3b35ba}
+a{text-decoration:none;color:#525d74}
+a:hover,.plain:hover{color:var(--accent)}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,main{width:min(1200px,93%);margin:auto}
+.bar,.brand,nav,.heading,.toolbar,.filters,.tabs,.actions{display:flex;align-items:center;gap:12px}
+.bar,.heading,.toolbar{justify-content:space-between}
+.bar{height:70px}
+.brand{font-size:20px;font-weight:700;letter-spacing:-.6px;gap:10px}
+nav{gap:24px;font-weight:500}
+.plain{border:none;padding:4px}
+.boot,.welcome{min-height:80vh;display:grid;place-items:center}
+form{width:min(420px,100%);padding:38px;background:white;border-radius:20px;box-shadow:0 14px 50px #22214a0b;border:1px solid var(--line)}
+form h1{margin:18px 0 6px;font-size:24px}
+form label{display:block;margin:28px 0 8px;font-weight:600}
+form input,form button{width:100%;padding:12px}
+form button{margin:18px 0 10px}
+form small{text-align:center}
+h1{font-size:27px;letter-spacing:-.7px}
+p,small{color:var(--muted)}
+small{display:block;font-size:12px;margin-top:4px}
+.heading{margin:36px 0 24px}
+.heading p{margin-top:5px}
+section{background:white;border-radius:15px;border:1px solid var(--line);margin-bottom:60px;box-shadow:0 3px 12px #1d224404}
+.toolbar{padding:18px 22px;flex-wrap:wrap}
+.tabs{gap:5px;flex-wrap:wrap}
+.tabs button{border:none;color:#616c84;padding:8px 11px;white-space:nowrap}
+.tabs span{font-size:12px;margin-left:3px}
+.tabs button.selected{color:var(--accent);background:#eeedff;font-weight:600}
+.filters input{width:215px}
+.row{display:grid;grid-template-columns: minmax(240px,2fr) minmax(150px,1fr) .7fr 1fr 190px;align-items:center;gap:15px;padding:17px 24px;border-top:1px solid #edf0f5}
+.labels{font-size:13px;color:var(--muted);padding-block:11px;background:#f8f9fc}
+.labels div:last-child{text-align:right}
+article:hover{background:#fbfbfe}
+.name{overflow-wrap:anywhere}
+.name strong{font-weight:600;font-size:15px}
+.name small,.task small{font-family:Consolas,monospace;letter-spacing:.1px}
+.size{font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#efefff;color:#4945c4;border-radius:16px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.active{background:#e3f7ee;color:#08784c}
+.missing{background:#f1f3f7;color:#626c81}
+.failed,[role=alert]{background:#fff1ef;color:#a72c25}
+[role=alert],#blazor-error-ui{padding:12px 16px;border-radius:8px;margin:12px 0;overflow-wrap:anywhere}
+article [role=alert]{margin:0 24px 16px}
+.actions{justify-content:flex-end;gap:8px}
+.actions button{padding:7px 12px;font-size:13px}
+progress{display:block;width:100%;height:6px;accent-color:var(--accent);margin-top:5px}
+.empty{text-align:center;padding:70px 0}
+@media(max-width:980px){
+ .row{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:18px}
+ .labels{display:none}
+ .status{grid-row:1;grid-column:2;text-align:right}
+ .task{grid-column:1}
+ .size{text-align:right}
+ .actions{grid-column:1/-1}
+ .actions:empty{display:none}
+ .heading{align-items:flex-start}
+ .heading button{flex-shrink:0}
+}
+@media(max-width:600px){
+ .brand{font-size:16px;gap:6px}
+ .brand img{width:26px;height:26px}
+ nav{gap:10px;font-size:12px}
+ .bar{height:60px}
+ .heading{margin:24px 0 16px}
+ .heading p{font-size:13px}
+ .toolbar{padding:12px}
+ .tabs button{font-size:12px;padding:7px}
+ .filters{width:100%;gap:6px}
+ .filters input{width:100%;min-width:0}
+ form{padding:25px}
+ .row{padding:15px}
+ .name strong{font-size:14px}
+}

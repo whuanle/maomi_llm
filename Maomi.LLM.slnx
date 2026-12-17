@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Maomi.LLM.Web/Maomi.LLM.Web.csproj" />
+    <Project Path="src/Maomi.LLM.Web.Client/Maomi.LLM.Web.Client.csproj" />
     <Project Path="src/Maomi.LLM.Models/Maomi.LLM.Models.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Onnx/Maomi.LLM.Runtime.Onnx.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Translation.Hunyuan/Maomi.LLM.Runtime.Translation.Hunyuan.csproj" />

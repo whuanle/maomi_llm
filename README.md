@@ -6,6 +6,10 @@ Maomi LLM 是面向 CPU 的纯 C# 模型运行时。核心管理加载、内存�
 - [模型包开发指南](docs/model-package-architecture.md) · [模块扩展](docs/runtime-modules.md) · [任务和缓存](docs/runtime-sessions-tasks-kv.md)
 - [OCR 架构](docs/runtime-ocr-cpu-architecture.md) · [BM25 检索](docs/retrieval/bm25.md) · [ONNX 示例](src/Maomi.LLM.Runtime.Onnx/README.md)
 
+## 直接部署模型服务
+
+[Maomi LLM Web](src/Maomi.LLM.Web/README.md) 在同一容器内提供 Blazor 模型管理、推理 API、OpenAPI 和 Scalar。设置 `MAOMI_ADMIN_KEY` 后，在仓库根目录执行 `docker compose up -d --build`，打开 [管理控制台](http://localhost:8080/) 下载并启用模型。已有权重可离线挂载，启用状态随数据卷保留。
+
 ## 下载和使用模型
 
 [Maomi.LLM.Models](https://www.nuget.org/packages/Maomi.LLM.Models/) 可以独立下载模型。从 `0.1.0-beta.3` 起，JevEmbed、Hy-MT3、IndexTranslate、PLaMo 和 SMALL-100 支持[直接加载原始 Safetensors](docs/models/safetensors.md)。

@@ -1,0 +1,195 @@
+@using System.Net.Http.Json
+@using System.Net.Http.Headers
+@using Microsoft.AspNetCore.Components.Web
+@using Maomi.LLM.Web
+@implements IDisposable
+@inject HttpClient Http
+
+<header>
+    <div class="bar">
+        <div class="brand"><img src="mark.svg" alt="" width="34" height="34" />Maomi LLM</div>
+        <nav>
+            <a href="scalar/" target="_blank" rel="noopener">Scalar 文档 ↗</a>
+            <a href="openapi/v1.json" target="_blank" rel="noopener">OpenAPI ↗</a>
+            @if (models != null) { <button class="plain" @onclick="Logout">退出</button> }
+        </nav>
+    </div>
+</header>
+@if (models is null)
+{
+    <main class="welcome">
+        <form @onsubmit="Login" @onsubmit:preventDefault>
+            <img width="52" height="52" src="mark.svg" alt="" />
+            <h1>模型管理控制台</h1>
+            <p>下载模型，选择允许通过 API 调用的模型。</p>
+            <label for="key">管理员密钥</label>
+            <input id="key" type="password" autocomplete="current-password" placeholder="输入 MAOMI_ADMIN_KEY" required @bind="key" @bind:event="oninput" />
+            @if (error != null) { <div role="alert">@error</div> }
+            <button class="primary" disabled="@busy">@(busy ? "正在连接…" : "进入控制台")</button>
+            <small>密钥只在当前页面的内存中使用。</small>
+        </form>
+    </main>
+}
+else
+{
+    <main>
+        <div class="heading">
+            <div><h1>模型管理</h1><p>启用后可通过 API 调用，服务重启时自动加载。停用会释放内存并保留文件。</p></div>
+            <button @onclick="Refresh" disabled="@busy">刷新状态</button>
+        </div>
+        @if (error != null) { <div role="alert">@error</div> }
+        <section>
+            <div class="toolbar">
+                <div class="tabs">
+                    @foreach (var item in tabs)
+                    {
+                        <button class="@(tab == item ? "selected" : "")" @onclick="() => tab = item">
+                            @item <span>@models.Count(m => Matches(m, item))</span>
+                        </button>
+                    }
+                </div>
+                <div class="filters">
+                    <select aria-label="任务类型" @bind="task">
+                        <option value="">全部任务</option>
+                        @foreach (var entry in tasks) { <option value="@entry.Key">@entry.Value</option> }
+                    </select>
+                    <input type="search" aria-label="搜索模型" placeholder="搜索模型名称" @bind="search" @bind:event="oninput" />
+                </div>
+            </div>
+            <div class="table">
+                <div class="row labels"><div>模型名称</div><div>任务</div><div>文件大小</div><div>状态</div><div>操作</div></div>
+                @foreach (var m in Filtered())
+                {
+                    <article @key="m.Id">
+                        <div class="row">
+                            <div class="name"><strong>@m.Id</strong><small>@m.Format.ToUpperInvariant()</small></div>
+                            <div class="task">@tasks[m.Task]<small>/v1/@m.Task</small></div>
+                            <div class="size">@Size(m.Bytes)</div>
+                            <div class="status">
+                                <span class="pill @m.State">@states[m.State]</span>
+                                @if (m.State == "downloading")
+                                {
+                                    <progress max="@m.Bytes" value="@m.Received"></progress>
+                                    <small>@Size(m.Received) / @Size(m.Bytes)</small>
+                                }
+                            </div>
+                            <div class="actions">
+                                @if (m.State is "active" || (m.AutoStart && m.State == "failed"))
+                                {
+                                    <button disabled="@busy" @onclick='() => Act(m, "disable")'>停用</button>
+                                }
+                                @if (m.State is "missing" or "local" or "failed")
+                                {
+                                    @if (m.State != "local" && !m.AutoStart)
+                                    {
+                                        <button disabled="@busy" @onclick='() => Act(m, "download")'>仅下载</button>
+                                    }
+                                    <button class="primary" disabled="@busy" @onclick='() => Act(m, "enable")'>
+                                        @(m.State == "local" ? "启用" : m.State == "failed" ? "重试启用" : "下载并启用")
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                        @if (m.Error != null) { <div role="alert">@m.Error</div> }
+                    </article>
+                }
+                @if (!Filtered().Any()) { <p class="empty">当前条件下没有模型。</p> }
+            </div>
+        </section>
+    </main>
+}
+
+@code {
+    private readonly CancellationTokenSource lifetime = new();
+    private static readonly string[] tabs = ["全部", "已下载", "已启用", "进行中"];
+    private static readonly Dictionary<string, string> tasks = new()
+    {
+        ["embeddings"] = "文本向量", ["translations"] = "翻译", ["classifications"] = "文本分类",
+        ["decisions"] = "是非判断", ["ocr/line"] = "单行识别", ["ocr/document"] = "整页识别", ["ocr/detect"] = "文字检测"
+    };
+    private static readonly Dictionary<string, string> states = new()
+    {
+        ["missing"] = "未下载", ["queued"] = "排队中", ["downloading"] = "下载与校验", ["loading"] = "加载中",
+        ["active"] = "已启用", ["local"] = "已下载", ["failed"] = "操作失败", ["unloading"] = "停用中"
+    };
+    private ModelStatus[]? models;
+    private string key = "", search = "", task = "", tab = tabs[0];
+    private string? error;
+    private bool busy;
+
+    private static string Size(long n) => n >= 1L << 30 ? $"{n / 1073741824d:F2} GiB" : $"{n / 1048576d:F1} MiB";
+    private static bool Matches(ModelStatus m, string name) => name switch
+    {
+        "已启用" => m.State == "active",
+        "已下载" => m.State is "local" or "active",
+        "进行中" => m.State is "queued" or "downloading" or "loading" or "unloading",
+        _ => true
+    };
+    private IEnumerable<ModelStatus> Filtered() => models!.Where(m => Matches(m, tab)
+        && (task == "" || m.Task == task) && m.Id.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override void OnInitialized() => _ = Poll(lifetime.Token);
+
+    private async Task Poll(CancellationToken token)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+            while (await timer.WaitForNextTickAsync(token))
+                if (!busy && models?.Any(m => Matches(m, "进行中")) == true)
+                {
+                    await Refresh();
+                    StateHasChanged();
+                }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
+    private async Task Login()
+    {
+        if (busy || string.IsNullOrWhiteSpace(key)) return;
+        Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key.Trim());
+        await Refresh();
+        key = "";
+        if (models is null) Http.DefaultRequestHeaders.Authorization = null;
+    }
+
+    private void Logout()
+    {
+        Http.DefaultRequestHeaders.Authorization = null;
+        models = null;
+        error = null;
+        tab = tabs[0];
+        search = task = key = "";
+    }
+
+    private Task Refresh() => Update(null);
+    private Task Act(ModelStatus model, string action) => Update($"admin/models/{model.Id}/{action}");
+
+    private async Task Update(string? url)
+    {
+        if (busy) return;
+        busy = true;
+        error = null;
+        var auth = Http.DefaultRequestHeaders.Authorization;
+        try
+        {
+            if (url != null)
+            {
+                using var response = await Http.PostAsync(url, null, lifetime.Token);
+                if (!response.IsSuccessStatusCode) error = "无法提交操作，请检查权限和模型状态。";
+            }
+            var current = await Http.GetFromJsonAsync("admin/models", ClientJson.Default.ModelStatusArray, lifetime.Token);
+            if (auth == Http.DefaultRequestHeaders.Authorization) models = current;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            Logout();
+            error = "管理员密钥无效，请重新输入。";
+        }
+        catch (Exception) { error = "无法连接模型服务，请检查服务状态后重试。"; }
+        finally { busy = false; }
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

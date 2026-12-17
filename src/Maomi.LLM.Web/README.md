@@ -1,0 +1,90 @@
+# Maomi LLM Web
+
+一个 ASP.NET Core 进程在 8080 端口托管 Blazor WebAssembly、模型下载器和 CPU 推理 API。模型文件和启用列表保存在同一个数据卷中。浏览器关闭后，下载和推理服务继续运行。
+
+## 用 Docker 启动
+
+在仓库根目录用 PowerShell 设置两个不同的随机密钥。将这两个值分别保存到密码管理器，后续重建容器时复用。
+
+```powershell
+$env:MAOMI_ADMIN_KEY = [Guid]::NewGuid().ToString('N')
+$env:MAOMI_API_KEY = [Guid]::NewGuid().ToString('N')
+docker compose up -d --build
+```
+
+已有预构建的 Linux x64 镜像包时，在设置密钥后执行下面两条命令即可跳过编译。只需镜像包和仓库根目录的 [compose.yaml](../../compose.yaml)。
+
+```powershell
+docker load -i artifacts/maomi-llm-local.tar.gz
+docker compose up -d --no-build
+```
+
+1. 打开 [控制台](http://localhost:8080/)，用 `MAOMI_ADMIN_KEY` 进入。PowerShell 中可用 `$env:MAOMI_ADMIN_KEY | Set-Clipboard` 复制。
+2. 搜索 `bge-small-zh-v1.5`，点击「下载并启用」。需要预先缓存文件时选择「仅下载」。
+3. 「已启用」表示已完成文件校验和模型加载。打开 [Scalar](http://localhost:8080/scalar/)，在 Bearer 认证框中填入 `MAOMI_API_KEY`，即可调用推理接口。也可导入 [OpenAPI JSON](http://localhost:8080/openapi/v1.json)。
+4. 点击「停用」后新请求立即被拒绝，已有推理完成后释放会话并保留文件。重启只恢复已启用的模型。
+
+默认端口绑定到本机。远程使用时建议通过 HTTPS 反向代理接入，限制管理路径的来源。需要直接绑定指定网卡时设置 `MAOMI_BIND`。页面、文档和 `/health` 可匿名读取。管理员密钥可管理和调用模型，独立的 API 密钥只可推理和列出已启用模型。未配置管理员密钥时服务拒绝启动。
+
+## 调用示例
+
+```powershell
+$headers = @{ Authorization = "Bearer $env:MAOMI_API_KEY" }
+Invoke-RestMethod http://localhost:8080/v1/models -Headers $headers
+$result = Invoke-RestMethod http://localhost:8080/v1/embeddings -Headers $headers `
+    -Method Post -ContentType 'application/json; charset=utf-8' `
+    -Body (@{ model = 'bge-small-zh-v1.5'; input = '猫咪智能助手' } | ConvertTo-Json)
+$result.vector.Count  # 512
+```
+
+以下接口均接受 JSON。调用前在控制台启用相应模型。模型名称区分大小写，实际可用列表以 `GET /v1/models` 为准。
+
+| POST 路径 | 示例模型 | 除 model 外的请求字段 | 返回字段 |
+| --- | --- | --- | --- |
+| /v1/embeddings | bge-small-zh-v1.5 | `input` | model、vector |
+| /v1/translations | small100 | `input`、`source`、`target`，如 en 和 zh | text |
+| /v1/classifications | verdict-small | `input`、`labels` 字符串数组 | label、confidence |
+| /v1/decisions | jevos-v4 | `evidence`、`question` | answer、yesProbability |
+| /v1/ocr/line | pp-ocrv6-tiny-rec-gguf-f16 | `image`，裁好的文字行 | text、confidence |
+| /v1/ocr/detect | pp-ocrv6-tiny-det-onnx | `image`，正向页面 | 文字框数组，含 x、y、width、height、score |
+| /v1/ocr/document | oxr-1.0 | `image`，可选 `maxNewTokens`，范围 1–256，默认 128 | text、termination |
+
+图片字段传 PNG 或 JPEG 字节的 Base64 字符串，去掉 data URI 前缀。编码前最多 4 MiB，宽高各不超过 4096，解码后的 RGB 最多 16 MiB。OXR 返回 `TokenLimit` 表示达到生成上限。翻译语言代码随模型变化，例如 PLaMo 简体中文使用 `zh-hans`。
+
+```powershell
+$body = @{
+    model = 'pp-ocrv6-tiny-rec-gguf-f16'
+    image = [Convert]::ToBase64String([IO.File]::ReadAllBytes('line.png'))
+} | ConvertTo-Json
+Invoke-RestMethod http://localhost:8080/v1/ocr/line -Headers $headers -Method Post -ContentType application/json -Body $body
+```
+
+管理接口为 `GET /admin/models` 和 `POST /admin/models/{id}/{action}`。操作可选 `download`、`enable`、`disable`。202 表示已排队，通过管理列表查看进度和失败原因。每个模型共享一个会话，繁忙时并发请求返回 429。400 表示输入或任务不匹配，401 表示密钥不符合要求，404 表示未知模型或路径，409 表示未启用或操作冲突。健康检查只反映进程可用性，应用启动时请通过模型列表确认所需模型已加载。
+
+## 权重与数据卷
+
+- 默认卷 `maomi-data` 挂载到 `/app/data`。文件布局为 `models/<模型 ID>/<清单相对路径>` 和 `enabled/<模型 ID>`。只让一个服务实例写入同一个卷。使用宿主目录时确保容器 UID 1654 可读写。
+- 离线部署时，将 [catalog.json](../Maomi.LLM.Models/catalog.json) 对应条目的全部文件放到上述目录后启用。已有文件会验证长度和 SHA-256，校验不通过时先移走错误文件。权重由各模型仓库提供，使用前请核对其许可。
+- 需要代理时给容器传入 `HTTPS_PROXY`。下载中断后重新提交即可复用 `.partial` 文件。下载、加载和卸载逐项处理，大模型可能需要数分钟。文件大小不代表峰值内存，请按实际机器容量启用模型。
+- 目录仅展示内置清单中已绑定加载器的 Ready 条目。新增适配器时在 [Inference.cs](Inference.cs) 注册加载函数，并在服务项目中加入模型包引用。
+
+## Native AOT 与本地验证
+
+默认构建 JIT 镜像，适合 CPU 型号不统一的部署。确认目标是支持 AVX2 的 x64 CPU 后，可构建针对该指令集的 Native AOT 版本。两种模式都把 WASM 发布到同一容器的 `wwwroot`。切换模式后仍可使用原数据卷。
+
+```powershell
+$env:MAOMI_BUILD = 'aot'
+$env:MAOMI_ISA = 'avx2'
+docker compose up -d --build
+```
+
+通用 AOT 构建可去掉 `MAOMI_ISA`。回到 JIT 时设置 `MAOMI_BUILD=jit` 后重新构建。AOT 优化需按具体 CPU 与模型测量，特别是依赖 SIMD 的推理内核。
+
+本地使用仓库指定的 .NET 11 SDK，执行发布命令会自动合并前端。以下测试在临时数据目录运行，传入包含 `bge-small-zh-v1.5` 子目录的 `-ModelRoot` 会额外测试真实推理及重启恢复。
+
+```powershell
+dotnet publish src/Maomi.LLM.Web -c Release -o artifacts/web
+pwsh -File tests/Maomi.LLM.Web.Tests.ps1 -Executable artifacts/web/Maomi.LLM.Web.exe -ModelRoot ./models
+$env:MAOMI_DATA = "$PWD/artifacts/local-web-data"
+dotnet artifacts/web/Maomi.LLM.Web.dll --urls http://127.0.0.1:8080
+```

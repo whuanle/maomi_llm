@@ -1,0 +1,20 @@
+services:
+  maomi:
+    image: maomi-llm:local
+    build:
+      context: .
+      dockerfile: src/Maomi.LLM.Web/Dockerfile
+      target: ${MAOMI_BUILD:-jit}
+      args:
+        MAOMI_ISA: ${MAOMI_ISA:-}
+    ports:
+      - "${MAOMI_BIND:-127.0.0.1}:8080:8080"
+    environment:
+      MAOMI_ADMIN_KEY: ${MAOMI_ADMIN_KEY:?Set MAOMI_ADMIN_KEY}
+      MAOMI_API_KEY: ${MAOMI_API_KEY:-}
+    volumes:
+      - maomi-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  maomi-data:

@@ -1,0 +1,15 @@
+**
+!global.json
+!Directory.Build.props
+!Directory.Build.targets
+!src/
+!src/**
+src/**/bin/
+src/**/obj/
+src/**/data/
+src/**/*.user
+src/**/*.local.json
+src/**/*.gguf
+src/**/*.safetensors
+src/**/*.onnx
+!src/Maomi.LLM.Runtime.Onnx/
