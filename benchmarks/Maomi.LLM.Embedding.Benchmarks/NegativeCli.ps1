@@ -1,5 +1,5 @@
 param(
-    [string]$RunnerPath = 'benchmarks/Maomi.LLM.Embedding.Benchmarks/bin/Release/net10.0/Maomi.LLM.Embedding.Benchmarks.dll',
+    [string]$RunnerPath = 'benchmarks/Maomi.LLM.Embedding.Benchmarks/bin/Release/net11.0/Maomi.LLM.Embedding.Benchmarks.dll',
     [string]$ModelRoot = 'G:/models/maomi-bench',
     [string]$Manifest = 'benchmarks/Maomi.LLM.Embedding.Benchmarks/models.json'
 )

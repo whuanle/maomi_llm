@@ -24,7 +24,7 @@ app = out / "Probe"
 app.mkdir()
 copy2(here / "Program.cs", app)
 (app / "Probe.csproj").write_text("""<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
+  <PropertyGroup><TargetFramework>$(MaomiAppFramework)</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime.Onnx/Maomi.LLM.Runtime.Onnx.csproj" /></ItemGroup>
 </Project>
 """, encoding="utf-8")

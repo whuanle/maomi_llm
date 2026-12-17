@@ -18,10 +18,12 @@ project = ET.Element("Project")
 
 
 def instrument(name, files):
+    # The pinned external SimdPaddleOCR project only supplies net10.0 and netstandard2.0.
+    framework = "net10.0" if name == "Sdcb.SimdPaddleOCR" else "$(MaomiAppFramework)"
     group = ET.SubElement(
         project,
         "ItemGroup",
-        Condition=f"'$(MSBuildProjectName)' == '{name}' And '$(TargetFramework)' == 'net10.0'",
+        Condition=f"'$(MSBuildProjectName)' == '{name}' And '$(TargetFramework)' == '{framework}'",
     )
     for file, changes in files.items():
         text = file.read_text(encoding="utf-8-sig")

@@ -1,6 +1,6 @@
 # JevEmbed public API benchmark
 
-This BCL-only .NET 10 executable references only `Maomi.LLM.Runtime.Embedding.JevEmbed`; Core and shared Embedding contracts are transitive. It has no internal access, test assembly, BenchmarkDotNet, download, prompt insertion or scoring API. JSON uses a source-generated serializer. Registering both explicit typed adapters permits only the two pinned derived F32 GGUF profiles. A Core safetensors reader does not make raw upstream checkpoints executable by this adapter.
+This BCL-only .NET 11 executable references only `Maomi.LLM.Runtime.Embedding.JevEmbed`; Core and shared Embedding contracts are transitive. It has no internal access, test assembly, BenchmarkDotNet, download, prompt insertion or scoring API. JSON uses a source-generated serializer. Registering both explicit typed adapters permits only the two pinned derived F32 GGUF profiles. A Core safetensors reader does not make raw upstream checkpoints executable by this adapter.
 
 From the repository root, build and run parser/path checks:
 

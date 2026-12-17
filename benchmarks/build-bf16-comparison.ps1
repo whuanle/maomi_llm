@@ -22,7 +22,7 @@ $runtime = [Security.SecurityElement]::Escape((Resolve-Path src/Maomi.LLM.Runtim
 @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType><TargetFramework>net11.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks><ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="$runtime" /></ItemGroup>
@@ -45,8 +45,8 @@ Build-Bf16Comparison $p @('--artifacts-path', "$d/micro-build", '-o', "$d/bin")
 Build-Bf16Comparison benchmarks/native-translation-paired.cs @('-p:SelfContained=false', '-p:PublishAot=false', '-o', "$d/paired")
 foreach ($family in 'IndexTranslate', 'Plamo') {
     $project = "src/Maomi.LLM.Runtime.Translation.$family"
-    Build-Bf16Comparison $project @('--artifacts-path', "$d/base-build", "-p:CustomAfterMicrosoftCommonTargets=$d/previous.targets", '-o', "$d/base")
-    Build-Bf16Comparison $project @('--artifacts-path', "$d/current-build", '-o', "$d/current")
+    Build-Bf16Comparison $project @('-f', 'net11.0', '--artifacts-path', "$d/base-build", "-p:CustomAfterMicrosoftCommonTargets=$d/previous.targets", '-o', "$d/base")
+    Build-Bf16Comparison $project @('-f', 'net11.0', '--artifacts-path', "$d/current-build", '-o', "$d/current")
     $file = "Maomi.LLM.Runtime.Translation.$family.dll"
     if ((Get-FileHash "$d/base/$file").Hash -eq (Get-FileHash "$d/current/$file").Hash) {
         throw "No projection difference for $family."

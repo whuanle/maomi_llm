@@ -20,6 +20,7 @@ Maomi 的 `ModelLoader.Load(...)` 接收已实现模型 profile 的 GGUF，也�
 | GLM-OCR | safetensors | 尚无该模型的 Maomi 导出 | 待视觉、tokenizer 和架构适配 |
 | LightOnOCR-3 0.8B | safetensors | 尚无该模型的 Maomi 导出 | 待 Qwen3.5 视觉/混合注意力适配 |
 | PP-OCRv6 | Tiny / Small 检测，Small / Medium 识别 | ONNX 检测及识别，Safetensors 和 GGUF 识别 | PpOcrV6Runtime.LoadDetector 和 Load |
+| Indra OCR | ONNX 和 meta.json | `indra-ocr`，16.01 MB | [IndraRuntime.Load](../../src/Maomi.LLM.Runtime.Ocr.Indra/README.md)，单行、检测和正向整页 |
 | HY-MT2 1.8B | safetensors；官方另有 GGUF | 官方 `Hy-MT2-1.8B-Q8_0.gguf` 可单独取得 | 官方 GGUF 尚不等于 Maomi 已支持 |
 | NLLB-200 distilled 600M | PyTorch | 尚无该模型的 Maomi 导出 | 待 encoder-decoder 和 tokenizer 适配 |
 | Marian OPUS 英中 | PyTorch | 已有本地研究用 F16/Q8_0 自定义 GGUF | 对应可执行 profile 尚未完成 |
@@ -319,7 +320,7 @@ dotnet run --project benchmarks/Maomi.LLM.Benchmarks -c Release -- --catalog G:/
 当前可从源码引用 Core 和所需模块，或使用六个独立的本地 NuGet 包；[显式组合契约](../runtime-modules.md)。十个候选的支持状态保持本文限定。项目引用示例：
 
 ```powershell
-dotnet new console --framework net10.0 --output examples/ModelLoadDemo
+dotnet new console --framework net11.0 --output examples/ModelLoadDemo
 dotnet add examples/ModelLoadDemo/ModelLoadDemo.csproj reference src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj src/Maomi.LLM.Runtime.Jev/Maomi.LLM.Runtime.Jev.csproj
 ```
 

@@ -1,5 +1,7 @@
 # 当前支持矩阵
 
+2026-12-17 新增 [Indra OCR](../../src/Maomi.LLM.Runtime.Ocr.Indra/README.md)。固定 v1.2.0 的检测、文字分类、基础识别和中日韩识别图，支持单行和正向整页图片。已用真实权重验证 Windows x64 JIT、Native AOT 和 Web 三个 OCR 接口。
+
 2026-12-17 新增 [QingYi-MT 140M](../../src/Maomi.LLM.Runtime.Translation.QingYi/README.md) 固定版本 INT8 中英互译。专用 C# 加载器支持原始四文件目录，Windows x64 JIT 和 AVX2 Native AOT 均已用真实权重验证。
 
 2026-12-15 新增 JevEmbed KaLM Mini、JevEmbed Qwen3、Hy-MT3、IndexTranslate、PLaMo、SMALL-100 的[原始 Safetensors 直接加载](safetensors.md)。
@@ -19,7 +21,7 @@
 | 旧版本、大端、split GGUF | 明确拒绝 | 不执行 | CLI退出3 |
 | Linux/macOS/其他RID、其他模型、SIMD | 未验收 | 不作支持承诺 | 未测 |
 
-发布形态：JIT DLL 需 .NET 10 runtime；win-x64 NativeAOT EXE 无需单独安装 .NET，依赖 Windows 的 KERNEL32/ADVAPI32/bcrypt/ole32/UCRT 基础组件。本机运行成功不构成所有 Windows版本或最小OS镜像的支持证明；完整OS镜像容量、RSS/并发容量与Linux未验证。
+当时的 JIT DLL 使用 .NET 10，当前默认构建使用 .NET 11；win-x64 NativeAOT EXE 无需单独安装 .NET，依赖 Windows 的 KERNEL32/ADVAPI32/bcrypt/ole32/UCRT 基础组件。本机运行成功不构成所有 Windows版本或最小OS镜像的支持证明；完整OS镜像容量、RSS/并发容量与Linux未验证。
 
 模型输入要求实际句柄可读且可seek；Windows字符设备NUL不符合，Inspect/Load均以IoError拒绝而不访问Length，不创建mapping并归还预算。此要求只针对模型；events输入仍支持不可seek的只读流，JIT/AOT命名管道实际取消测试均通过。
 

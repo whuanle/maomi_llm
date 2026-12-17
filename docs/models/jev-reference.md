@@ -114,6 +114,6 @@ dotnet run --project src/Maomi.LLM.Cli -c Release -- run-jev tests/fixtures/jev/
 
 CLI使用显式DTO与System.Text.Json源生成，未序列化object类型的GgufValue.Value；scores用int[]防止byte[]的Base64行为。Strict UTF-8、name字符串类型与无效Unicode、features元素kind/整数/范围分别校验，错误转简洁JSON stderr和退出码，不暴露堆栈。一个run命令持有一个LoadedModel和JevSession并确定性Dispose；成功Run是单事件commit，后续错误/取消不回滚先前行。CancelKeyPress覆盖Ctrl+C/Break并e.Cancel=true；Load、读取和Run共用token，finally解除handler，已派发callback与CTS关闭竞争只捕获ObjectDisposedException。
 
-Windows x64 NativeAOT实测、完整目录/ZIP计量、实际Ctrl+Break取消证据及未验项见Task 9阶段记录（本地资料）。JIT需.NET10；AOT无需单装.NET，仍依赖Windows基础组件；[支持矩阵](support-matrix.md)限定当前profile与RID。
+Windows x64 NativeAOT实测、完整目录/ZIP计量、实际Ctrl+Break取消证据及未验项见Task 9阶段记录（本地资料）。当前默认 JIT 构建需要 .NET 11；AOT无需单装.NET，仍依赖Windows基础组件；[支持矩阵](support-matrix.md)限定当前profile与RID。
 
 Task9质量审查补充：模型路径要求实际handle可读且可seek，Windows NUL字符设备被ModelLoader在Length之前按IoError拒绝；Inspect未知bytes保持null，Load不创建mapping并归还预算。这个要求不施加给events输入，最终JIT/AOT只读非seek命名管道真实Ctrl+Break测试仍通过。修复后Runtime各94/94、CLI各54/54，最终归档与源码摘要见审查修复记录（本地资料）。

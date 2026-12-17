@@ -1,6 +1,6 @@
 # Community decision model qualification
 
-Run from the repository root with .NET 10, Windows x64 AVX2, the pinned models under `G:/models/maomi-bench` and frozen independent fixtures under `artifacts/jevos-inference-migration/20261209-model-expansion-01a25920`.
+Run from the repository root with .NET 11, Windows x64 AVX2, the pinned models under `G:/models/maomi-bench` and frozen independent fixtures under `artifacts/jevos-inference-migration/20261209-model-expansion-01a25920`.
 
 ```powershell
 $r='artifacts/jevos-inference-migration/20261209-model-expansion-01a25920'

@@ -18,7 +18,7 @@ try {
         & dotnet build benchmarks/Maomi.LLM.Ocr.PpOcrV4.Benchmarks -c Release --nologo --artifacts-path (Join-Path $OutputDirectory 'build')
         if ($LASTEXITCODE -ne 0) { throw 'ben build failed.' }
     }
-    $sourceBin = if ($SkipBuild) { Join-Path $repoRoot 'benchmarks/Maomi.LLM.Ocr.PpOcrV4.Benchmarks/bin/Release/net10.0' } else { Join-Path $OutputDirectory 'build/bin/Maomi.LLM.Ocr.PpOcrV4.Benchmarks/release' }
+    $sourceBin = if ($SkipBuild) { Join-Path $repoRoot 'benchmarks/Maomi.LLM.Ocr.PpOcrV4.Benchmarks/bin/Release/net11.0' } else { Join-Path $OutputDirectory 'build/bin/Maomi.LLM.Ocr.PpOcrV4.Benchmarks/release' }
     # A frozen copy avoids locking the shared build outputs during other chats' builds.
     $snapshot = Join-Path $OutputDirectory ('ben-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $snapshot | Out-Null

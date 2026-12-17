@@ -1,7 +1,7 @@
 # Run after a Release build; pass the published .exe to exercise NativeAOT.
 [CmdletBinding()]
 param(
-    [string] $ProbePath = (Join-Path $PSScriptRoot '../tools/Maomi.LLM.ModelProbe/bin/Release/net10.0/Maomi.LLM.ModelProbe.dll')
+    [string] $ProbePath = (Join-Path $PSScriptRoot '../tools/Maomi.LLM.ModelProbe/bin/Release/net11.0/Maomi.LLM.ModelProbe.dll')
 )
 
 $ErrorActionPreference = 'Stop'

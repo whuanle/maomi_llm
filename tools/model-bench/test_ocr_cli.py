@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-BEN = Path(os.environ.get('MAOMI_BEN', ROOT / 'benchmarks/Maomi.LLM.Benchmarks/bin/Release/net10.0/Maomi.LLM.Benchmarks.dll'))
+BEN = Path(os.environ.get('MAOMI_BEN', ROOT / 'benchmarks/Maomi.LLM.Benchmarks/bin/Release/net11.0/Maomi.LLM.Benchmarks.dll'))
 
 
 class OcrCliTests(unittest.TestCase):

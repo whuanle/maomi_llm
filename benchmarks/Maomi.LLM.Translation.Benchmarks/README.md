@@ -1,6 +1,6 @@
 # Translation ben
 
-Independent .NET 10/BCL executable referencing Core and Translation only. The shared `Maomi.LLM.Benchmarks --translation` route remains compatible.
+Independent .NET 11/BCL executable referencing Core and Translation only. The shared `Maomi.LLM.Benchmarks --translation` route remains compatible.
 
 ```powershell
 dotnet run --project benchmarks/Maomi.LLM.Translation.Benchmarks -c Release -- --translation G:/models/maomi-bench/opus-mt-en-zh/gguf/maomi-marian-en-zh-q8_0.gguf --json artifacts/translation/manual.json --text "The server uses TCP port 8080." --iterations 10 --warmup 2 --mode auto --threads 1 --sessions 1 --max-new-tokens 160

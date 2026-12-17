@@ -107,8 +107,15 @@ internal static class TensorTransformTests
         AssertEx.True(float.IsNaN(dest[0]) && dest.AsSpan(1).SequenceEqual([0f,1f,.5f,.5f,1f,0f,.5f]));
         AssertEx.Throws<ArgumentException>(() => cpu.Sigmoid(edge, edge));
         AssertEx.Throws<OperationCanceledException>(() => cpu.Sigmoid(edge, dest, new(true)));
-        cpu.Binary(x,[x.Length],[2],[],actual,[x.Length],TensorBinaryOperation.Pow);
-        Eq(x.Select(v => v * v).ToArray(), actual);
+        // Portable AOT can use MathF.Pow even on an AVX2 host. Only the FP32 fast
+        // path replaces a broadcast exponent of two with a multiply.
+        float[] exponent = [2f];
+        var scalar = CpuKernelDispatch.Prepare(new() { Mode = CpuKernelMode.Scalar });
+        foreach (var kernels in new[] { scalar, cpu })
+        {
+            kernels.Binary(x, [x.Length], exponent, [], actual, [x.Length], TensorBinaryOperation.Pow);
+            Eq(x.Select(v => kernels.UsesFp32Fma ? v * v : MathF.Pow(v, exponent[0])).ToArray(), actual);
+        }
         cpu.Binary([2,3,4,5,6,7],[2,3],[2,3],[2,1],actual.AsSpan(0,6),[2,3],TensorBinaryOperation.Pow);
         Eq([4,9,16,125,216,343],actual[..6]);
     }

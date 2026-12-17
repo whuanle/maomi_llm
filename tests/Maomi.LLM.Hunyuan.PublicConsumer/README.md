@@ -1,6 +1,6 @@
 # Hunyuan public consumer
 
-Standalone public-API-only console consumer. Requires .NET 10, the pinned real
+Standalone public-API-only console consumer. Requires .NET 11, the pinned real
 BF16 export directory (model/config/export-manifest) and immutable Hunyuan
 `reference-v1`. Missing or changed assets fail. It runs Hello limit=1 and the
 complete original FLORES 0001 output, checks IDs/text/counts/cache, invalid-language

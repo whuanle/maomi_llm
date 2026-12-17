@@ -29,7 +29,7 @@ try {
     New-Item -ItemType Directory -Path $consumer | Out-Null
     '<Project />' | Set-Content (Join-Path $consumer 'Directory.Build.props')
     '<Project />' | Set-Content (Join-Path $consumer 'Directory.Build.targets')
-    $frameworks = @('net8.0', 'net9.0', 'net10.0', 'net11.0')
+    $frameworks = @('net11.0', 'net10.0', 'net9.0', 'net8.0')
     $references = foreach ($id in $projects) {
         "    <PackageReference Include=""$id"" Version=""[$version]"" />"
     }
@@ -79,10 +79,17 @@ Console.WriteLine($"JEV package inference passed on .NET {Environment.Version}")
             } finally { $zip.Dispose() }
         }
         Invoke-CheckedDotnet (Join-Path $output 'Consumer.dll') tests/fixtures/jev/maomi-jev-reference.gguf ($tfm.Substring(3).Split('.')[0])
+        # Keep compatibility restores separate from the default solution's obj and bin.
+        $build = Join-Path $root $tfm
+        $override = @()
+        if ($tfm -ne 'net11.0') { $override += "-p:MaomiAppFramework=$tfm" }
         foreach ($path in 'tests/Maomi.LLM.CoreOnly.Tests', 'tests/Maomi.LLM.Runtime.Tests', 'src/Maomi.LLM.Cli') {
             $name = Split-Path $path -Leaf
-            Invoke-CheckedDotnet build $path -c Release "-p:MaomiAppFramework=$tfm"
-            $exe = Join-Path $path "bin/Release/$tfm/$name.dll"
+            Invoke-CheckedDotnet build $path -c Release --artifacts-path $build @override
+            $outputDir = Join-Path $build "bin/$name/release"
+            $config = Get-Content (Join-Path $outputDir "$name.runtimeconfig.json") -Raw | ConvertFrom-Json
+            if ($config.runtimeOptions.tfm -ne $tfm) { throw "Expected $name to target $tfm" }
+            $exe = Join-Path $outputDir "$name.dll"
             switch ($name) {
                 'Maomi.LLM.CoreOnly.Tests' { Invoke-CheckedDotnet $exe --fixtures tests/fixtures }
                 'Maomi.LLM.Runtime.Tests' { Invoke-CheckedDotnet $exe --suite all --fixtures tests/fixtures }

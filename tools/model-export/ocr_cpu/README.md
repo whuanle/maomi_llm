@@ -63,7 +63,7 @@ python -m unittest -q
 
 ## 低功耗 x86 设备
 
-以下两个配置都从 OvisOCR3 的原始 F16 文件独立量化。每次只部署所选版本的一对权重，保留清单和许可证。使用本目录里的 Python 3.12 脚本、gguf、Pillow、huggingface_hub、llama.cpp b13304 CPU 程序和 .NET 10。将 llama-server 和 llama-quantize 加入 PATH。
+以下两个配置都从 OvisOCR3 的原始 F16 文件独立量化。每次只部署所选版本的一对权重，保留清单和许可证。使用本目录里的 Python 3.12 脚本、gguf、Pillow、huggingface_hub、llama.cpp b13304 CPU 程序和 .NET 11。将 llama-server 和 llama-quantize 加入 PATH。
 
 | 导出参数 | 语言矩阵 | 词嵌入 | 视觉矩阵 | 总大小 |
 | --- | --- | --- | --- | ---: |

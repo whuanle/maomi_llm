@@ -2,6 +2,8 @@
 
 一个 ASP.NET Core 进程在 8080 端口托管 Blazor WebAssembly、模型下载器和 CPU 推理 API。模型文件和启用列表保存在同一个数据卷中。浏览器关闭后，下载和推理服务继续运行。
 
+服务端的 JIT 和 Native AOT 发布、Blazor WebAssembly 客户端均使用 .NET 11。客户端单独发布，服务端的 RID 和 AOT 参数只用于服务端。
+
 ## 用 Docker 启动
 
 在仓库根目录用 PowerShell 设置两个不同的随机密钥。将这两个值分别保存到密码管理器，后续重建容器时复用。
@@ -65,6 +67,8 @@ Invoke-RestMethod http://localhost:8080/v1/translations -Headers $headers -Metho
 | /v1/ocr/line | pp-ocrv6-tiny-rec-gguf-f16 | `image`，裁好的文字行 | text、confidence |
 | /v1/ocr/detect | pp-ocrv6-tiny-det-onnx | `image`，正向页面 | 文字框数组，含 x、y、width、height、score |
 | /v1/ocr/document | oxr-1.0 | `image`，可选 `maxNewTokens`，范围 1–256，默认 128 | text、termination |
+
+在「整页识别」下启用 [Indra OCR](../Maomi.LLM.Runtime.Ocr.Indra/README.md) 后，以上三个 OCR 接口都可使用 `model = 'indra-ocr'`。整页接口逐行返回以换行符分隔的纯文本，`termination` 为 `Completed`，忽略 `maxNewTokens`。输入应为正向横排图片。
 
 图片字段传 PNG 或 JPEG 字节的 Base64 字符串，去掉 data URI 前缀。编码前最多 4 MiB，宽高各不超过 4096，解码后的 RGB 最多 16 MiB。OXR 返回 `TokenLimit` 表示达到生成上限。翻译语言代码随模型变化，例如 PLaMo 简体中文使用 `zh-hans`。
 

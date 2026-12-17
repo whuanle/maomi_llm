@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="page.png" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.Indra/Maomi.LLM.Runtime.Ocr.Indra.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.StbImageSharp/Maomi.LLM.Runtime.Ocr.StbImageSharp.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Models/Maomi.LLM.Models.csproj" />
+  </ItemGroup>
+</Project>

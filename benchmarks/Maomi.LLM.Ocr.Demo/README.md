@@ -1,6 +1,6 @@
 # Maomi OCR Demo
 
-用 .NET 11 SDK 编译。默认目标为 .NET 10，构建或发布时可用 `-p:MaomiAppFramework=net11.0` 切换，也支持 `net8.0` 和 `net9.0`。Demo 通过公开会话加载固定权重，直接处理仓库的 RGB24 像素。无需 Python 推理环境。批测和报告使用 Python 3.8+ 标准库。以下命令从仓库根目录运行。
+默认用 .NET 11 SDK 构建和运行。验证旧版运行时兼容性时，可在构建或发布命令中指定 `-p:MaomiAppFramework=net10.0`，也支持 `net8.0` 和 `net9.0`。Demo 通过公开会话加载固定权重，直接处理仓库的 RGB24 像素。无需 Python 推理环境。批测和报告使用 Python 3.8+ 标准库。以下命令从仓库根目录运行。
 
 ## 先识别六行
 
@@ -42,7 +42,7 @@ python -B "$demo/report.py" "$work/report" --local "$work/local"
 
 准备阶段复制约 3 GiB 到工作目录。每次 `--run` 使用新目录，串行运行 13 个独立进程。Paddle 每组先跑一次首请求，再逐个会话各预热一次，最后计时四轮共 24 次。OXR 两页分别记录，包含第一次请求。原始记录区分 Startup 和 Samples。CPU 模式是调度选择，哪些算子使用向量指令由模型包决定。更多细节见 [包边界图](../../docs/models/ocr-family-modules.md)。
 
-本地报告核对后，将 bundle 复制到有 .NET 10 运行时和 Python 的目标机，在 bundle 的父目录执行下面的命令。可以用 `--dotnet` 指定私有运行时的可执行文件。
+本地报告核对后，将 bundle 复制到有 .NET 11 运行时和 Python 的目标机，在 bundle 的父目录执行下面的命令。可以用 `--dotnet` 指定私有运行时的可执行文件。
 
 ```sh
 python3 bundle/suite.py bundle --run server

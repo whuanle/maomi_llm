@@ -1,11 +1,11 @@
-// Run with the .NET 10 SDK. Compare two directories containing the respective
+// Run with the .NET 11 SDK. Compare two directories containing the respective
 // public runtime assemblies and their dependencies, one DLL per module.
 // This checks exported signatures, not binary layout or behavioral compatibility.
 #:property PublishAot=false
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property SelfContained=false
-#:property RuntimeFrameworkVersion=10.0.0
+#:property TargetFramework=net11.0
 #:property NuGetAudit=false
 using System.Reflection;
 using System.Runtime.Loader;

@@ -1,5 +1,7 @@
 # OCR 按系列拆包与 Paddle 原格式加载方案
 
+2026-12-17 新增 [Indra OCR](../../src/Maomi.LLM.Runtime.Ocr.Indra/README.md)。使用 `IndraRuntime.Load` 创建同步识别器，直接接收 `ImageView`。
+
 2026-12-12 更新。当前实现包括 PP-OCRv3、v4、v5、v6 Tiny 和 OXR。[运行时架构与优化边界](../runtime-ocr-cpu-architecture.md) · 同权重 CPU 实测（本地资料） · NHWC 与 FP32 加速复测（本地资料）。当前 Paddle 模型使用固定 GGUF 导出，OXR 使用 safetensors 和配套文件。
 
 ## 包边界
@@ -16,6 +18,7 @@
 | `Maomi.LLM.Runtime.Ocr.PpOcrV5` | Mobile 的字典、摘要、输出和会话入口 | 固定 Mobile 识别模型 |
 | `Maomi.LLM.Runtime.Ocr.PpOcrV6` | Tiny 的字典、摘要、输出和会话入口 | 固定 Tiny 识别模型，6906 类 |
 | `Maomi.LLM.Runtime.Ocr.Oxr` | 图像预处理、视觉编码、BF16 展开、提示词、生成与终止 | OXR-1.0，独立文档结果 |
+| `Maomi.LLM.Runtime.Ocr.Indra` | 水平行检测、文字分类、上下文与中日韩识别、CTC 解码 | 固定版本四张 ONNX 图及 meta.json |
 
 宿主显式注册所用系列的 `Adapter`。V3、V5、V6 通过 `PaddleCtcModule` 提供固定配置。V4 另行验证检测版本、空 ROI 和字典，再调用 PaddleCtc 内部实现。V4 与 PaddleCtc 使用相同版本，内部图类型不暴露给宿主。OXR 独立使用 Core 的调度和 KV 事务。
 

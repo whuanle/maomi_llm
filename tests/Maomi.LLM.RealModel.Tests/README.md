@@ -7,7 +7,7 @@ From the checkout root:
 ```powershell
 dotnet run --project tests/Maomi.LLM.RealModel.Tests -c Release -- --suite assets --assets artifacts/model-research --models artifacts/models
 dotnet run --project tests/Maomi.LLM.RealModel.Tests -c Release -- --suite all --assets artifacts/model-research --models artifacts/models
-pwsh -NoProfile -File tests/Maomi.LLM.RealModel.Tests/NegativeCli.ps1 -RunnerPath tests/Maomi.LLM.RealModel.Tests/bin/Release/net10.0/Maomi.LLM.RealModel.Tests.dll
+pwsh -NoProfile -File tests/Maomi.LLM.RealModel.Tests/NegativeCli.ps1 -RunnerPath tests/Maomi.LLM.RealModel.Tests/bin/Release/net11.0/Maomi.LLM.RealModel.Tests.dll
 ```
 
 The three original flags are required exactly once. Optional `--fixtures` selects the explicit small-fixture root (default `tests/fixtures`); the OCR recognition suite reads its new relative manifest only under this root. CLI roots may be relative and normalize once to absolute paths. Manifest paths normalize both slash forms, reject traversal/rooted/drive/UNC/null forms and reparse children, and remain under the explicitly supplied root. Missing assets fail with their exact absolute path. There is no download, directory search, NPZ reader or inference framework.

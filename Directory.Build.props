@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
-    <MaomiTargetFrameworks>net8.0;net9.0;net10.0;net11.0</MaomiTargetFrameworks>
-    <MaomiAppFramework Condition="'$(MaomiAppFramework)' == ''">net10.0</MaomiAppFramework>
+    <MaomiTargetFrameworks>net11.0;net10.0;net9.0;net8.0</MaomiTargetFrameworks>
+    <MaomiAppFramework Condition="'$(MaomiAppFramework)' == ''">net11.0</MaomiAppFramework>
     <LangVersion>14.0</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

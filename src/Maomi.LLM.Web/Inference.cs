@@ -14,6 +14,7 @@ using Maomi.LLM.Runtime.Models.Embedding.MultilingualE5;
 using Maomi.LLM.Runtime.Models.Embedding.MultilingualMiniLM;
 using Maomi.LLM.Runtime.Models.Embedding.Nomic;
 using Maomi.LLM.Runtime.Models.Ocr;
+using Maomi.LLM.Runtime.Models.Ocr.Indra;
 using Maomi.LLM.Runtime.Models.Ocr.Oxr;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV5;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
@@ -27,8 +28,10 @@ using V5 = Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
 
 namespace Maomi.LLM.Web;
 
-internal sealed record Adapter(string Task, Func<string, CancellationToken, object> Load)
+internal sealed record Adapter(string Task, Func<string, CancellationToken, object> Load, params string[] AdditionalTasks)
 {
+    public bool Supports(string task) => Task == task || AdditionalTasks.Contains(task);
+
     public static Adapter? Find(string id) => id switch
     {
         "bge-small-en-v1.5" or "bge-small-zh-v1.5" => new("embeddings", (p, t) => BgeEmbeddingRuntime.Load(p, null, t)),
@@ -51,6 +54,7 @@ internal sealed record Adapter(string Task, Func<string, CancellationToken, obje
         "verdict-small" => new("classifications", VerdictSmallRuntime.Load),
         "watt-flash-0.1" => new("classifications", WattFlashRuntime.Load),
         "oxr-1.0" => new("ocr/document", OxrRuntime.Load),
+        "indra-ocr" => new("ocr/document", IndraRuntime.Load, "ocr/line", "ocr/detect"),
         "pp-ocrv5-mobile-rec-safetensors" => new("ocr/line", PpOcrV5Runtime.Load),
         "pp-ocrv6-tiny-det-onnx" or "pp-ocrv6-small-det-onnx" =>
             new("ocr/detect", (p, t) => PpOcrV6Runtime.LoadDetector(p, cancellationToken: t)),
@@ -137,17 +141,28 @@ internal static class Inference
 
         api.MapPost("/ocr/detect", (ImageRequest request, ModelService models, CancellationToken ct) =>
             models.Run(request.Model, "ocr/detect", ct, m =>
-                ((PpOcrV6Detector)m).Detect(Decode(request, ct).AsView(), ct).ToArray()))
+            {
+                var image = Decode(request, ct);
+                if (m is IndraReader indra)
+                    return indra.Detect(image.AsView(), ct)
+                        .Select(b => new PpOcrV6Box(b.X, b.Y, b.Width, b.Height, b.Score)).ToArray();
+                return ((PpOcrV6Detector)m).Detect(image.AsView(), ct).ToArray();
+            }))
             .Produces<PpOcrV6Box[]>().WithSummary("检测文字区域，返回原图像素坐标");
 
         api.MapPost("/ocr/document", (DocumentRequest request, ModelService models, CancellationToken ct) =>
             models.RunAsync(request.Model, "ocr/document", ct, async m =>
             {
-                if (request.MaxNewTokens is < 1 or > 256) throw new ArgumentException();
+                if (m is OxrReader && request.MaxNewTokens is < 1 or > 256) throw new ArgumentException();
                 var image = Decode(new ImageRequest(request.Model, request.Image), ct);
+                if (m is IndraReader indra)
+                {
+                    var lines = indra.RecognizePage(image.AsView(), ct);
+                    return new DocumentResult(string.Join("\n", lines.Select(l => l.Result.Text)), "Completed");
+                }
                 var result = await ((OxrReader)m).RecognizeAsync(image.AsView(),
                     maxNewTokens: request.MaxNewTokens, cancellationToken: ct);
                 return new DocumentResult(result.Content, result.Termination.ToString());
-            })).Produces<DocumentResult>().WithSummary("整页识别，maxNewTokens 为 1–256，默认 128");
+            })).Produces<DocumentResult>().WithSummary("整页识别，仅 OXR 使用 maxNewTokens，范围 1–256，默认 128");
     }
 }

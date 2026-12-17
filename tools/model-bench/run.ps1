@@ -16,8 +16,8 @@ if ($Download) {
 & dotnet build Maomi.LLM.slnx -c Release
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 $buildFiles = @(
-    'benchmarks/Maomi.LLM.Benchmarks/bin/Release/net10.0/Maomi.LLM.Benchmarks.dll',
-    'benchmarks/Maomi.LLM.Benchmarks/bin/Release/net10.0/Maomi.LLM.Runtime.dll',
+    'benchmarks/Maomi.LLM.Benchmarks/bin/Release/net11.0/Maomi.LLM.Benchmarks.dll',
+    'benchmarks/Maomi.LLM.Benchmarks/bin/Release/net11.0/Maomi.LLM.Runtime.dll',
     'global.json',
     'Directory.Build.props'
 )
@@ -29,7 +29,7 @@ $buildManifest = [ordered]@{
     })
 }
 $buildManifest | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $OutputDirectory 'engine-build.json')
-$ben = 'benchmarks/Maomi.LLM.Benchmarks/bin/Release/net10.0/Maomi.LLM.Benchmarks.dll'
+$ben = 'benchmarks/Maomi.LLM.Benchmarks/bin/Release/net11.0/Maomi.LLM.Benchmarks.dll'
 & dotnet $ben --catalog (Join-Path $ModelRoot 'catalog.lock.json') --model-root $ModelRoot --json (Join-Path $OutputDirectory 'maomi-catalog.json')
 if ($LASTEXITCODE -ne 0) { throw 'Catalog contains incomplete or invalid assets. Inspect maomi-catalog.json.' }
 
@@ -56,7 +56,7 @@ foreach ($mode in @('scalar', 'auto')) {
         }
     }
 }
-& dotnet tools/Maomi.LLM.ModelProbe/bin/Release/net10.0/Maomi.LLM.ModelProbe.dll verify-jev (Join-Path $eventRoot 'ebpf_jev_model.bin') (Join-Path $eventRoot 'parity_vectors.json')
+& dotnet tools/Maomi.LLM.ModelProbe/bin/Release/net11.0/Maomi.LLM.ModelProbe.dll verify-jev (Join-Path $eventRoot 'ebpf_jev_model.bin') (Join-Path $eventRoot 'parity_vectors.json')
 if ($LASTEXITCODE -ne 0) { throw 'Independent JEV parity failed.' }
 if ($References) {
     & python tools/model-bench/run_references.py --model-root $ModelRoot --output $OutputDirectory

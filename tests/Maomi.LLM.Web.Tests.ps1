@@ -1,7 +1,8 @@
 # Run against an isolated publish directory. ModelRoot optionally contains a catalog BGE download.
 param(
     [Parameter(Mandatory)][string]$Executable,
-    [string]$ModelRoot
+    [string]$ModelRoot,
+    [string]$IndraDirectory
 )
 $ErrorActionPreference = 'Stop'
 $exe = (Resolve-Path -LiteralPath $Executable).Path
@@ -64,6 +65,12 @@ function Wait-ModelState([string]$Expected) {
 try {
     New-Item -ItemType Directory -Path "$data/models" | Out-Null
     if ($ModelRoot) { Copy-Item -LiteralPath (Join-Path $ModelRoot $id) -Destination "$data/models" -Recurse }
+    if ($IndraDirectory) {
+        New-Item -ItemType Directory -Path "$data/models/indra-ocr" | Out-Null
+        foreach ($name in 'meta.json', 'det.onnx', 'script.onnx', 'rec.onnx', 'rec_cjk.onnx') {
+            Copy-Item -LiteralPath (Join-Path $IndraDirectory $name) -Destination "$data/models/indra-ocr"
+        }
+    }
     Start-ModelHost
     if ((Test-Endpoint / 200) -notmatch 'blazor.webassembly') { throw 'Missing Blazor bootstrap' }
     if ((Test-Endpoint /scalar/ 200) -notmatch 'scalar') { throw 'Missing Scalar' }
@@ -102,6 +109,25 @@ try {
         Start-ModelHost
         Wait-ModelState 'local'
         if ((Test-Endpoint /v1/models 200 $apiKey) -ne '[]') { throw 'Disabled model restored' }
+    }
+    $id = 'indra-ocr'
+    foreach ($task in 'line', 'detect', 'document') {
+        $null = Test-Endpoint "/v1/ocr/$task" 409 $apiKey POST '{"model":"indra-ocr","image":""}'
+    }
+    $null = Test-Endpoint /v1/embeddings 400 $apiKey POST '{"model":"indra-ocr","input":"test"}'
+    if ($IndraDirectory) {
+        $null = Test-Endpoint "/admin/models/$id/enable" 202 $adminKey POST
+        Wait-ModelState 'active'
+        $page = Join-Path $PSScriptRoot 'Maomi.LLM.Indra.Tests/page.png'
+        $body = @{model=$id; image=[Convert]::ToBase64String([IO.File]::ReadAllBytes($page))} | ConvertTo-Json
+        $boxes = Test-Endpoint /v1/ocr/detect 200 $apiKey POST $body | ConvertFrom-Json
+        if ($boxes.Count -ne 4 -or $boxes[0].score -lt .9) { throw 'Indra detection failed' }
+        $doc = Test-Endpoint /v1/ocr/document 200 $apiKey POST $body | ConvertFrom-Json
+        if ($doc.termination -ne 'Completed' -or $doc.text -cne "Hello Maomi 2026`n中文识别测试`nCPU OCR 123`n你好世界") {
+            throw 'Indra page recognition failed'
+        }
+        $null = Test-Endpoint "/admin/models/$id/disable" 202 $adminKey POST
+        Wait-ModelState 'local'
     }
     Write-Output 'Maomi Web smoke tests passed.'
 }

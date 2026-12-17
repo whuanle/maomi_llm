@@ -1,4 +1,8 @@
 <Project>
+  <Target Name="CheckNativeAotFramework" BeforeTargets="PrepareForBuild"
+          Condition="'$(PublishAot)' == 'true' And ('$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe') And '$(TargetFramework)' != 'net11.0'">
+    <Error Text="Maomi Native AOT applications require net11.0. Remove the conflicting framework override." />
+  </Target>
   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0' And ('$(MSBuildProjectName)' == 'Maomi.LLM.Runtime.Onnx' Or '$(MSBuildProjectName)' == 'Maomi.LLM.Runtime.Translation.IndexTranslate')">
     <Using Include="System.Object" Alias="Lock" />
   </ItemGroup>

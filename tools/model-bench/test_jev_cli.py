@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-BEN = ROOT / "benchmarks/Maomi.LLM.Jev.Benchmarks/bin/Release/net10.0/Maomi.LLM.Jev.Benchmarks.dll"
+BEN = ROOT / "benchmarks/Maomi.LLM.Jev.Benchmarks/bin/Release/net11.0/Maomi.LLM.Jev.Benchmarks.dll"
 REFERENCE = ROOT / "tests/fixtures/jev/maomi-jev-reference.gguf"
 
 

@@ -4,7 +4,7 @@
 
 ## 准备
 
-使用 .NET 10、PowerShell 7、带子模块的 SimdPaddleOCR 提交 `6c879aad45de8fcf870a65c9531d3bc7da72fb77`。单核固定逻辑 CPU 8，四路固定 4、6、8、10。其他机器先检查拓扑，同时更新 Program.cs 和 evaluate.py 的掩码。
+使用 .NET 11、PowerShell 7、带子模块的 SimdPaddleOCR 提交 `6c879aad45de8fcf870a65c9531d3bc7da72fb77`。单核固定逻辑 CPU 8，四路固定 4、6、8、10。其他机器先检查拓扑，同时更新 Program.cs 和 evaluate.py 的掩码。
 
 ## 原始 ONNX 从 RGB 到识别文字
 

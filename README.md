@@ -12,6 +12,8 @@ Maomi LLM 是面向 CPU 的纯 C# 模型运行时。核心管理加载、内存�
 
 ## 下载和使用模型
 
+识别中英文图片可用 [Indra OCR](src/Maomi.LLM.Runtime.Ocr.Indra/README.md)。模型 ID 为 `indra-ocr`，共 16.01 MB，支持单行识别、文字框检测和正向整页识别。当前源码直接读取官方 ONNX 权重，使用纯 C# CPU 推理。
+
 中英互译可用 [QingYi-MT 140M](src/Maomi.LLM.Runtime.Translation.QingYi/README.md)。一份 143.85 MB 的 INT8 模型覆盖两个方向，纯 C# CPU 推理。从 `0.1.0-beta.4` 起，使用模型 ID `qingyi-mt-140m` 下载。
 
 [Maomi.LLM.Models](https://www.nuget.org/packages/Maomi.LLM.Models/) 可以独立下载模型。从 `0.1.0-beta.3` 起，JevEmbed、Hy-MT3、IndexTranslate、PLaMo 和 SMALL-100 支持[直接加载原始 Safetensors](docs/models/safetensors.md)。
@@ -51,14 +53,14 @@ dotnet add package Maomi.LLM.Runtime.Ocr.StbImageSharp --version 0.1.0-beta.4
 
 Maomi.LLM.Runtime 和各模型 NuGet 包同时提供 `net8.0`、`net9.0`、`net10.0` 和 `net11.0` 程序集。应用按自身的目标框架引用同一版本的包，NuGet 自动选择对应程序集。
 
-从源码构建使用 [.NET 11 SDK](global.json)（11.0.100 功能带，允许补丁更新）。CLI、OCR Demo 和核心测试默认运行在 .NET 10，保留原有脚本的输出路径。可以用 `MaomiAppFramework` 选择其他版本，运行时需要安装对应的 .NET Runtime。
+从源码构建使用 [.NET 11 SDK](global.json)（11.0.100 功能带，允许补丁更新）。Web 服务端、Blazor 客户端和所有 Native AOT 应用统一使用 `net11.0`。发布时传入 `-p:PublishAot=true` 即可。所有测试项目、Demo、性能基准、CLI 和工具默认使用 .NET 11。需要验证旧版本兼容性时，可在普通 JIT 构建中显式指定 `MaomiAppFramework`。
 
 ```powershell
-dotnet run --project src/Maomi.LLM.Cli -c Release -p:MaomiAppFramework=net11.0 -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
+dotnet run --project src/Maomi.LLM.Cli -c Release -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
 dotnet run --project tests/Maomi.LLM.Runtime.Tests -c Release -p:MaomiAppFramework=net8.0 -- --suite all --fixtures tests/fixtures
 ```
 
-在安装四个运行时的机器上，执行 `pwsh -File tools/test-target-frameworks.ps1` 可打包全部模块、检查独立消费项目实际引用的 DLL、运行 JEV 示例和各版本的 Core、Runtime 与 CLI 测试。脚本只使用本地包源中的 Maomi 包，不发布到 NuGet。
+在安装四个运行时的机器上，执行 `pwsh -File tools/test-target-frameworks.ps1` 可打包全部模块、检查独立消费项目实际引用的 DLL、先验证 .NET 11 的 JEV 示例、Core、Runtime 与 CLI 测试，再依次验证 .NET 10、9、8。脚本只使用本地包源中的 Maomi 包，不发布到 NuGet。
 
 .NET 8 的部分分词查找会创建临时字符串，向量指数运算逐元素计算。自定义模型在 .NET 8 上使用泛型回调时只能传普通状态，内置模型通过专用同步回调传递栈上状态。各版本的吞吐量和分配量应分别测量。
 
@@ -75,7 +77,7 @@ dotnet build Maomi.LLM.slnx -c Release "-p:MaomiPackageVersion=$version" "-p:Res
 dotnet run --project src/Maomi.LLM.Cli -c Release -- inspect tests/fixtures/jev/maomi-jev-reference.gguf --json
 dotnet run --project src/Maomi.LLM.Cli -c Release -- run-jev tests/fixtures/jev/maomi-jev-reference.gguf --events tests/fixtures/jev/events.jsonl
 dotnet run --project tests/Maomi.LLM.Runtime.Tests -c Release -- --suite all --fixtures tests/fixtures
-pwsh -NoProfile -File tests/Maomi.LLM.Cli.Tests.ps1 -CliPath src/Maomi.LLM.Cli/bin/Release/net10.0/Maomi.LLM.Cli.dll
+pwsh -NoProfile -File tests/Maomi.LLM.Cli.Tests.ps1 -CliPath src/Maomi.LLM.Cli/bin/Release/net11.0/Maomi.LLM.Cli.dll
 ```
 
 `inspect` 可省略 `--json`。它读取有界目录、元数据与必需小常量，不 hash 或读取整个权重；JSON 给出独立 Format/Architecture/Compute 状态、具体 issues、张量形状/类型/bytes 与策略估算。未证实的信息为 null/NotEvaluated。
@@ -108,4 +110,4 @@ JevResult result = session.Run(features, "example.txt");
 // 每个事件流持有自己的 session；下一次 Run 自行沿用状态。
 ```
 
-Windows x64 NativeAOT 发布：已有 VS C++/Windows SDK 工具链时运行 `pwsh -NoProfile -File tools/publish-win-x64.ps1`。脚本顺序 build/publish/验证、保留并计量默认 PDB和原始上游许可通知、创建 ZIP/解压验证和 SHA-256 清单，不安装工具链。NativeAOT 无需单独安装 .NET；JIT DLL 需要 .NET 10。系统 DLL/UCRT、模型、OS和开发工具不计入 CLI 基础包但仍需分别规划。
+Windows x64 NativeAOT 发布：已有 VS C++/Windows SDK 工具链时运行 `pwsh -NoProfile -File tools/publish-win-x64.ps1`。脚本顺序 build/publish/验证、保留并计量默认 PDB和原始上游许可通知、创建 ZIP/解压验证和 SHA-256 清单，不安装工具链。NativeAOT 无需单独安装 .NET；默认 JIT DLL 需要 .NET 11。系统 DLL/UCRT、模型、OS和开发工具不计入 CLI 基础包但仍需分别规划。

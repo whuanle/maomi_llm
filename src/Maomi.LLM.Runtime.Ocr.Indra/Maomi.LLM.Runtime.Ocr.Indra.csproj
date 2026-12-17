@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <Description>Managed CPU text detection and line recognition for the pinned Indra OCR ONNX models.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Maomi.LLM.Indra.Tests" />
+    <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr/Maomi.LLM.Runtime.Ocr.csproj" />
+    <Compile Include="../Maomi.LLM.Runtime.Onnx/Proto.cs" Link="Shared/Proto.cs" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

@@ -39,4 +39,4 @@ text=text.replace('Maomi.LLM.Embedding.Families.Tests','Maomi.LLM.Embedding.Comm
 for old in ['Bge','E5','Gte']:text=text.replace('using Maomi.LLM.Runtime.Models.Embedding.'+old+';','')
 text='\n'.join('using Maomi.LLM.Runtime.Models.Embedding.'+name+';' for name in names)+'\n'+text
 (target/'FamilyHost.cs').write_text(text,encoding='utf8')
-(target/(target.name+'.csproj')).write_text('<Project Sdk="Microsoft.NET.Sdk">\n<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup>\n<ItemGroup>'+''.join('<ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.'+name+'/Maomi.LLM.Runtime.Embedding.'+name+'.csproj"/>' for name in names)+'</ItemGroup>\n</Project>\n',encoding='utf8')
+(target/(target.name+'.csproj')).write_text('<Project Sdk="Microsoft.NET.Sdk">\n<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>$(MaomiAppFramework)</TargetFramework></PropertyGroup>\n<ItemGroup>'+''.join('<ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.'+name+'/Maomi.LLM.Runtime.Embedding.'+name+'.csproj"/>' for name in names)+'</ItemGroup>\n</Project>\n',encoding='utf8')

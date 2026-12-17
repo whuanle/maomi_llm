@@ -130,7 +130,7 @@ internal sealed class ModelService : BackgroundService
     {
         if (string.IsNullOrWhiteSpace(id)) return Results.BadRequest();
         if (!_slots.TryGetValue(id, out var slot)) return Results.NotFound();
-        if (slot.Adapter.Task != task) return Results.BadRequest();
+        if (!slot.Adapter.Supports(task)) return Results.BadRequest();
         if (slot.Status.State != "active") return Results.Conflict();
         if (!await slot.Gate.WaitAsync(0, token)) return Results.StatusCode(429);
         try

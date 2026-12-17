@@ -15,8 +15,8 @@ import time
 from download import fetch, read_json, verify, write_json
 
 ROOT = Path(__file__).resolve().parents[2]
-BEN = ROOT / "benchmarks/Maomi.LLM.Jev.Benchmarks/bin/Release/net10.0/Maomi.LLM.Jev.Benchmarks.dll"
-TESTS = ROOT / "tests/Maomi.LLM.Runtime.Tests/bin/Release/net10.0/Maomi.LLM.Runtime.Tests.dll"
+BEN = ROOT / "benchmarks/Maomi.LLM.Jev.Benchmarks/bin/Release/net11.0/Maomi.LLM.Jev.Benchmarks.dll"
+TESTS = ROOT / "tests/Maomi.LLM.Runtime.Tests/bin/Release/net11.0/Maomi.LLM.Runtime.Tests.dll"
 
 
 def write_results(output, summary):

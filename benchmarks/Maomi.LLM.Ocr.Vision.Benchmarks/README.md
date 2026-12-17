@@ -1,9 +1,9 @@
 # Maomi-OCR-CPU 双文件基准
 
-在仓库根目录使用 .NET 10 和已下载的模型子目录。每组文件应包含发布时的 `manifest.json`、语言 GGUF、视觉 GGUF。模型仓库为 [Hugging Face](https://huggingface.co/whuanle/Maomi-OCR-CPU/tree/21198dca6f28548ff1a84f6d5f117d57e14d34c5) 和 [ModelScope](https://modelscope.cn/models/whuanle/Maomi-OCR-CPU)。仅使用可信来源的清单和权重。
+在仓库根目录使用 .NET 11 和已下载的模型子目录。每组文件应包含发布时的 `manifest.json`、语言 GGUF、视觉 GGUF。模型仓库为 [Hugging Face](https://huggingface.co/whuanle/Maomi-OCR-CPU/tree/21198dca6f28548ff1a84f6d5f117d57e14d34c5) 和 [ModelScope](https://modelscope.cn/models/whuanle/Maomi-OCR-CPU)。仅使用可信来源的清单和权重。
 
 ```sh
-dotnet publish benchmarks/Maomi.LLM.Ocr.Vision.Benchmarks -c Release -f net10.0 -o artifacts/vl-app
+dotnet publish benchmarks/Maomi.LLM.Ocr.Vision.Benchmarks -c Release -f net11.0 -o artifacts/vl-app
 dotnet artifacts/vl-app/Maomi.LLM.Ocr.Vision.Benchmarks.dll models/OvisOCR3
 ```
 

@@ -1,6 +1,6 @@
 # Embedding loading compatibility and CPU benchmarks
 
-Standalone .NET 10 / BCL-only executable referencing **Maomi.LLM.Runtime.Embedding.MiniLM**, with Core and shared Embedding contracts transitively. It registers only `MiniLmEmbeddingRuntime.Adapter`, supports native AOT, and calls the public `Inspect`, `Load`, `CreateMiniLmEmbeddingSession` and `Run` APIs. It never invokes Python, ONNX or another inference backend. This follows the existing repository benchmark dependency policy.
+Standalone .NET 11 / BCL-only executable referencing **Maomi.LLM.Runtime.Embedding.MiniLM**, with Core and shared Embedding contracts transitively. It registers only `MiniLmEmbeddingRuntime.Adapter`, supports native AOT, and calls the public `Inspect`, `Load`, `CreateMiniLmEmbeddingSession` and `Run` APIs. It never invokes Python, ONNX or another inference backend. This follows the existing repository benchmark dependency policy.
 
 The explicit [matrix](models.json) covers one small 22.7M-parameter model, MiniLM-L6-v2, in three independently pinned GGUF precisions, plus the two existing JevEmbed source checkpoints. **Three precisions are not three model architectures.** Qwen2/Qwen3 safetensors remain expected rejection cases: Runtime now parses their native container, but no Qwen architecture adapter is registered, so the expected error is `UnsupportedArchitecture`. MiniLM F32 native safetensors loading is validated separately in the native loading suite（本地资料）. An exit code of zero means every expectation passed, including deliberate rejections. Inspect `status` for actual inference support.
 
@@ -18,13 +18,13 @@ Run from the checkout root:
 
 ```powershell
 dotnet build benchmarks/Maomi.LLM.Embedding.Benchmarks -c Release
-dotnet benchmarks/Maomi.LLM.Embedding.Benchmarks/bin/Release/net10.0/Maomi.LLM.Embedding.Benchmarks.dll --model-root G:/models/maomi-bench --manifest benchmarks/Maomi.LLM.Embedding.Benchmarks/models.json --json artifacts/embedding-validation/auto.json --mode auto --warmup 2 --iterations 20
+dotnet benchmarks/Maomi.LLM.Embedding.Benchmarks/bin/Release/net11.0/Maomi.LLM.Embedding.Benchmarks.dll --model-root G:/models/maomi-bench --manifest benchmarks/Maomi.LLM.Embedding.Benchmarks/models.json --json artifacts/embedding-validation/auto.json --mode auto --warmup 2 --iterations 20
 
 # Same loading and API checks without timing workloads:
-dotnet benchmarks/Maomi.LLM.Embedding.Benchmarks/bin/Release/net10.0/Maomi.LLM.Embedding.Benchmarks.dll --model-root G:/models/maomi-bench --manifest benchmarks/Maomi.LLM.Embedding.Benchmarks/models.json --json artifacts/embedding-validation/compatibility.json --validate-only true
+dotnet benchmarks/Maomi.LLM.Embedding.Benchmarks/bin/Release/net11.0/Maomi.LLM.Embedding.Benchmarks.dll --model-root G:/models/maomi-bench --manifest benchmarks/Maomi.LLM.Embedding.Benchmarks/models.json --json artifacts/embedding-validation/compatibility.json --validate-only true
 
 # Parallel requests, one private session per caller, two shared CPU permits:
-dotnet benchmarks/Maomi.LLM.Embedding.Benchmarks/bin/Release/net10.0/Maomi.LLM.Embedding.Benchmarks.dll --model-root G:/models/maomi-bench --manifest benchmarks/Maomi.LLM.Embedding.Benchmarks/models.json --json artifacts/embedding-validation/concurrent.json --sessions 4 --threads 2 --iterations 5
+dotnet benchmarks/Maomi.LLM.Embedding.Benchmarks/bin/Release/net11.0/Maomi.LLM.Embedding.Benchmarks.dll --model-root G:/models/maomi-bench --manifest benchmarks/Maomi.LLM.Embedding.Benchmarks/models.json --json artifacts/embedding-validation/concurrent.json --sessions 4 --threads 2 --iterations 5
 
 pwsh -NoProfile -File benchmarks/Maomi.LLM.Embedding.Benchmarks/NegativeCli.ps1
 ```

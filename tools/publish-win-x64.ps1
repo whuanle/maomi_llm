@@ -8,9 +8,9 @@ function Checked([scriptblock]$Action) { & $Action; if ($LASTEXITCODE -ne 0) { t
 Push-Location $root
 $previousOs = $env:OS
 try {
-    Checked { dotnet build Maomi.LLM.slnx -c Release }
-    Checked { dotnet tests/Maomi.LLM.Runtime.Tests/bin/Release/net10.0/Maomi.LLM.Runtime.Tests.dll --suite all --fixtures tests/fixtures }
-    Checked { pwsh -NoProfile -File tests/Maomi.LLM.Cli.Tests.ps1 -CliPath src/Maomi.LLM.Cli/bin/Release/net10.0/Maomi.LLM.Cli.dll }
+    Checked { dotnet build Maomi.LLM.slnx -c Release -p:MaomiAppFramework=net11.0 }
+    Checked { dotnet tests/Maomi.LLM.Runtime.Tests/bin/Release/net11.0/Maomi.LLM.Runtime.Tests.dll --suite all --fixtures tests/fixtures }
+    Checked { pwsh -NoProfile -File tests/Maomi.LLM.Cli.Tests.ps1 -CliPath src/Maomi.LLM.Cli/bin/Release/net11.0/Maomi.LLM.Cli.dll }
     # Work around this tool host's missing OS variable only in the current process; never set a global variable.
     $env:OS = 'Windows_NT'
     $cliOut = Join-Path $artifacts 'cli/win-x64'
@@ -24,7 +24,7 @@ try {
     Checked { & (Join-Path $cliOut 'Maomi.LLM.Cli.exe') run-jev tests/fixtures/jev/maomi-jev-reference.gguf --events tests/fixtures/jev/events.jsonl }
     # Preserve upstream license text beside the binary; all notice files count toward the gate/archive.
     $assets = Get-Content src/Maomi.LLM.Cli/obj/project.assets.json -Raw | ConvertFrom-Json
-    if ('Microsoft.DotNet.ILCompiler/10.0.11' -notin $assets.libraries.PSObject.Properties.Name) { throw 'Review bundled .NET notice provenance for changed compiler version.' }
+    if ('Microsoft.DotNet.ILCompiler/11.0.0' -notin $assets.libraries.PSObject.Properties.Name) { throw 'Review bundled .NET notice provenance for changed compiler version.' }
     Copy-Item tools/publish-notices/* -Destination $cliOut
     $files = @(Get-ChildItem $cliOut -File -Recurse | ForEach-Object {
         [ordered]@{name=[IO.Path]::GetRelativePath($cliOut,$_.FullName);bytes=$_.Length;sha256=(Get-FileHash $_.FullName -Algorithm SHA256).Hash}

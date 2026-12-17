@@ -12,7 +12,7 @@ $allowed = Join-Path $workspace 'artifacts'
 if (-not $output.StartsWith($allowed + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Consumer output must remain in workspace artifacts.' }
 if (Test-Path -LiteralPath $output) { throw 'Choose a new consumer output root to prove a fresh package cache.' }
 $feed = [IO.Path]::GetFullPath((Join-Path $workspace $PackageSource))
-$toolchain = [IO.Path]::GetFullPath((Join-Path $workspace $ToolchainSource))
+$toolchain = [IO.Path]::GetFullPath($ToolchainSource, $workspace)
 $cache = Join-Path $output 'packages'
 New-Item -ItemType Directory -Path $output | Out-Null
 Copy-Item -LiteralPath (Join-Path $workspace 'global.json') -Destination $output
@@ -52,7 +52,7 @@ foreach (string precision in new[] { "f32", "f16", "q8_0" })
 }
 '@ | Set-Content -LiteralPath (Join-Path $output 'Program.cs') -Encoding utf8
 @"
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><AssemblyName>Maomi.LLM.Marian.PublicConsumer</AssemblyName><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors><IsAotCompatible>true</IsAotCompatible><IsPackable>false</IsPackable><RestorePackagesPath>$cache</RestorePackagesPath><IlcPackageVersion>10.0.15</IlcPackageVersion><RuntimeFrameworkVersion Condition="'`$(PublishAot)' == 'true'">10.0.15</RuntimeFrameworkVersion></PropertyGroup><ItemGroup><PackageReference Include="Maomi.LLM.Runtime" Version="$version"/><PackageReference Include="Maomi.LLM.Runtime.Translation.Marian" Version="$version"/></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net11.0</TargetFramework><AssemblyName>Maomi.LLM.Marian.PublicConsumer</AssemblyName><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors><IsAotCompatible>true</IsAotCompatible><IsPackable>false</IsPackable><RestorePackagesPath>$cache</RestorePackagesPath></PropertyGroup><ItemGroup><PackageReference Include="Maomi.LLM.Runtime" Version="$version"/><PackageReference Include="Maomi.LLM.Runtime.Translation.Marian" Version="$version"/></ItemGroup></Project>
 "@ | Set-Content -LiteralPath (Join-Path $output 'Consumer.csproj') -Encoding utf8
 @"
 <configuration><packageSources><clear/><add key="local-packages" value="$feed"/><add key="signed-toolchain" value="$toolchain"/></packageSources></configuration>
@@ -63,7 +63,7 @@ $config = Join-Path $output 'NuGet.Config'
 Checked { dotnet restore $project --configfile $config --packages $cache }
 Checked { dotnet build $project -c Release --no-restore -o (Join-Path $output 'jit') }
 Checked { dotnet (Join-Path $output 'jit/Maomi.LLM.Marian.PublicConsumer.dll') $ModelRoot }
-Checked { dotnet publish $project -c Release -r win-x64 -p:PublishAot=true -p:OS=Windows_NT -p:IlcInstructionSet=x86-64 --configfile $config -o (Join-Path $output 'aot') }
+Checked { dotnet publish $project -c Release -r win-x64 -p:PublishAot=true -p:OS=Windows_NT --configfile $config -o (Join-Path $output 'aot') }
 Checked { & (Join-Path $output 'aot/Maomi.LLM.Marian.PublicConsumer.exe') $ModelRoot }
 $evidence = foreach ($name in @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Translation.Marian')) {
     $filename = "$name.$version.nupkg"

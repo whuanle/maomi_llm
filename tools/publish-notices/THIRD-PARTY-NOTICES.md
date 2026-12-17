@@ -7,11 +7,11 @@ tests/fixtures/jev/llm-asm-LICENSE.txt). Model files are distributed separately;
 this package includes no reference weights or Python development tools.
 
 This Windows x64 NativeAOT build includes .NET/BCL runtime components from .NET
-10.0.11, upstream dotnet/dotnet commit e2f47b0110ed922f21a1522da67279133ce28f32.
+11.0.0, upstream dotnet/dotnet commit 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f.
 dotnet-LICENSE.txt is copied unchanged from
-Microsoft.NETCore.App.Runtime.NativeAOT.win-x64 10.0.11 LICENSE.TXT.
+Microsoft.NETCore.App.Runtime.NativeAOT.win-x64 11.0.0 LICENSE.TXT.
 dotnet-THIRD-PARTY-NOTICES.txt is copied unchanged from
-runtime.win-x64.Microsoft.DotNet.ILCompiler 10.0.11 THIRD-PARTY-NOTICES.TXT.
+runtime.win-x64.Microsoft.DotNet.ILCompiler 11.0.0 THIRD-PARTY-NOTICES.TXT.
 Both NuGet packages identify MIT licensing and that source revision in their
 package metadata. These notices do not assign a license to Maomi's own code.
 
