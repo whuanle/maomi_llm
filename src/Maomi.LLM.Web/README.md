@@ -12,6 +12,16 @@ $env:MAOMI_API_KEY = [Guid]::NewGuid().ToString('N')
 docker compose up -d --build
 ```
 
+如已发布到 Docker Hub，可直接使用同一个 [compose.yaml](../../compose.yaml) 拉取镜像。设置上面的两个服务密钥后，选择与服务器 CPU 匹配的标签。
+
+```powershell
+$dockerUser = Read-Host '发布镜像的 Docker Hub 用户名'
+$env:MAOMI_IMAGE = "$dockerUser/maomi-llm:jit"
+docker compose up -d --no-build --pull always
+```
+
+支持 AVX2 的 x64 服务器可以将 `jit` 换成 `aot-avx2`。生产环境建议固定版本，例如 `v1.2.3-jit` 或 `v1.2.3-aot-avx2`。切回本地构建或导入镜像时，先执行 `Remove-Item Env:MAOMI_IMAGE -ErrorAction SilentlyContinue`。
+
 已有预构建的 Linux x64 镜像包时，在设置密钥后执行下面两条命令即可跳过编译。只需镜像包和仓库根目录的 [compose.yaml](../../compose.yaml)。
 
 ```powershell
@@ -67,6 +77,19 @@ Invoke-RestMethod http://localhost:8080/v1/ocr/line -Headers $headers -Method Po
 - 离线部署时，将 [catalog.json](../Maomi.LLM.Models/catalog.json) 对应条目的全部文件放到上述目录后启用。已有文件会验证长度和 SHA-256，校验不通过时先移走错误文件。权重由各模型仓库提供，使用前请核对其许可。
 - 需要代理时给容器传入 `HTTPS_PROXY`。下载中断后重新提交即可复用 `.partial` 文件。下载、加载和卸载逐项处理，大模型可能需要数分钟。文件大小不代表峰值内存，请按实际机器容量启用模型。
 - 目录仅展示内置清单中已绑定加载器的 Ready 条目。新增适配器时在 [Inference.cs](Inference.cs) 注册加载函数，并在服务项目中加入模型包引用。
+
+## GitHub Actions 发布镜像
+
+[Publish Docker images](../../.github/workflows/docker-publish.yml) 使用 GitHub 的 `docker` 环境。将 `DOCKERHUB_USERNAME` 和 `DOCKERHUB_TOKEN` 都配置为该环境的 Secrets，令牌需有目标仓库的推送权限。镜像仓库为 `<DOCKERHUB_USERNAME>/maomi-llm`。
+
+推送 Git 标签触发发布。以 `v1.2.3` 为例，工作流构建两个 Linux amd64 镜像，分别启动容器检查健康状态、Blazor、Scalar、OpenAPI 和管理接口认证。两项都通过后，发布任务登录 Docker Hub，推送测试过的镜像。
+
+| 版本 | 固定版本标签 | 滚动标签 |
+| --- | --- | --- |
+| JIT | `v1.2.3-jit` | `jit`、`latest` |
+| AVX2 Native AOT | `v1.2.3-aot-avx2` | `aot-avx2` |
+
+普通分支推送不会发布。选择 Actions → Publish Docker images → Run workflow 可手动试跑两个构建和容器检查，无需 Docker Hub 凭据，也不会推送镜像。
 
 ## Native AOT 与本地验证
 

@@ -1,6 +1,6 @@
 services:
   maomi:
-    image: maomi-llm:local
+    image: ${MAOMI_IMAGE:-maomi-llm:local}
     build:
       context: .
       dockerfile: src/Maomi.LLM.Web/Dockerfile

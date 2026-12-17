@@ -1,0 +1,133 @@
+name: Publish Docker images
+
+on:
+  push:
+    tags: ["*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test ${{ matrix.variant }}
+    if: github.event_name == 'workflow_dispatch' || !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: jit
+            target: jit
+            isa: ""
+          - variant: aot-avx2
+            target: aot
+            isa: avx2
+    env:
+      IMAGE: maomi-llm:${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build Linux amd64 image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/Maomi.LLM.Web/Dockerfile
+          target: ${{ matrix.target }}
+          build-args: MAOMI_ISA=${{ matrix.isa }}
+          platforms: linux/amd64
+          load: true
+          tags: ${{ env.IMAGE }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=maomi-llm-${{ matrix.variant }}
+          cache-to: type=gha,mode=max,scope=maomi-llm-${{ matrix.variant }}
+
+      - name: Test console and API in the same container
+        shell: bash
+        run: |
+          set -euo pipefail
+          MAOMI_ADMIN_KEY=$(openssl rand -hex 32)
+          export MAOMI_ADMIN_KEY
+          id=$(docker run -d -e MAOMI_ADMIN_KEY -p 127.0.0.1:8080:8080 "$IMAGE")
+          trap 'docker logs "$id"; docker rm -f "$id" >/dev/null' EXIT
+          url=http://127.0.0.1:8080
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 "$url/health" | grep -Fx ok
+          curl -fsS "$url/" | grep -F 'blazor.webassembly' >/dev/null
+          curl -fsS "$url/scalar/" >/dev/null
+          curl -fsS "$url/openapi/v1.json" | jq -e '.paths["/v1/embeddings"].post != null'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/admin/models")" = 401
+          curl -fsS -H "Authorization: Bearer $MAOMI_ADMIN_KEY" "$url/admin/models" | jq -e 'length > 0'
+
+      - name: Save tested image
+        if: github.event_name == 'push'
+        run: docker save "$IMAGE" -o "$RUNNER_TEMP/${{ matrix.variant }}.tar"
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: image-${{ matrix.variant }}
+          path: ${{ runner.temp }}/${{ matrix.variant }}.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish both images to Docker Hub
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: docker
+    concurrency: maomi-llm-docker-publish
+    steps:
+      - name: Validate Docker Hub credentials and release tag
+        shell: bash
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${DOCKERHUB_USERNAME:?Missing docker environment secret DOCKERHUB_USERNAME}"
+          : "${DOCKERHUB_TOKEN:?Missing docker environment secret DOCKERHUB_TOKEN}"
+          if [[ ! "$GITHUB_REF_NAME" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,118}$ ]]; then
+            echo "::error::Git tag must be a valid Docker tag of at most 119 characters."
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: image-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/images
+
+      - name: Load both tested images
+        run: |
+          docker load -i "$RUNNER_TEMP/images/jit.tar"
+          docker load -i "$RUNNER_TEMP/images/aot-avx2.tar"
+          docker image inspect maomi-llm:jit maomi-llm:aot-avx2 >/dev/null
+
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push versioned tags before updating defaults
+        shell: bash
+        env:
+          REPOSITORY: ${{ secrets.DOCKERHUB_USERNAME }}/maomi-llm
+        run: |
+          set -euo pipefail
+          push_image() {
+            docker tag "maomi-llm:$1" "$REPOSITORY:$2"
+            docker push "$REPOSITORY:$2"
+          }
+          push_image jit "$GITHUB_REF_NAME-jit"
+          push_image aot-avx2 "$GITHUB_REF_NAME-aot-avx2"
+          push_image jit jit
+          push_image aot-avx2 aot-avx2
+          push_image jit latest
