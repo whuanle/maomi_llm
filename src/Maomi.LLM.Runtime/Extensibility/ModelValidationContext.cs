@@ -57,12 +57,14 @@ public readonly ref struct ModelValidationContext
     private readonly ModelDiagnostics _diagnostics;
     private readonly ModelSourceFiles? _sourceFiles;
     private readonly CpuKernelDispatch? _kernels;
+    private readonly ModelIntegrityResult? _integrity;
     /// <summary>Prepared CPU policy, available before reserving packed constants.</summary>
     public CpuKernelDispatch Kernels
     {
         get { _scope.Check(); return _kernels ?? CpuKernelDispatch.Prepare(); }
     }
-    internal ModelValidationContext(GgufDocument document, Stream stream, ModelDiagnostics diagnostics, AdapterScope scope, ModelSourceFiles? sourceFiles = null, CpuKernelDispatch? kernels = null)
+    internal ModelValidationContext(GgufDocument document, Stream stream, ModelDiagnostics diagnostics, AdapterScope scope,
+        ModelSourceFiles? sourceFiles = null, CpuKernelDispatch? kernels = null, ModelIntegrityResult? integrity = null)
     {
         _document = document;
         _stream = stream;
@@ -70,6 +72,7 @@ public readonly ref struct ModelValidationContext
         _scope = scope;
         _sourceFiles = sourceFiles;
         _kernels = kernels;
+        _integrity = integrity;
     }
     public GgufDocument Document
     {
@@ -110,6 +113,9 @@ public readonly ref struct ModelValidationContext
     public ModelIntegrityResult VerifyFileSha256(string expected, CancellationToken cancellationToken = default)
     {
         _scope.Check();
+        ModelIntegrity.ValidateDigest(expected);
+        if (_integrity is { } integrity && integrity.Sha256.Equals(expected, StringComparison.OrdinalIgnoreCase))
+            return integrity;
         if (_stream is not FileStream file) throw new EngineException(EngineError.UnsupportedProfile, "Full integrity verification requires a local file handle.", "integrity");
         return ModelIntegrity.Verify(file, expected, cancellationToken);
     }

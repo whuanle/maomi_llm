@@ -8,6 +8,7 @@ namespace Maomi.LLM.Runtime;
 
 public sealed class ModelLoader
 {
+    private const int ParseBufferBytes = 4 * 1024;
     private readonly EngineOptions _options;
     private readonly ModelAdapterRegistry _adapters;
     private readonly Func<FileStream, WeightMapping> _createMapping;
@@ -59,8 +60,9 @@ public sealed class ModelLoader
         try
         {
             using MemoryReservation temporary = Budget.Reserve(ParseReservationBytes);
-            // Disable FileStream read-ahead so inspecting a directory never pulls unrelated weight pages.
-            using FileStream stream = new(ResolveModelPath(path), FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1);
+            // Keep read-ahead bounded while letting sequential metadata parsing avoid one system call per field.
+            using FileStream stream = new(ResolveModelPath(path), FileMode.Open, FileAccess.Read, FileShare.Read,
+                bufferSize: ParseBufferBytes);
             return InspectCore(stream, temporary, cancellationToken);
         }
         catch (EngineException error) { return Failure(error); }
@@ -83,9 +85,11 @@ public sealed class ModelLoader
         {
             // Admission precedes opening the stream or allocating parser/report objects.
             reservation = Budget.Reserve(ParseReservationBytes);
-            stream = new(ResolveModelPath(path), FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1);
-            if (_options.ExpectedModelSha256 is { } expected) ModelIntegrity.Verify(stream, expected, cancellationToken);
-            ModelDescriptor descriptor = InspectCore(stream, reservation, cancellationToken);
+            stream = new(ResolveModelPath(path), FileMode.Open, FileAccess.Read, FileShare.Read,
+                bufferSize: ParseBufferBytes);
+            ModelIntegrityResult? integrity = _options.ExpectedModelSha256 is { } expected
+                ? ModelIntegrity.Verify(stream, expected, cancellationToken) : null;
+            ModelDescriptor descriptor = InspectCore(stream, reservation, cancellationToken, integrity);
             if (descriptor.Capability.Format != FormatStatus.Valid ||
                 descriptor.Capability.Architecture != SupportStatus.Supported ||
                 descriptor.Capability.Compute != SupportStatus.Supported || descriptor.ValidatedProfile is null)
@@ -154,7 +158,8 @@ public sealed class ModelLoader
         catch (EngineException error) { return Failure(error); }
     }
 
-    private ModelDescriptor InspectCore(Stream stream, MemoryReservation reservation, CancellationToken cancellationToken)
+    private ModelDescriptor InspectCore(Stream stream, MemoryReservation reservation, CancellationToken cancellationToken,
+        ModelIntegrityResult? integrity = null)
     {
         GgufDocument? document = null;
         ulong? fileBytes = null;
@@ -219,7 +224,7 @@ public sealed class ModelLoader
                 reservation.Resize(validationBytes);
                 AdapterScope scope = new();
                 try { profile = adapter.ValidateCore(new(document,stream,new(issues,scope,adapter.MaximumIssues),scope,
-                    safetensors ? new ModelSourceFiles(sourceDirectory, adapter.ValidationAllowanceBytes) : null, Kernels),cancellationToken); }
+                    safetensors ? new ModelSourceFiles(sourceDirectory, adapter.ValidationAllowanceBytes) : null, Kernels, integrity),cancellationToken); }
                 finally { scope.Active=false; }
                 profile?.Verify(document,safetensors ? _options.SafetensorsReadLimits.MaxTensorCount : _options.GgufReadLimits.MaxTensorCount);
                 compute = profile is null ? SupportStatus.Unsupported : SupportStatus.Supported;

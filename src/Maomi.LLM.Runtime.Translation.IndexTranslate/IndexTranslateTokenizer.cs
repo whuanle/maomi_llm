@@ -9,7 +9,7 @@ namespace Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
 internal sealed partial class IndexTranslateTokenizer
 {
     private readonly string[] _tokens=new string[IndexTranslateProfile.EffectiveSpellings];
-    private readonly byte[][] _decodeBytes=new byte[IndexTranslateProfile.VocabularySize][];
+    private readonly byte[]?[] _decodeBytes=new byte[IndexTranslateProfile.VocabularySize][];
     private readonly bool[] _special=new bool[IndexTranslateProfile.VocabularySize];
     private readonly int[] _byteIds=new int[256];
     private readonly char[] _byteCharacters=new char[256];
@@ -77,8 +77,6 @@ internal sealed partial class IndexTranslateTokenizer
             foreach(char c in content) { if(!node.Children.TryGetValue(c,out var child)) node.Children.Add(c,child=new()); node=child; }
             node.Id=id;
         }
-        for(int id=0;id<_decodeBytes.Length;id++)
-        { ct.ThrowIfCancellationRequested(); _decodeBytes[id]=id<_tokens.Length?TokenBytes(_tokens[id]):[]; }
         foreach(var entry in categories.RootElement.GetProperty("patterns").EnumerateObject())
         { ct.ThrowIfCancellationRequested(); _categories.Add(entry.Name,entry.Value.GetProperty("ranges").EnumerateArray().Select(x=>(x[0].GetInt32(),x[1].GetInt32())).ToArray()); }
         foreach(var entry in caseMaps.RootElement.GetProperty("contractionRegexClasses").EnumerateObject())
@@ -180,8 +178,16 @@ internal sealed partial class IndexTranslateTokenizer
     internal string Decode(ReadOnlySpan<int> ids,bool skipSpecial=true,CancellationToken ct=default)
     {
         ct.ThrowIfCancellationRequested(); var bytes=new List<byte>();
-        foreach(int id in ids){ct.ThrowIfCancellationRequested();if((uint)id>=IndexTranslateProfile.VocabularySize)throw new ArgumentOutOfRangeException(nameof(ids));if(!skipSpecial||!_special[id])bytes.AddRange(_decodeBytes[id]);}
+        foreach(int id in ids){ct.ThrowIfCancellationRequested();if((uint)id>=IndexTranslateProfile.VocabularySize)throw new ArgumentOutOfRangeException(nameof(ids));if(!skipSpecial||!_special[id])bytes.AddRange(DecodeBytes(id));}
         ct.ThrowIfCancellationRequested();string result=Encoding.UTF8.GetString(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(bytes));ct.ThrowIfCancellationRequested();return result;
+    }
+    private byte[] DecodeBytes(int id)
+    {
+        byte[]? bytes=Volatile.Read(ref _decodeBytes[id]);
+        if(bytes is not null) return bytes;
+        string? token=id<_tokens.Length?_tokens[id]:null;
+        byte[] created=token is null?[]:TokenBytes(token);
+        return Interlocked.CompareExchange(ref _decodeBytes[id],created,null)??created;
     }
     internal static void CheckUnicodeAndBytes(string text,int maximum,CancellationToken ct)
     {
