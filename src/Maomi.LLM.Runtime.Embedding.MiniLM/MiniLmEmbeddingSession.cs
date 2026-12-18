@@ -19,7 +19,8 @@ public sealed class MiniLmEmbeddingSession : IEmbeddingSession, IAsyncDisposable
         var program = new MiniLmEmbeddingProgram(model, options, trace, checkpoint);
         InferenceRuntime runtime = model.CreateInferenceRuntime(new()
         {
-            WorkerCount = 1, MaxQueuedTasks = 0, MaxSessions = 1, MaxTerminalRecords = 1,
+            WorkerCount = 1, UseDedicatedWorkers = model.CpuScheduler.MaxConcurrency > 1,
+            MaxQueuedTasks = 0, MaxSessions = 1, MaxTerminalRecords = 1,
             MaxWorkspaceBytes = program.WorkspaceBytes, MaxOperationStateBytes = program.OperationStateBytes,
             MaxRetainedInputBytes = 24 + 65536 * 2
         });

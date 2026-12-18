@@ -15,7 +15,7 @@ using Maomi.LLM.Runtime.Models.Translation.Plamo;
 
 internal static class NativeSurvey
 {
-    internal const string Header = "profile,format,weight_bytes,lanes,peak_workers,load_ms,peak_controlled,requests,wall_ms,cpu_ms,managed_bytes,tokens,generated,output_sha256,latencies_ms";
+    internal const string Header = "profile,format,weight_bytes,lanes,peak_workers,load_ms,first_ms,peak_controlled,requests,wall_ms,cpu_ms,managed_bytes,working_set_bytes,peak_working_set_bytes,private_bytes,tokens,generated,output_sha256,latencies_ms";
 
     // Measure independent requests sharing one loaded model, including any
     // internal projection parallelism allowed by the shared CPU budget.
@@ -45,7 +45,9 @@ internal static class NativeSurvey
                 try
                 {
                     for (int i = 0; i < lanes; i++) sessions.Add(open(model));
+                    long firstStart = Stopwatch.GetTimestamp();
                     var first = run(sessions[0]);
+                    double firstMs = Stopwatch.GetElapsedTime(firstStart).TotalMilliseconds;
                     reference ??= inspect(first);
                     var (tokens, generated) = Describe(first!);
                     if (inspect(first) != reference) throw new InvalidDataException(name);
@@ -113,7 +115,7 @@ internal static class NativeSurvey
                     foreach (var result in results)
                         if (inspect(result) != reference) throw new InvalidDataException(name + " changed output");
                     var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(reference)));
-                    Console.WriteLine($"{name},{weight.Extension[1..]},{weight.Length},{lanes},{cpu.HighWaterCompute},{load:F3},{loader.Budget.HighWaterBytes},{count},{ms:F4},{cost:F4},{alloc},{tokens},{generated},{hash},{string.Join(' ', times.Select(v => v.ToString("F4")))}");
+                    Console.WriteLine($"{name},{weight.Extension[1..]},{weight.Length},{lanes},{cpu.HighWaterCompute},{load:F3},{firstMs:F4},{loader.Budget.HighWaterBytes},{count},{ms:F4},{cost:F4},{alloc},{process.WorkingSet64},{process.PeakWorkingSet64},{process.PrivateMemorySize64},{tokens},{generated},{hash},{string.Join(' ', times.Select(v => v.ToString("F4")))}");
                 }
                 finally { foreach (var session in sessions) session.Dispose(); }
             }

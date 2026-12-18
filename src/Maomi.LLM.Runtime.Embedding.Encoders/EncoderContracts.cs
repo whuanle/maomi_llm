@@ -57,7 +57,8 @@ public sealed class EncoderSession : IEmbeddingSession, IAsyncDisposable
     { _runtime=runtime; _session=session; _scheduler=scheduler; }
     public static EncoderSession Create(LoadedModel model, ModelAdapter adapter, EncoderProgram program)
     {
-        var runtime=model.CreateInferenceRuntime(new() { WorkerCount=1, MaxQueuedTasks=0, MaxSessions=1, MaxTerminalRecords=1,
+        var runtime=model.CreateInferenceRuntime(new() { WorkerCount=1, UseDedicatedWorkers=model.CpuScheduler.MaxConcurrency>1,
+            MaxQueuedTasks=0, MaxSessions=1, MaxTerminalRecords=1,
             MaxWorkspaceBytes=program.WorkspaceBytes, MaxOperationStateBytes=program.OperationStateBytes, MaxRetainedInputBytes=24+65536*2 });
         try { return new(runtime,runtime.CreateSession(model,adapter,program),model.CpuScheduler); }
         catch { runtime.DisposeAsync().AsTask().GetAwaiter().GetResult(); throw; }
