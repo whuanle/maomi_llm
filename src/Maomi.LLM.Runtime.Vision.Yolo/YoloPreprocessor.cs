@@ -31,20 +31,18 @@ internal sealed class YoloPreprocessor
 
     internal YoloPreprocessor(IYoloPreprocessCheckpoint? checkpoint = null) => _checkpoint = checkpoint;
 
-    public YoloLetterbox Prepare(in YoloImage image, int modelSize, float[] input,
+    public YoloLetterbox Prepare(in YoloImage image, int modelSize, Span<float> input,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         image.Validate();
         if (modelSize is <= 0 or > MaximumModelSize)
             throw new ArgumentOutOfRangeException(nameof(modelSize), $"Model size must be 1..{MaximumModelSize}.");
-        ArgumentNullException.ThrowIfNull(input);
-
         int plane = modelSize * modelSize;
         int expectedLength = 3 * plane;
         if (input.Length != expectedLength)
             throw new ArgumentException($"Model input length must be exactly {expectedLength}.", nameof(input));
-        if (image.Pixels.Overlaps(MemoryMarshal.AsBytes(input.AsSpan())))
+        if (image.Pixels.Overlaps(MemoryMarshal.AsBytes(input)))
             throw new ArgumentException("The pixel and model input buffers must not overlap.", nameof(input));
 
         double scale = modelSize / (double)Math.Max(image.Width, image.Height);
@@ -62,7 +60,7 @@ internal sealed class YoloPreprocessor
             horizontalSamples[column] = new(x0 * 3, x1 * 3, leftWeight, rightWeight);
         }
 
-        input.AsSpan().Fill(NormalizedPadding);
+        input.Fill(NormalizedPadding);
         for (int row = 0; row < resizedHeight; row++)
         {
             _checkpoint?.Row(row);

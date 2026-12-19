@@ -1,6 +1,6 @@
 # Maomi.LLM.Runtime.Vision.Yolo
 
-纯 C# CPU YOLO 目标检测运行时。它只读取已经转换好的 ONNX 包；不下载权重，也不直接读取 Ultralytics `.pt`、PyTorch 或 ONNX Runtime 依赖。
+纯 C# CPU YOLO 目标检测运行时。它只读取已经转换好的 ONNX 包；不下载权重，也不直接读取 Ultralytics `.pt`、PyTorch 或 ONNX Runtime 依赖。默认 CPU 策略使用 AVX2/FMA 的 FP32 accumulation 和图内并行，在当前 Windows x64 环境约 `10–11 ops/s`；这不是 CUDA/TensorRT 速度。
 
 ## 使用
 
@@ -48,9 +48,10 @@ YoloBox[] boxes = session.Detect(in image, new YoloOptions
 - RGB24 图片宽高为 1–4096，有效数据上限 16 MiB；单次候选和 NMS 工作量均有上限。
 - 预处理使用 Ultralytics 风格 ties-to-even letterbox、uint8 bilinear 和 `114/255` padding；坐标按理论 gain 还原并裁剪到原图。
 - `YoloSession` 不允许重入。并发请求必须各自创建会话；模型关闭后，已有会话可继续运行到释放。
+- 支持的 x64 CPU 上默认启用 FP32 accumulation、FMA/AVX2 和最多 4 个图内执行许可。CPU/GPU/会话并发仍受共享预算控制。
 
 ## 验证范围
 
-包面向 .NET 8–11，已验证 Windows x64 JIT、四框架纯 PackageReference consumer 和 win-x64 Native AOT consumer。真实 YOLOv8n static 640 FP32 opset-17 图已用 Ultralytics `bus.png`、`zidane.png` 完成重复结果与 Python ONNX 输出对比。YOLO11n、Linux、macOS 和其它模型变体不作未实测承诺。
+包面向 .NET 8–11，已验证 Windows x64 JIT、四框架纯 PackageReference consumer 和 win-x64 Native AOT consumer。真实 YOLOv8n static 640 FP32 opset-17 图已用 Ultralytics `bus.png`、`zidane.png` 完成重复结果与 Python ONNX 输出对比。Intel i5-13600KF 上，修复前 strict path ONNX 单张约 `662–665 ms`；当前完整 managed fast-path 基准在 4 CPU 许可时 ONNX 约 `90 ms`，单 session 串行约 `10.6 ops/s`，2 个独立 session 约 `18 ops/s`。独立 ONNX Runtime CPU 可比基线为 4/8 线程约 `23/20 ms`，仅说明执行器差距，不代表本包依赖 ONNX Runtime。稳定 25–30 FPS 需要使用独立高速后端或 GPU/TensorRT；YOLO11n、Linux、macOS 和其它模型变体不作未实测承诺。
 
 转换契约见 [YOLO 设计文档](../../../docs/models/yolo-detection-support.md)，工具参数见 [model-export README](../../../tools/model-export/README.md)。

@@ -1,29 +1,19 @@
-using Maomi.LLM.Runtime.Memory;
-using Maomi.LLM.Runtime.Onnx;
-
 namespace Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 public sealed class YoloModel : IDisposable
 {
     private readonly object _gate = new();
-    private readonly MemoryBudget _budget;
     private readonly YoloMeta _metadata;
-    private readonly bool _ownsScheduler;
-    private ModelLoader? _loader;
-    private OnnxModel? _graph;
+    private IYoloInferenceModel? _inference;
     private int _sessions;
     private bool _closed;
 
-    internal YoloModel(OnnxModel graph, ModelLoader loader, YoloMeta metadata, bool ownsScheduler)
+    internal YoloModel(IYoloInferenceModel inference, YoloMeta metadata)
     {
-        ArgumentNullException.ThrowIfNull(graph);
-        ArgumentNullException.ThrowIfNull(loader);
+        ArgumentNullException.ThrowIfNull(inference);
         ArgumentNullException.ThrowIfNull(metadata);
-        _graph = graph;
-        _loader = loader;
-        _budget = loader.Budget;
+        _inference = inference;
         _metadata = metadata;
-        _ownsScheduler = ownsScheduler;
     }
 
     public YoloSession CreateSession() => CreateSession(null, null);
@@ -33,34 +23,54 @@ public sealed class YoloModel : IDisposable
     {
         lock (_gate)
         {
-            OnnxModel graph = _graph ?? throw new ObjectDisposedException(nameof(YoloModel));
-            OnnxSession? onnx = null;
-            MemoryReservation? buffers = null;
+            if (_closed)
+                throw new ObjectDisposedException(nameof(YoloModel));
+            IYoloInferenceModel inference = _inference ??
+                throw new ObjectDisposedException(nameof(YoloModel));
+            IYoloInferenceSession? session = null;
             try
             {
-                onnx = graph.CreateSession();
-                long bufferBytes = checked((graph.Input.Elements + (long)graph.Output.Elements) * sizeof(float));
-                buffers = _budget.Reserve(bufferBytes);
-                var input = new float[graph.Input.Elements];
-                var output = new float[graph.Output.Elements];
-                var session = new YoloSession(this, onnx, buffers, input, output,
-                    graph.Output.Shape.ToArray(), _metadata.Names,
+                session = inference.CreateSession();
+                ValidateBufferLength("input", session.Input.Length, inference.InputShape);
+                ValidateBufferLength("output", session.Output.Length, inference.OutputShape);
+                var yolo = new YoloSession(this, session, inference.OutputShape,
+                    _metadata.Names,
                     preprocessCheckpoint, postprocessCheckpoint);
-                onnx = null;
-                buffers = null;
+                session = null;
                 _sessions++;
-                return session;
+                return yolo;
             }
             catch
             {
-                onnx?.Dispose();
-                buffers?.Dispose();
+                session?.Dispose();
                 throw;
             }
         }
     }
 
-    internal long ReservedBytes => _budget.ReservedBytes;
+    private static void ValidateBufferLength(string name, int length, int[] shape)
+    {
+        try
+        {
+            int expected = checked(shape.Aggregate(1, (left, right) => checked(left * right)));
+            if (length != expected)
+                throw new InvalidOperationException(
+                    $"The YOLO inference session {name} buffer has length {length}; expected {expected}.");
+        }
+        catch (OverflowException error)
+        {
+            throw new InvalidOperationException(
+                $"The YOLO inference session {name} shape is too large.", error);
+        }
+    }
+
+    internal long ReservedBytes
+    {
+        get
+        {
+            lock (_gate) return _inference?.ReservedBytes ?? 0;
+        }
+    }
 
     internal int[] InputShape
     {
@@ -68,8 +78,11 @@ public sealed class YoloModel : IDisposable
         {
             lock (_gate)
             {
-                OnnxModel graph = _graph ?? throw new ObjectDisposedException(nameof(YoloModel));
-                return graph.Input.Shape.ToArray();
+                if (_closed)
+                    throw new ObjectDisposedException(nameof(YoloModel));
+                IYoloInferenceModel inference = _inference ??
+                    throw new ObjectDisposedException(nameof(YoloModel));
+                return inference.InputShape;
             }
         }
     }
@@ -80,8 +93,11 @@ public sealed class YoloModel : IDisposable
         {
             lock (_gate)
             {
-                OnnxModel graph = _graph ?? throw new ObjectDisposedException(nameof(YoloModel));
-                return graph.Output.Shape.ToArray();
+                if (_closed)
+                    throw new ObjectDisposedException(nameof(YoloModel));
+                IYoloInferenceModel inference = _inference ??
+                    throw new ObjectDisposedException(nameof(YoloModel));
+                return inference.OutputShape;
             }
         }
     }
@@ -94,11 +110,17 @@ public sealed class YoloModel : IDisposable
         }
     }
 
-    internal int ActiveBudgetSessions => _budget.ActiveSessions;
+    internal int ActiveBudgetSessions
+    {
+        get
+        {
+            lock (_gate) return _inference?.ActiveBudgetSessions ?? 0;
+        }
+    }
 
     internal void ReleaseSession()
     {
-        ModelLoader? loader = null;
+        IYoloInferenceModel? inference = null;
         lock (_gate)
         {
             if (_sessions <= 0)
@@ -106,38 +128,26 @@ public sealed class YoloModel : IDisposable
             _sessions--;
             if (_closed && _sessions == 0)
             {
-                loader = _loader;
-                _loader = null;
+                inference = _inference;
+                _inference = null;
             }
         }
-        if (_ownsScheduler)
-            loader?.CpuScheduler.Dispose();
+        inference?.Dispose();
     }
 
     public void Dispose()
     {
-        OnnxModel? graph = null;
-        ModelLoader? loader = null;
+        IYoloInferenceModel? inference = null;
         lock (_gate)
         {
             if (_closed) return;
             _closed = true;
-            graph = _graph;
-            _graph = null;
             if (_sessions == 0)
             {
-                loader = _loader;
-                _loader = null;
+                inference = _inference;
+                _inference = null;
             }
         }
-        try
-        {
-            graph?.Dispose();
-        }
-        finally
-        {
-            if (_ownsScheduler)
-                loader?.CpuScheduler.Dispose();
-        }
+        inference?.Dispose();
     }
 }

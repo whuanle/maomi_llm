@@ -1,31 +1,22 @@
-using Maomi.LLM.Runtime.Memory;
-using Maomi.LLM.Runtime.Onnx;
-
 namespace Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 public sealed class YoloSession : IDisposable
 {
     private readonly YoloModel _model;
-    private readonly OnnxSession _onnx;
-    private readonly MemoryReservation _buffers;
+    private readonly IYoloInferenceSession _inference;
     private readonly YoloPreprocessor _preprocessor;
     private readonly YoloPostProcessor _postprocessor;
     private readonly string[] _names;
     private readonly int[] _outputShape;
-    private float[] _input;
-    private float[] _output;
     private int _state;
 
-    internal YoloSession(YoloModel model, OnnxSession onnx, MemoryReservation buffers,
-        float[] input, float[] output, int[] outputShape, string[] names,
+    internal YoloSession(YoloModel model, IYoloInferenceSession inference,
+        int[] outputShape, string[] names,
         IYoloPreprocessCheckpoint? preprocessCheckpoint,
         IYoloPostprocessCheckpoint? postprocessCheckpoint)
     {
         _model = model;
-        _onnx = onnx;
-        _buffers = buffers;
-        _input = input;
-        _output = output;
+        _inference = inference;
         _outputShape = outputShape;
         _names = names;
         _preprocessor = new(preprocessCheckpoint);
@@ -44,12 +35,13 @@ public sealed class YoloSession : IDisposable
             cancellationToken.ThrowIfCancellationRequested();
             options ??= new YoloOptions();
             options.Validate();
-            YoloLetterbox letterbox = _preprocessor.Prepare(in image, 640, _input, cancellationToken);
+            YoloLetterbox letterbox = _preprocessor.Prepare(
+                in image, 640, _inference.Input.Span, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            _onnx.Run(_input, _output, cancellationToken);
+            _inference.Run(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             YoloBox[] boxes = _postprocessor.Process(
-                _output, _outputShape, _names, options, cancellationToken);
+                _inference.Output.Span, _outputShape, _names, options, cancellationToken);
             for (int index = 0; index < boxes.Length; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -73,22 +65,11 @@ public sealed class YoloSession : IDisposable
             return;
         try
         {
-            _onnx.Dispose();
+            _inference.Dispose();
         }
         finally
         {
-            try
-            {
-                _input.AsSpan().Clear();
-                _output.AsSpan().Clear();
-                _input = [];
-                _output = [];
-                _buffers.Dispose();
-            }
-            finally
-            {
-                _model.ReleaseSession();
-            }
+            _model.ReleaseSession();
         }
     }
 }

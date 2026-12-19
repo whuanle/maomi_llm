@@ -35,6 +35,7 @@ internal static class YoloBenchmark
             MaxSessions = Math.Max(4, options.WorkerCounts.Max()),
             MaxCpuConcurrency = options.CpuConcurrency,
             ExpectedModelSha256 = modelDescription.Metadata.OnnxSha256,
+            CpuKernels = new() { AllowFp32Accumulation = true },
         };
 
         using YoloModel model = YoloRuntime.LoadWithOptions(
@@ -45,6 +46,7 @@ internal static class YoloBenchmark
             MaxSessions = 1,
             MaxCpuConcurrency = options.CpuConcurrency,
             ExpectedModelSha256 = modelDescription.Metadata.OnnxSha256,
+            CpuKernels = new() { AllowFp32Accumulation = true },
         });
         try
         {
@@ -625,6 +627,10 @@ internal static class YoloBenchmark
                 ["concurrencyIterationsPerWorker"] = report.Options.ConcurrencyIterations,
                 ["independentSessionWorkerCounts"] = workerCounts,
                 ["cpuConcurrencyCap"] = report.Options.CpuConcurrency,
+                ["backend"] = "managed",
+                ["cpuKernelMode"] = "auto",
+                ["allowFp32Accumulation"] = true,
+                ["fmaMode"] = "auto",
                 ["confidenceThreshold"] = report.Options.DetectionOptions.ConfidenceThreshold,
                 ["iouThreshold"] = report.Options.DetectionOptions.IouThreshold,
                 ["maxDetections"] = report.Options.DetectionOptions.MaxDetections,
@@ -741,7 +747,7 @@ internal static class YoloBenchmark
     private static void PrintSummary(BenchmarkReport report, string? outputPath)
     {
         Console.WriteLine(FormattableString.Invariant(
-            $"YOLO benchmark schema={OutputSchema} model={report.Model.DirectoryPath} cpuCap={report.Options.CpuConcurrency}"));
+            $"YOLO benchmark schema={OutputSchema} model={report.Model.DirectoryPath} cpuCap={report.Options.CpuConcurrency} backend=managed fp32Accumulation=true fma=auto"));
         Console.WriteLine(FormattableString.Invariant(
             $"environment os={report.Environment.OsDescription} rid={report.Environment.RuntimeIdentifier} logicalProcessors={report.Environment.LogicalProcessorCount} runtime={report.Environment.FrameworkDescription}"));
         foreach (ImageBenchmarkResult result in report.Images)

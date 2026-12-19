@@ -5,7 +5,7 @@
 - Status: Tasks 1–10 complete for the scoped implementation; YOLOv8n has real-model, package and Windows AOT evidence, while YOLO11n trained-model acceptance remains unavailable on this machine
 - First implemented component: `tools/model-export/export_yolo_onnx.py`
 - Graph compatibility: deterministic operator fixtures and a synthetic untrained YOLO11n graph pass; a trained YOLOv8n static FP32 opset-17 graph has completed real-model acceptance
-- Runtime binding: ONNX compilation, strict FP32 layout validation, independent session buffers, cancellation, Busy handling, model/session lifetime, package consumers and Web behavior pass
+- Runtime binding: ONNX compilation, FP32 layout validation, independent session buffers, cancellation, Busy handling, model/session lifetime, package consumers and Web behavior pass; the default managed policy enables AVX2/FMA FP32 accumulation and graph-level parallelism
 - Verified real model: local `yolov8n.pt` SHA-256 `31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95`; exported ONNX SHA-256 `a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d`; 242 graph nodes, output `[1,84,8400]`
 - Repeated acceptance: `bus.png` is stable at 5 boxes for 5 runs and `zidane.png` is stable at 3 boxes for 5 runs; the separate Release benchmark performs 98 exact repeated-detect checks per image. C# and Python/ONNX Runtime input tensors are exact and output tensors differ by at most the tolerance recorded in the frozen manifest
 - Implementation plan: [YOLO Detection Support Implementation Plan](../superpowers/plans/2026-12-19-yolo-detection-support.md)
@@ -45,7 +45,7 @@
 
 - 不支持直接运行 `.pt`、`.engine`、`.torchscript`、`.tflite` 或 `.rknn`
 - 不提供模型下载；模型来源、授权和训练权重由调用方提供
-- 不在 Runtime 中嵌入 Ultralytics Python、PyTorch 或 ONNX Runtime
+- 当前纯 C#/AOT Runtime 不嵌入 Ultralytics Python、PyTorch 或 ONNX Runtime；ONNX Runtime CPU 仅作为性能对比基线，后续高速后端必须独立包装，不能改变现有纯 C# 契约
 - 不把 `.pt` 文件复制进发布目录或 NuGet 包
 
 ## Architecture
@@ -338,6 +338,7 @@ MAOMI_YOLO_MODEL_DIR=/app/models/yolo
 - [x] YOLOv8n 同输入的 Python/ONNX Runtime 和 C# tensor 结果满足 `9.765625e-4` 最大绝对误差
 - [x] 官方 YOLOv8n ONNX 在 Windows x64 JIT 上加载并推理；YOLO11n 真实权重未在本机提供
 - [x] 每个并发 session 有独立缓冲区，没有跨调用状态串扰；Web 同一模型并发通过 gate 返回 429
+- [x] YOLO 默认启用 FP32 AVX2/FMA managed 快路径；同机 640×640 YOLOv8n ONNX p50 从 strict-path 约 `665–670 ms` 降至约 `91–97 ms`，真实框结果仍在冻结验收容差内
 - [x] 重复 Dispose、Busy、取消和模型关闭行为通过 Runtime 与 Web 测试
 - [x] net8/net9/net10/net11 包、纯 PackageReference consumer 和 win-x64 Native AOT consumer 通过
 - [x] Linux、macOS 不作支持承诺；发布声明只覆盖实际验证平台
@@ -369,16 +370,26 @@ MAOMI_YOLO_MODEL_DIR=/app/models/yolo
 | `bus.png` | 810×1080, SHA-256 `bf5a9f8f6a89bb2ec24dff2121b2614344e76abc8a884bc66a46689ac0ee39c6` | 5 | 5 | 0 / 0 | `0.000579833984375` |
 | `zidane.png` | 1280×720, SHA-256 `6c2f6c030c660af02e1827b63e34ecd9045afd4751fd02abb760e06db6bbe7bf` | 5 | 3 | 0 / 0 | `0.0008544921875` |
 
-### Measured Release baseline
+### Historical strict-path baseline
 
-The Git-ignored `artifacts/yolo-benchmark/yolo-benchmark.json` was reproduced from the frozen acceptance package on `Microsoft Windows 10.0.26300`, `X64`, `win-x64`, `.NET 11.0.0`, with 20 logical processors and CPU concurrency capped at 2. It uses 3 warmup iterations, 20 measured pipeline/`Detect` iterations and 10 measured iterations per concurrency worker; all phase and end-to-end timings below are milliseconds. The report SHA-256 is `cd83dcc97c1db4acd2baea0b1bffb3acebcd91fa1c30a7de1d7239311900f01f` and its metadata SHA-256 is `b188f70eccc42cebd0fb3e8370beb1d5ac7f01b9082234494c2ff145bc973ba4`.
+The pre-fix baseline used the same frozen YOLOv8n package but retained `AllowFp32Accumulation=false`, which also disabled the existing `UsesFp32Fma` graph partitions. On this machine that policy was CPU-cap independent and spent about `661–665 ms` in ONNX convolution per image. This is a regression/before-fix measurement, not the current YOLO default.
 
-| Case | Preprocess mean | ONNX mean | NMS mean | Detect mean / p50 / p95 | Allocated B/op |
+| Case | Preprocess mean | ONNX mean | NMS mean | Detect mean / p50 / p95 | CPU cap |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `bus.png` (5 boxes) | `1.84008` | `665.36648` | `0.84818` | `670.32483` / `669.6646` / `673.7927` | 184 |
-| `zidane.png` (3 boxes) | `1.434645` | `661.841035` | `0.71592` | `663.00613` / `662.25` / `667.4416` | 120 |
+| `bus.png` (5 boxes) | `1.84008` | `665.36648` | `0.84818` | `670.32483` / `669.6646` / `673.7927` | 2 |
+| `zidane.png` (3 boxes) | `1.434645` | `661.841035` | `0.71592` | `663.00613` / `662.25` / `667.4416` | 2 |
 
-| Case | Serial ops/s | Independent 1-worker ops/s | Independent 2-worker ops/s | Exact repeated checks |
-| --- | ---: | ---: | ---: | ---: |
-| `bus.png` | `1.4966571638415593` | `1.4942071679986728` | `2.9849121941811942` | 98 |
-| `zidane.png` | `1.5092368844032156` | `1.5093023738790714` | `3.0096573282417154` | 98 |
+### Current managed CPU fast path
+
+YOLO now enables `CpuKernelOptions.AllowFp32Accumulation=true` while other ONNX consumers retain their existing default. The benchmark records backend, kernel mode, FP32 policy and FMA policy in JSON. The complete Release run used `Microsoft Windows 10.0.26300`, `X64`, `win-x64`, `.NET 11.0.0`, 20 logical processors, 4-CPU cap, 3 warmups, 20 measured calls and 10 calls per concurrency worker. The Git-ignored `artifacts/yolo-benchmark/managed-fast-v1.json` SHA-256 is `ee9f8fe22bdc6349fa03ceaeae2abb968dd18560fce27395c844a68fa04ac9a3`.
+
+| Case | Preprocess mean | ONNX mean | NMS mean | Detect mean / p50 / p95 | Serial / 2-session ops/s | B/op |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `bus.png` (5 boxes) | `1.867` | `90.650` | `0.863` | `99.560` / `92.077` / `135.820` | `10.66` / `17.82` | 184 |
+| `zidane.png` (3 boxes) | `1.453` | `89.706` | `0.716` | `89.602` / `89.749` / `90.745` | `10.61` / `18.68` | 120 |
+
+Both images pass all 98 exact repeated checks. The managed fast path is roughly `7.3×` faster than the strict path in ONNX execution. Two independent sessions improve aggregate throughput to about `18 ops/s`, but do not lower single-frame latency. It is therefore still below stable 25–30 FPS 640×640 video throughput.
+
+### Same-machine ORT comparison
+
+For the identical YOLOv8n ONNX, input tensor and machine, an independent ONNX Runtime 1.20.1 CPU-only baseline measured `76.4 ms` with 1 thread, `40.4 ms` with 2, `23.0 ms` with 4, `20.4 ms` with 8 and `18.1 ms` with 14. Ultralytics over ORT reported about `40 ms` for preprocess + inference + postprocess with 2 threads; two independent ORT sessions delivered about `47.4 ops/s`. These results identify the model compiler as the remaining bottleneck, not preprocessing (`~1.8 ms`) or NMS (`~0.8 ms`). They are comparison evidence only: the current `Maomi.LLM.Runtime.Vision.Yolo` package has no ONNX Runtime dependency and remains pure C#/Native AOT compatible. The machine has an RTX 4060 Ti, but its installed PyTorch is `2.6.0+cpu`; official GPU claims are therefore not a CPU-to-CPU comparison, and CUDA/DirectML/TensorRT are not declared supported here.

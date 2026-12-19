@@ -36,24 +36,7 @@ public static class YoloRuntime
     private static YoloModel LoadCore(string directory, EngineOptions options,
         MemoryBudget? sharedBudget, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         ArgumentNullException.ThrowIfNull(options);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        string directoryPath = GetDirectoryPath(directory);
-        string metaPath = Path.Combine(directoryPath, "meta.json");
-        if (!File.Exists(metaPath))
-            throw new ArgumentException("The local model directory must contain meta.json.", nameof(directory));
-
-        byte[] metadataBytes = ReadRequiredMeta(metaPath, directory, cancellationToken);
-        YoloMeta metadata = YoloMeta.Parse(metadataBytes, cancellationToken);
-        ValidateLabels(directoryPath, metadata.Names, cancellationToken);
-
-        string onnxPath = ResolveOnnxPath(directoryPath, metadata.OnnxName);
-        if (options.ExpectedModelSha256 is { } expectedHash &&
-            !expectedHash.Equals(metadata.OnnxSha256, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("EngineOptions.ExpectedModelSha256 does not match meta.json.");
-
         var loader = new ModelLoader(options, sharedBudget);
         bool ownsScheduler = sharedBudget is null;
         MemoryReservation? resident = null;
@@ -61,19 +44,22 @@ public static class YoloRuntime
         try
         {
             using MemoryReservation parse = loader.Budget.Reserve(ParseReservationBytes);
-            using FileStream stream = OpenOnnx(onnxPath, metadata, cancellationToken);
-            resident = loader.Budget.Reserve(checked(stream.Length + ResidentOverheadBytes));
-            byte[] bytes = ReadVerifiedOnnx(stream, metadata, cancellationToken);
+            YoloValidatedPackage package = ValidatePackage(
+                directory,
+                options.ExpectedModelSha256,
+                length => resident = loader.Budget.Reserve(checked(length + ResidentOverheadBytes)),
+                cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            MemoryReservation transfer = resident;
+            MemoryReservation transfer = resident ??
+                throw new InvalidOperationException("The ONNX resident reservation was not created.");
             resident = null;
-            graph = OnnxLoaderExtensions.CompileImage(loader, bytes, [1, 3, 640, 640],
+            graph = OnnxLoaderExtensions.CompileImage(loader, package.OnnxBytes, [1, 3, 640, 640],
                 transfer, parse.Bytes, null, cancellationToken);
-            ValidateGraph(graph, metadata);
+            ValidateGraph(graph, package.Metadata);
             cancellationToken.ThrowIfCancellationRequested();
-            YoloModel model = new(graph, loader, metadata, ownsScheduler);
+            var inference = new ManagedYoloInferenceModel(graph, loader, ownsScheduler);
             graph = null;
-            return model;
+            return new YoloModel(inference, package.Metadata);
         }
         catch
         {
@@ -92,6 +78,60 @@ public static class YoloRuntime
             }
             throw;
         }
+    }
+
+    internal static YoloModel LoadWithFactory(string directory, string? expectedModelSha256,
+        Func<YoloValidatedPackage, IYoloInferenceModel> factory,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(factory);
+        YoloValidatedPackage package = ValidatePackage(directory, expectedModelSha256, cancellationToken);
+        IYoloInferenceModel? inference = null;
+        try
+        {
+            inference = factory(package) ??
+                throw new InvalidOperationException("The YOLO inference factory returned null.");
+            ValidateInference(inference, package.Metadata);
+            cancellationToken.ThrowIfCancellationRequested();
+            var model = new YoloModel(inference, package.Metadata);
+            inference = null;
+            return model;
+        }
+        catch
+        {
+            inference?.Dispose();
+            throw;
+        }
+    }
+
+    private static YoloValidatedPackage ValidatePackage(string directory,
+        string? expectedModelSha256, CancellationToken cancellationToken) =>
+        ValidatePackage(directory, expectedModelSha256, null, cancellationToken);
+
+    private static YoloValidatedPackage ValidatePackage(string directory,
+        string? expectedModelSha256, Action<long>? beforeRead,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        string directoryPath = GetDirectoryPath(directory);
+        string metaPath = Path.Combine(directoryPath, "meta.json");
+        if (!File.Exists(metaPath))
+            throw new ArgumentException("The local model directory must contain meta.json.", nameof(directory));
+
+        byte[] metadataBytes = ReadRequiredMeta(metaPath, directory, cancellationToken);
+        YoloMeta metadata = YoloMeta.Parse(metadataBytes, cancellationToken);
+        ValidateLabels(directoryPath, metadata.Names, cancellationToken);
+
+        string onnxPath = ResolveOnnxPath(directoryPath, metadata.OnnxName);
+        if (expectedModelSha256 is not null &&
+            !expectedModelSha256.Equals(metadata.OnnxSha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("The expected model SHA-256 does not match meta.json.");
+        using FileStream stream = OpenOnnx(onnxPath, metadata, cancellationToken);
+        beforeRead?.Invoke(stream.Length);
+        byte[] onnxBytes = ReadVerifiedOnnx(stream, metadata, cancellationToken);
+        return new(onnxBytes, metadata);
     }
 
     private static string GetDirectoryPath(string directory)
@@ -309,11 +349,34 @@ public static class YoloRuntime
         }
     }
 
+    private static void ValidateInference(IYoloInferenceModel inference, YoloMeta metadata)
+    {
+        if (inference.Opset is int opset && opset != metadata.Opset)
+            throw new InvalidDataException("YOLO ONNX graph opset does not match meta.json.");
+        int[] expectedInput = [1, 3, 640, 640];
+        if (!inference.InputShape.AsSpan().SequenceEqual(expectedInput))
+            throw new NotSupportedException("YOLO ONNX input must have shape [1,3,640,640].");
+        if (!inference.InputShape.AsSpan().SequenceEqual(metadata.InputShape))
+            throw new InvalidDataException("YOLO ONNX graph input shape does not match meta.json.");
+        if (!inference.OutputShape.AsSpan().SequenceEqual(metadata.OutputShape))
+            throw new InvalidDataException("YOLO ONNX graph output shape does not match meta.json.");
+        try
+        {
+            YoloOutput.SelectLayout(inference.OutputShape, metadata.Names.Length);
+        }
+        catch (Exception error) when (error is InvalidDataException or NotSupportedException)
+        {
+            throw new NotSupportedException(
+                $"YOLO ONNX output is not a supported FP32 detection layout for {metadata.Names.Length} classes.", error);
+        }
+    }
+
     private static EngineOptions CreateDefaultEngineOptions() => new()
     {
         MaxControlledBytes = 512L << 20,
         MaxSessions = 4,
         MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount),
+        CpuKernels = new() { AllowFp32Accumulation = true },
     };
 
     private static void ValidateRegularFile(string path, string name)
