@@ -318,5 +318,53 @@ public static class TensorTransformKernels
     }
     // ONNX opset 12 flattens dimensions from axis onward for Softmax.
     public static void Softmax(ReadOnlySpan<float> x, ReadOnlySpan<int> shape, Span<float> y, int axis, CancellationToken ct = default)
-    { ValidateInPlace(x, shape, y, shape); axis = Axis(axis, shape.Length); int rows = 1, columns = 1; for (int i = 0; i < shape.Length; i++) { if (i < axis) rows = checked(rows * shape[i]); else columns = checked(columns * shape[i]); } TransformerKernels.SoftmaxRowsInPlace(x, y, rows, columns, ct); }
+        => Softmax(x, shape, y, axis, true, ct);
+
+    public static void Softmax(ReadOnlySpan<float> x, ReadOnlySpan<int> shape, Span<float> y, int axis,
+        bool flattenTrailing, CancellationToken ct = default)
+    {
+        ValidateInPlace(x, shape, y, shape);
+        axis = Axis(axis, shape.Length);
+        if (flattenTrailing || axis == shape.Length - 1)
+        {
+            int rows = 1, columns = 1;
+            for (int i = 0; i < shape.Length; i++)
+            {
+                if (i < axis) rows = checked(rows * shape[i]);
+                else columns = checked(columns * shape[i]);
+            }
+            TransformerKernels.SoftmaxRowsInPlace(x, y, rows, columns, ct);
+            return;
+        }
+
+        int outer = Count(shape[..axis]), inner = shape[axis], tail = Count(shape[(axis + 1)..]);
+        TensorOps.RequireFinite(x, ct);
+        for (int batch = 0; batch < outer; batch++)
+        {
+            int baseIndex = batch * inner * tail;
+            for (int column = 0; column < tail; column++)
+            {
+                if ((column & 1023) == 0) ct.ThrowIfCancellationRequested();
+                double max = x[baseIndex + column];
+                for (int lane = 1; lane < inner; lane++)
+                {
+                    if ((lane & 255) == 0) ct.ThrowIfCancellationRequested();
+                    max = Math.Max(max, x[baseIndex + lane * tail + column]);
+                }
+                double sum = 0;
+                for (int lane = 0; lane < inner; lane++)
+                {
+                    if ((lane & 255) == 0) ct.ThrowIfCancellationRequested();
+                    sum += Math.Exp(x[baseIndex + lane * tail + column] - max);
+                }
+                for (int lane = 0; lane < inner; lane++)
+                {
+                    if ((lane & 255) == 0) ct.ThrowIfCancellationRequested();
+                    y[baseIndex + lane * tail + column] =
+                        (float)(Math.Exp(x[baseIndex + lane * tail + column] - max) / sum);
+                }
+            }
+        }
+        ct.ThrowIfCancellationRequested();
+    }
 }

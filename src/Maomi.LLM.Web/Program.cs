@@ -17,6 +17,8 @@ if (string.IsNullOrWhiteSpace(adminKey))
     throw new InvalidOperationException("Set MAOMI_ADMIN_KEY before starting the service.");
 builder.Services.AddSingleton<ModelService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ModelService>());
+builder.Services.AddSingleton<YoloModelService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<YoloModelService>());
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, WebJson.Default));
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((doc, _, _) =>

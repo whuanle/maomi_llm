@@ -490,5 +490,22 @@ internal static class TensorTransformTests
             ()=>TensorTransformKernels.Softmax(x,[2,2],y,1,ct)
         ];
         foreach(var operation in operations) { AssertEx.Throws<OperationCanceledException>(operation); Eq([99,99,99,99],y); }
+
+        const int axis = 2_000_000;
+        float[] largeInput = new float[axis], largeOutput = Enumerable.Repeat(77f, axis).ToArray();
+        using var cancellation = new CancellationTokenSource();
+        using var started = new ManualResetEventSlim();
+        Task largeAxisRun = Task.Run(() =>
+        {
+            started.Set();
+            TensorTransformKernels.Softmax(largeInput, [1, axis, 1], largeOutput,
+                1, false, cancellation.Token);
+        });
+        AssertEx.True(started.Wait(TimeSpan.FromSeconds(10)));
+        AssertEx.True(SpinWait.SpinUntil(
+            () => Volatile.Read(ref largeOutput[0]) != 77f, TimeSpan.FromSeconds(30)));
+        cancellation.Cancel();
+        AssertEx.Throws<OperationCanceledException>(() => largeAxisRun.GetAwaiter().GetResult());
+        AssertEx.Equal(77f, Volatile.Read(ref largeOutput[^1]));
     }
 }

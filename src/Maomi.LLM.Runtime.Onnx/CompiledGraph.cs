@@ -206,7 +206,7 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
                     if (n.Axis == sa.Length - 1 && (cpu.UsesFp32Fma && n.Output == graph.Output && sa[^1] >= 1024 ||
                         _tokenFast && sa.Length == 4 && sa[^1] >= 8))
                         OutputSoftmax(a, y, sa[^1], ct);
-                    else cpu.Softmax(a, sa, y, n.Axis, ct);
+                    else cpu.Softmax(a, sa, y, n.Axis, n.FlattenSoftmax, ct);
                     break;
                 case Op.Transpose: K.Transpose(a, sa, y, sy, n.Axes, ct); break;
                 case Op.Slice: K.Slice(a, sa, y, sy, n.Axes, n.Steps, ct); break;

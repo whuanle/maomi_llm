@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
+using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 namespace Maomi.LLM.Web;
 
@@ -19,5 +20,7 @@ public sealed record ApiError(string Message);
 [JsonSerializable(typeof(ImageRequest))]
 [JsonSerializable(typeof(DocumentResult))]
 [JsonSerializable(typeof(Line))]
+[JsonSerializable(typeof(YoloDetectRequest))]
+[JsonSerializable(typeof(YoloDetectionResponse))]
 [JsonSerializable(typeof(PpOcrV6Box[]))]
 internal partial class WebJson : JsonSerializerContext;

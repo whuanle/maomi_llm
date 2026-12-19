@@ -58,6 +58,7 @@ secrets.json
 pytorch_model*.bin
 # Extension globs also match project folders on case-insensitive systems.
 !*.onnx/
+!/tests/Maomi.LLM.Yolo.Tests/fixtures/*.onnx
 !*.gguf/
 !*.safetensors/
 !/tests/fixtures/gguf/*.gguf
@@ -114,6 +115,12 @@ PLAN.md
 !/docs/models/ocr-det-reference.md
 !/docs/models/ocr-rec-reference.md
 !/docs/models/translation-reference.md
+!/docs/models/yolo-detection-support.md
+!/docs/superpowers/
+/docs/superpowers/*
+!/docs/superpowers/plans/
+/docs/superpowers/plans/*
+!/docs/superpowers/plans/2026-12-19-yolo-detection-support.md
 !/docs/retrieval/
 /docs/retrieval/*
 !/docs/retrieval/bm25.md

@@ -22,6 +22,7 @@ using Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
 using Maomi.LLM.Runtime.Models.Translation.M2M100;
 using Maomi.LLM.Runtime.Models.Translation.Plamo;
 using Maomi.LLM.Runtime.Models.Translation.QingYi;
+using Maomi.LLM.Runtime.Models.Vision.Yolo;
 using V4 = Maomi.LLM.Runtime.Models.Jev.JevOS;
 using V5 = Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
 
@@ -75,6 +76,8 @@ public sealed record Decision(bool Answer, double YesProbability);
 public sealed record ImageRequest(string Model, byte[] Image);
 public sealed record DocumentResult(string Text, string Termination);
 public sealed record Line(string Text, float Confidence);
+public sealed record YoloDetectRequest(string Model, string Image, float? Confidence = null, float? Iou = null);
+public sealed record YoloDetectionResponse(YoloBox[] Boxes);
 
 internal static class Inference
 {
@@ -154,5 +157,12 @@ internal static class Inference
                 var lines = ((IndraReader)m).RecognizePage(image.AsView(), ct);
                 return new DocumentResult(string.Join("\n", lines.Select(l => l.Result.Text)), "Completed");
             })).Produces<DocumentResult>().WithSummary("整页识别");
+
+        api.MapPost("/vision/detect", (YoloDetectRequest request, YoloModelService models, CancellationToken ct) =>
+            models.Detect(request, ct))
+            .Produces<YoloDetectionResponse>().Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status404NotFound).Produces<ApiError>(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status429TooManyRequests)
+            .WithSummary("使用本地 YOLO ONNX 模型检测目标，返回原图像素坐标");
     }
 }

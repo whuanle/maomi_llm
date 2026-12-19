@@ -1,0 +1,52 @@
+{
+  "schema": "maomi-yolo-real-model-acceptance-v1",
+  "sourceSha256": "31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345706515f2ef95",
+  "onnxSha256": "a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d",
+  "inputShape": [1, 3, 640, 640],
+  "outputShape": [1, 84, 8400],
+  "options": {
+    "confidenceThreshold": 0.25,
+    "iouThreshold": 0.45,
+    "maxDetections": 300
+  },
+  "tolerances": {
+    "coordinate": 0.001,
+    "confidence": 0.00001,
+    "inputMaxAbs": 0,
+    "outputMaxAbs": 0.001
+  },
+  "cases": [
+    {
+      "imageSha256": "bf5a9f8f6a89bb2ec24dff2121b2614344e76abc8a884bc66a46689ac0ee39c6",
+      "width": 810,
+      "height": 1080,
+      "tensorParity": {
+        "inputMaxAbs": 0,
+        "inputMismatchCount": 0,
+        "outputMaxAbs": 0.000579833984375
+      },
+      "boxes": [
+        { "x": 670.4492, "y": 380.55783, "width": 139.4697, "height": 499.09326, "classId": 0, "className": "person", "confidence": 0.89020705 },
+        { "x": 221.6764, "y": 407.4199, "width": 122.10729, "height": 448.76587, "classId": 0, "className": "person", "confidence": 0.883279 },
+        { "x": 50.681496, "y": 397.2987, "width": 193.71619, "height": 508.07715, "classId": 0, "className": "person", "confidence": 0.8784423 },
+        { "x": 31.488781, "y": 230.74348, "width": 769.9254, "height": 545.03625, "classId": 5, "className": "bus", "confidence": 0.8433693 },
+        { "x": 0.4496069, "y": 549.8381, "width": 57.319885, "height": 318.462, "classId": 0, "className": "person", "confidence": 0.4363082 }
+      ]
+    },
+    {
+      "imageSha256": "6c2f6c030c660af02e1827b63e34ecd9045afd4751fd02abb760e06db6bbe7bf",
+      "width": 1280,
+      "height": 720,
+      "tensorParity": {
+        "inputMaxAbs": 0,
+        "inputMismatchCount": 0,
+        "outputMaxAbs": 0.0008544921875
+      },
+      "boxes": [
+        { "x": 113.29224, "y": 196.93921, "width": 999.93384, "height": 514.3257, "classId": 0, "className": "person", "confidence": 0.8269913 },
+        { "x": 748.80554, "y": 41.96933, "width": 395.6823, "height": 668.95026, "classId": 0, "className": "person", "confidence": 0.82518137 },
+        { "x": 435.86774, "y": 437.3819, "width": 87.80823, "height": 277.3286, "classId": 27, "className": "tie", "confidence": 0.277613 }
+      ]
+    }
+  ]
+}

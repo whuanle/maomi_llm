@@ -10,7 +10,47 @@ $data = Join-Path ([IO.Path]::GetTempPath()) ("maomi-web-" + [Guid]::NewGuid().T
 $adminKey = [Guid]::NewGuid().ToString('N')
 $apiKey = [Guid]::NewGuid().ToString('N')
 $id = 'bge-small-zh-v1.5'
+$yoloRoot = Join-Path $data 'yolo-models'
+$yoloId = 'local-yolo-fixed'
+$brokenYoloId = 'local-yolo-broken'
+$sharedBudgetYoloIds = @($yoloId) + @(1..4 | ForEach-Object { 'local-yolo-budget-' + $_ })
+$yoloFixture = Join-Path $PSScriptRoot 'Maomi.LLM.Yolo.Tests/fixtures/yolo_session_fixed.onnx'
+$yoloPng = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DA8J+BkYHh////DAAe9gT9Ce00PgAAAABJRU5ErkJggg=='
 $server = $null
+
+function New-YoloPackage([string]$PackageId, [switch]$BrokenHash) {
+    $directory = Join-Path $yoloRoot $PackageId
+    New-Item -ItemType Directory -Path $directory | Out-Null
+    $onnx = Join-Path $directory 'model.onnx'
+    Copy-Item -LiteralPath $yoloFixture -Destination $onnx
+    $hash = (Get-FileHash -LiteralPath $onnx -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($BrokenHash) { $hash = '0' * 64 }
+    $meta = @{
+        schema = 'maomi-yolo-onnx-export-v1'
+        task = 'detect'
+        names = @('person', 'car')
+        onnx = @{
+            name = 'model.onnx'
+            bytes = (Get-Item -LiteralPath $onnx).Length
+            sha256 = $hash
+            inputs = @(@{ name = 'images'; shape = @(1, 3, 640, 640); elem_type = 1; data_type = 'FLOAT' })
+            outputs = @(@{ name = 'output0'; shape = @(1, 6, 2); elem_type = 1; data_type = 'FLOAT' })
+            opsets = @(@{ domain = ''; version = 17 })
+        }
+        export = @{
+            format = 'onnx'
+            opset = 17
+            nms = $false
+            half = $false
+            dynamic = $false
+            end2end = $false
+            imgsz = @(640, 640)
+            precision = 'fp32'
+        }
+    } | ConvertTo-Json -Depth 5 -Compress
+    [IO.File]::WriteAllText((Join-Path $directory 'meta.json'), $meta, [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $directory 'labels.txt'), "person`ncar`n", [Text.UTF8Encoding]::new($false))
+}
 
 function Start-ModelHost {
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
@@ -18,6 +58,7 @@ function Start-ModelHost {
     $start.CreateNoWindow = $true
     $start.RedirectStandardOutput = $true
     $start.Environment['MAOMI_DATA'] = $data
+    $start.Environment['MAOMI_YOLO_MODEL_DIR'] = $yoloRoot
     $start.Environment['MAOMI_ADMIN_KEY'] = $adminKey
     $start.Environment['MAOMI_API_KEY'] = $apiKey
     $start.Environment['Logging__LogLevel__Default'] = 'Information'
@@ -62,8 +103,91 @@ function Wait-ModelState([string]$Expected) {
     throw "Timeout waiting for $Expected"
 }
 
+function Check-Float([object]$Actual, [double]$Expected, [string]$Name) {
+    if ([Math]::Abs([double]$Actual - $Expected) -gt 1e-5) {
+        throw "$Name was $Actual, expected $Expected"
+    }
+}
+
+function Test-YoloBusyGate([string]$Body) {
+    $client = [Net.Http.HttpClient]::new()
+    $client.Timeout = [TimeSpan]::FromSeconds(60)
+    try {
+        for ($round = 0; $round -lt 8; $round++) {
+            $requests = @()
+            $tasks = @()
+            for ($requestNumber = 0; $requestNumber -lt 96; $requestNumber++) {
+                $request = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post, $url + '/v1/vision/detect')
+                $request.Headers.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $apiKey)
+                $request.Content = [Net.Http.StringContent]::new($Body, [Text.Encoding]::UTF8, 'application/json')
+                $requests += $request
+                $tasks += $client.SendAsync($request)
+            }
+            [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]$tasks)
+            $statuses = @()
+            foreach ($task in $tasks) {
+                $response = $task.GetAwaiter().GetResult()
+                $statuses += [int]$response.StatusCode
+                $response.Dispose()
+            }
+            foreach ($request in $requests) { $request.Dispose() }
+            if ($statuses -contains 200 -and $statuses -contains 429) { return }
+            if (@($statuses | Where-Object { $_ -ne 200 -and $_ -ne 429 }).Count -ne 0) {
+                throw "YOLO concurrency returned unexpected statuses: $($statuses -join ',')"
+            }
+        }
+        throw 'YOLO request gate never returned 429 under concurrent requests.'
+    }
+    finally {
+        $client.Dispose()
+    }
+}
+
+function Test-YoloSharedBudget([string]$Image) {
+    $client = [Net.Http.HttpClient]::new()
+    $client.Timeout = [TimeSpan]::FromSeconds(60)
+    try {
+        foreach ($modelId in $sharedBudgetYoloIds) {
+            $body = @{ model = $modelId; image = $Image } | ConvertTo-Json -Compress
+            $null = Test-Endpoint /v1/vision/detect 200 $apiKey POST $body
+        }
+
+        for ($round = 0; $round -lt 16; $round++) {
+            $requests = @()
+            $tasks = @()
+            foreach ($modelId in $sharedBudgetYoloIds) {
+                $body = @{ model = $modelId; image = $Image } | ConvertTo-Json -Compress
+                $request = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post, $url + '/v1/vision/detect')
+                $request.Headers.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $apiKey)
+                $request.Content = [Net.Http.StringContent]::new($body, [Text.Encoding]::UTF8, 'application/json')
+                $requests += $request
+                $tasks += $client.SendAsync($request)
+            }
+            [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]$tasks)
+            $statuses = @()
+            foreach ($task in $tasks) {
+                $response = $task.GetAwaiter().GetResult()
+                $statuses += [int]$response.StatusCode
+                $response.Dispose()
+            }
+            foreach ($request in $requests) { $request.Dispose() }
+            if ($statuses -contains 200 -and $statuses -contains 429) { return }
+            if (@($statuses | Where-Object { $_ -ne 200 -and $_ -ne 429 }).Count -ne 0) {
+                throw "YOLO shared-budget concurrency returned unexpected statuses: $($statuses -join ',')"
+            }
+        }
+        throw 'YOLO shared budget never returned 429 across distinct model IDs.'
+    }
+    finally {
+        $client.Dispose()
+    }
+}
+
 try {
     New-Item -ItemType Directory -Path "$data/models" | Out-Null
+    New-Item -ItemType Directory -Path $yoloRoot | Out-Null
+    foreach ($modelId in $sharedBudgetYoloIds) { New-YoloPackage $modelId }
+    New-YoloPackage $brokenYoloId -BrokenHash
     if ($ModelRoot) { Copy-Item -LiteralPath (Join-Path $ModelRoot $id) -Destination "$data/models" -Recurse }
     if ($IndraDirectory) {
         New-Item -ItemType Directory -Path "$data/models/indra-ocr" | Out-Null
@@ -75,12 +199,15 @@ try {
     if ((Test-Endpoint / 200) -notmatch 'blazor.webassembly') { throw 'Missing Blazor bootstrap' }
     if ((Test-Endpoint /scalar/ 200) -notmatch 'scalar') { throw 'Missing Scalar' }
     $spec = Test-Endpoint /openapi/v1.json 200 | ConvertFrom-Json
-    if (!$spec.paths.'/v1/embeddings' -or !$spec.components.securitySchemes.Bearer) { throw 'OpenAPI contract' }
+    if (!$spec.paths.'/v1/embeddings' -or !$spec.paths.'/v1/vision/detect' -or
+        !$spec.components.securitySchemes.Bearer) { throw 'OpenAPI contract' }
     $null = Test-Endpoint /health 200
     $null = Test-Endpoint /admin/models 401
     $null = Test-Endpoint /admin/models 401 $apiKey
     $null = Test-Endpoint /v1/models 401
     $null = Test-Endpoint /v1/ocr/line 401 '' POST '{'
+    $null = Test-Endpoint /v1/vision/detect 401 '' POST '{'
+    $null = Test-Endpoint /v1/vision/detect 400 $apiKey POST '{'
     $null = Test-Endpoint /v1/unknown 404 $apiKey
     $null = Test-Endpoint /admin/models/unknown/enable 404 $adminKey POST
     $null = Test-Endpoint "/admin/models/$id/enable" 401 $apiKey POST
@@ -88,6 +215,41 @@ try {
     $null = Test-Endpoint /v1/embeddings 409 $apiKey POST $body
     $null = Test-Endpoint /v1/embeddings 400 $apiKey POST '{}'
     if ((Test-Endpoint /v1/models 200 $apiKey) -ne '[]') { throw 'Unexpected active models' }
+    $yoloBody = @{ model = $yoloId; image = $yoloPng } | ConvertTo-Json -Compress
+    $null = Test-Endpoint /v1/vision/detect 404 $apiKey POST (@{ model = 'unknown-yolo'; image = $yoloPng } | ConvertTo-Json -Compress)
+    $null = Test-Endpoint /v1/vision/detect 409 $apiKey POST (@{ model = $brokenYoloId; image = $yoloPng } | ConvertTo-Json -Compress)
+    $null = Test-Endpoint /v1/vision/detect 400 $apiKey POST (@{ model = $yoloId; image = '' } | ConvertTo-Json -Compress)
+    $null = Test-Endpoint /v1/vision/detect 400 $apiKey POST (@{ model = $yoloId; image = '%%%' } | ConvertTo-Json -Compress)
+    $notAnImage = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('not an image'))
+    $null = Test-Endpoint /v1/vision/detect 400 $apiKey POST (@{ model = $yoloId; image = $notAnImage } | ConvertTo-Json -Compress)
+    $oversizedImage = [Convert]::ToBase64String([byte[]]::new(4 * 1024 * 1024 + 1))
+    $null = Test-Endpoint /v1/vision/detect 400 $apiKey POST (@{ model = $yoloId; image = $oversizedImage } | ConvertTo-Json -Compress)
+    foreach ($request in @(
+        @{ model = $yoloId; image = $yoloPng; confidence = -0.01 },
+        @{ model = $yoloId; image = $yoloPng; confidence = 1.01 },
+        @{ model = $yoloId; image = $yoloPng; iou = -0.01 },
+        @{ model = $yoloId; image = $yoloPng; iou = 1.01 }
+    )) {
+        $null = Test-Endpoint /v1/vision/detect 400 $apiKey POST ($request | ConvertTo-Json -Compress)
+    }
+    $boxes = (Test-Endpoint /v1/vision/detect 200 $apiKey POST $yoloBody | ConvertFrom-Json).boxes
+    if ($boxes.Count -ne 2) { throw "Unexpected YOLO box count: $($boxes.Count)" }
+    Check-Float $boxes[0].x 0 'person x'
+    Check-Float $boxes[0].y 0.5 'person y'
+    Check-Float $boxes[0].width 0.2 'person width'
+    Check-Float $boxes[0].height 0.1 'person height'
+    if ($boxes[0].classId -ne 0 -or $boxes[0].className -cne 'person') { throw 'Unexpected person classification' }
+    Check-Float $boxes[0].confidence 0.9 'person confidence'
+    Check-Float $boxes[1].x 0.8 'car x'
+    Check-Float $boxes[1].y 0.9 'car y'
+    Check-Float $boxes[1].width 0.4 'car width'
+    Check-Float $boxes[1].height 0.2 'car height'
+    if ($boxes[1].classId -ne 1 -or $boxes[1].className -cne 'car') { throw 'Unexpected car classification' }
+    Check-Float $boxes[1].confidence 0.8 'car confidence'
+    $busyImage = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'Maomi.LLM.Indra.Tests/page.png')))
+    $busyBody = @{ model = $yoloId; image = $busyImage } | ConvertTo-Json -Compress
+    Test-YoloBusyGate $busyBody
+    Test-YoloSharedBudget $busyImage
     if ($ModelRoot) {
         $null = Test-Endpoint "/admin/models/$id/download" 202 $adminKey POST
         Wait-ModelState 'local'

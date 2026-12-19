@@ -31,9 +31,11 @@ internal sealed partial class Compiler
                 var indices = args[1];
                 if (x.Integers is { } data)
                 {
-                    Require(x.Type == Element.Int64 && x.Shape.Length == 1 && indices.Shape.Length == 0 &&
-                        indices.Integers != null, "Expected a scalar shape index.");
-                    Fold(name, [], [data[Row(indices.Integers![0], data.Length)]]);
+                    Require(x.Type == Element.Int64 && x.Shape.Length == 1 && indices.Type == Element.Int64 &&
+                        indices.Shape.Length <= 1 && indices.Integers is { Length: <= 5 },
+                        "Expected a bounded static shape index vector.");
+                    long[] values = Array.ConvertAll(indices.Integers!, index => data[Row(index, data.Length)]);
+                    Fold(name, indices.Shape, values);
                     return true;
                 }
                 Require(x.Type == Element.Float && x.Shape.Length == 2 && indices.Shape.Length <= 2);
@@ -105,7 +107,7 @@ internal sealed partial class Compiler
                 }
                 return true;
 
-            case Op.Mul when x.Integers != null:
+            case Op.Add or Op.Sub or Op.Mul or Op.Div when x.Integers != null:
             case Op.Equal:
             case Op.Where when x.Integers != null:
                 Require(args.Length == (n.Op == Op.Where ? 3 : 2) &&
@@ -117,9 +119,14 @@ internal sealed partial class Compiler
                 for (int i = 0; i < folded.Length; i++)
                 {
                     long a = At(x, i), b = At(args[1], i);
+                    if (n.Op == Op.Div && b == 0)
+                        throw new InvalidDataException("Static integer division by zero.");
                     folded[i] = n.Op switch
                     {
+                        Op.Add => checked(a + b),
+                        Op.Sub => checked(a - b),
                         Op.Mul => checked(a * b),
+                        Op.Div => checked(a / b),
                         Op.Equal => a == b ? 1 : 0,
                         _ => a != 0 ? b : At(args[2], i)
                     };

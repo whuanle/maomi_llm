@@ -1,5 +1,39 @@
 # JEV 固定参考 GGUF 导出工具
 
+## YOLO `.pt` 转 ONNX
+
+完整方案与任务证据见 [YOLO 支持设计](../../docs/models/yolo-detection-support.md) 和 [YOLO 实施计划](../../docs/superpowers/plans/2026-12-19-yolo-detection-support.md)。
+
+`export_yolo_onnx.py` 将本地 Ultralytics YOLO 检测权重导出为 ONNX。工具只读取现有本机文件，不下载模型、不接受 `yolo11n.pt` 等远程模型名。首版只支持 detection checkpoint，不支持 segmentation、pose、OBB 或 classification。
+
+运行前需要已安装导出环境：
+
+```powershell
+python -m pip install ultralytics onnx
+```
+
+从仓库根目录执行：
+
+```powershell
+python tools/model-export/export_yolo_onnx.py --input C:\models\yolo11n.pt
+python tools/model-export/export_yolo_onnx.py --input C:\models\my-yolo.pt --output-dir C:\models\maomi-yolo --imgsz 640 --opset 17
+```
+
+Maomi Runtime 首版只接受默认域 opset 11–17、静态 `[1,3,640,640]` FP32、`end2end=False` 且未启用 Ultralytics 内置 NMS 的 detection export。工具会在导出前拒绝 opset 11–17 之外的值以及 `--imgsz` 非 640、`--dynamic`、`--half`、`--end2end` 和 `--nms`；这些参数不会生成一个 Runtime 尚未声明支持的包。
+
+默认把模型写入输入文件旁的 `<文件名>-onnx/`，例如 `yolo11n.pt` 会生成：
+
+```text
+yolo11n-onnx/
+├── yolo11n.onnx
+├── labels.txt
+└── meta.json
+```
+
+`meta.json` 固定记录模型任务、类别名、源权重摘要、ONNX 摘要、输入输出形状、导出参数和软件版本。导出过程使用临时目录；类别索引和名称、ONNX input/output、FP32、静态 640×640、唯一默认域 opset、opset 一致性、检测输出布局和任务/导出参数会在发布前验证。`onnx`、`labels.txt`、`meta.json` 三个文件先 staging；验证失败、导出失败或部分 replacement 失败时会恢复既有目标。导出的原始检测张量不包含 Ultralytics 端内置 NMS，由 C# Runtime 后续执行类别置信度筛选和 NMS。
+
+该工具不替用户取得或核验 `.pt` 模型的许可证。分发 ONNX 时应保留原模型许可证及相应来源声明。
+
 PP-OCRv4 detector 的 v2 空 ROI 表示修复、独立读回及新旧资产边界见 [OCR-DET-V2-OFFLINE.md](OCR-DET-V2-OFFLINE.md)。原 v1 研究文件保留；Runtime GGUF 正维规则保持严格。
 
 MiniLM F32/F16/标准 Q8_0 的独立离线入口、精确依赖锁、源文件固定 revision/hash 路线及逐张量读回见 [MINILM-OFFLINE.md](MINILM-OFFLINE.md)。该工具不依赖本页的纯标准库 JEV writer。

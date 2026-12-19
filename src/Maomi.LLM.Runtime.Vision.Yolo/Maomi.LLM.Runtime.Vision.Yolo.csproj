@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <PackageId>Maomi.LLM.Runtime.Vision.Yolo</PackageId>
+    <Description>Bounded pure C# CPU object detection for exported YOLO ONNX models.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Maomi.LLM.Yolo.Tests" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Onnx/Maomi.LLM.Runtime.Onnx.csproj" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

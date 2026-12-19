@@ -1,0 +1,325 @@
+using System.Buffers;
+using System.Security.Cryptography;
+using System.Text;
+using Maomi.LLM.Runtime.Memory;
+using Maomi.LLM.Runtime.Onnx;
+
+namespace Maomi.LLM.Runtime.Models.Vision.Yolo;
+
+public static class YoloRuntime
+{
+    private const int HashBufferBytes = 64 * 1024;
+    private const long ParseReservationBytes = 16L << 20;
+    private const long ResidentOverheadBytes = 8L << 20;
+
+    public static YoloModel Load(string directory, CancellationToken cancellationToken = default)
+        => LoadCore(directory, CreateDefaultEngineOptions(), null, cancellationToken);
+
+    public static YoloModel LoadShared(string directory, MemoryBudget sharedBudget,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sharedBudget);
+        return LoadCore(directory, CreateDefaultEngineOptions(), sharedBudget, cancellationToken);
+    }
+
+    internal static YoloModel LoadWithOptions(string directory, EngineOptions options,
+        CancellationToken cancellationToken = default)
+        => LoadCore(directory, options, null, cancellationToken);
+
+    internal static YoloModel LoadWithOptions(string directory, EngineOptions options,
+        MemoryBudget sharedBudget, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sharedBudget);
+        return LoadCore(directory, options, sharedBudget, cancellationToken);
+    }
+
+    private static YoloModel LoadCore(string directory, EngineOptions options,
+        MemoryBudget? sharedBudget, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        ArgumentNullException.ThrowIfNull(options);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        string directoryPath = GetDirectoryPath(directory);
+        string metaPath = Path.Combine(directoryPath, "meta.json");
+        if (!File.Exists(metaPath))
+            throw new ArgumentException("The local model directory must contain meta.json.", nameof(directory));
+
+        byte[] metadataBytes = ReadRequiredMeta(metaPath, directory, cancellationToken);
+        YoloMeta metadata = YoloMeta.Parse(metadataBytes, cancellationToken);
+        ValidateLabels(directoryPath, metadata.Names, cancellationToken);
+
+        string onnxPath = ResolveOnnxPath(directoryPath, metadata.OnnxName);
+        if (options.ExpectedModelSha256 is { } expectedHash &&
+            !expectedHash.Equals(metadata.OnnxSha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("EngineOptions.ExpectedModelSha256 does not match meta.json.");
+
+        var loader = new ModelLoader(options, sharedBudget);
+        bool ownsScheduler = sharedBudget is null;
+        MemoryReservation? resident = null;
+        OnnxModel? graph = null;
+        try
+        {
+            using MemoryReservation parse = loader.Budget.Reserve(ParseReservationBytes);
+            using FileStream stream = OpenOnnx(onnxPath, metadata, cancellationToken);
+            resident = loader.Budget.Reserve(checked(stream.Length + ResidentOverheadBytes));
+            byte[] bytes = ReadVerifiedOnnx(stream, metadata, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            MemoryReservation transfer = resident;
+            resident = null;
+            graph = OnnxLoaderExtensions.CompileImage(loader, bytes, [1, 3, 640, 640],
+                transfer, parse.Bytes, null, cancellationToken);
+            ValidateGraph(graph, metadata);
+            cancellationToken.ThrowIfCancellationRequested();
+            YoloModel model = new(graph, loader, metadata, ownsScheduler);
+            graph = null;
+            return model;
+        }
+        catch
+        {
+            try
+            {
+                graph?.Dispose();
+            }
+            finally
+            {
+                try { resident?.Dispose(); }
+                finally
+                {
+                    if (ownsScheduler)
+                        loader.CpuScheduler.Dispose();
+                }
+            }
+            throw;
+        }
+    }
+
+    private static string GetDirectoryPath(string directory)
+    {
+        string fullPath;
+        try { fullPath = Path.GetFullPath(directory); }
+        catch (Exception error) when (error is ArgumentException or IOException or NotSupportedException)
+        {
+            throw new ArgumentException("Expected a valid local model directory.", nameof(directory), error);
+        }
+
+        if (!Directory.Exists(fullPath))
+            throw new ArgumentException($"Local YOLO model directory does not exist: {directory}", nameof(directory));
+        return fullPath;
+    }
+
+    private static byte[] ReadRequiredMeta(string path, string directory, CancellationToken cancellationToken)
+    {
+        try
+        {
+            ValidateRegularFile(path, "meta.json");
+            return ReadBounded(path, YoloMeta.MaximumMetadataBytes, "meta.json", cancellationToken);
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            throw new ArgumentException("The local model directory must contain meta.json.", nameof(directory), error);
+        }
+    }
+
+    private static byte[] ReadBounded(string path, int maximumBytes, string description, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+                4096, FileOptions.SequentialScan);
+            long length = stream.Length;
+            if (length > maximumBytes)
+                throw new InvalidDataException($"{description} exceeds the {maximumBytes}-byte limit.");
+
+            byte[] data = new byte[checked((int)length)];
+            int offset = 0;
+            while (offset < data.Length)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                int read = stream.Read(data.AsSpan(offset, data.Length - offset));
+                if (read == 0)
+                    throw new InvalidDataException($"{description} changed while it was being read.");
+                offset += read;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (stream.ReadByte() != -1 || stream.Length != length)
+                throw new InvalidDataException($"{description} changed while it was being read.");
+            return data;
+        }
+        catch (Exception error) when (error is IOException && error is not FileNotFoundException and not DirectoryNotFoundException)
+        {
+            throw new InvalidDataException($"Unable to read {description}.", error);
+        }
+    }
+
+    private static void ValidateLabels(string directory, string[] names, CancellationToken cancellationToken)
+    {
+        string labelsPath = Path.Combine(directory, "labels.txt");
+        if (!File.Exists(labelsPath))
+            throw new InvalidDataException("The local model directory must contain labels.txt.");
+        try
+        {
+            ValidateRegularFile(labelsPath, "labels.txt");
+            byte[] bytes = ReadBounded(labelsPath, YoloMeta.MaximumLabelsBytes, "labels.txt", cancellationToken);
+            string labelsText;
+            try { labelsText = new UTF8Encoding(false, true).GetString(bytes); }
+            catch (DecoderFallbackException error)
+            {
+                throw new InvalidDataException("labels.txt is not valid UTF-8.", error);
+            }
+
+            var labels = new List<string>(names.Length);
+            using var reader = new StringReader(labelsText);
+            while (reader.ReadLine() is { } label)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                labels.Add(label);
+                if (labels.Count > names.Length)
+                    throw new InvalidDataException("labels.txt has a different line count than metadata names.");
+            }
+            if (labels.Count != names.Length)
+                throw new InvalidDataException("labels.txt has a different line count than metadata names.");
+            for (int index = 0; index < names.Length; index++)
+            {
+                if (!labels[index].Equals(names[index], StringComparison.Ordinal))
+                    throw new InvalidDataException($"labels.txt does not match metadata name at line {index + 1}.");
+            }
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            throw new InvalidDataException("The local model directory must contain labels.txt.", error);
+        }
+    }
+
+    private static string ResolveOnnxPath(string directory, string name)
+    {
+        if (name.Length is 0 or > 255 || name is "." or ".." ||
+            name.IndexOf('/') >= 0 || name.IndexOf('\\') >= 0 || name.IndexOf(':') >= 0 ||
+            Path.IsPathRooted(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new InvalidDataException("ONNX metadata name must be a simple filename inside the model directory.");
+
+        string path = Path.GetFullPath(Path.Combine(directory, name));
+        string relative = Path.GetRelativePath(directory, path);
+        if (Path.IsPathRooted(relative) || relative.Equals("..", StringComparison.Ordinal) ||
+            relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+            relative.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal))
+            throw new InvalidDataException("ONNX metadata name escapes the model directory.");
+        if (!File.Exists(path))
+            throw new InvalidDataException($"The model directory does not contain the ONNX file '{name}'.");
+        try { ValidateRegularFile(path, name); }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            throw new InvalidDataException($"The model directory does not contain the ONNX file '{name}'.", error);
+        }
+        return path;
+    }
+
+    private static FileStream OpenOnnx(string path, YoloMeta metadata,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        FileStream stream;
+        try
+        {
+            stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+                HashBufferBytes, FileOptions.SequentialScan);
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            throw new InvalidDataException("The ONNX file disappeared before it could be opened.", error);
+        }
+        catch (IOException error)
+        {
+            throw new InvalidDataException("Unable to open the ONNX file without shared write access.", error);
+        }
+
+        try
+        {
+            if (stream.Length > YoloMeta.MaximumOnnxBytes)
+                throw new InvalidDataException("ONNX file exceeds the Runtime.Onnx 512 MiB limit.");
+            if (stream.Length != metadata.OnnxBytes)
+                throw new InvalidDataException(
+                    $"ONNX byte count mismatch: expected {metadata.OnnxBytes}, found {stream.Length}.");
+            return stream;
+        }
+        catch
+        {
+            stream.Dispose();
+            throw;
+        }
+    }
+
+    private static byte[] ReadVerifiedOnnx(FileStream stream, YoloMeta metadata,
+        CancellationToken cancellationToken)
+    {
+        long originalLength = stream.Length;
+        byte[] data = GC.AllocateUninitializedArray<byte>(checked((int)originalLength));
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        int offset = 0;
+        try
+        {
+            stream.Position = 0;
+            while (offset < data.Length)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                int read = stream.Read(data.AsSpan(offset, Math.Min(HashBufferBytes, data.Length - offset)));
+                if (read == 0)
+                    throw new InvalidDataException("ONNX file changed during integrity verification.");
+                hash.AppendData(data.AsSpan(offset, read));
+                offset += read;
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            if (stream.ReadByte() != -1 || stream.Length != originalLength || offset != originalLength)
+                throw new InvalidDataException("ONNX file changed during integrity verification.");
+            byte[] actual = hash.GetHashAndReset();
+            byte[] expected = Convert.FromHexString(metadata.OnnxSha256);
+            if (!actual.AsSpan().SequenceEqual(expected))
+                throw new InvalidDataException("ONNX SHA-256 does not match meta.json.");
+            return data;
+        }
+        catch (Exception error) when (error is IOException && error is not FileNotFoundException and not DirectoryNotFoundException)
+        {
+            throw new InvalidDataException("Unable to verify ONNX file integrity.", error);
+        }
+    }
+
+    private static void ValidateGraph(OnnxModel graph, YoloMeta metadata)
+    {
+        if (graph.Opset != metadata.Opset)
+            throw new InvalidDataException("YOLO ONNX graph opset does not match meta.json.");
+        int[] expectedInput = [1, 3, 640, 640];
+        if (graph.Input.Source != Maomi.LLM.Runtime.Execution.TensorSource.Input ||
+            !graph.Input.Shape.ToArray().AsSpan().SequenceEqual(expectedInput))
+            throw new NotSupportedException("YOLO ONNX input must have shape [1,3,640,640].");
+        if (!graph.Input.Shape.ToArray().AsSpan().SequenceEqual(metadata.InputShape))
+            throw new InvalidDataException("YOLO ONNX graph input shape does not match meta.json.");
+        int[] outputShape = graph.Output.Shape.ToArray();
+        if (!outputShape.AsSpan().SequenceEqual(metadata.OutputShape))
+            throw new InvalidDataException("YOLO ONNX graph output shape does not match meta.json.");
+        try
+        {
+            YoloOutput.SelectLayout(outputShape, metadata.Names.Length);
+        }
+        catch (Exception error) when (error is InvalidDataException or NotSupportedException)
+        {
+            throw new NotSupportedException(
+                $"YOLO ONNX output is not a supported FP32 detection layout for {metadata.Names.Length} classes.", error);
+        }
+    }
+
+    private static EngineOptions CreateDefaultEngineOptions() => new()
+    {
+        MaxControlledBytes = 512L << 20,
+        MaxSessions = 4,
+        MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount),
+    };
+
+    private static void ValidateRegularFile(string path, string name)
+    {
+        FileAttributes attributes = File.GetAttributes(path);
+        if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+            throw new InvalidDataException($"'{name}' must be a regular file inside the model directory.");
+    }
+}

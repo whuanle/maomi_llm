@@ -24,6 +24,7 @@ internal sealed class Instruction(Op op, Value[] inputs)
     internal bool TransA, TransB, Keep;
     internal int[] Shape = [], Axes = [], Kernel = [], Strides = [], Pads = [], Dilations = [];
     internal long[] Steps = [];
+    internal bool FlattenSoftmax;
 }
 
 internal sealed partial class Compiler
@@ -48,6 +49,46 @@ internal sealed partial class Compiler
         int[] axes = values.Select(i => K.Axis(i, rank)).ToArray();
         Require(axes.Distinct().Count() == axes.Length, "Repeated axis.");
         return axes;
+    }
+
+    private void LowerSplit(string[] outputs, Value[] args, Attributes attr)
+    {
+        Require(args.Length is 1 or 2 && args[0].Type == Element.Float,
+            "Split requires one FP32 input and optional INT64 sizes.");
+        Require(outputs.Length is 2 or 3, "Split requires two or three outputs.");
+        var input = args[0];
+        int axis = K.Axis(attr.Int("axis", 0), input.Shape.Length);
+        int[] declared = attr.List("split", []);
+        int[] sizes;
+        if (args.Length == 2)
+        {
+            Require(declared.Length == 0 && args[1].Type == Element.Int64,
+                "Split sizes must be supplied once as an INT64 input.");
+            sizes = Ints(args[1]).Select(size => checked((int)size)).ToArray();
+        }
+        else if (declared.Length > 0)
+            sizes = declared;
+        else
+        {
+            Require(input.Shape[axis] % outputs.Length == 0, "Split requires equal integer parts.");
+            sizes = Enumerable.Repeat(input.Shape[axis] / outputs.Length, outputs.Length).ToArray();
+        }
+
+        Require(sizes.Length == outputs.Length && sizes.All(size => size > 0) &&
+                (long)sizes.Sum(size => (long)size) == input.Shape[axis],
+            "Split sizes must be positive and sum to the input axis.");
+
+        int offset = 0;
+        for (int index = 0; index < outputs.Length; index++)
+        {
+            int[] shape = input.Shape.ToArray();
+            shape[axis] = sizes[index];
+            int[] starts = new int[input.Shape.Length];
+            starts[axis] = offset;
+            long[] steps = Enumerable.Repeat(1L, input.Shape.Length).ToArray();
+            Emit(new Instruction(Op.Slice, [input]) { Axes = starts, Steps = steps }, outputs[index], shape);
+            offset = checked(offset + sizes[index]);
+        }
     }
 
     private void Lower(string operation, string name, Value[] args, Attributes attr)
@@ -173,8 +214,7 @@ internal sealed partial class Compiler
             case Op.Softmax:
                 Require(count == 1);
                 n.Axis = K.Axis(attr.Int("axis", opset >= 13 ? -1 : 1), rank);
-                if (opset >= 13 && n.Axis != rank - 1)
-                    throw new NotSupportedException("Opset 13+ Softmax requires the last axis.");
+                n.FlattenSoftmax = opset < 13;
                 break;
             case Op.ReduceMean:
                 Require(count == 1);
@@ -253,6 +293,8 @@ internal sealed partial class Compiler
                 Require(attr.Text("mode", "nearest") == "nearest" &&
                     attr.Text("coordinate_transformation_mode", "half_pixel") == "asymmetric" &&
                     attr.Text("nearest_mode", "round_prefer_floor") == "floor", "Unsupported Resize mode.");
+                Require(attr.Float("cubic_coeff_a", -0.75f) == -0.75f,
+                    "Unsupported Resize cubic coefficient.");
                 var scales = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(_weights[args[2].Slot].Span);
                 Require(scales[0] == 1 && scales[1] == 1 && scales[2] == scales[3] &&
                     scales[2] is >= 1 and <= 16 && scales[2] == (int)scales[2], "Expected integral spatial upsampling.");

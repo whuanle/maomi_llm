@@ -14,6 +14,8 @@ $modules = @(
     @{ Id = 'Maomi.LLM.Models'; Dependencies = @() }
     @{ Id = 'Maomi.LLM.Runtime'; Dependencies = @() }
     @{ Id = 'Maomi.LLM.Runtime.Onnx'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Vision.Yolo'; Dependencies = @('Maomi.LLM.Runtime.Onnx') }
+    @{ Id = 'Maomi.LLM.Runtime.Vision.StbImageSharp'; Dependencies = @('Maomi.LLM.Runtime.Vision.Yolo'); External = @{ StbImageSharp = '2.30.15' } }
     @{ Id = 'Maomi.LLM.Runtime.Decision.Common'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Jev.JevOS.V5'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Decision.VerdictSmall'; Dependencies = @('Maomi.LLM.Runtime.Decision.Common') }

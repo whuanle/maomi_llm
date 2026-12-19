@@ -1,5 +1,7 @@
 # 当前支持矩阵
 
+2026-12-20 新增 [Ultralytics YOLO 目标检测](yolo-detection-support.md)。本地 `.pt` 仅由开发工具转换为固定 640×640 FP32 ONNX；Runtime 不下载模型、不加载 `.pt`，支持 raw RGB24、可选 PNG/JPEG、类别独立 NMS、独立会话和 Windows Web 接口。YOLOv8n 已用真实 bus/zidane 图片通过 Windows x64 JIT 重复稳定性及 Python/ONNX 输出对比；net8/net9/net10/net11 PackageReference consumer、win-x64 Native AOT consumer、Web Native AOT 发布及完整 Web 集成测试已通过。冻结 parity 为 bus/zidane input mismatch `0`、input max abs `0`、output max abs `0.000579833984375` / `0.0008544921875`；2 独立 session 吞吐为 `2.9849121941811942` / `3.0096573282417154` ops/s。YOLO11n 权重未在本机提供，Linux、macOS、FP16、动态 shape、YOLOv10 end-to-end、segmentation、pose、OBB 与 classification 未声明支持。
+
 2026-12-17 新增 [Indra OCR](../../src/Maomi.LLM.Runtime.Ocr.Indra/README.md)。固定 v1.2.0 的检测、文字分类、基础识别和中日韩识别图，支持单行和正向整页图片。已用真实权重验证 Windows x64 JIT、Native AOT 和 Web 三个 OCR 接口。
 
 2026-12-17 新增 [QingYi-MT 140M](../../src/Maomi.LLM.Runtime.Translation.QingYi/README.md) 固定版本 INT8 中英互译。专用 C# 加载器支持原始四文件目录，Windows x64 JIT 和 AVX2 Native AOT 均已用真实权重验证。

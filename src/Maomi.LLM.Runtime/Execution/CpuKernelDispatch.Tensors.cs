@@ -173,15 +173,21 @@ public sealed partial class CpuKernelDispatch
 
     /// <summary>Normalize rows after flattening all dimensions from axis onward (opset 12).</summary>
     public void Softmax(ReadOnlySpan<float> x, ReadOnlySpan<int> shape, Span<float> y, int axis, CancellationToken ct = default)
+        => Softmax(x, shape, y, axis, true, ct);
+
+    public void Softmax(ReadOnlySpan<float> x, ReadOnlySpan<int> shape, Span<float> y, int axis,
+        bool flattenTrailing, CancellationToken ct = default)
     {
-        if (!UsesFp32Fma)
+        axis = TensorTransformKernels.Axis(axis, shape.Length);
+        if (!UsesFp32Fma || !flattenTrailing && axis != shape.Length - 1)
         {
-            TensorTransformKernels.Softmax(x, shape, y, axis, ct);
+            TensorTransformKernels.Softmax(x, shape, y, axis, flattenTrailing, ct);
             return;
         }
         TensorTransformKernels.ValidateInPlace(x, shape, y, shape);
-        axis = TensorTransformKernels.Axis(axis, shape.Length);
-        int columns = TensorTransformKernels.Count(shape[axis..]);
+        int columns = flattenTrailing
+            ? TensorTransformKernels.Count(shape[axis..])
+            : shape[^1];
         RowSoftmax.Normalize(x, y, columns, ct);
     }
 

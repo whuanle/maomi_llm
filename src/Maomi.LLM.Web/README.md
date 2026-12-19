@@ -64,6 +64,7 @@ Invoke-RestMethod http://localhost:8080/v1/translations -Headers $headers -Metho
 | /v1/translations | qingyi-mt-140m | `input`、`source`、`target`，如 en 和 zh | text |
 | /v1/classifications | verdict-small | `input`、`labels` 字符串数组 | label、confidence |
 | /v1/decisions | jevos-v4 | `evidence`、`question` | answer、yesProbability |
+| /v1/vision/detect | 本地 YOLO 包目录名 | `image`，可选 `confidence`、`iou` | `boxes` 数组，元素含 x、y、width、height、classId、className、confidence |
 | /v1/ocr/line | pp-ocrv6-tiny-rec-gguf-f16 | `image`，裁好的文字行 | text、confidence |
 | /v1/ocr/detect | pp-ocrv6-tiny-det-onnx | `image`，正向页面 | 文字框数组，含 x、y、width、height、score |
 | /v1/ocr/document | indra-ocr | `image` | text、termination |
@@ -80,14 +81,32 @@ $body = @{
 Invoke-RestMethod http://localhost:8080/v1/ocr/line -Headers $headers -Method Post -ContentType application/json -Body $body
 ```
 
-管理接口为 `GET /admin/models` 和 `POST /admin/models/{id}/{action}`。操作可选 `download`、`enable`、`disable`。202 表示已排队，通过管理列表查看进度和失败原因。每个模型共享一个会话，繁忙时并发请求返回 429。400 表示输入或任务不匹配，401 表示密钥不符合要求，404 表示未知模型或路径，409 表示未启用或操作冲突。健康检查只反映进程可用性，应用启动时请通过模型列表确认所需模型已加载。
+## 本地 YOLO 检测
+
+YOLO 模型不进入模型清单、下载队列或管理端。启动服务前将 `MAOMI_YOLO_MODEL_DIR` 设置为单个导出包目录，或包含多个导出包的目录；服务只检查该目录本身及直接子目录，不递归扫描其他位置。每个包含 `meta.json` 的包目录名就是 API 使用的模型 ID。`labels.txt` 必须与 `meta.json` 中的类别名称一致，ONNX 文件必须通过元数据中的字节数和 SHA-256 校验。
+
+```powershell
+$env:MAOMI_YOLO_MODEL_DIR = 'C:\models\yolo'
+$body = @{
+    model = 'yolo11n'
+    image = [Convert]::ToBase64String([IO.File]::ReadAllBytes('camera.jpg'))
+    confidence = 0.25
+    iou = 0.45
+} | ConvertTo-Json
+Invoke-RestMethod http://localhost:8080/v1/vision/detect -Headers $headers -Method Post `
+    -ContentType application/json -Body $body
+```
+
+`confidence` 和 `iou` 可省略，默认分别为 0.25 和 0.45；两者都必须位于 `[0,1]`。成功响应为 `{ "boxes": [...] }`，其中 `x`、`y`、`width` 和 `height` 是原图坐标。只加载启动时通过校验的固定形状 ONNX 导出，运行时不读取 `.pt`、不调用 Python、不下载或更新模型。配置目录中未通过元数据、图结构或完整性校验的模型保留为失败状态，对应模型 ID 返回 409；完全未注册的 ID 返回 404。每个模型一次只接受一个检测请求，繁忙时返回 429，每次请求使用独立会话；所有本地 YOLO 模型共享 4-session 预算，跨模型共享资源耗尽时新请求同样返回 429。
+
+管理接口为 `GET /admin/models` 和 `POST /admin/models/{id}/{action}`。操作可选 `download`、`enable`、`disable`，只作用于内置清单模型。202 表示已排队，通过管理列表查看进度和失败原因。模型推理请求采用逐模型单次进入，繁忙时并发请求返回 429；YOLO 每次推理使用独立会话。400 表示输入或任务不匹配，401 表示密钥不符合要求，404 表示未知模型或路径，409 表示未启用、YOLO 本地包加载失败或操作冲突。健康检查只反映进程可用性，应用启动时请通过模型列表确认所需清单模型已加载。
 
 ## 权重与数据卷
 
 - 默认卷 `maomi-data` 挂载到 `/app/data`。文件布局为 `models/<模型 ID>/<清单相对路径>` 和 `enabled/<模型 ID>`。只让一个服务实例写入同一个卷。使用宿主目录时确保容器 UID 1654 可读写。
 - 离线部署时，将 [catalog.json](../Maomi.LLM.Models/catalog.json) 对应条目的全部文件放到上述目录后启用。已有文件会验证长度和 SHA-256，校验不通过时先移走错误文件。权重由各模型仓库提供，使用前请核对其许可。
 - 需要代理时给容器传入 `HTTPS_PROXY`。下载中断后重新提交即可复用 `.partial` 文件。下载、加载和卸载逐项处理，大模型可能需要数分钟。文件大小不代表峰值内存，请按实际机器容量启用模型。
-- 目录仅展示内置清单中已绑定加载器的 Ready 条目。新增适配器时在 [Inference.cs](Inference.cs) 注册加载函数，并在服务项目中加入模型包引用。
+- 目录仅展示内置清单中已绑定加载器的 Ready 条目。新增适配器时在 [Inference.cs](Inference.cs) 注册加载函数，并在服务项目中加入模型包引用。YOLO 本地包由 `MAOMI_YOLO_MODEL_DIR` 单独注册，不加入此清单。
 
 ## GitHub Actions 发布镜像
 

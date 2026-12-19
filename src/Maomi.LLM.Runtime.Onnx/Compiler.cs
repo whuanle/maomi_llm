@@ -151,11 +151,13 @@ internal sealed partial class Compiler(int opset)
             string op = node.Text(4);
             var outputs = node.Many(2).Select(Proto.Decode).ToArray();
             Require(outputs.Length is >= 1 and <= 3, "Invalid output count.");
-            Require(op == "LSTM" || outputs.Length == 1, "Multiple outputs are only supported for LSTM.");
+            Require(op is "LSTM" or "Split" || outputs.Length == 1,
+                "Multiple outputs are only supported for LSTM and Split.");
             string name = outputs[0];
             var inputs = node.Many(1).Select(Proto.Decode).ToArray();
-            var args = inputs.Select(input => input.Length == 0 && op == "LSTM"
-                ? new Value([]) : Resolve(input)).ToArray();
+            var args = inputs.Select(input => input.Length == 0 && op == "Resize" ? new Value([0])
+                : input.Length == 0 && op == "LSTM" ? new Value([])
+                : Resolve(input)).ToArray();
             for (int i = 0; i < args.Length; i++)
                 if (args[i].Shape is [0] && args[i].Type == Element.Float && op != "LSTM")
                     Require(op == "Resize" && i == 1, "An empty ROI is only supported for Resize.");
@@ -167,6 +169,8 @@ internal sealed partial class Compiler(int opset)
                     Require(args.Length == 0);
                     Initializer(attrs.Tensor("value"), name);
                 }
+                else if (op == "Split")
+                    LowerSplit(outputs, args, attrs);
                 else Lower(op, name, args, attrs);
                 attrs.Finish();
             }
