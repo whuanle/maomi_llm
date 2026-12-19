@@ -14,7 +14,7 @@ GGUF 与 Safetensors 模型按系列显式注册适配器，文件选择见[模�
 
 2026-12-09 新增：Core 的 `Inference` / `State` 提供有界异步任务与事务 KV，见[会话、任务与 KV cache](runtime-sessions-tasks-kv.md)。系列提供合作式步骤；旧同步模型可桥接为单步。以下历史资格不自动覆盖本次新代码，独立验证记录位于 `artifacts/runtime-sessions-tasks-kv/`。
 
-Runtime 按模块提供 NuGet 包，稳定版为 `0.1.0`。`Maomi.LLM.Runtime` 只拥有格式/来源读取、预算/映射、同步会话/执行、通用数学与扩展协议。当前宿主显式组合 JEV、MiniLM、PP-OCRv4 与 Marian，不引用 BM25。各模型会话继续按算法系列拆分项目；Core 的资格验证不代表所有模型阶段均已完成。
+Runtime 按模块提供 NuGet 包，稳定版为 `0.1.1`。`Maomi.LLM.Runtime` 只拥有格式/来源读取、预算/映射、同步会话/执行、通用数学与扩展协议。当前宿主显式组合 JEV、MiniLM、PP-OCRv4 与 Marian，不引用 BM25。各模型会话继续按算法系列拆分项目；Core 的资格验证不代表所有模型阶段均已完成。
 
 | 项目 | 职责与直接依赖 |
 | --- | --- |

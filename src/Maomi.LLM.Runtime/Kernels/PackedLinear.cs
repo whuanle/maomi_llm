@@ -98,7 +98,7 @@ public sealed class PackedLinear
                     ? RowSoftmax.SumFast(row, max, ct)
                     : RowSoftmax.Sum(row, max, false, ct);
                 float score = (float)(1 / sum);
-                // A smaller logit can tie the winning probability after conversion to FP32.
+                bool strictTieSum = !cpu.UsesFp32Fma;
                 int best = 0;
                 if (cpu.Mode == CpuKernelMode.Avx2)
                 {
@@ -109,9 +109,19 @@ public sealed class PackedLinear
                         best += 8;
                     }
                 }
-                while (row[best] != max && ((double)max - row[best] > 1e-6 ||
-                    (float)(Math.Exp((double)row[best] - max) / sum) < score))
+                while (row[best] != max)
                 {
+                    double gap = (double)max - row[best];
+                    if (gap <= 1e-6)
+                    {
+                        if (!strictTieSum)
+                        {
+                            sum = RowSoftmax.Sum(row, max, true, ct);
+                            score = (float)(1 / sum);
+                            strictTieSum = true;
+                        }
+                        if ((float)(Math.Exp(-gap) / sum) >= score) break;
+                    }
                     if ((best & 2047) == 0) ct.ThrowIfCancellationRequested();
                     best++;
                 }
