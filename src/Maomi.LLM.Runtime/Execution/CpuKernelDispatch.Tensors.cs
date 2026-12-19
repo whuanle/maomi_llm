@@ -179,7 +179,7 @@ public sealed partial class CpuKernelDispatch
             TensorTransformKernels.Softmax(x, shape, y, axis, ct);
             return;
         }
-        TensorTransformKernels.Validate(x, shape, y, shape);
+        TensorTransformKernels.ValidateInPlace(x, shape, y, shape);
         axis = TensorTransformKernels.Axis(axis, shape.Length);
         int columns = TensorTransformKernels.Count(shape[axis..]);
         RowSoftmax.Normalize(x, y, columns, ct);

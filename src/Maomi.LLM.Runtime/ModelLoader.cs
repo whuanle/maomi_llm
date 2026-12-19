@@ -8,7 +8,7 @@ namespace Maomi.LLM.Runtime;
 
 public sealed class ModelLoader
 {
-    private const int ParseBufferBytes = 4 * 1024;
+    private const int FileBufferBytes = 4 * 1024;
     private readonly EngineOptions _options;
     private readonly ModelAdapterRegistry _adapters;
     private readonly Func<FileStream, WeightMapping> _createMapping;
@@ -45,6 +45,9 @@ public sealed class ModelLoader
         if (_options.ExpectedModelSha256 is { } expected) ModelIntegrity.Verify(stream, expected, cancellationToken);
     }
 
+    internal void CopyModelImage(FileStream stream, Span<byte> destination, CancellationToken cancellationToken = default) =>
+        ModelIntegrity.Copy(stream, destination, _options.ExpectedModelSha256, cancellationToken);
+
     public MemoryBudget Budget { get; }
     public CpuKernelDispatch Kernels { get; }
     public CpuScheduler CpuScheduler => Budget.CpuScheduler;
@@ -62,7 +65,7 @@ public sealed class ModelLoader
             using MemoryReservation temporary = Budget.Reserve(ParseReservationBytes);
             // Keep read-ahead bounded while letting sequential metadata parsing avoid one system call per field.
             using FileStream stream = new(ResolveModelPath(path), FileMode.Open, FileAccess.Read, FileShare.Read,
-                bufferSize: ParseBufferBytes);
+                bufferSize: FileBufferBytes, options: FileOptions.SequentialScan);
             return InspectCore(stream, temporary, cancellationToken);
         }
         catch (EngineException error) { return Failure(error); }
@@ -86,7 +89,7 @@ public sealed class ModelLoader
             // Admission precedes opening the stream or allocating parser/report objects.
             reservation = Budget.Reserve(ParseReservationBytes);
             stream = new(ResolveModelPath(path), FileMode.Open, FileAccess.Read, FileShare.Read,
-                bufferSize: ParseBufferBytes);
+                bufferSize: FileBufferBytes, options: FileOptions.SequentialScan);
             ModelIntegrityResult? integrity = _options.ExpectedModelSha256 is { } expected
                 ? ModelIntegrity.Verify(stream, expected, cancellationToken) : null;
             ModelDescriptor descriptor = InspectCore(stream, reservation, cancellationToken, integrity);

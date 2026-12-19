@@ -68,13 +68,41 @@ internal sealed partial class Compiler
             case Op.ConstantOfShape:
                 Require(args.Length == 1);
                 var shape = Ints(x);
-                Require(shape is [>= 1 and <= 5]);
+                Require(shape.Length is >= 1 and <= 5 && shape.All(v => v is >= 1 and <= 4096));
                 var tensor = attr.Tensor("value");
-                tensor.Only(1, 2, 7, 8, 9);
-                Require(tensor.Int(2) == 7 && tensor.Integers(1) is [1] && tensor.Has(9) != tensor.Has(7));
-                var fills = tensor.Has(9) ? ReadLongs(tensor.Bytes(9), 1) : tensor.Integers(7, 1);
-                Require(fills.Length == 1);
-                Fold(name, [(int)shape[0]], Enumerable.Repeat(fills[0], (int)shape[0]).ToArray());
+                tensor.Only(1, 2, 4, 7, 8, 9);
+                var dimensions = shape.Select(i => checked((int)i)).ToArray();
+                Require(tensor.Integers(1) is [1]);
+                if (tensor.Int(2) == (int)Element.Int64)
+                {
+                    Require(shape.Length == 1 && tensor.Has(9) != tensor.Has(7));
+                    var fills = tensor.Has(9) ? ReadLongs(tensor.Bytes(9), 1) : tensor.Integers(7, 1);
+                    Require(fills.Length == 1);
+                    Fold(name, dimensions, Enumerable.Repeat(fills[0], dimensions[0]).ToArray());
+                }
+                else
+                {
+                    Require(tensor.Int(2) == (int)Element.Float && tensor.Has(9) != tensor.Has(4));
+                    float fill;
+                    if (tensor.Has(9))
+                    {
+                        var raw = MemoryMarshal.Cast<byte, float>(tensor.Bytes(9).Span);
+                        Require(raw.Length == 1, "Expected one FP32 ConstantOfShape value.");
+                        fill = raw[0];
+                    }
+                    else
+                    {
+                        var fills = tensor.Floats(4, 1);
+                        Require(fills.Length == 1, "Expected one FP32 ConstantOfShape value.");
+                        fill = fills[0];
+                    }
+                    Require(float.IsFinite(fill));
+                    int count = K.Count(dimensions);
+                    Require(count <= 1048576, "FP32 ConstantOfShape exceeds the 4 MiB element budget.");
+                    var values = new float[count];
+                    if (fill != 0) Array.Fill(values, fill);
+                    Add(name, dimensions, TensorSource.Constant, MemoryMarshal.AsBytes(values.AsSpan()).ToArray());
+                }
                 return true;
 
             case Op.Mul when x.Integers != null:

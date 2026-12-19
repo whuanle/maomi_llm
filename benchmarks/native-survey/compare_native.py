@@ -57,7 +57,9 @@ def lines():
                     assert error <= 1e-4
                     rows.append(dict(model=model, mode=mode, lanes=lanes, trial=trial,
                                      **metrics([s["Ms"] for s in samples], run["wallMs"], run["allocated"]),
-                                     peak_mib=run["peak"] / 2**20, max_score_delta=error))
+                                     controlled_peak_mib=(run["controlledPeakBytes"] / 2**20
+                                                          if run["controlledPeakBytes"] is not None else None),
+                                     max_score_delta=error))
         last = after / "ocr" / f"{model}-last.json"
         if last.exists():
             verification = read_json(last)
@@ -70,33 +72,10 @@ def lines():
         line = dict(model=model, mode=mode)
         for lanes in (1, 4):
             group = [r for r in rows if (r["model"], r["mode"], r["lanes"]) == (model, mode, lanes)]
-            for key in ("p50", "p95", "rate", "allocated", "peak_mib", "max_score_delta"):
+            for key in ("p50", "p95", "rate", "allocated", "controlled_peak_mib", "max_score_delta"):
                 line[f"{key}_{lanes}"] = median(r[key] for r in group)
         summary.append(line)
     write("ocr.csv", summary)
-
-
-def pages():
-    cases = []
-    old = read_json(after / "oxr-before.json")
-    for label in ("before", "1", "4"):
-        run = read_json(after / f"oxr-{label}.json")
-        assert all(run[key] == old[key] for key in ("ModelSha256", "Inputs", "Workers", "Mode"))
-        assert run["FinalBytes"] == run["FinalSessions"] == run["FinalCompute"] == 0
-        if label != "before":
-            assert run["CpuPermits"] == int(label) == run["PeakCompute"]
-        assert len(run["Samples"]) == len(old["Samples"]) == 2
-        for sample, previous in zip(run["Samples"], old["Samples"]):
-            output = sample["Output"]
-            assert sample["Key"] == previous["Key"]
-            assert all(output[k] == previous["Output"][k] for k in ("Text", "Tokens", "Termination"))
-            stages = output.get("Stages") or {}
-            cases.append(dict(version=label, page=sample["Key"], ms=sample["Ms"],
-                              first_logits_ms=output["FirstLogitsMs"], tokens=output["Tokens"],
-                              termination=output["Termination"], allocated_run=run["AllocatedBytes"],
-                              **{key: stages.get(key, "") for key in ("ToPatchesMs", "VisionMs", "VisualHeadMs",
-                                                                       "VisualEmbeddingMs", "PrefillMs")}))
-    write("pages.csv", cases)
 
 
 def measurements(path, size):
@@ -182,7 +161,6 @@ if __name__ == "__main__":
     prior = Path(__file__).resolve().parents[2] / "docs/benchmarks/native-survey-2026-12-13"
     destination.mkdir(parents=True, exist_ok=True)
     lines()
-    pages()
     baseline = measurements(before / "survey.csv", 60)
     compare("retained", baseline, measurements(after / "retained.csv", 16))
     compare("long", measurements(after / "long-before.csv", 42), refresh(measurements(after / "long-after.csv", 42), "long"))

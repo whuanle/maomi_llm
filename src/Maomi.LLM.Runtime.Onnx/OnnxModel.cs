@@ -43,23 +43,16 @@ public static partial class OnnxLoaderExtensions
     private static (byte[] Bytes, MemoryReservation Resident) ReadImage(ModelLoader loader, string path, CancellationToken cancellationToken)
     {
         if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException("Little-endian CPU required.");
-        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+            bufferSize: 4096, options: FileOptions.SequentialScan);
         long size = file.Length;
         if (size is <= 0 or > 536870912) throw new InvalidDataException("Expected an ONNX file up to 512 MiB.");
         // Separate bounded parsing allowance from the lifetime of the immutable image.
         var resident = loader.Budget.Reserve(size + (8 << 20));
         try
         {
-            loader.VerifyModelIntegrity(file, cancellationToken);
             byte[] bytes = GC.AllocateUninitializedArray<byte>((int)size);
-            for (int pos = 0; pos < bytes.Length;)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                int length = Math.Min(65536, bytes.Length - pos);
-                file.ReadExactly(bytes.AsSpan(pos, length));
-                pos += length;
-            }
-            if (file.Length != size) throw new InvalidDataException("ONNX file size changed.");
+            loader.CopyModelImage(file, bytes, cancellationToken);
             return (bytes, resident);
         }
         catch { resident.Dispose(); throw; }

@@ -32,6 +32,7 @@ internal static class InferenceRuntimeTests
         new("idle-session-and-terminal-record-expiration", Expiration),
         new("terminal-record-count-and-no-idempotency", TerminalBound),
         new("workspace-cleared-and-context-facade-surface", ScopeSurface),
+        new("workspace-reuse-preserves-yields-and-clears-terminal-boundaries", WorkspaceReuse),
         new("scratch-budget-failure-rolls-back-and-recovers", ScratchBudget),
         new("cancelled-queue-wakes-remain-bounded", WakeBound),
         new("failed-rebuild-preserves-needs-context", FailedRebuild),
@@ -47,6 +48,8 @@ internal static class InferenceRuntimeTests
         new("model-runtime-factory-shares-budget-and-reuses-worker-scratch", ModelRuntimeFactory),
         new("per-input-declarations-admit-before-create-and-recover", InputDeclarations),
         new("bounded-error-metadata-and-compatibility-categories", ErrorMetadata),
+        new("transferred-input-releases-on-success-cancel-and-create-failure", InputRelease),
+        new("throwing-input-release-cannot-strand-runtime", InputReleaseFailure),
     ];
     private delegate InferenceStep<int> Step(InferenceContext context, CancellationToken token);
     private sealed class Operation(Step step, Action? dispose = null) : InferenceOperation<int>
@@ -56,11 +59,15 @@ internal static class InferenceRuntimeTests
     }
     private sealed class Program(Func<int, InferenceOperation<int>> factory) : InferenceProgram<int, int>
     {
-        internal int Scratch = 32, Creates;
+        internal int Scratch = 32, Creates, Releases;
         internal long State = 256, Input = 4;
+        internal bool Reuse;
+        internal Action<int>? OnRelease;
         public override int WorkspaceBytes => Scratch;
         public override long OperationStateBytes => State;
+        public override bool ReuseWorkspaceAcrossYields => Reuse;
         public override long GetInputBytes(int input) => Input;
+        public override void ReleaseInput(int input) { Interlocked.Increment(ref Releases); OnRelease?.Invoke(input); }
         public override InferenceOperation<int> CreateOperation(int input) { Interlocked.Increment(ref Creates); return factory(input); }
     }
     private sealed class DeclaredProgram : InferenceProgram<int,int>
@@ -91,6 +98,94 @@ internal static class InferenceRuntimeTests
         using (var pressure = h.Budget.Reserve(h.Budget.CapacityBytes-h.Budget.ReservedBytes-1024))
             AssertEx.Throws<EngineException>(() => s.Submit(0));
         Done(s.Submit(0)); AssertEx.Equal(1,p.Creates);
+    }
+    private static void InputRelease(TestContext test)
+    {
+        using Host h = new(test, One); using ManualResetEventSlim entered = new(), release = new();
+        Program successful = Success; var session = h.Runtime.CreateSession(h.Model, h.Adapter, successful);
+        Done(session.Submit(1)); AssertEx.Equal(0, successful.Releases);
+        Program blocking = new(_ => new Operation((_, _) => { entered.Set(); Wait(release); return InferenceStep<int>.Complete(1); }));
+        var blocker = h.Runtime.CreateSession(h.Model, h.Adapter, blocking);
+        var running = blocker.Submit(1); Wait(entered);
+        var queued = session.Submit(2); AssertEx.True(queued.Cancel()); Done(queued, InferenceTaskStatus.Cancelled);
+        AssertEx.Equal(1, successful.Releases);
+        release.Set(); Done(running);
+        Program failing = new(_ => throw new InvalidOperationException("create-failure"));
+        var failureSession = h.Runtime.CreateSession(h.Model, h.Adapter, failing);
+        AssertEx.Equal("create-failure", Done(failureSession.Submit(3), InferenceTaskStatus.Failed).Error!.Message);
+        AssertEx.Equal(1, failing.Releases);
+    }
+    private static void InputReleaseFailure(TestContext test)
+    {
+        {
+            using Host h = new(test, One); using ManualResetEventSlim entered = new(), release = new();
+            int underGate = 0;
+            Program blocking = new(_ => new Operation((_, _) => { entered.Set(); Wait(release); return InferenceStep<int>.Complete(1); }));
+            var blocker = h.Runtime.CreateSession(h.Model, h.Adapter, blocking);
+            Program queuedProgram = new(_ => new Operation((_, _) => InferenceStep<int>.Complete(2)))
+            {
+                OnRelease = _ => { if (Monitor.IsEntered(h.Runtime.Gate)) Interlocked.Increment(ref underGate); throw new Exception("release-secondary"); }
+            };
+            var queuedSession = h.Runtime.CreateSession(h.Model, h.Adapter, queuedProgram);
+            long reserved = h.Budget.ReservedBytes;
+            try
+            {
+                var running = blocker.Submit(1); Wait(entered); var queued = queuedSession.Submit(2);
+                AssertEx.True(queued.Cancel()); Done(queued, InferenceTaskStatus.Cancelled);
+                AssertEx.Equal(1, queuedProgram.Releases); AssertEx.Equal(0, underGate); AssertEx.Equal(4L, h.Runtime.RetainedInputBytes);
+                AssertEx.True(!queuedSession.Snapshot.Busy); release.Set(); Done(running);
+                AssertEx.Equal(0L, h.Runtime.RetainedInputBytes);
+                AssertEx.Equal(reserved + blocking.Scratch + 128L, h.Budget.ReservedBytes);
+                Done(queuedSession.Submit(3));
+            }
+            finally { release.Set(); }
+        }
+        {
+            using Host h = new(test, One); int underGate = 0;
+            Program p = new(input => input == 1
+                ? throw new InvalidOperationException("create-original")
+                : new Operation((_, _) => InferenceStep<int>.Complete(input)))
+            {
+                OnRelease = _ => { if (Monitor.IsEntered(h.Runtime.Gate)) Interlocked.Increment(ref underGate); throw new Exception("release-secondary"); }
+            };
+            var session = h.Runtime.CreateSession(h.Model, h.Adapter, p); long reserved = h.Budget.ReservedBytes;
+            var createResult = Join(session.Submit(1).Completion);
+            AssertEx.Equal(InferenceTaskStatus.Failed, createResult.Status, "create failure status");
+            AssertEx.Equal("create-original", createResult.Error!.Message);
+            AssertEx.Equal(1, p.Releases); AssertEx.Equal(0, underGate); AssertEx.Equal(0L, h.Runtime.RetainedInputBytes);
+            AssertEx.Equal(reserved + p.Scratch + 128L, h.Budget.ReservedBytes);
+            AssertEx.Equal(2, Done(session.Submit(2)).Output);
+        }
+        {
+            ThrowingTimerClock clock = new(); using Host h = new(test, One, clock);
+            Program p = new(input => new Operation((_, _) => InferenceStep<int>.Complete(input)))
+            { OnRelease = _ => throw new Exception("release-secondary") };
+            var session = h.Runtime.CreateSession(h.Model, h.Adapter, p); long reserved = h.Budget.ReservedBytes;
+            var task = session.Submit(1, new() { Timeout = TimeSpan.FromSeconds(1) }); AssertEx.Equal(1, clock.Calls);
+            var result = Join(task.Completion);
+            AssertEx.Equal(InferenceTaskStatus.Failed, result.Status, "attachment failure status");
+            AssertEx.Equal("timer-attachment", result.Error!.Message); AssertEx.Equal(1, p.Releases);
+            AssertEx.Equal(0L, h.Runtime.RetainedInputBytes); AssertEx.Equal(reserved, h.Budget.ReservedBytes);
+            AssertEx.Equal(2, Done(session.Submit(2)).Output);
+        }
+        {
+            using Host h = new(test, One); using ManualResetEventSlim entered = new(), release = new();
+            Program blocking = new(_ => new Operation((_, _) => { entered.Set(); Wait(release); return InferenceStep<int>.Complete(1); }));
+            var blocker = h.Runtime.CreateSession(h.Model, h.Adapter, blocking);
+            Program queuedProgram = new(_ => new Operation((_, _) => InferenceStep<int>.Complete(2)))
+            { OnRelease = _ => throw new Exception("release-secondary") };
+            var queuedSession = h.Runtime.CreateSession(h.Model, h.Adapter, queuedProgram);
+            try
+            {
+                var running = blocker.Submit(1); Wait(entered); var queued = queuedSession.Submit(2);
+                Task shutdown = h.Runtime.DisposeAsync().AsTask(); Done(queued, InferenceTaskStatus.Cancelled);
+                AssertEx.Equal(1, queuedProgram.Releases); AssertEx.True(!shutdown.IsCompleted);
+                release.Set(); Done(running, InferenceTaskStatus.Cancelled); Join(shutdown);
+                AssertEx.Equal(0L, h.Runtime.RetainedInputBytes); AssertEx.Equal(0, h.Runtime.SessionCount);
+                AssertEx.Equal(h.ModelBytes, h.Budget.ReservedBytes);
+            }
+            finally { release.Set(); }
+        }
     }
     private static void ErrorMetadata(TestContext test)
     {
@@ -519,10 +614,46 @@ internal static class InferenceRuntimeTests
         AssertEx.True(!typeof(InferenceContext).GetProperties().Any(p => p.PropertyType == typeof(ModelLease) || p.PropertyType == typeof(MemoryReservation) || p.PropertyType.IsPointer));
         // Internal lifetime seam proves a copied facade cannot be revived by a subsequent step.
         MemoryReservation allowance = h.Budget.Reserve(4096);
-        var work = new InferenceWork<int, int>(h.Runtime, s, 1, 0, 0, allowance, new());
+        var work = new InferenceWork<int, int>(h.Runtime, s, 1, 0, false, 0, allowance, new(), h.Runtime.Clock.GetUtcNow());
         var scope = new InferenceScope(work, s, []); InferenceContext expired = new(scope); scope.Active = false;
         bool rejected = false; try { _ = expired.TaskId; } catch (InvalidOperationException) { rejected = true; }
         AssertEx.True(rejected); work.Stop.Dispose(); allowance.Dispose();
+    }
+    private static void WorkspaceReuse(TestContext test)
+    {
+        using Host h = new(test, One);
+        using ManualResetEventSlim entered = new(), release = new();
+        Program p = new(input =>
+        {
+            int step = 0;
+            return new Operation((context, _) =>
+            {
+                step++;
+                byte expected = input switch { 1 when step == 2 => 11, 1 when step == 3 => 22, 2 when step == 2 => 44, _ => 0 };
+                byte fill = input switch { 1 => step == 1 ? (byte)11 : step == 2 ? (byte)22 : (byte)33,
+                    2 => step == 1 ? (byte)44 : (byte)45, 3 => 66, _ => 77 };
+                context.WithWorkspace(0, 32, static (bytes, state) =>
+                {
+                    AssertEx.True(bytes.ToArray().All(value => value == state.Expected));
+                    bytes.Fill(state.Fill);
+                }, (Expected: expected, Fill: fill));
+                if (input == 2 && step == 2) throw new InvalidOperationException("reuse-failure");
+                if (input == 3) { entered.Set(); Wait(release); return InferenceStep<int>.Yield(); }
+                if (input == 4) return InferenceStep<int>.Complete(4);
+                return (input == 1 && step < 3) || (input == 2 && step == 1)
+                    ? InferenceStep<int>.Yield() : InferenceStep<int>.Complete(input);
+            });
+        }) { Reuse = true };
+        var session = h.Runtime.CreateSession(h.Model, h.Adapter, p);
+        Done(session.Submit(1));
+        AssertEx.Equal("reuse-failure", Done(session.Submit(2), InferenceTaskStatus.Failed).Error!.Message);
+        try
+        {
+            var cancelled = session.Submit(3); Wait(entered); AssertEx.True(cancelled.Cancel()); release.Set();
+            Done(cancelled, InferenceTaskStatus.Cancelled);
+        }
+        finally { release.Set(); }
+        AssertEx.Equal(4, Done(session.Submit(4)).Output);
     }
     private static void ScratchBudget(TestContext test)
     {
@@ -772,6 +903,12 @@ internal static class InferenceRuntimeTests
         finally { release.Set(); }
     }
 
+    private sealed class ThrowingTimerClock : TimeProvider
+    {
+        internal int Calls;
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        { Interlocked.Increment(ref Calls); throw new InvalidOperationException("timer-attachment"); }
+    }
     private sealed class ManualClock : TimeProvider
     {
         private readonly object _gate = new();

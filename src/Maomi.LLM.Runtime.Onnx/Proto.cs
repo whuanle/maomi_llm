@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Maomi.LLM.Runtime.Onnx;
@@ -74,6 +75,23 @@ internal sealed class Proto
     internal ReadOnlyMemory<byte> Bytes(int id) => One(id, 2).Data;
     internal long Int(int id) => One(id, 0).Scalar;
     internal float Float(int id) => BinaryPrimitives.ReadSingleLittleEndian(One(id, 5).Data.Span);
+    internal float[] Floats(int id, int limit = 5)
+    {
+        var result = new List<float>();
+        foreach (var f in _fields)
+        {
+            if (f.Id != id) continue;
+            if (f.Wire == 5) result.Add(BinaryPrimitives.ReadSingleLittleEndian(f.Data.Span));
+            else if (f.Wire == 2 && f.Data.Length % sizeof(float) == 0)
+            {
+                var values = MemoryMarshal.Cast<byte, float>(f.Data.Span);
+                foreach (float value in values) result.Add(value);
+            }
+            else throw new InvalidDataException("Malformed repeated float.");
+            if (result.Count > limit) throw new InvalidDataException("ONNX float list exceeds limit.");
+        }
+        return result.ToArray();
+    }
 
     internal static string Decode(ReadOnlyMemory<byte> data)
         => data.Length <= 1024 ? Utf8.GetString(data.Span) : throw new InvalidDataException("ONNX name too long.");

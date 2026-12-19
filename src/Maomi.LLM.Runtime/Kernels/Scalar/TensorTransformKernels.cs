@@ -17,6 +17,8 @@ public static class TensorTransformKernels
     public static int Axis(int axis, int rank) { if (axis < 0) axis += rank; if ((uint)axis >= (uint)rank) throw new ArgumentException("Invalid axis."); return axis; }
     internal static void Validate(ReadOnlySpan<float> x, ReadOnlySpan<int> s, Span<float> y, ReadOnlySpan<int> t)
     { if (x.Length != Count(s) || y.Length != Count(t)) throw new ArgumentException("Tensor length mismatch."); TensorOps.RequireDistinct(x, y); Distinct(s,y); Distinct(t,y); }
+    internal static void ValidateInPlace(ReadOnlySpan<float> x, ReadOnlySpan<int> s, Span<float> y, ReadOnlySpan<int> t)
+    { if (x.Length != Count(s) || y.Length != Count(t)) throw new ArgumentException("Tensor length mismatch."); TensorOps.RequireSameOrDistinct(x, y); Distinct(s,y); Distinct(t,y); }
     internal static void Distinct(ReadOnlySpan<int> values, Span<float> output) => RequireDistinctMetadata(values,output);
     internal static void Distinct(ReadOnlySpan<long> values, Span<float> output) => RequireDistinctMetadata(values,output);
     private static void RequireDistinctMetadata<T>(ReadOnlySpan<T> values,Span<float> output) where T : unmanaged
@@ -316,5 +318,5 @@ public static class TensorTransformKernels
     }
     // ONNX opset 12 flattens dimensions from axis onward for Softmax.
     public static void Softmax(ReadOnlySpan<float> x, ReadOnlySpan<int> shape, Span<float> y, int axis, CancellationToken ct = default)
-    { Validate(x, shape, y, shape); axis = Axis(axis, shape.Length); int rows = 1, columns = 1; for (int i = 0; i < shape.Length; i++) { if (i < axis) rows = checked(rows * shape[i]); else columns = checked(columns * shape[i]); } TransformerKernels.SoftmaxRows(x, y, rows, columns, ct); }
+    { ValidateInPlace(x, shape, y, shape); axis = Axis(axis, shape.Length); int rows = 1, columns = 1; for (int i = 0; i < shape.Length; i++) { if (i < axis) rows = checked(rows * shape[i]); else columns = checked(columns * shape[i]); } TransformerKernels.SoftmaxRowsInPlace(x, y, rows, columns, ct); }
 }

@@ -1,0 +1,2311 @@
+{
+  "schemaVersion": 2,
+  "scope": "All locally staged candidate profiles are exercised; catalog entries without local weights or production runners are recorded explicitly.",
+  "format_coverage": {
+    "GGUF": {
+      "count": 19,
+      "profiles": [
+        "jev-event",
+        "jevembed-kalm-mini",
+        "jevembed-qwen3-0.6b",
+        "jevos-v4",
+        "jevos-v4-q4_k_m",
+        "jevos-v5",
+        "marian-f16",
+        "marian-f32",
+        "marian-q8_0",
+        "minilm-f16",
+        "minilm-f32",
+        "minilm-q8_0",
+        "ocr-v3-en",
+        "ocr-v3-zh",
+        "ocr-v4",
+        "ocr-v5",
+        "ocr-v6",
+        "verdict-small-gguf",
+        "watt-flash-0.1-gguf"
+      ]
+    },
+    "ONNX": {
+      "count": 11,
+      "profiles": [
+        "doctr-crnn-mobilenet-v3-small",
+        "ocr-v5",
+        "ocr-v6",
+        "ppocrv3-en-original",
+        "ppocrv3-en-static",
+        "ppocrv3-zh-original",
+        "ppocrv3-zh-static",
+        "ppocrv4-det",
+        "ppocrv4-rec",
+        "ppocrv5-original",
+        "ppocrv5-static"
+      ]
+    },
+    "Safetensors": {
+      "count": 18,
+      "profiles": [
+        "Hunyuan",
+        "Plamo",
+        "all-mpnet-base-v2",
+        "bge-small-en-v1.5",
+        "bge-small-zh-v1.5",
+        "e5-small-v2",
+        "granite-embedding-small-english-r2",
+        "gte-small",
+        "jevembed-kalm-mini-safe",
+        "jevembed-qwen3-0.6b-safe",
+        "m2m100-418m",
+        "minilm-safe",
+        "multilingual-e5-small",
+        "nomic-embed-text-v1.5",
+        "paraphrase-multilingual-MiniLM-L12-v2",
+        "small100",
+        "verdict-small-safe",
+        "watt-flash-0.1-safe"
+      ]
+    }
+  },
+  "lane_policy": {
+    "lanes": [
+      1,
+      4
+    ],
+    "logical_cpu_counts": {
+      "1": 1,
+      "4": 4
+    },
+    "windows_affinity_masks": {
+      "1": 256,
+      "4": 1360
+    },
+    "page_cache_policy": "Fresh process; the runner does not evict the OS page cache.",
+    "dedicated_ocr_workers_at_four_lanes": true
+  },
+  "not_in_current_run": [
+    {
+      "id": "pp-ocrv6-small-rec-onnx",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-small-rec-safetensors",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-small-rec-gguf-f16",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-small-rec-gguf-f32",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-medium-rec-onnx",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-medium-rec-safetensors",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-medium-rec-gguf-f16",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-medium-rec-gguf-f32",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "indra-ocr",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-tiny-det-onnx",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-small-det-onnx",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv5-mobile-rec-safetensors",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-tiny-rec-safetensors",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "alternate-derived-format-not-selected",
+        "detail": "The v6 benchmark pins the source ONNX lineage and one Maomi-derived GGUF; this alternate catalog artifact is excluded."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-tiny-rec-gguf-f16",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "alternate-derived-format-not-selected",
+        "detail": "The v6 benchmark pins the source ONNX lineage and one Maomi-derived GGUF; this alternate catalog artifact is excluded."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "pp-ocrv6-tiny-rec-gguf-f32",
+      "group": "OCR",
+      "kind": "Ready",
+      "reason": {
+        "code": "alternate-derived-format-not-selected",
+        "detail": "The v6 benchmark pins the source ONNX lineage and one Maomi-derived GGUF; this alternate catalog artifact is excluded."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "glm-ocr",
+      "group": "Research",
+      "kind": "Reference",
+      "reason": {
+        "code": "reference-only",
+        "detail": "Reference/research model is catalogued but no production benchmark runner is selected."
+      },
+      "local_weight_status": "present"
+    },
+    {
+      "id": "granite-docling-v2-500m",
+      "group": "Research",
+      "kind": "Reference",
+      "reason": {
+        "code": "reference-only",
+        "detail": "Reference/research model is catalogued but no production benchmark runner is selected."
+      },
+      "local_weight_status": "present"
+    },
+    {
+      "id": "hy-mt2-1.8b",
+      "group": "Research",
+      "kind": "Reference",
+      "reason": {
+        "code": "reference-only",
+        "detail": "Reference/research model is catalogued but no production benchmark runner is selected."
+      },
+      "local_weight_status": "present"
+    },
+    {
+      "id": "lightonocr-3-0.8b",
+      "group": "Research",
+      "kind": "Reference",
+      "reason": {
+        "code": "reference-only",
+        "detail": "Reference/research model is catalogued but no production benchmark runner is selected."
+      },
+      "local_weight_status": "present"
+    },
+    {
+      "id": "nllb-200-distilled-600m",
+      "group": "Research",
+      "kind": "Reference",
+      "reason": {
+        "code": "reference-only",
+        "detail": "Reference/research model is catalogued but no production benchmark runner is selected."
+      },
+      "local_weight_status": "present"
+    },
+    {
+      "id": "pp-ocrv6-small-det",
+      "group": "Research",
+      "kind": "Reference",
+      "reason": {
+        "code": "reference-only",
+        "detail": "Reference/research model is catalogued but no production benchmark runner is selected."
+      },
+      "local_weight_status": "present"
+    },
+    {
+      "id": "pp-ocrv6-small-rec",
+      "group": "Research",
+      "kind": "Reference",
+      "reason": {
+        "code": "reference-only",
+        "detail": "Reference/research model is catalogued but no production benchmark runner is selected."
+      },
+      "local_weight_status": "present"
+    },
+    {
+      "id": "qingyi-mt-140m",
+      "group": "Translation",
+      "kind": "Ready",
+      "reason": {
+        "code": "local-weight-missing",
+        "detail": "The ready catalog entry has no expected local weight and is not runnable in this matrix."
+      },
+      "local_weight_status": "missing"
+    },
+    {
+      "id": "index-translate-2b",
+      "group": "Translation",
+      "kind": "Ready",
+      "reason": {
+        "code": "user-excluded-model-too-large",
+        "detail": "用户明确排除（模型过大）；本轮基准不加载或执行。"
+      },
+      "local_weight_status": "present"
+    }
+  ],
+  "catalog": {
+    "path": "src/Maomi.LLM.Models/catalog.json",
+    "entries": 52,
+    "by_kind": {
+      "Ready": {
+        "total": 43,
+        "selected": 26,
+        "not_selected": 17
+      },
+      "Reference": {
+        "total": 7,
+        "selected": 0,
+        "not_selected": 7
+      },
+      "Source": {
+        "total": 2,
+        "selected": 2,
+        "not_selected": 0
+      }
+    },
+    "entries_detail": [
+      {
+        "id": "jevos-v4",
+        "group": "Decision",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "jevos-v4"
+        ],
+        "selected": true
+      },
+      {
+        "id": "jevos-v4-q4",
+        "group": "Decision",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "jevos-v4-q4_k_m"
+        ],
+        "selected": true
+      },
+      {
+        "id": "jevos-v5",
+        "group": "Decision",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "jevos-v5"
+        ],
+        "selected": true
+      },
+      {
+        "id": "maomi-jev-reference",
+        "group": "Decision",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "jev-event"
+        ],
+        "selected": true
+      },
+      {
+        "id": "verdict-small",
+        "group": "Decision",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "verdict-small-gguf",
+          "verdict-small-safe"
+        ],
+        "selected": true
+      },
+      {
+        "id": "watt-flash-0.1",
+        "group": "Decision",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "watt-flash-0.1-gguf",
+          "watt-flash-0.1-safe"
+        ],
+        "selected": true
+      },
+      {
+        "id": "all-mpnet-base-v2",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "all-mpnet-base-v2"
+        ],
+        "selected": true
+      },
+      {
+        "id": "bge-small-en-v1.5",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "bge-small-en-v1.5"
+        ],
+        "selected": true
+      },
+      {
+        "id": "bge-small-zh-v1.5",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "bge-small-zh-v1.5"
+        ],
+        "selected": true
+      },
+      {
+        "id": "e5-small-v2",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "e5-small-v2"
+        ],
+        "selected": true
+      },
+      {
+        "id": "granite-embedding-small-english-r2",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "granite-embedding-small-english-r2"
+        ],
+        "selected": true
+      },
+      {
+        "id": "gte-small",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "gte-small"
+        ],
+        "selected": true
+      },
+      {
+        "id": "jevembed-kalm-mini",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "jevembed-kalm-mini",
+          "jevembed-kalm-mini-safe"
+        ],
+        "selected": true
+      },
+      {
+        "id": "jevembed-qwen3-0.6b",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "jevembed-qwen3-0.6b",
+          "jevembed-qwen3-0.6b-safe"
+        ],
+        "selected": true
+      },
+      {
+        "id": "minilm-l6-v2",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "minilm-f16",
+          "minilm-f32",
+          "minilm-q8_0",
+          "minilm-safe"
+        ],
+        "selected": true
+      },
+      {
+        "id": "multilingual-e5-small",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "multilingual-e5-small"
+        ],
+        "selected": true
+      },
+      {
+        "id": "nomic-embed-text-v1.5",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "nomic-embed-text-v1.5"
+        ],
+        "selected": true
+      },
+      {
+        "id": "paraphrase-multilingual-MiniLM-L12-v2",
+        "group": "Embedding",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "paraphrase-multilingual-MiniLM-L12-v2"
+        ],
+        "selected": true
+      },
+      {
+        "id": "pp-ocrv3-rec-en",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "ocr-v3-en",
+          "ppocrv3-en-original",
+          "ppocrv3-en-static"
+        ],
+        "selected": true
+      },
+      {
+        "id": "pp-ocrv3-rec-zh",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "ocr-v3-zh",
+          "ppocrv3-zh-original",
+          "ppocrv3-zh-static"
+        ],
+        "selected": true
+      },
+      {
+        "id": "pp-ocrv4-rec",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "ocr-v4",
+          "ppocrv4-rec"
+        ],
+        "selected": true
+      },
+      {
+        "id": "pp-ocrv5-mobile-rec-onnx",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "ocr-v5",
+          "ppocrv5-original",
+          "ppocrv5-static"
+        ],
+        "selected": true
+      },
+      {
+        "id": "pp-ocrv6-small-rec-onnx",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-small-rec-safetensors",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-small-rec-gguf-f16",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-small-rec-gguf-f32",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-medium-rec-onnx",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-medium-rec-safetensors",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-medium-rec-gguf-f16",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-medium-rec-gguf-f32",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "indra-ocr",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-tiny-det-onnx",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-small-det-onnx",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-tiny-rec",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "ocr-v6"
+        ],
+        "selected": true
+      },
+      {
+        "id": "pp-ocrv5-mobile-rec-safetensors",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-tiny-rec-safetensors",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-tiny-rec-gguf-f16",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-tiny-rec-gguf-f32",
+        "group": "OCR",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "glm-ocr",
+        "group": "Research",
+        "kind": "Reference",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "granite-docling-v2-500m",
+        "group": "Research",
+        "kind": "Reference",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "hy-mt2-1.8b",
+        "group": "Research",
+        "kind": "Reference",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "lightonocr-3-0.8b",
+        "group": "Research",
+        "kind": "Reference",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "nllb-200-distilled-600m",
+        "group": "Research",
+        "kind": "Reference",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-small-det",
+        "group": "Research",
+        "kind": "Reference",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "pp-ocrv6-small-rec",
+        "group": "Research",
+        "kind": "Reference",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "qingyi-mt-140m",
+        "group": "Translation",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "hy-mt3-1.8b",
+        "group": "Translation",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "Hunyuan"
+        ],
+        "selected": true
+      },
+      {
+        "id": "index-translate-2b",
+        "group": "Translation",
+        "kind": "Ready",
+        "benchmark_profiles": [],
+        "selected": false
+      },
+      {
+        "id": "m2m100-418m",
+        "group": "Translation",
+        "kind": "Source",
+        "benchmark_profiles": [
+          "m2m100-418m"
+        ],
+        "selected": true
+      },
+      {
+        "id": "opus-mt-en-zh",
+        "group": "Translation",
+        "kind": "Source",
+        "benchmark_profiles": [
+          "marian-f16",
+          "marian-f32",
+          "marian-q8_0"
+        ],
+        "selected": true
+      },
+      {
+        "id": "plamo-3-translate-0.8b",
+        "group": "Translation",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "Plamo"
+        ],
+        "selected": true
+      },
+      {
+        "id": "small100",
+        "group": "Translation",
+        "kind": "Ready",
+        "benchmark_profiles": [
+          "small100"
+        ],
+        "selected": true
+      }
+    ]
+  },
+  "benchmark_cases": {
+    "count": 46,
+    "by_suite": {
+      "extra": 12,
+      "nonocr": 29,
+      "ocr-native": 3,
+      "ocr-paired": 2
+    },
+    "by_execution": {
+      "executed": 46
+    },
+    "cases": [
+      {
+        "name": "Plamo",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "plamo-3-translate-0.8b"
+        ],
+        "relative_path": "plamo-3-translate-0.8b/maomi-plamo-bf16/reference-v2-contextual-decoder/model.safetensors",
+        "group": "Translation",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "plamo-3-translate-0.8b/maomi-plamo-bf16/reference-v2-contextual-decoder/model.safetensors",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "plamo-3-translate-0.8b"
+            ]
+          }
+        ],
+        "path": "models/plamo-3-translate-0.8b/maomi-plamo-bf16/reference-v2-contextual-decoder/model.safetensors",
+        "bytes": 1786056969,
+        "sha256": "2443d2d7ce62aa0353f692e42bc128e72596cda3d99cabb9afbf2b9b0ac698fc",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "Hunyuan",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "hy-mt3-1.8b"
+        ],
+        "relative_path": "hy-mt3-1.8b/maomi-hunyuan-bf16/model.safetensors",
+        "group": "Translation",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "hy-mt3-1.8b/maomi-hunyuan-bf16/model.safetensors",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "hy-mt3-1.8b"
+            ]
+          }
+        ],
+        "path": "models/hy-mt3-1.8b/maomi-hunyuan-bf16/model.safetensors",
+        "bytes": 3592507893,
+        "sha256": "487d821908d88bb41a4c940cd4695b791ecd92430b0600a1a3a0dcf321266cbb",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "m2m100-418m",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "m2m100-418m"
+        ],
+        "relative_path": "m2m100-418m/maomi-m2m100-f32/model.safetensors",
+        "group": "Translation",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "m2m100-418m/maomi-m2m100-f32/model.safetensors",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "m2m100-418m"
+            ]
+          }
+        ],
+        "path": "models/m2m100-418m/maomi-m2m100-f32/model.safetensors",
+        "bytes": 1946020603,
+        "sha256": "d968a61d41cf0367478c16e2f743df5434b8674c73e9c4401ab37fd8c9948771",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "small100",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "small100"
+        ],
+        "relative_path": "small100/maomi-m2m100-f32/model.safetensors",
+        "group": "Translation",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "small100/maomi-m2m100-f32/model.safetensors",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "small100"
+            ]
+          }
+        ],
+        "path": "models/small100/maomi-m2m100-f32/model.safetensors",
+        "bytes": 1341312478,
+        "sha256": "e98a0e0faa43836a6fe97b90fe17e4135b9f15d60c7c08275cf4e456ac073a3d",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "jevembed-kalm-mini",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "jevembed-kalm-mini"
+        ],
+        "relative_path": "jevembed-kalm-mini/maomi/jevembed-f32.gguf",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "jevembed-kalm-mini/maomi/jevembed-f32.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "jevembed-kalm-mini"
+            ]
+          }
+        ],
+        "path": "models/jevembed-kalm-mini/maomi/jevembed-f32.gguf",
+        "bytes": 1988096256,
+        "sha256": "1b6e35a33b87f39e3748312456bf3674f01b0c19a6afa5221074d985fab729b9",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "jevembed-qwen3-0.6b",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "jevembed-qwen3-0.6b"
+        ],
+        "relative_path": "jevembed-qwen3-0.6b/maomi/jevembed-f32.gguf",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "jevembed-qwen3-0.6b/maomi/jevembed-f32.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "jevembed-qwen3-0.6b"
+            ]
+          }
+        ],
+        "path": "models/jevembed-qwen3-0.6b/maomi/jevembed-f32.gguf",
+        "bytes": 2395601824,
+        "sha256": "1948bb187efb3b4dd0b973966e90ff28220b311b7e9c1e1fcc11c2589f850308",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "jevos-v4",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "jevos-v4"
+        ],
+        "relative_path": "jevos-v4/jevos-v4-q8_0.gguf",
+        "group": "Decision",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "jevos-v4/jevos-v4-q8_0.gguf",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "jevos-v4"
+            ]
+          }
+        ],
+        "path": "models/jevos-v4/jevos-v4-q8_0.gguf",
+        "bytes": 942872288,
+        "sha256": "7fbb74c20533447d9d01a6642315badf112229551eb48192ff7047e64e5cc76c",
+        "catalog_sha256": "7fbb74c20533447d9d01a6642315badf112229551eb48192ff7047e64e5cc76c",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "jevos-v5",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "jevos-v5"
+        ],
+        "relative_path": "jevos-v5/jevos-v5-q8_0.gguf",
+        "group": "Decision",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "jevos-v5/jevos-v5-q8_0.gguf",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "jevos-v5"
+            ]
+          }
+        ],
+        "path": "models/jevos-v5/jevos-v5-q8_0.gguf",
+        "bytes": 942872288,
+        "sha256": "f20f77d2d49c8863fe23a04c1bd237139182bdc97bd2dfc2275f48ad5e4091fa",
+        "catalog_sha256": "f20f77d2d49c8863fe23a04c1bd237139182bdc97bd2dfc2275f48ad5e4091fa",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "marian-q8_0",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "opus-mt-en-zh"
+        ],
+        "relative_path": "opus-mt-en-zh/gguf/maomi-marian-en-zh-q8_0.gguf",
+        "group": "Translation",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "opus-mt-en-zh/gguf/maomi-marian-en-zh-q8_0.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "opus-mt-en-zh"
+            ]
+          }
+        ],
+        "path": "models/opus-mt-en-zh/gguf/maomi-marian-en-zh-q8_0.gguf",
+        "bytes": 87377792,
+        "sha256": "5abeccb151d6778d8cb632367d038fc7b8d345af469a573833185afaf637a2b2",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "marian-f16",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "opus-mt-en-zh"
+        ],
+        "relative_path": "opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+        "group": "Translation",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "opus-mt-en-zh"
+            ]
+          }
+        ],
+        "path": "models/opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+        "bytes": 159865952,
+        "sha256": "a341c486ce21b26f81f62b5ec3223d00132ad08342e3119c6e6befb8ad335fbd",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "marian-f32",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "opus-mt-en-zh"
+        ],
+        "relative_path": "opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf",
+        "group": "Translation",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "opus-mt-en-zh"
+            ]
+          }
+        ],
+        "path": "models/opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf",
+        "bytes": 314507360,
+        "sha256": "a699f3469067079dc1fe20f6431bd7853ef3a2feb9ecf9bcab5179f8a1be5e63",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "minilm-q8_0",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "minilm-l6-v2"
+        ],
+        "relative_path": "minilm-l6-v2/minilm-l6-v2-q8_0.gguf",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "minilm-l6-v2/minilm-l6-v2-q8_0.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "minilm-l6-v2"
+            ]
+          }
+        ],
+        "path": "models/minilm-l6-v2/minilm-l6-v2-q8_0.gguf",
+        "bytes": 24689536,
+        "sha256": "aa31bceecfaa67751d132597a36c3e7b019f2d7e766490d00f0c960bf1343281",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "minilm-f16",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "minilm-l6-v2"
+        ],
+        "relative_path": "minilm-l6-v2/minilm-l6-v2-f16.gguf",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "minilm-l6-v2/minilm-l6-v2-f16.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "minilm-l6-v2"
+            ]
+          }
+        ],
+        "path": "models/minilm-l6-v2/minilm-l6-v2-f16.gguf",
+        "bytes": 45953920,
+        "sha256": "23a31aeead48266a291984c18d4131aed3f921faea97c70926c7721e2a034cf2",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "minilm-f32",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "minilm-l6-v2"
+        ],
+        "relative_path": "minilm-l6-v2/minilm-l6-v2-f32.gguf",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "minilm-l6-v2/minilm-l6-v2-f32.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "minilm-l6-v2"
+            ]
+          }
+        ],
+        "path": "models/minilm-l6-v2/minilm-l6-v2-f32.gguf",
+        "bytes": 91317984,
+        "sha256": "a479633e1b70d61f6cecc720542e0e7aeaa4c7dae021c526a7be855223d6b62f",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "minilm-safe",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "minilm-l6-v2"
+        ],
+        "relative_path": "{repo}/artifacts/models/embedding/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "{repo}/artifacts/models/embedding/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "minilm-l6-v2"
+            ]
+          }
+        ],
+        "path": "repo/artifacts/models/embedding/model.safetensors",
+        "bytes": 90868376,
+        "sha256": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+        "catalog_sha256": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "bge-small-en-v1.5",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "bge-small-en-v1.5"
+        ],
+        "relative_path": "bge-small-en-v1.5/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "bge-small-en-v1.5/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "bge-small-en-v1.5"
+            ]
+          }
+        ],
+        "path": "models/bge-small-en-v1.5/model.safetensors",
+        "bytes": 133466304,
+        "sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+        "catalog_sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "bge-small-zh-v1.5",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "bge-small-zh-v1.5"
+        ],
+        "relative_path": "bge-small-zh-v1.5/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "bge-small-zh-v1.5/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "bge-small-zh-v1.5"
+            ]
+          }
+        ],
+        "path": "models/bge-small-zh-v1.5/model.safetensors",
+        "bytes": 95827648,
+        "sha256": "354763b9b1357bc9c44f62c6be2276321081ed2567773608c0d0785b61d5a026",
+        "catalog_sha256": "354763b9b1357bc9c44f62c6be2276321081ed2567773608c0d0785b61d5a026",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "e5-small-v2",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "e5-small-v2"
+        ],
+        "relative_path": "e5-small-v2/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "e5-small-v2/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "e5-small-v2"
+            ]
+          }
+        ],
+        "path": "models/e5-small-v2/model.safetensors",
+        "bytes": 133466304,
+        "sha256": "45bfa60070649aae2244fbc9d508537779b93b6f353c17b0f95ceccb1c5116c1",
+        "catalog_sha256": "45bfa60070649aae2244fbc9d508537779b93b6f353c17b0f95ceccb1c5116c1",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "gte-small",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "gte-small"
+        ],
+        "relative_path": "gte-small/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "gte-small/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "gte-small"
+            ]
+          }
+        ],
+        "path": "models/gte-small/model.safetensors",
+        "bytes": 66746168,
+        "sha256": "9a1eb90bbac323ea08aa5629b624fe6ae75db121b904799c2266a1e2c2de22d2",
+        "catalog_sha256": "9a1eb90bbac323ea08aa5629b624fe6ae75db121b904799c2266a1e2c2de22d2",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "granite-embedding-small-english-r2",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "granite-embedding-small-english-r2"
+        ],
+        "relative_path": "granite-embedding-small-english-r2/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "granite-embedding-small-english-r2/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "granite-embedding-small-english-r2"
+            ]
+          }
+        ],
+        "path": "models/granite-embedding-small-english-r2/model.safetensors",
+        "bytes": 95332048,
+        "sha256": "dcbfaf2ee50d358763cbc0c08e5b045ecbf6aeb02dc0e86ffb910029bf9ebb5f",
+        "catalog_sha256": "dcbfaf2ee50d358763cbc0c08e5b045ecbf6aeb02dc0e86ffb910029bf9ebb5f",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "all-mpnet-base-v2",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "all-mpnet-base-v2"
+        ],
+        "relative_path": "all-mpnet-base-v2/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "all-mpnet-base-v2/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "all-mpnet-base-v2"
+            ]
+          }
+        ],
+        "path": "models/all-mpnet-base-v2/model.safetensors",
+        "bytes": 437971872,
+        "sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658",
+        "catalog_sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "multilingual-e5-small",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "multilingual-e5-small"
+        ],
+        "relative_path": "multilingual-e5-small/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "multilingual-e5-small/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "multilingual-e5-small"
+            ]
+          }
+        ],
+        "path": "models/multilingual-e5-small/model.safetensors",
+        "bytes": 470641600,
+        "sha256": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+        "catalog_sha256": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "paraphrase-multilingual-MiniLM-L12-v2",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "paraphrase-multilingual-MiniLM-L12-v2"
+        ],
+        "relative_path": "paraphrase-multilingual-MiniLM-L12-v2/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "paraphrase-multilingual-MiniLM-L12-v2/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "paraphrase-multilingual-MiniLM-L12-v2"
+            ]
+          }
+        ],
+        "path": "models/paraphrase-multilingual-MiniLM-L12-v2/model.safetensors",
+        "bytes": 470641600,
+        "sha256": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
+        "catalog_sha256": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "nomic-embed-text-v1.5",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "nomic-embed-text-v1.5"
+        ],
+        "relative_path": "nomic-embed-text-v1.5/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "nomic-embed-text-v1.5/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "nomic-embed-text-v1.5"
+            ]
+          }
+        ],
+        "path": "models/nomic-embed-text-v1.5/model.safetensors",
+        "bytes": 546938168,
+        "sha256": "9e7d262b1fe5ea350782829496efa831901b77486bbde1cea54a4c822d010d5c",
+        "catalog_sha256": "9e7d262b1fe5ea350782829496efa831901b77486bbde1cea54a4c822d010d5c",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "verdict-small-gguf",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "verdict-small"
+        ],
+        "relative_path": "verdict-small/verdict-small-maomi-f32.gguf",
+        "group": "Decision",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "verdict-small/verdict-small-maomi-f32.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "verdict-small"
+            ]
+          }
+        ],
+        "path": "models/verdict-small/verdict-small-maomi-f32.gguf",
+        "bytes": 487713696,
+        "sha256": "31bf2d76a83f93dbe6cc207681917474cdeb93279f910e3b1f3efe96afee63a5",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "verdict-small-safe",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "verdict-small"
+        ],
+        "relative_path": "verdict-small/model.safetensors",
+        "group": "Decision",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "verdict-small/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "verdict-small"
+            ]
+          }
+        ],
+        "path": "models/verdict-small/model.safetensors",
+        "bytes": 470637416,
+        "sha256": "4643c01c30c43c4ee8e1772c3b2c80d82132c96f1fefb2c4b81d96d06809da22",
+        "catalog_sha256": "4643c01c30c43c4ee8e1772c3b2c80d82132c96f1fefb2c4b81d96d06809da22",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "watt-flash-0.1-gguf",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "watt-flash-0.1"
+        ],
+        "relative_path": "watt-flash-0.1/watt-flash-0.1-maomi-f32.gguf",
+        "group": "Decision",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "watt-flash-0.1/watt-flash-0.1-maomi-f32.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "watt-flash-0.1"
+            ]
+          }
+        ],
+        "path": "models/watt-flash-0.1/watt-flash-0.1-maomi-f32.gguf",
+        "bytes": 597076256,
+        "sha256": "f4ab898225859f1b57af2d830f7b388b9522ca309ac007267054d7669c0f38d6",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "watt-flash-0.1-safe",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "watt-flash-0.1"
+        ],
+        "relative_path": "watt-flash-0.1/model.safetensors",
+        "group": "Decision",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "watt-flash-0.1/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "watt-flash-0.1"
+            ]
+          }
+        ],
+        "path": "models/watt-flash-0.1/model.safetensors",
+        "bytes": 281301050,
+        "sha256": "099e611bd27c9542732b89be47bcace54964c00d9c7161ebccb061648c9780bf",
+        "catalog_sha256": "099e611bd27c9542732b89be47bcace54964c00d9c7161ebccb061648c9780bf",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "jev-event",
+        "suite": "nonocr",
+        "catalog_ids": [
+          "maomi-jev-reference"
+        ],
+        "relative_path": "maomi-jev-reference/maomi-jev-reference.gguf",
+        "group": "Decision",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "maomi-jev-reference/maomi-jev-reference.gguf",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "maomi-jev-reference"
+            ]
+          }
+        ],
+        "path": "models/maomi-jev-reference/maomi-jev-reference.gguf",
+        "bytes": 22880,
+        "sha256": "e210c711507aac710b1d6d0e8d64f33e232e3e16308aa8c23c664ebc6dbd5e63",
+        "catalog_sha256": "e210c711507aac710b1d6d0e8d64f33e232e3e16308aa8c23c664ebc6dbd5e63",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "jevembed-kalm-mini-safe",
+        "suite": "extra",
+        "catalog_ids": [
+          "jevembed-kalm-mini"
+        ],
+        "relative_path": "jevembed-kalm-mini/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "jevembed-kalm-mini/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "jevembed-kalm-mini"
+            ]
+          }
+        ],
+        "path": "models/jevembed-kalm-mini/model.safetensors",
+        "bytes": 1976161736,
+        "sha256": "f2723301353e6fbba47c483f2fe8ddeec045b0f2dd53c149298736f9937b1ddc",
+        "catalog_sha256": "f2723301353e6fbba47c483f2fe8ddeec045b0f2dd53c149298736f9937b1ddc",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "jevembed-qwen3-0.6b-safe",
+        "suite": "extra",
+        "catalog_ids": [
+          "jevembed-qwen3-0.6b"
+        ],
+        "relative_path": "jevembed-qwen3-0.6b/model.safetensors",
+        "group": "Embedding",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "jevembed-qwen3-0.6b/model.safetensors",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "jevembed-qwen3-0.6b"
+            ]
+          }
+        ],
+        "path": "models/jevembed-qwen3-0.6b/model.safetensors",
+        "bytes": 2383139480,
+        "sha256": "d3e90fdeb21415b57f474d5ac24b9c9f557c538d54e28b651f8ce637c42f4032",
+        "catalog_sha256": "d3e90fdeb21415b57f474d5ac24b9c9f557c538d54e28b651f8ce637c42f4032",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "jevos-v4-q4_k_m",
+        "suite": "extra",
+        "catalog_ids": [
+          "jevos-v4-q4"
+        ],
+        "relative_path": "jevos-v4/jevos-v4-q4_k_m.gguf",
+        "group": "Decision",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "jevos-v4/jevos-v4-q4_k_m.gguf",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "jevos-v4-q4"
+            ]
+          }
+        ],
+        "path": "models/jevos-v4/jevos-v4-q4_k_m.gguf",
+        "bytes": 619289312,
+        "sha256": "6303272b640dfd97f37b2a204ead7915cc799b09de18a6a9d1c7659c94ce53a0",
+        "catalog_sha256": "6303272b640dfd97f37b2a204ead7915cc799b09de18a6a9d1c7659c94ce53a0",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "doctr-crnn-mobilenet-v3-small",
+        "suite": "extra",
+        "catalog_ids": [],
+        "relative_path": "doctr-crnn-mobilenet-v3-small/original.onnx",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "doctr-crnn-mobilenet-v3-small/original.onnx",
+            "source_lineage": "uncataloged-local-input",
+            "source_catalog_ids": []
+          }
+        ],
+        "path": "models/doctr-crnn-mobilenet-v3-small/original.onnx",
+        "bytes": 8331378,
+        "sha256": "bded4d49b3e91dac24591ed4f0af3de4c3baab1f9cc07e8e7dc07c9ba66b3b33",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "uncataloged-local-input",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ppocrv3-en-original",
+        "suite": "extra",
+        "catalog_ids": [
+          "pp-ocrv3-rec-en"
+        ],
+        "relative_path": "pp-ocrv3-rec-en/original.onnx",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "pp-ocrv3-rec-en/original.onnx",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "pp-ocrv3-rec-en"
+            ]
+          }
+        ],
+        "path": "models/pp-ocrv3-rec-en/original.onnx",
+        "bytes": 8967018,
+        "sha256": "ef7abd8bd3629ae57ea2c28b425c1bd258a871b93fd2fe7c433946ade9b5d9ea",
+        "catalog_sha256": "ef7abd8bd3629ae57ea2c28b425c1bd258a871b93fd2fe7c433946ade9b5d9ea",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ppocrv3-en-static",
+        "suite": "extra",
+        "catalog_ids": [
+          "pp-ocrv3-rec-en"
+        ],
+        "relative_path": "pp-ocrv3-rec-en/static-48x320.onnx",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "pp-ocrv3-rec-en/static-48x320.onnx",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "pp-ocrv3-rec-en"
+            ]
+          }
+        ],
+        "path": "models/pp-ocrv3-rec-en/static-48x320.onnx",
+        "bytes": 8873000,
+        "sha256": "7fd5341fd122f78870a9e9e76a95dd8808fcf70f13d3ad9769369360a74643ee",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ppocrv3-zh-original",
+        "suite": "extra",
+        "catalog_ids": [
+          "pp-ocrv3-rec-zh"
+        ],
+        "relative_path": "pp-ocrv3-rec-zh/original.onnx",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "pp-ocrv3-rec-zh/original.onnx",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "pp-ocrv3-rec-zh"
+            ]
+          }
+        ],
+        "path": "models/pp-ocrv3-rec-zh/original.onnx",
+        "bytes": 10690752,
+        "sha256": "897a3ededb38fee0dae2c1ccee38241f37df202c9509e3abca02e9217c5ee615",
+        "catalog_sha256": "897a3ededb38fee0dae2c1ccee38241f37df202c9509e3abca02e9217c5ee615",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ppocrv3-zh-static",
+        "suite": "extra",
+        "catalog_ids": [
+          "pp-ocrv3-rec-zh"
+        ],
+        "relative_path": "pp-ocrv3-rec-zh/static-48x320.onnx",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "pp-ocrv3-rec-zh/static-48x320.onnx",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "pp-ocrv3-rec-zh"
+            ]
+          }
+        ],
+        "path": "models/pp-ocrv3-rec-zh/static-48x320.onnx",
+        "bytes": 10596610,
+        "sha256": "d31cb362a3f4183c075620ab64dc74acfc4ee1c28ab83d26a03166bb9abc13a5",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ppocrv4-det",
+        "suite": "extra",
+        "catalog_ids": [],
+        "relative_path": "_engine-baseline/pp-ocrv4/ch_PP-OCRv4_det_infer.onnx",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "_engine-baseline/pp-ocrv4/ch_PP-OCRv4_det_infer.onnx",
+            "source_lineage": "uncataloged-local-input",
+            "source_catalog_ids": []
+          }
+        ],
+        "path": "models/_engine-baseline/pp-ocrv4/ch_PP-OCRv4_det_infer.onnx",
+        "bytes": 4745517,
+        "sha256": "d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "uncataloged-local-input",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ppocrv4-rec",
+        "suite": "extra",
+        "catalog_ids": [
+          "pp-ocrv4-rec"
+        ],
+        "relative_path": "_engine-baseline/pp-ocrv4/ch_PP-OCRv4_rec_infer.onnx",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "_engine-baseline/pp-ocrv4/ch_PP-OCRv4_rec_infer.onnx",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "pp-ocrv4-rec"
+            ]
+          }
+        ],
+        "path": "models/_engine-baseline/pp-ocrv4/ch_PP-OCRv4_rec_infer.onnx",
+        "bytes": 10857958,
+        "sha256": "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b",
+        "catalog_sha256": "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ppocrv5-original",
+        "suite": "extra",
+        "catalog_ids": [
+          "pp-ocrv5-mobile-rec-onnx"
+        ],
+        "relative_path": "pp-ocrv5-mobile-rec-onnx/original.onnx",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "pp-ocrv5-mobile-rec-onnx/original.onnx",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "pp-ocrv5-mobile-rec-onnx"
+            ]
+          }
+        ],
+        "path": "models/pp-ocrv5-mobile-rec-onnx/original.onnx",
+        "bytes": 16562373,
+        "sha256": "243a0f06d826761323e9045e9b113ab2c191c3aa50565585e628300b8eda0224",
+        "catalog_sha256": "243a0f06d826761323e9045e9b113ab2c191c3aa50565585e628300b8eda0224",
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "catalog-source",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ppocrv5-static",
+        "suite": "extra",
+        "catalog_ids": [
+          "pp-ocrv5-mobile-rec-onnx"
+        ],
+        "relative_path": "pp-ocrv5-mobile-rec-onnx/static-48x320.onnx",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "primary",
+            "engine": "maomi",
+            "relative_path": "pp-ocrv5-mobile-rec-onnx/static-48x320.onnx",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "pp-ocrv5-mobile-rec-onnx"
+            ]
+          }
+        ],
+        "path": "models/pp-ocrv5-mobile-rec-onnx/static-48x320.onnx",
+        "bytes": 16489556,
+        "sha256": "4ebe8309a6e964c800a623c42899d839f8bcdac74cedc7422b8efe524753f87a",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "primary",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ocr-v3-en",
+        "suite": "ocr-native",
+        "catalog_ids": [
+          "pp-ocrv3-rec-en"
+        ],
+        "relative_path": "pp-ocrv3-rec-en/model-f32.gguf",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "maomi-gguf",
+            "engine": "maomi",
+            "relative_path": "pp-ocrv3-rec-en/model-f32.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "pp-ocrv3-rec-en"
+            ]
+          }
+        ],
+        "path": "models/pp-ocrv3-rec-en/model-f32.gguf",
+        "bytes": 8999616,
+        "sha256": "a830a844f333e351139942b7670051b258c50acd418e2f06fa7faf26ea8355d1",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "maomi-gguf",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ocr-v3-zh",
+        "suite": "ocr-native",
+        "catalog_ids": [
+          "pp-ocrv3-rec-zh"
+        ],
+        "relative_path": "pp-ocrv3-rec-zh/model-f32.gguf",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "maomi-gguf",
+            "engine": "maomi",
+            "relative_path": "pp-ocrv3-rec-zh/model-f32.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "pp-ocrv3-rec-zh"
+            ]
+          }
+        ],
+        "path": "models/pp-ocrv3-rec-zh/model-f32.gguf",
+        "bytes": 10768928,
+        "sha256": "c27bc823e24d2d265c6e26c99769b207f248c1e124bb208438a83100b1603896",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "maomi-gguf",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ocr-v4",
+        "suite": "ocr-native",
+        "catalog_ids": [
+          "pp-ocrv4-rec"
+        ],
+        "relative_path": "_engine-baseline/pp-ocrv4/rec-f32.gguf",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "maomi-gguf",
+            "engine": "maomi",
+            "relative_path": "_engine-baseline/pp-ocrv4/rec-f32.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "pp-ocrv4-rec"
+            ]
+          }
+        ],
+        "path": "models/_engine-baseline/pp-ocrv4/rec-f32.gguf",
+        "bytes": 11073792,
+        "sha256": "746e754d7e22c53661708a8e620f1c44d6da8d4fc963dd8281271db0b12300e7",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "maomi-gguf",
+          "primary_lineage": "derived-conversion",
+          "input_count": 1
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ocr-v5",
+        "suite": "ocr-paired",
+        "catalog_ids": [
+          "pp-ocrv5-mobile-rec-onnx"
+        ],
+        "relative_path": "{v5}/model-f32.gguf",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "maomi-gguf",
+            "engine": "maomi",
+            "relative_path": "{v5}/model-f32.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "pp-ocrv5-mobile-rec-onnx"
+            ]
+          },
+          {
+            "role": "simd-onnx",
+            "engine": "simd",
+            "relative_path": "{v5}/original.onnx",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "pp-ocrv5-mobile-rec-onnx"
+            ]
+          }
+        ],
+        "path": "models/pp-ocrv5-mobile-rec-onnx/model-f32.gguf",
+        "bytes": 16859968,
+        "sha256": "48d77c63ba70617f9f51aa693de53df5a7067be2fdef712ba7131c6737a09a1c",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "maomi-gguf",
+          "primary_lineage": "derived-conversion",
+          "input_count": 2
+        },
+        "execution": "executed"
+      },
+      {
+        "name": "ocr-v6",
+        "suite": "ocr-paired",
+        "catalog_ids": [
+          "pp-ocrv6-tiny-rec"
+        ],
+        "relative_path": "{v6}/model-f32.gguf",
+        "group": "OCR",
+        "inputs": [
+          {
+            "role": "maomi-gguf",
+            "engine": "maomi",
+            "relative_path": "{v6}/model-f32.gguf",
+            "source_lineage": "derived-conversion",
+            "source_catalog_ids": [
+              "pp-ocrv6-tiny-rec"
+            ]
+          },
+          {
+            "role": "simd-onnx",
+            "engine": "simd",
+            "relative_path": "{v6}/original.onnx",
+            "source_lineage": "catalog-source",
+            "source_catalog_ids": [
+              "pp-ocrv6-tiny-rec"
+            ]
+          }
+        ],
+        "path": "repo/artifacts/ocr-cpu-1212/assets/v6/model-f32.gguf",
+        "bytes": 4539168,
+        "sha256": "b6e3f78219bc2c20b4038542b2b43411038fb990f3d0d3f26a3d214d4ab9a055",
+        "catalog_sha256": null,
+        "hash_provenance": {
+          "algorithm": "sha256",
+          "computed": true,
+          "primary_role": "maomi-gguf",
+          "primary_lineage": "derived-conversion",
+          "input_count": 2
+        },
+        "execution": "executed"
+      }
+    ]
+  },
+  "input_inventory_sha256": "4c0793e32e284154c0abf516642d11cc9bf77669cadfd2e6e3633d5c9d668e22",
+  "simd_provenance": {
+    "schemaVersion": 1,
+    "mode": "pinned-dll",
+    "commit": "6c879aad45de8fcf870a65c9531d3bc7da72fb77",
+    "simdOnnxCommit": "9eb6fca69741bbba26581ed921b8d827bde8a65f",
+    "referenceDir": "F:\\workspace\\maomi_llm\\artifacts\\bench-harness-check\\bin\\Maomi.LLM.Ocr.CpuComparison\\release",
+    "manifest": "F:\\workspace\\maomi_llm\\benchmarks\\Maomi.LLM.Ocr.CpuComparison\\simd-provenance.json",
+    "assemblies": {
+      "Sdcb.SimdPaddleOCR.dll": "F31EA838B2208CDD17DE8575387EA53207E7EC8D815B3E8506B550D34E667C78",
+      "Sdcb.SimdPaddleOCR.ModelProvider.dll": "CD17E177313E521A59B21BFBA6D02DB3BEF2D1A56DE85033B4F2808DF916C2A3"
+    },
+    "assemblyIdentity": [
+      {
+        "name": "Sdcb.SimdPaddleOCR.dll",
+        "path": "F:\\workspace\\maomi_llm\\artifacts\\bench-harness-check\\bin\\Maomi.LLM.Ocr.CpuComparison\\release\\Sdcb.SimdPaddleOCR.dll",
+        "bytes": 2798080,
+        "sha256": "f31ea838b2208cdd17de8575387ea53207e7ec8d815b3e8506b550d34e667c78",
+        "productVersion": "3.0.0+6c879aad45de8fcf870a65c9531d3bc7da72fb77"
+      },
+      {
+        "name": "Sdcb.SimdPaddleOCR.ModelProvider.dll",
+        "path": "F:\\workspace\\maomi_llm\\artifacts\\bench-harness-check\\bin\\Maomi.LLM.Ocr.CpuComparison\\release\\Sdcb.SimdPaddleOCR.ModelProvider.dll",
+        "bytes": 7680,
+        "sha256": "cd17e177313e521a59b21bfba6d02db3bef2d1a56de85033b4f2808df916c2a3",
+        "productVersion": "1.0.0+6c879aad45de8fcf870a65c9531d3bc7da72fb77"
+      }
+    ]
+  }
+}

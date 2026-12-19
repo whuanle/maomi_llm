@@ -17,12 +17,12 @@ def node(op, output, *inputs, **attrs):
     return h.make_node(op, list(inputs), [output], **attrs)
 
 
-def save(name, inputs, output, shape, nodes, constants):
+def save(name, inputs, output, shape, nodes, constants, opset=11):
     graph = h.make_graph(
         nodes, name, [h.make_tensor_value_info("x", 1, inputs)],
         [h.make_tensor_value_info(output, 1, shape)], constants
     )
-    model = h.make_model(graph, ir_version=8, opset_imports=[h.make_opsetid("", 11)])
+    model = h.make_model(graph, ir_version=8, opset_imports=[h.make_opsetid("", opset)])
     onnx.checker.check_model(model)
     onnx.save(model, folder / (name + ".onnx"))
 
@@ -140,6 +140,41 @@ save("same_pool", [1, 1, 2, 2], "y", [1, 1, 2, 2], [
     node("Conv", "p", "x", "w", auto_pad="SAME_LOWER"),
     node("MaxPool", "y", "p", kernel_shape=[2, 2], auto_pad="SAME_UPPER"),
 ], [tensor("w", [[[[0, 0], [0, 1]]]])])
+save("hard_swish", [11], "y", [11], [
+    node("HardSwish", "y", "x"),
+], [], opset=14)
+save("constant_of_shape", [1], "y", [1, 2, 3], [
+    node("ConstantOfShape", "state", "shape", value=h.make_tensor("fill", 1, [1], [0.0])),
+    node("Identity", "y", "state"),
+], [onnx.numpy_helper.from_array(np.array([1, 2, 3], dtype=np.int64), "shape")])
+
+lstm_w = ((np.arange(2 * 8 * 2) % 7 - 3) / 10).reshape(2, 8, 2)
+lstm_r = ((np.arange(2 * 8 * 2) % 9 - 4) / 13).reshape(2, 8, 2)
+lstm_b = ((np.arange(2 * 16) % 11 - 5) / 19).reshape(2, 16)
+lstm_graph = h.make_graph([
+    h.make_node("ConstantOfShape", ["state_shape"], ["state"],
+                value=h.make_tensor("state_fill", 1, [1], [0.0])),
+    h.make_node("LSTM", ["x", "w", "r", "b", "", "state", "state"],
+                ["y", "final_h", "final_c"], direction="bidirectional", hidden_size=2),
+], "lstm_bidirectional", [h.make_tensor_value_info("x", 1, [3, 1, 2])],
+    [h.make_tensor_value_info("y", 1, [3, 2, 1, 2])], [
+        tensor("w", lstm_w), tensor("r", lstm_r), tensor("b", lstm_b),
+        onnx.numpy_helper.from_array(np.array([2, 1, 2], dtype=np.int64), "state_shape"),
+    ])
+lstm_model = h.make_model(lstm_graph, ir_version=8, opset_imports=[h.make_opsetid("", 11)])
+onnx.checker.check_model(lstm_model)
+onnx.save(lstm_model, folder / "lstm_bidirectional.onnx")
+for name, direction, with_bias in [("lstm_forward", "forward", False), ("lstm_reverse", "reverse", True)]:
+    inputs = ["x", "w", "r"] + (["b"] if with_bias else [])
+    graph = h.make_graph([
+        h.make_node("LSTM", inputs, ["y"], direction=direction, hidden_size=2),
+    ], name, [h.make_tensor_value_info("x", 1, [3, 1, 2])],
+        [h.make_tensor_value_info("y", 1, [3, 1, 1, 2])], [
+            tensor("w", lstm_w[:1]), tensor("r", lstm_r[:1]),
+        ] + ([tensor("b", lstm_b[:1])] if with_bias else []))
+    model = h.make_model(graph, ir_version=8, opset_imports=[h.make_opsetid("", 11)])
+    onnx.checker.check_model(model)
+    onnx.save(model, folder / (name + ".onnx"))
 
 # Odd width, partial input-channel tile, asymmetric padding and both strides.
 # Include enough work to exercise the session's shared CPU budget.

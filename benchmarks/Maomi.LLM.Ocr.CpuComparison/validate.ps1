@@ -1,5 +1,6 @@
 param(
     [Parameter(Mandatory)][string]$SimdRoot,
+    [Parameter(Mandatory)][string]$CorpusDir,
     [Parameter(Mandatory)][string]$V5,
     [Parameter(Mandatory)][string]$V6,
     [Parameter(Mandatory)][string]$MultiAssets,
@@ -72,11 +73,11 @@ try {
     foreach ($key in $saved.Keys) { [Environment]::SetEnvironmentVariable($key, $saved[$key]) }
 }
 
-$common = @{ SimdRoot = $SimdRoot; V5 = $V5; V6 = $v6Folder }
+$common = @{ SimdRoot = $SimdRoot; CorpusDir = $CorpusDir; V5 = $V5; V6 = $v6Folder }
 & "$PSScriptRoot/run.ps1" @common -OutputPath "$root/measurements" -Fp32
 & "$PSScriptRoot/run.ps1" @common -OutputPath "$root/strict"
 Invoke-ValidationCommand 'reference' python @("$PSScriptRoot/verify_quality.py",
-    '--fast',"$root/measurements",'--strict',"$root/strict",'--v5',$V5,'--simd',$SimdRoot)
+    '--fast',"$root/measurements",'--strict',"$root/strict",'--v5',$V5,'--v6',$v6Folder)
 if ($Previous) {
     foreach ($mode in 'measurements','strict') {
         Invoke-ValidationCommand "compare-$mode" python @("$PSScriptRoot/compare_runs.py",

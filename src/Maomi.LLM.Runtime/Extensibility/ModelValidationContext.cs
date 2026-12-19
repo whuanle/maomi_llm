@@ -114,8 +114,12 @@ public readonly ref struct ModelValidationContext
     {
         _scope.Check();
         ModelIntegrity.ValidateDigest(expected);
-        if (_integrity is { } integrity && integrity.Sha256.Equals(expected, StringComparison.OrdinalIgnoreCase))
-            return integrity;
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_integrity is { } integrity)
+        {
+            if (integrity.Sha256.Equals(expected, StringComparison.OrdinalIgnoreCase)) return integrity;
+            throw new EngineException(EngineError.InvalidModelSchema, "Full-file SHA256 mismatch.", "integrity.sha256");
+        }
         if (_stream is not FileStream file) throw new EngineException(EngineError.UnsupportedProfile, "Full integrity verification requires a local file handle.", "integrity");
         return ModelIntegrity.Verify(file, expected, cancellationToken);
     }

@@ -9,6 +9,15 @@
   <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV4/Maomi.LLM.Runtime.Ocr.PpOcrV4.csproj" />
   <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV5/Maomi.LLM.Runtime.Ocr.PpOcrV5.csproj" />
   <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
-  <ProjectReference Include="$(SimdRoot)/src/Sdcb.SimdPaddleOCR/Sdcb.SimdPaddleOCR.csproj" />
+  <ProjectReference Include="$(SimdRoot)/src/Sdcb.SimdPaddleOCR/Sdcb.SimdPaddleOCR.csproj"
+                    Condition="'$(SimdReferenceDir)' == ''" />
+  <Reference Include="Sdcb.SimdPaddleOCR" Condition="'$(SimdReferenceDir)' != ''">
+    <HintPath>$(SimdReferenceDir)/Sdcb.SimdPaddleOCR.dll</HintPath>
+    <Private>true</Private>
+  </Reference>
+  <Reference Include="Sdcb.SimdPaddleOCR.ModelProvider" Condition="'$(SimdReferenceDir)' != ''">
+    <HintPath>$(SimdReferenceDir)/Sdcb.SimdPaddleOCR.ModelProvider.dll</HintPath>
+    <Private>true</Private>
+  </Reference>
 </ItemGroup>
 </Project>

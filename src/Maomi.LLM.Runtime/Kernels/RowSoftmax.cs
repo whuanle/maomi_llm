@@ -15,16 +15,16 @@ internal static class RowSoftmax
         {
             ct.ThrowIfCancellationRequested();
             var row = x.Slice(offset, columns);
-            double max = Maximum(row, true, ct);
+            float max = Maximum(row, true, ct);
             double sum = Sum(row, max, true, ct);
-            var peak = Vector256.Create(max);
+            var peak = Vector256.Create((double)max);
             var scale = Vector256.Create(sum);
             int j = 0;
             for (; j <= columns - 4; j += 4)
             {
                 if ((j & 1023) == 0) ct.ThrowIfCancellationRequested();
-                var v = Avx.ConvertToVector256Double(Vector128.Create(row.Slice(j, 4)));
-                var values = Vector256.Exp(v - peak) / scale;
+                var values = Vector256.Exp(
+                    Avx.ConvertToVector256Double(Vector128.Create(row.Slice(j, 4))) - peak) / scale;
                 Avx.ConvertToVector128Single(values).CopyTo(y[(offset + j)..]);
             }
             for (; j < columns; j++) y[offset + j] = (float)(Math.Exp(row[j] - max) / sum);
@@ -53,6 +53,26 @@ internal static class RowSoftmax
         {
             if ((j & 1023) == 0) ct.ThrowIfCancellationRequested();
             sum += Math.Exp(row[j] - max);
+        }
+        return sum;
+    }
+
+    internal static double SumFast(ReadOnlySpan<float> row, float max, CancellationToken ct)
+    {
+        int i = 0;
+        var totals = Vector256<double>.Zero;
+        var peak = Vector256.Create(max);
+        for (; i <= row.Length - 8; i += 8)
+        {
+            if ((i & 2047) == 0) ct.ThrowIfCancellationRequested();
+            var values = Vector256.Exp(Vector256.Create(row.Slice(i, 8)) - peak);
+            totals += Vector256.WidenLower(values) + Vector256.WidenUpper(values);
+        }
+        double sum = Vector256.Sum(totals);
+        for (; i < row.Length; i++)
+        {
+            if ((i & 1023) == 0) ct.ThrowIfCancellationRequested();
+            sum += MathF.Exp(row[i] - max);
         }
         return sum;
     }

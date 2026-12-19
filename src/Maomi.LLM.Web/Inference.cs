@@ -15,7 +15,6 @@ using Maomi.LLM.Runtime.Models.Embedding.MultilingualMiniLM;
 using Maomi.LLM.Runtime.Models.Embedding.Nomic;
 using Maomi.LLM.Runtime.Models.Ocr;
 using Maomi.LLM.Runtime.Models.Ocr.Indra;
-using Maomi.LLM.Runtime.Models.Ocr.Oxr;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV5;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
 using Maomi.LLM.Runtime.Models.Translation.Hunyuan;
@@ -53,7 +52,6 @@ internal sealed record Adapter(string Task, Func<string, CancellationToken, obje
         "jevos-v5" => new("decisions", V5.JevOsRuntime.Load),
         "verdict-small" => new("classifications", VerdictSmallRuntime.Load),
         "watt-flash-0.1" => new("classifications", WattFlashRuntime.Load),
-        "oxr-1.0" => new("ocr/document", OxrRuntime.Load),
         "indra-ocr" => new("ocr/document", IndraRuntime.Load, "ocr/line", "ocr/detect"),
         "pp-ocrv5-mobile-rec-safetensors" => new("ocr/line", PpOcrV5Runtime.Load),
         "pp-ocrv6-tiny-det-onnx" or "pp-ocrv6-small-det-onnx" =>
@@ -75,7 +73,6 @@ public sealed record Classification(string Label, double Confidence);
 public sealed record DecisionRequest(string Model, string Evidence, string Question);
 public sealed record Decision(bool Answer, double YesProbability);
 public sealed record ImageRequest(string Model, byte[] Image);
-public sealed record DocumentRequest(string Model, byte[] Image, int MaxNewTokens = 128);
 public sealed record DocumentResult(string Text, string Termination);
 public sealed record Line(string Text, float Confidence);
 
@@ -150,19 +147,12 @@ internal static class Inference
             }))
             .Produces<PpOcrV6Box[]>().WithSummary("检测文字区域，返回原图像素坐标");
 
-        api.MapPost("/ocr/document", (DocumentRequest request, ModelService models, CancellationToken ct) =>
-            models.RunAsync(request.Model, "ocr/document", ct, async m =>
+        api.MapPost("/ocr/document", (ImageRequest request, ModelService models, CancellationToken ct) =>
+            models.Run(request.Model, "ocr/document", ct, m =>
             {
-                if (m is OxrReader && request.MaxNewTokens is < 1 or > 256) throw new ArgumentException();
-                var image = Decode(new ImageRequest(request.Model, request.Image), ct);
-                if (m is IndraReader indra)
-                {
-                    var lines = indra.RecognizePage(image.AsView(), ct);
-                    return new DocumentResult(string.Join("\n", lines.Select(l => l.Result.Text)), "Completed");
-                }
-                var result = await ((OxrReader)m).RecognizeAsync(image.AsView(),
-                    maxNewTokens: request.MaxNewTokens, cancellationToken: ct);
-                return new DocumentResult(result.Content, result.Termination.ToString());
-            })).Produces<DocumentResult>().WithSummary("整页识别，仅 OXR 使用 maxNewTokens，范围 1–256，默认 128");
+                var image = Decode(request, ct);
+                var lines = ((IndraReader)m).RecognizePage(image.AsView(), ct);
+                return new DocumentResult(string.Join("\n", lines.Select(l => l.Result.Text)), "Completed");
+            })).Produces<DocumentResult>().WithSummary("整页识别");
     }
 }

@@ -22,7 +22,8 @@ internal sealed class ModelSourceFiles(string? directory, long allowance)
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
                 throw new EngineException(EngineError.IoError, "Companion files must not be symlinks or reparse points.", name);
         }
-        return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1);
+        return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1,
+            options: FileOptions.SequentialScan);
     }
 
     internal void Verify(ModelCompanion companion, CancellationToken ct)
@@ -32,7 +33,7 @@ internal sealed class ModelSourceFiles(string? directory, long allowance)
         using var stream = Open(companion.Name, companion.Bytes, ct);
         if (stream.Length != companion.Bytes)
             throw new EngineException(EngineError.InvalidModelSchema, "Unexpected companion length.", companion.Name);
-        try { ModelIntegrity.Verify(stream, companion.Sha256, ct); }
+        try { ModelIntegrity.Verify(stream, companion.Sha256, ct, ModelIntegrity.BufferBytes); }
         catch (EngineException ex) when (ex.Code == EngineError.InvalidModelSchema)
         {
             throw new EngineException(ex.Code, $"Integrity check failed for {companion.Name}.", companion.Name, innerException: ex);

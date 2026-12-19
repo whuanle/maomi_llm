@@ -26,6 +26,7 @@ internal abstract class InferenceWork
     internal readonly ModelInstanceId ModelInstanceId;
     internal readonly string? ConversationId, RequestId;
     internal readonly int WorkspaceBytes;
+    internal readonly bool ReuseWorkspaceAcrossYields;
     internal readonly long InputBytes;
     internal readonly MemoryReservation Allowance;
     internal InferenceScratch Scratch = null!;
@@ -38,7 +39,7 @@ internal abstract class InferenceWork
     internal KvCacheTransaction? Transaction;
     internal InferenceTaskStatus Status = InferenceTaskStatus.Queued;
     internal InferenceFailure? Failure;
-    internal bool CancellationRequested, Finishing, DecisionMade, Started;
+    internal bool CancellationRequested, Finishing, DecisionMade, Started, StepComplete;
     internal volatile bool Finished;
     internal long Revision;
     internal InferenceFailureReason CancellationReason;
@@ -51,13 +52,14 @@ internal abstract class InferenceWork
     private ITimer? _timer;
     private bool _attachmentsClosed;
 
-    internal InferenceWork(InferenceRuntime runtime, InferenceSession session, int workspaceBytes, long inputBytes,
-        MemoryReservation allowance, InferenceSubmissionOptions options)
+    internal InferenceWork(InferenceRuntime runtime, InferenceSession session, int workspaceBytes, bool reuseWorkspaceAcrossYields,
+        long inputBytes, MemoryReservation allowance, InferenceSubmissionOptions options, DateTimeOffset? deadlineAt)
     {
         Runtime = runtime; Session = session; SessionId = session.SessionId; SequenceId = session.SequenceId;
         ModelInstanceId = session.ModelInstanceId; ConversationId = session.Options.ConversationId; RequestId = options.RequestId;
-        WorkspaceBytes = workspaceBytes; InputBytes = inputBytes; Allowance = allowance; Options = options; Revision = session.Revision;
-        Deadline = options.Timeout == Timeout.InfiniteTimeSpan ? null : runtime.Clock.GetUtcNow() + options.Timeout;
+        WorkspaceBytes = workspaceBytes; ReuseWorkspaceAcrossYields = reuseWorkspaceAcrossYields;
+        InputBytes = inputBytes; Allowance = allowance; Options = options; Revision = session.Revision;
+        Deadline = deadlineAt is { } value ? value + options.Timeout : null;
         if (options.Streaming) _events = Channel.CreateBounded<InferenceEvent>(new BoundedChannelOptions(checked(runtime.Options.StreamBufferCapacity + 1))
         { SingleReader = false, SingleWriter = false, AllowSynchronousContinuations = false, FullMode = BoundedChannelFullMode.Wait });
     }
@@ -132,8 +134,9 @@ internal abstract class InferenceWork
 internal abstract class InferenceWork<TOutput> : InferenceWork
 {
     internal readonly TaskCompletionSource<InferenceResult<TOutput>> Completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    protected InferenceWork(InferenceRuntime runtime, InferenceSession session, int workspace, long inputBytes, MemoryReservation allowance, InferenceSubmissionOptions options)
-        : base(runtime, session, workspace, inputBytes, allowance, options) { }
+    protected InferenceWork(InferenceRuntime runtime, InferenceSession session, int workspace, bool reuseWorkspaceAcrossYields,
+        long inputBytes, MemoryReservation allowance, InferenceSubmissionOptions options, DateTimeOffset? deadlineAt)
+        : base(runtime, session, workspace, reuseWorkspaceAcrossYields, inputBytes, allowance, options, deadlineAt) { }
 }
 internal sealed class InferenceWork<TInput, TOutput> : InferenceWork<TOutput>
 {
@@ -141,8 +144,11 @@ internal sealed class InferenceWork<TInput, TOutput> : InferenceWork<TOutput>
     private InferenceProgram<TInput, TOutput>? _program;
     private InferenceOperation<TOutput>? _operation;
     private InferenceStep<TOutput> _step;
-    internal InferenceWork(InferenceRuntime runtime, InferenceSession<TInput, TOutput> session, TInput input, int workspace, long inputBytes, MemoryReservation allowance, InferenceSubmissionOptions options)
-        : base(runtime, session, workspace, inputBytes, allowance, options) { _input = input; _program = session.Program; }
+    internal InferenceWork(InferenceRuntime runtime, InferenceSession<TInput, TOutput> session, TInput input, int workspace,
+        bool reuseWorkspaceAcrossYields, long inputBytes, MemoryReservation allowance, InferenceSubmissionOptions options,
+        DateTimeOffset? deadlineAt)
+        : base(runtime, session, workspace, reuseWorkspaceAcrossYields, inputBytes, allowance, options, deadlineAt)
+    { _input = input; _program = session.Program; }
     internal override void CreateOperation() { _operation = _program!.CreateOperation(_input!) ?? throw new InvalidOperationException("Program returned a null operation."); _input = default; _program = null; }
     internal override bool Step(InferenceScope scope)
     {
@@ -153,7 +159,18 @@ internal sealed class InferenceWork<TInput, TOutput> : InferenceWork<TOutput>
     internal override string? Delta => _step.Delta;
     internal override void ClearDelta() => _step = _step.IsComplete ? InferenceStep<TOutput>.Complete(_step.Result!) : InferenceStep<TOutput>.Yield();
     internal override void DisposeOperation() { var operation = _operation; _operation = null; operation?.Dispose(); }
-    internal override void ClearRetainedInput() { _input = default; _program = null; }
+    internal override void ClearRetainedInput()
+    {
+        InferenceProgram<TInput, TOutput>? program = _program;
+        TInput? input = _input;
+        _input = default;
+        _program = null;
+        if (program is not null)
+        {
+            try { program.ReleaseInput(input!); }
+            catch (Exception) { }
+        }
+    }
     internal override void ResolveCompletion()
     {
         TOutput? output = Status == InferenceTaskStatus.Completed ? _step.Result : default;

@@ -32,12 +32,20 @@ public static partial class OnnxLoaderExtensions
 /// <summary>All sessions share one weight image. Each session binds its own fixed input shape.</summary>
 public sealed class OnnxTokenModel : IDisposable
 {
+    internal readonly record struct PlanKey(int BatchSize, int SequenceLength, bool Packed);
+    private sealed class CachedPlan(CompiledGraph graph, MemoryReservation metadata) : IDisposable
+    {
+        internal CompiledGraph Graph { get; } = graph;
+        internal int Sessions;
+        public void Dispose() => metadata.Dispose();
+    }
     private readonly Lock _gate = new();
     private readonly ModelLoader _loader;
     private readonly MemoryReservation _resident;
+    private readonly Dictionary<PlanKey, CachedPlan> _plans = [];
     private byte[]? _image;
     private CompiledGraph.TokenWeights? _weights;
-    private int _sessions;
+    private int _sessions, _packedSessions;
 
     internal OnnxTokenModel(ModelLoader loader, byte[] image, MemoryReservation resident, string[] names)
     {
@@ -53,7 +61,7 @@ public sealed class OnnxTokenModel : IDisposable
         => Create(batchSize, sequenceLength, false, cancellationToken);
 
     /// <summary>Request shared, prepacked FP32 projection weights. Falls back to the original
-    /// weights if unavailable. The optional cache stays resident for the model lifetime.</summary>
+    /// weights if unavailable. The optional cache stays resident while compatible sessions are active.</summary>
     public OnnxTokenSession CreatePackedSession(int batchSize, int sequenceLength, CancellationToken cancellationToken = default)
         => Create(batchSize, sequenceLength, true, cancellationToken);
 
@@ -66,43 +74,82 @@ public sealed class OnnxTokenModel : IDisposable
         {
             cancellationToken.ThrowIfCancellationRequested();
             ObjectDisposedException.ThrowIf(_image == null, this);
-            using var parse = _loader.Budget.Reserve(16 << 20);
-            var metadata = _loader.Budget.Reserve(8 << 20);
+            var key = new PlanKey(batchSize, sequenceLength, pack);
+            CachedPlan? cached = null;
+            bool ownCache = false;
+            MemoryReservation? metadata = null;
             MemoryReservation? workspace = null;
             CompiledGraph.TokenWeights? pending = null;
             try
             {
-                var plan = Compiler.Compile(_image, [batchSize, sequenceLength], cancellationToken,
-                    tokens: true, fastTokens: _loader.Kernels.UsesFp32Fma);
-                if (_loader.Kernels.UsesFp32Fma) plan.OptimizeTokens();
-                cancellationToken.ThrowIfCancellationRequested();
+                CompiledGraph plan;
+                if (_plans.TryGetValue(key, out cached)) plan = cached.Graph;
+                else
+                {
+                    using var parse = _loader.Budget.Reserve(16 << 20);
+                    metadata = _loader.Budget.Reserve(8 << 20);
+                    plan = Compiler.Compile(_image, [batchSize, sequenceLength], cancellationToken,
+                        tokens: true, fastTokens: _loader.Kernels.UsesFp32Fma);
+                    if (_loader.Kernels.UsesFp32Fma) plan.OptimizeTokens();
+                    cancellationToken.ThrowIfCancellationRequested();
+                    ownCache = true;
+                }
                 workspace = _loader.Budget.ReserveSession(plan.Graph.Plan.PeakWorkspaceBytes + 512L);
-                if (pack)
+                if (ownCache && pack)
                 {
                     if (_weights == null) pending = plan.TryPackTokens(_loader.Budget, cancellationToken);
                     if ((_weights ?? pending) is { } weights) plan.BindTokenWeights(weights);
                 }
-                var session = new OnnxTokenSession(this, _loader, plan, metadata, workspace);
+                var session = new OnnxTokenSession(this, _loader, plan, key, workspace);
                 cancellationToken.ThrowIfCancellationRequested();
+                if (ownCache)
+                {
+                    cached = new(plan, metadata!);
+                    _plans.Add(key, cached);
+                    metadata = null;
+                }
                 _weights ??= pending;
+                pending = null;
+                cached!.Sessions++;
                 _sessions++;
+                if (plan.UsesPackedWeights) _packedSessions++;
                 return session;
             }
-            catch { pending?.Dispose(); workspace?.Dispose(); metadata.Dispose(); throw; }
+            catch { pending?.Dispose(); workspace?.Dispose(); metadata?.Dispose(); throw; }
         }
     }
 
     private void Free()
     {
-        _weights?.Dispose();
-        _weights = null;
+        foreach (var cached in _plans.Values) cached.Dispose();
+        _plans.Clear();
+        DisposePackedWeights();
         _resident.Dispose();
     }
 
-    internal void Release()
+    private void DisposePackedWeights()
+    {
+        _weights?.Dispose();
+        _weights = null;
+    }
+
+    internal void Release(PlanKey key)
     {
         lock (_gate)
+        {
+            if (_plans.TryGetValue(key, out var cached))
+            {
+                bool packed = cached.Graph.UsesPackedWeights;
+                if (packed) _packedSessions--;
+                if (--cached.Sessions == 0)
+                {
+                    _plans.Remove(key);
+                    cached.Dispose();
+                    if (packed && _packedSessions == 0) DisposePackedWeights();
+                }
+            }
             if (--_sessions == 0 && _image == null) Free();
+        }
     }
 
     public void Dispose()
@@ -119,17 +166,18 @@ public sealed class OnnxTokenSession : IDisposable
 {
     private readonly OnnxTokenModel _owner;
     private readonly ModelLoader _loader;
-    private readonly MemoryReservation _metadata, _workspace;
+    private readonly OnnxTokenModel.PlanKey _key;
+    private readonly MemoryReservation _workspace;
     private CompiledGraph? _plan;
     private float[] _arena;
     private int _state;
 
     internal OnnxTokenSession(OnnxTokenModel owner, ModelLoader loader, CompiledGraph plan,
-        MemoryReservation metadata, MemoryReservation workspace)
+        OnnxTokenModel.PlanKey key, MemoryReservation workspace)
     {
         _owner = owner;
         _loader = loader;
-        _metadata = metadata;
+        _key = key;
         _workspace = workspace;
         _plan = plan;
         Inputs = Array.AsReadOnly(plan.Graph.Tensors.Take(owner.InputNames.Count).ToArray());
@@ -201,7 +249,6 @@ public sealed class OnnxTokenSession : IDisposable
         _arena = [];
         _plan = null;
         _workspace.Dispose();
-        _metadata.Dispose();
-        _owner.Release();
+        _owner.Release(_key);
     }
 }

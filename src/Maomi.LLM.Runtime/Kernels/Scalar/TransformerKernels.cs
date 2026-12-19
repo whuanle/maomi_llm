@@ -45,10 +45,20 @@ public static class TransformerKernels
     /// <summary>Stable row softmax. A zero-width row has no output elements.</summary>
     public static void SoftmaxRows(ReadOnlySpan<float> input, Span<float> output,
         int rows, int columns, CancellationToken cancellationToken = default)
+        => SoftmaxRowsCore(input, output, rows, columns, false, cancellationToken);
+
+    internal static void SoftmaxRowsInPlace(ReadOnlySpan<float> input, Span<float> output,
+        int rows, int columns, CancellationToken cancellationToken = default)
+        => SoftmaxRowsCore(input, output, rows, columns, true, cancellationToken);
+
+    private static void SoftmaxRowsCore(ReadOnlySpan<float> input, Span<float> output,
+        int rows, int columns, bool allowInPlace, CancellationToken cancellationToken)
     {
         int count = TensorOps.ElementCount(rows, columns);
         if (input.Length != count || output.Length != count) throw new ArgumentException("Softmax shape mismatch.");
-        TensorOps.RequireDistinct(input, output); TensorOps.RequireFinite(input, cancellationToken);
+        if (allowInPlace) TensorOps.RequireSameOrDistinct(input, output);
+        else TensorOps.RequireDistinct(input, output);
+        TensorOps.RequireFinite(input, cancellationToken);
         if (count == 0) return;
         for (int r = 0; r < rows; r++)
         {

@@ -9,6 +9,7 @@ public sealed class VerdictSmallProgram(CpuKernelDispatch kernels) : InferencePr
     // Two residual/normalization blocks, four attention or FFN blocks, one score per token.
     private static int ScratchBytes(int rows) => checked(rows * (6 * 384 + 1) * sizeof(float));
     public override int WorkspaceBytes => ScratchBytes(512);
+    public override bool ReuseWorkspaceAcrossYields => true;
     public override long OperationStateBytes => 32 * 1024 * 1024;
     public override int GetWorkspaceBytes(DecisionWork input) => input.Request is null ? 0 : WorkspaceBytes;
     public override long GetOperationStateBytes(DecisionWork input) => input.Request is null ? input.TokenizerStateBytes : OperationStateBytes;

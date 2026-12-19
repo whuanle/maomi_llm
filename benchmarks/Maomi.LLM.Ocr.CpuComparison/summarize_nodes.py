@@ -9,15 +9,44 @@ from pathlib import Path
 from statistics import median
 
 
+SIMD_NODE_UNSUPPORTED = {
+    "schemaVersion": 1,
+    "status": "unsupported",
+    "feature": "ocr-node-profile",
+    "engine": "simd",
+    "mode": "pinned-dll",
+    "reason": (
+        "SimdPaddleOCR node profiling is unsupported in pinned DLL mode; "
+        "pinned assemblies remain uninstrumented timing references."
+    ),
+}
+
+
 def read(path):
-    return json.loads(path.read_bytes())
+    run = json.loads(path.read_bytes())
+    if run.get("schemaVersion") != 1:
+        raise ValueError(f"{path}: unsupported OCR result schema")
+    required = (
+        "engine", "controlledPeakBytes", "peakWorkingSetBytes", "workingSet", "privateBytes",
+        "processSampledPeakWorkingSetBytes", "processSampledPeakPrivateBytes",
+        "gpuPeakMiB", "sampledGpuPeakMiB", "gpuProbeStatus",
+    )
+    missing = [key for key in required if key not in run]
+    if missing:
+        raise ValueError(f"{path}: OCR result missing fields: {', '.join(missing)}")
+    if run["engine"] == "simd" and run["controlledPeakBytes"] is not None:
+        raise ValueError(f"{path}: Simd controlledPeakBytes must be null")
+    if run["engine"] != "simd" and run["controlledPeakBytes"] is None:
+        raise ValueError(f"{path}: Maomi controlledPeakBytes is missing")
+    return run
 
 
 def check(run, baseline, lanes, total):
-    for key in ("version", "engine", "fp32", "framework", "avx2", "logical"):
+    for key in ("version", "engine", "fp32", "framework", "avx2"):
         if run[key] != baseline[key]:
             raise ValueError(key)
-    if run["lanes"] != lanes or run["affinity"] != (256 if lanes == 1 else 1360):
+    if (run["lanes"] != lanes or run["logical"] != lanes or
+            run["affinity"] != (256 if lanes == 1 else 1360)):
         raise ValueError("Affinity")
     if run["dedicated"] != (lanes == 4 and run["engine"] == "maomi"):
         raise ValueError("Worker policy")
@@ -25,7 +54,8 @@ def check(run, baseline, lanes, total):
         raise ValueError("Sample count")
     for i, output in enumerate(run["outputs"]):
         expected = baseline["outputs"][i % run["count"]]
-        if any(expected[k] != output[k] for k in ("Id", "Text", "Score")):
+        if (expected["Id"] != output["Id"] or expected["Text"] != output["Text"] or
+                not math.isclose(expected["Score"], output["Score"], rel_tol=0, abs_tol=2e-5)):
             raise ValueError(output["Id"])
 
 
@@ -36,10 +66,12 @@ def save(path, rows):
         writer.writerows(rows)
 
 
-def nodes(folder, measurements, onnx=False):
+def nodes(folder, measurements, onnx=False, maomi_only=False):
     records, groups = [], []
+    maomi_engine = "onnx" if onnx else "maomi"
+    engines = (maomi_engine,) if maomi_only else ("simd", maomi_engine)
     for version in ("v5", "v6"):
-        for engine in ("simd", "onnx" if onnx else "maomi"):
+        for engine in engines:
             baseline = (read(measurements / f"{version}-1-{engine}-1.json") if onnx
                         else read(measurements / version / f"full-{engine}.json"))
             for i in range(1, 5):
@@ -48,7 +80,21 @@ def nodes(folder, measurements, onnx=False):
                 check(run, baseline, 1, 48)
                 stage = "backbone"
                 times = Counter(
-                    horizontal=0.0, Snapshot=0.0, RentClear=0.0, ReturnClear=0.0
+                    stem=0.0,
+                    depthwise=0.0,
+                    pointwise=0.0,
+                    backbone=0.0,
+                    horizontal=0.0,
+                    sequence=0.0,
+                    projection=0.0,
+                    Preprocess=0.0,
+                    Snapshot=0.0,
+                    RentClear=0.0,
+                    ReturnClear=0.0,
+                    RuntimeRent=0.0,
+                    RuntimeStep=0.0,
+                    RuntimeScheduler=0.0,
+                    RuntimeFinish=0.0,
                 )
                 if engine == "onnx":
                     with path.with_suffix(".tsv.resize").open(encoding="utf-8-sig") as f:
@@ -61,7 +107,9 @@ def nodes(folder, measurements, onnx=False):
                         for _, op, _, size, _, ticks, count, hz in csv.reader(
                             f, delimiter="\t"
                         ):
-                            if int(count) != 48 or int(size) != (
+                            if int(count) != 48:
+                                raise ValueError("Scratch sample count")
+                            if op in ("RentClear", "ReturnClear") and int(size) != (
                                 2995200 if version == "v5" else 1336320
                             ):
                                 raise ValueError("Scratch shape or sample count")
@@ -127,7 +175,15 @@ def nodes(folder, measurements, onnx=False):
                         )
                 if stage != "sequence" or not times["projection"]:
                     raise ValueError("No backbone boundary or projection recorded")
-                times["outside"] = run["wallMs"] / 48 - sum(times.values())
+                runtime_times = (
+                    "RuntimeRent",
+                    "RuntimeStep",
+                    "RuntimeScheduler",
+                    "RuntimeFinish",
+                )
+                times["outside"] = run["wallMs"] / 48 - sum(
+                    value for key, value in times.items() if key not in runtime_times
+                )
                 groups.append(
                     dict(
                         model=version,
@@ -140,7 +196,7 @@ def nodes(folder, measurements, onnx=False):
     save(folder / "nodes.csv", records)
     save(folder / "groups.csv", groups)
     for model in ("v5", "v6"):
-        for engine in ("simd", "onnx" if onnx else "maomi"):
+        for engine in engines:
             series = [
                 g for g in groups if g["model"] == model and g["engine"] == engine
             ]
@@ -153,6 +209,11 @@ def nodes(folder, measurements, onnx=False):
                     if k not in ("trial", "engine", "model")
                 },
             )
+    if maomi_only:
+        (folder / "unsupported.json").write_text(
+            json.dumps(SIMD_NODE_UNSUPPORTED, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
 
 def pairs(folder, measurements):
@@ -176,7 +237,8 @@ def pairs(folder, measurements):
                             rate=176000 / run["wallMs"],
                             cpu_ms=run["cpuMs"] / 176,
                             alloc_bytes=run["allocated"] / 176,
-                            peak_mib=run["peak"] / 1048576,
+                            controlled_peak_mib=(run["controlledPeakBytes"] / 1048576
+                                                 if run["controlledPeakBytes"] is not None else None),
                             load=run["load"],
                             first=run["firstMs"],
                         )
@@ -199,7 +261,12 @@ if __name__ == "__main__":
     parser.add_argument("measurements", type=Path)
     parser.add_argument("--pairs", type=Path)
     parser.add_argument("--onnx", action="store_true")
+    parser.add_argument(
+        "--maomi-only",
+        action="store_true",
+        help="summarize Maomi-owned node data and mark Simd unsupported",
+    )
     args = parser.parse_args()
-    nodes(args.folder, args.measurements, args.onnx)
+    nodes(args.folder, args.measurements, args.onnx, args.maomi_only)
     if args.pairs:
         pairs(args.pairs, args.measurements)

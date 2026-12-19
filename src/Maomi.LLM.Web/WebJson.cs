@@ -17,7 +17,6 @@ public sealed record ApiError(string Message);
 [JsonSerializable(typeof(DecisionRequest))]
 [JsonSerializable(typeof(Decision))]
 [JsonSerializable(typeof(ImageRequest))]
-[JsonSerializable(typeof(DocumentRequest))]
 [JsonSerializable(typeof(DocumentResult))]
 [JsonSerializable(typeof(Line))]
 [JsonSerializable(typeof(PpOcrV6Box[]))]

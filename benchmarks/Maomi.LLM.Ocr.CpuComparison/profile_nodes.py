@@ -8,6 +8,11 @@ parser = argparse.ArgumentParser()
 parser.add_argument("simd", type=Path)
 parser.add_argument("output", type=Path)
 parser.add_argument("--onnx", action="store_true")
+parser.add_argument(
+    "--maomi-only",
+    action="store_true",
+    help="skip Simd source instrumentation for pinned-DLL profiling",
+)
 args = parser.parse_args()
 out = args.output.resolve()
 out.mkdir(parents=True, exist_ok=False)
@@ -15,6 +20,21 @@ simd = args.simd.resolve()
 maomi = Path("src/Maomi.LLM.Runtime.Ocr.PaddleCtc")
 engine = simd / "external/SimdOnnx/src/Sdcb.SimdOnnx"
 project = ET.Element("Project")
+
+
+def probe_type(name):
+    return "OcrNodeCost_" + "".join(c if c.isalnum() or c == "_" else "_" for c in name)
+
+
+def instrument_type(text, name):
+    return text.replace("NodeCost", probe_type(name))
+
+
+def write_probe(name):
+    probe = instrument_type(node_cost_source, name)
+    path = out / f"{probe_type(name)}.cs"
+    path.write_text(probe, encoding="utf-8")
+    return path
 
 
 def instrument(name, files):
@@ -25,23 +45,23 @@ def instrument(name, files):
         "ItemGroup",
         Condition=f"'$(MSBuildProjectName)' == '{name}' And '$(TargetFramework)' == '{framework}'",
     )
+    probe = write_probe(name)
     for file, changes in files.items():
         text = file.read_text(encoding="utf-8-sig")
         for before, after in changes:
             if text.count(before) != 1:
                 raise ValueError(f"Check pinned source {file}: {before}")
-            text = text.replace(before, after)
+            text = text.replace(before, instrument_type(after, name))
         dest = out / file.name
         dest.write_text(text, encoding="utf-8")
         ET.SubElement(group, "Compile", Remove=str(file.resolve()))
         ET.SubElement(group, "Compile", Include=str(dest))
-    ET.SubElement(group, "Compile", Include=str(out / "NodeCost.cs"))
+    ET.SubElement(group, "Compile", Include=str(probe))
 
 
 # Single request lane only. Collect per-node ticks, with names assigned during
 # the untimed first request. Hold I/O until process exit.
-(out / "NodeCost.cs").write_text(
-    """
+node_cost_source = """
 using System.Diagnostics;
 
 internal static class NodeCost
@@ -74,9 +94,7 @@ internal static class NodeCost
         if (runs > 5) Costs[id] += Stopwatch.GetTimestamp() - start;
     }
 }
-""",
-    encoding="utf-8",
-)
+"""
 instrument(
     "Maomi.LLM.Runtime",
     {
@@ -85,15 +103,95 @@ instrument(
                 "_rentLength = bytes;",
                 """
             _rentLength = bytes;
-            NodeCost.Begin();
             if (NodeCost.First) {
                 NodeCost.Labels[0] = $"RentClear\\tClear\\t{bytes}\\t-";
                 NodeCost.Labels[1] = $"ReturnClear\\tClear\\t{bytes}\\t-";
             }""",
             ),
             (
-                "_bytes.AsSpan(0,_rentLength).Clear();",
-                "long start = NodeCost.Start(); _bytes.AsSpan(0,_rentLength).Clear(); NodeCost.End(1, start);",
+                "if (clear) { _bytes.AsSpan(0, _rentLength).Clear(); _dirty = false; }",
+                "if (clear) { long start = NodeCost.Start(); _bytes.AsSpan(0, _rentLength).Clear(); NodeCost.End(1, start); _dirty = false; }",
+            ),
+        ],
+        Path("src/Maomi.LLM.Runtime/Inference/InferenceRuntime.Execution.cs"): [
+            (
+                "Budget.CpuScheduler.Execute(work, static (state, _) => ExecuteStep(state), work.Stop.Token);",
+                """NodeCost.Begin();
+                if (NodeCost.First) {
+                    NodeCost.Labels[1014] = "RuntimeRent\\tWorkspace\\t-\\t-";
+                    NodeCost.Labels[1015] = "RuntimeStep\\tProgram\\t-\\t-";
+                    NodeCost.Labels[1016] = "RuntimeScheduler\\tPermit\\t-\\t-";
+                    NodeCost.Labels[1017] = "RuntimeFinish\\tPublish\\t-\\t-";
+                }
+                long schedulerStart = NodeCost.Start();
+                Budget.CpuScheduler.Execute(work, static (state, _) => ExecuteStep(state), work.Stop.Token);""",
+            ),
+            (
+                "byte[] workspace = work.Scratch.Rent(work.WorkspaceBytes, work.Allowance);",
+                """long rentStart = NodeCost.Start();
+                    byte[] workspace = work.Scratch.Rent(work.WorkspaceBytes, work.Allowance);
+                    NodeCost.End(1014, rentStart);""",
+            ),
+            (
+                "try { work.StepComplete = work.Step(scope); }\n            finally { scope.Active = false; }",
+                """long stepStart = NodeCost.Start();
+            try { work.StepComplete = work.Step(scope); }
+            finally { scope.Active = false; NodeCost.End(1015, stepStart); }""",
+            ),
+            (
+                "complete = work.StepComplete;",
+                "complete = work.StepComplete;\n                NodeCost.End(1016, schedulerStart);",
+            ),
+            (
+                "if (finish) { if (work.CancellationRequested) SignalCancellation(work); Finish(work, complete, failure); }",
+                """if (finish) {
+                long finishStart = NodeCost.Start();
+                if (work.CancellationRequested) SignalCancellation(work);
+                Finish(work, complete, failure);
+                NodeCost.End(1017, finishStart);
+            }""",
+            ),
+        ],
+        Path("src/Maomi.LLM.Runtime/Kernels/PackedLinear.cs"): [
+            (
+                """int tileRows = cpu.UsesFp32Fma && scratch.Length / Columns >= FastTileRows
+            ? FastTileRows : Rows;""",
+                """int tileRows = cpu.UsesFp32Fma && scratch.Length / Columns >= FastTileRows
+            ? FastTileRows : Rows;
+        if (NodeCost.First) {
+            NodeCost.Labels[1018] = "CTCProjection\\tMatMul\\t-\\t-";
+            NodeCost.Labels[1019] = "CTCReduce\\tTrackExp\\t-\\t-";
+            NodeCost.Labels[1020] = "CTCFinalize\\tProbability\\t-\\t-";
+        }""",
+            ),
+            (
+                "            Compute(cpu, a.Slice(r * Inner, batch * Inner), _panels, bias, scratch, batch, Inner, Columns, true, ct);",
+                """            long projectionStart = NodeCost.Start();
+            Compute(cpu, a.Slice(r * Inner, batch * Inner), _panels, bias, scratch, batch, Inner, Columns, true, ct);
+            NodeCost.End(1018, projectionStart);""",
+            ),
+            (
+                "                float max = RowSoftmax.Maximum(row, cpu.Mode == CpuKernelMode.Avx2, ct);",
+                """                long reduceStart = NodeCost.Start();
+                float max = RowSoftmax.Maximum(row, cpu.Mode == CpuKernelMode.Avx2, ct);""",
+            ),
+            (
+                """                    scores[r + i] = 0;
+                    continue;""",
+                """                    scores[r + i] = 0;
+                    NodeCost.End(1019, reduceStart);
+                    continue;""",
+            ),
+            (
+                "                float score = (float)(1 / sum);",
+                """                NodeCost.End(1019, reduceStart);
+                long finalizeStart = NodeCost.Start();
+                float score = (float)(1 / sum);""",
+            ),
+            (
+                "                scores[r + i] = skipZeroClassScore && best == 0 ? 0 : score;",
+                """                scores[r + i] = skipZeroClassScore && best == 0 ? 0 : score;
+                NodeCost.End(1020, finalizeStart);""",
             ),
         ]
     },
@@ -110,6 +208,18 @@ instrument(
         long start = NodeCost.Start();
         byte[] pixels = image.CopyPackedPixels(maxPixelBytes, cancellationToken);
         NodeCost.End(1021, start);""",
+            ),
+            (
+                "byte[] pixels = ArrayPool<byte>.Shared.Rent(length);",
+                """byte[] pixels = ArrayPool<byte>.Shared.Rent(length);
+        NodeCost.Begin();
+        if (NodeCost.First) NodeCost.Labels[1021] = "Snapshot\\tCopyPixels\\t-\\t-";
+        long snapshotStart = NodeCost.Start();""",
+            ),
+            (
+                "return new(pixels, length, image.Width, image.Height, image.Format, true);",
+                """NodeCost.End(1021, snapshotStart);
+            return new(pixels, length, image.Width, image.Height, image.Format, true);""",
             ),
         ],
         maomi / "PaddleCtcProgram.cs": [
@@ -142,12 +252,16 @@ instrument(
             var begin = NodeCost.Start();""",
             ),
             (
-                "node.Alpha, node.Beta, ct);\n                continue;",
-                "node.Alpha, node.Beta, ct);\n                NodeCost.End(index, begin); continue;",
+                "cpu.HardSwish(Buffer(arena, node.Inputs[0]), Buffer(arena, g.Nodes[++i].Output), node.Alpha, node.Beta, ct);\n                continue;",
+                "cpu.HardSwish(Buffer(arena, node.Inputs[0]), Buffer(arena, g.Nodes[++i].Output), node.Alpha, node.Beta, ct);\n                NodeCost.End(index, begin); continue;",
             ),
             (
                 "if (trace is null) continue;",
                 "NodeCost.End(index, begin); if (trace is null) continue;",
+            ),
+            (
+                "else trace.Node(node.Name, result);",
+                "else trace.Node(node.Name, result);\n            NodeCost.End(index, begin);",
             ),
         ],
         maomi / "CtcProjection.cs": [
@@ -164,9 +278,10 @@ instrument(
         ],
     },
 )
-instrument(
-    "Sdcb.SimdPaddleOCR",
-    {
+if not args.maomi_only:
+    instrument(
+        "Sdcb.SimdPaddleOCR",
+        {
         engine / "Engine/Session.cs": [
             (
                 "try { Exec(n); }",
@@ -208,8 +323,8 @@ instrument(
                 "session.IntraOpThreads))\n            {\n                NodeCost.End(1023, begin);\n                if (matMulStarted",
             ),
         ],
-    },
-)
+        },
+    )
 if args.onnx:
     onnx = Path("src/Maomi.LLM.Runtime.Onnx")
     instrument("Maomi.LLM.Runtime.Onnx", {

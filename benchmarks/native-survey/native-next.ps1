@@ -10,9 +10,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $name = 'Maomi.LLM.ModelScaling.Benchmarks'
-$demo = 'Maomi.LLM.Ocr.Demo'
 $old = (Resolve-Path "$Before/build/bin/$name/release").Path
-$oldDemo = (Resolve-Path "$Before/build/bin/$demo/release/$demo.exe").Path
 $inventory = Import-Csv "$Before/survey.csv" | Where-Object lanes -eq 1
 if ($inventory.Count -ne 30) { throw "Expected the original 30 non-OCR configurations." }
 if (Test-Path $Output) { throw "Choose a new output directory." }
@@ -20,8 +18,6 @@ $root = (New-Item -Type Directory $Output).FullName
 $settings = @{DOTNET_PROCESSOR_COUNT='4'; DOTNET_TieredCompilation='0'; TRANSLATION_CPU_MASK='1360'
               MAOMI_SURVEY_LONG='0'; MAOMI_SURVEY_WARM_ALL='0'}
 $previous = @{}
-$process = [Diagnostics.Process]::GetCurrentProcess()
-$mask = $process.ProcessorAffinity
 function Invoke-ScalingRun([string]$Directory, [string]$FileName, [string[]]$Options) {
     & "$Directory/$name.exe" $Models @Options > "$root/$FileName.csv"
     if ($LASTEXITCODE) { throw "Benchmark failed for $FileName" }
@@ -31,10 +27,8 @@ try {
         $previous[$key] = [Environment]::GetEnvironmentVariable($key)
         [Environment]::SetEnvironmentVariable($key, $settings[$key])
     }
-    foreach ($project in $name,$demo) {
-        dotnet build "$PSScriptRoot/../$project" -c Release --artifacts-path "$root/build" -p:NuGetAudit=false -v:q -m:4
-        if ($LASTEXITCODE) { throw "Build failed for $project" }
-    }
+    dotnet build "$PSScriptRoot/../$name" -c Release --artifacts-path "$root/build" -p:NuGetAudit=false -v:q -m:4
+    if ($LASTEXITCODE) { throw "Build failed for $name" }
     $new = "$root/build/bin/$name/release"
     Invoke-ScalingRun $new 'final' @('--survey')
     Invoke-ScalingRun $new 'final-scale' @()
@@ -61,20 +55,9 @@ try {
     Invoke-ScalingRun $old 'repeat-old-2' $repeat
     Invoke-ScalingRun $new 'scale-check-new' @()
     Invoke-ScalingRun $old 'scale-check-old' @()
-    $page = @('oxr',"$Models/oxr-1.0/model.safetensors",'tests/fixtures/real-models/ocr','auto','1','1')
-    $process.ProcessorAffinity = 256
-    & $oldDemo @page "$root/oxr-before.json"
-    if ($LASTEXITCODE) { throw 'Old page recognition failed' }
-    foreach ($threads in 1,4) {
-        $process.ProcessorAffinity = if ($threads -eq 4) { 1360 } else { 256 }
-        & "$root/build/bin/$demo/release/$demo.exe" @page "$root/oxr-$threads.json" $threads
-        if ($LASTEXITCODE) { throw "Page recognition failed at $threads" }
-    }
-    $process.ProcessorAffinity = $mask
     & "$PSScriptRoot/ocr.ps1" -BorrowComparison -Output "$root/ocr" -Models $Models -Measurements $Measurements -V5 $V5 -V6 $V6 -SimdRoot $SimdRoot
     python "$PSScriptRoot/compare_native.py" $Before $root "$root/results"
     if ($LASTEXITCODE) { throw 'Comparison failed' }
 } finally {
-    $process.ProcessorAffinity = $mask
     foreach ($key in $previous.Keys) { [Environment]::SetEnvironmentVariable($key, $previous[$key]) }
 }

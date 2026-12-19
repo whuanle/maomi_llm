@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 2,
+  "backend": "cpu",
+  "request_samples": {
+    "rule": "Each measured request contributes one latency sample; aggregate CSV rows preserve the original request count.",
+    "nonocr": "100 requests per lane after warmup, except jev-event uses 4096 requests per lane.",
+    "extra": "At least 100 requests per lane; the exact count comes from the process report.",
+    "ocr": "176 OCR lines per trial and lane configuration; final percentiles pool request samples across trials.",
+    "onnx": "176 OCR lines per trial and lane configuration; final percentiles pool request samples across trials."
+  },
+  "timing": {
+    "load": "Fresh-process model read, validation, parse and benchmark session/runtime initialization, milliseconds.",
+    "phases": "All supported suites expose model/session phase milliseconds whose sum equals the complete load time.",
+    "first": "First model request after loading, milliseconds.",
+    "hot": "Subsequent request samples; report P50/P95/P99 and aggregate throughput."
+  },
+  "cpu": {
+    "load_and_first": "Process CPU delta in milliseconds for each phase.",
+    "hot": "Process CPU delta divided by measured request count."
+  },
+  "managed_allocation": {
+    "load_and_first": "GC total-allocation delta for each phase.",
+    "hot": "GC total-allocation delta divided by measured request count."
+  },
+  "memory": {
+    "controlled": "Runtime MemoryBudget.HighWaterBytes for Maomi-controlled loaders; null for Simd, and never inferred from process memory.",
+    "process_counter": "peakWorkingSetBytes is the process-reported RSS peak; it is process memory, not controlled allocation.",
+    "rss": "Maximum working-set bytes observed by an external 50 ms process sampler; it is not a continuous peak counter.",
+    "private": "Maximum private-memory bytes observed by an external 50 ms process sampler; it is not a continuous peak counter.",
+    "managed_heap": "Maximum of in-process GC.GetTotalMemory(false) samples across load, first request and measured work; not a continuous heap or allocation counter.",
+    "phase_deltas": "In-process working-set/private samples around load and first request.",
+    "legacy_policy": "OCR artifacts without controlledPeakBytes fail validation; no fallback to peak or process RSS is permitted."
+  },
+  "gpu": {
+    "value_unit": "MiB",
+    "unavailable_value": null,
+    "probe_status": "Always retained separately; unavailable and no sample never mean zero."
+  },
+  "output": {
+    "validation": "Every measured output must remain stable across requests and trials.",
+    "hash": "Deterministic SHA-256 of the canonical output representation when the process did not provide one."
+  },
+  "provenance": {
+    "source": "Git commit plus tracked/untracked worktree identity captured before and after the serialized suite.",
+    "inputs": "Resolved path, display path, bytes, SHA-256, engine role and catalog lineage per benchmark input.",
+    "simd": "Pinned source/submodule commit and assembly provenance from the benchmark runner.",
+    "artifacts": "SHA-256 identity of the benchmark executable, managed Runtime assemblies and pinned Simd assemblies, checked before/after every process."
+  }
+}

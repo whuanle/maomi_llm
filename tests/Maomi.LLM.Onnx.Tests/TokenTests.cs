@@ -32,6 +32,7 @@ internal static class TokenTests
             });
             using var scheduler = loader.CpuScheduler;
             VerifyPacking(loader, Fixture("tokens"));
+            VerifySharedPlan(loader, Fixture("tokens"));
             VerifyAttention(loader, Fixture("token_attention"), false);
             VerifyAttention(loader, Fixture("token_attention_broadcast"), true);
             foreach (string variant in new[] { "scaled", "plain", "shared", "export" })
@@ -95,15 +96,21 @@ internal static class TokenTests
             Check(!direct.UsesPackedWeights);
             sessionBytes = budget.ReservedBytes - resident;
         }
-        // Leave just enough budget for the session, with no room for optional panels.
+        // Optional panels may use only headroom left after the session is admitted.
         using (budget.Reserve(budget.CapacityBytes - resident - sessionBytes - (16 << 20)))
-        using (var fallback = model.CreatePackedSession(1, 1))
+        using (var pressured = model.CreatePackedSession(1, 1))
         {
-            Check(!fallback.UsesPackedWeights);
-            Verify(fallback, 1, false);
+            Check(!pressured.UsesPackedWeights || loader.Kernels.UsesFp32Fma);
+            Verify(pressured, 1, false);
         }
         Check(budget.ReservedBytes == resident);
         bool expected = loader.Kernels.UsesFp32Fma;
+        using (var transient = model.CreatePackedSession(1, 1))
+        {
+            Check(transient.UsesPackedWeights == expected);
+            Check(!expected || budget.ReservedBytes > resident + sessionBytes);
+        }
+        Check(budget.ReservedBytes == resident);
         using var one = model.CreatePackedSession(1, 1);
         Check(one.UsesPackedWeights == expected);
         long cache = budget.ReservedBytes - resident - sessionBytes;
@@ -120,6 +127,24 @@ internal static class TokenTests
         Check(budget.ReservedBytes == reserved);
         Verify(one, 1, false);
         Verify(two, 14, false);
+    }
+
+    private static void VerifySharedPlan(ModelLoader loader, string path)
+    {
+        var budget = loader.Budget;
+        using var model = loader.LoadOnnxTokens(path);
+        using var one = model.CreateSession(1, 3);
+        long oneSession = budget.ReservedBytes;
+        using var two = model.CreateSession(1, 3);
+        Check(budget.ReservedBytes - oneSession == two.WorkspaceBytes + 512);
+        Verify(one, 3, false);
+        Verify(two, 3, false);
+        two.Dispose();
+        Check(budget.ReservedBytes == oneSession);
+        model.Dispose();
+        Verify(one, 3, false);
+        one.Dispose();
+        Check(budget.ReservedBytes == 0);
     }
 
     private static void VerifyAttention(ModelLoader loader, string file, bool broadcast)

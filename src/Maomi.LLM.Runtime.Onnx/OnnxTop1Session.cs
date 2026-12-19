@@ -19,9 +19,8 @@ public sealed partial class OnnxModel
             cancellationToken.ThrowIfCancellationRequested();
             var projection = _plan!.MatchProjection(_loader.Kernels);
             int rows = Output.Elements / Output.Shape[^1];
-            int length = checked((projection?.Peak ?? WorkspaceBytes / sizeof(float)) + 2 * rows);
-            var session = _loader.Budget.ReserveSession(length * 4L + 512 + _plan.WorkerBytes(_loader));
             MemoryReservation? extra = null;
+            MemoryReservation? session = null;
             try
             {
                 var weights = _projectionWeights;
@@ -35,7 +34,22 @@ public sealed partial class OnnxModel
                     }
                     if (extra != null) weights = _plan.Pack(projection, cancellationToken);
                 }
-                var result = new OnnxTop1Session(this, _loader, _plan, session, projection, weights, length, rows);
+                int peak = projection == null ? WorkspaceBytes / sizeof(float) : projection.Peak;
+                int length = checked(peak + 2 * rows);
+                try
+                {
+                    session = _loader.Budget.ReserveSession(length * 4L + 512 + _plan.WorkerBytes(_loader));
+                }
+                catch (EngineException error) when (error is { Code: EngineError.BudgetExceeded, ObjectName: "memory" } &&
+                    extra != null && projection != null)
+                {
+                    extra.Dispose();
+                    extra = null;
+                    weights = null;
+                    length = checked(projection.Peak + 2 * rows);
+                    session = _loader.Budget.ReserveSession(length * 4L + 512 + _plan.WorkerBytes(_loader));
+                }
+                var result = new OnnxTop1Session(this, _loader, _plan, session!, projection, weights, length, rows);
                 cancellationToken.ThrowIfCancellationRequested();
                 if (extra != null)
                 {
@@ -48,7 +62,7 @@ public sealed partial class OnnxModel
             catch
             {
                 extra?.Dispose();
-                session.Dispose();
+                session?.Dispose();
                 throw;
             }
         }

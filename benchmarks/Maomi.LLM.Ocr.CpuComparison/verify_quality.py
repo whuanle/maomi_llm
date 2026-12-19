@@ -102,11 +102,9 @@ def verify(args, version, model, dictionary):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    for arg in ("fast", "strict", "v5", "simd"):
+    for arg in ("fast", "strict", "v5", "v6"):
         parser.add_argument("--" + arg, type=Path, required=True)
     args = parser.parse_args()
     print("ORT", ort.__version__, "OpenCV", cv2.__version__)
     verify(args, "v5", args.v5 / "original.onnx", args.fast / "dict.txt")
-    verify(
-        args, "v6", args.simd / "models/rec.onnx", args.simd / "models/ppocr_keys.txt"
-    )
+    verify(args, "v6", args.v6 / "original.onnx", args.fast / "dict-v6.txt")

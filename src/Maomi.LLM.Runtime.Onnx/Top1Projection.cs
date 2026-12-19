@@ -81,13 +81,26 @@ internal sealed partial class CompiledGraph
         int inner = p.Weights.Shape[0];
         var input = Read(arena, p.Input);
         var bias = Constant(p.Bias);
+        if (packed != null)
+        {
+            try
+            {
+                packed.Top1(cpu, input, bias,
+                    arena.AsSpan(p.Offset, packed.PreferredScratchElements(cpu)),
+                    indices, scores, ct, skipBlank);
+            }
+            catch (InvalidDataException error)
+            {
+                throw new ArgumentException("Non-finite Top1 input.", error);
+            }
+            return;
+        }
         for (int first = 0; first < indices.Length; first += p.TileRows)
         {
             int rows = Math.Min(p.TileRows, indices.Length - first);
             var batch = input.Slice(first * inner, rows * inner);
             var tile = arena.AsSpan(p.Offset, rows * width);
-            if (packed != null) packed.Project(cpu, batch, bias, tile, ct);
-            else cpu.Linear(batch, Constant(p.Weights), bias, tile, rows, inner, width, ct);
+            cpu.Linear(batch, Constant(p.Weights), bias, tile, rows, inner, width, ct);
             OutputSoftmax(tile, tile, width, ct, indices.Slice(first, rows), scores.Slice(first, rows), skipBlank);
         }
     }

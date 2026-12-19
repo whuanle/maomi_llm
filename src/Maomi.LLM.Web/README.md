@@ -66,11 +66,11 @@ Invoke-RestMethod http://localhost:8080/v1/translations -Headers $headers -Metho
 | /v1/decisions | jevos-v4 | `evidence`、`question` | answer、yesProbability |
 | /v1/ocr/line | pp-ocrv6-tiny-rec-gguf-f16 | `image`，裁好的文字行 | text、confidence |
 | /v1/ocr/detect | pp-ocrv6-tiny-det-onnx | `image`，正向页面 | 文字框数组，含 x、y、width、height、score |
-| /v1/ocr/document | oxr-1.0 | `image`，可选 `maxNewTokens`，范围 1–256，默认 128 | text、termination |
+| /v1/ocr/document | indra-ocr | `image` | text、termination |
 
-在「整页识别」下启用 [Indra OCR](../Maomi.LLM.Runtime.Ocr.Indra/README.md) 后，以上三个 OCR 接口都可使用 `model = 'indra-ocr'`。整页接口逐行返回以换行符分隔的纯文本，`termination` 为 `Completed`，忽略 `maxNewTokens`。输入应为正向横排图片。
+在「整页识别」下启用 [Indra OCR](../Maomi.LLM.Runtime.Ocr.Indra/README.md) 后，以上三个 OCR 接口都可使用 `model = 'indra-ocr'`。整页接口逐行返回以换行符分隔的纯文本，`termination` 为 `Completed`。输入应为正向横排图片。
 
-图片字段传 PNG 或 JPEG 字节的 Base64 字符串，去掉 data URI 前缀。编码前最多 4 MiB，宽高各不超过 4096，解码后的 RGB 最多 16 MiB。OXR 返回 `TokenLimit` 表示达到生成上限。翻译语言代码随模型变化，例如 PLaMo 简体中文使用 `zh-hans`。
+图片字段传 PNG 或 JPEG 字节的 Base64 字符串，去掉 data URI 前缀。编码前最多 4 MiB，宽高各不超过 4096，解码后的 RGB 最多 16 MiB。翻译语言代码随模型变化，例如 PLaMo 简体中文使用 `zh-hans`。
 
 ```powershell
 $body = @{

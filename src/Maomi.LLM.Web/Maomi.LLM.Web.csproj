@@ -31,7 +31,6 @@
     <ProjectReference Include="../Maomi.LLM.Runtime.Jev.JevOS.V5/Maomi.LLM.Runtime.Jev.JevOS.V5.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.StbImageSharp/Maomi.LLM.Runtime.Ocr.StbImageSharp.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.Indra/Maomi.LLM.Runtime.Ocr.Indra.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.Oxr/Maomi.LLM.Runtime.Ocr.Oxr.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PpOcrV5/Maomi.LLM.Runtime.Ocr.PpOcrV5.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Translation.Hunyuan/Maomi.LLM.Runtime.Translation.Hunyuan.csproj" />

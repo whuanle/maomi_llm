@@ -7,9 +7,9 @@ internal enum Op
 {
     Gather, Cast, Expand, Where, Equal, ConstantOfShape,
     Identity, Reshape, Flatten, Squeeze, Unsqueeze, Shape, Transpose, Slice, Concat,
-    Add, Sub, Mul, Div, Pow, Relu, Clip, HardSigmoid, Sigmoid, Sqrt, Erf, Softmax,
+    Add, Sub, Mul, Div, Pow, Relu, Clip, HardSigmoid, HardSwish, Sigmoid, Sqrt, Erf, Softmax,
     Gemm, MatMul, Resize, ConvTranspose, Conv, BatchNormalization, MaxPool, AveragePool, GlobalAveragePool, ReduceMean,
-    AttentionScratch, TokenAttention
+    LSTM, AttentionScratch, TokenAttention
 }
 
 internal sealed class Instruction(Op op, Value[] inputs)
@@ -17,6 +17,7 @@ internal sealed class Instruction(Op op, Value[] inputs)
     internal readonly Op Op = op;
     internal readonly Value[] Inputs = inputs;
     internal int Output, Axis, Groups;
+    internal int Direction, HiddenSize, Bias = -1, InitialH = -1, InitialC = -1;
     internal Element Type;
     internal long[]? Indices;
     internal float Alpha, Beta;
@@ -158,7 +159,7 @@ internal sealed partial class Compiler
                 Require(count == 2);
                 y = Broadcast(a, b);
                 break;
-            case Op.Erf: case Op.Relu: case Op.Sigmoid: case Op.Sqrt:
+            case Op.Erf: case Op.HardSwish: case Op.Relu: case Op.Sigmoid: case Op.Sqrt:
                 Require(count == 1);
                 break;
             case Op.Clip:
@@ -196,6 +197,55 @@ internal sealed partial class Compiler
                 Require(a[n.TransA ? 0 : 1] == b[n.TransB ? 1 : 0]);
                 y = [a[n.TransA ? 1 : 0], b[n.TransB ? 0 : 1]];
                 if (count == 3) Require(Broadcast(y, args[2].Shape).SequenceEqual(y));
+                break;
+            case Op.LSTM:
+                Require(count is >= 3 and <= 8 && rank == 3 && b.Length == 3 && args[2].Shape.Length == 3);
+                n.Direction = attr.Text("direction", "forward") switch
+                {
+                    "forward" => 0,
+                    "reverse" => 1,
+                    "bidirectional" => 2,
+                    _ => throw new NotSupportedException("Unsupported LSTM direction.")
+                };
+                n.HiddenSize = attr.Int("hidden_size", 0);
+                int directions = n.Direction == 2 ? 2 : 1;
+                Require(n.HiddenSize is >= 1 and <= 256 &&
+                    b.SequenceEqual([directions, 4 * n.HiddenSize, a[2]]) &&
+                    args[2].Shape.SequenceEqual([directions, 4 * n.HiddenSize, n.HiddenSize]));
+                Require(attr.Flag("input_forget") == false, "Coupled input/forget gates are unsupported.");
+                Require(count < 5 || count >= 5 && args[4].Slot < 0, "LSTM sequence_lens are unsupported.");
+                if (count >= 4 && args[3].Shape.Length != 0)
+                    Require(args[3].Shape.SequenceEqual([directions, 8 * n.HiddenSize]));
+                if (count >= 6 && args[5].Shape.Length != 0)
+                    Require(args[5].Shape.SequenceEqual([directions, a[1], n.HiddenSize]));
+                if (count >= 7 && args[6].Shape.Length != 0)
+                    Require(args[6].Shape.SequenceEqual([directions, a[1], n.HiddenSize]));
+                if (count == 8) Require(args[7].Slot < 0, "Peephole connections are unsupported.");
+                var lstmInputs = new List<Value> { x, args[1], args[2] };
+                if (count >= 4 && args[3].Shape.Length != 0)
+                {
+                    n.Bias = lstmInputs.Count;
+                    lstmInputs.Add(args[3]);
+                }
+                if (count >= 6 && args[5].Shape.Length != 0)
+                {
+                    n.InitialH = lstmInputs.Count;
+                    lstmInputs.Add(args[5]);
+                }
+                if (count >= 7 && args[6].Shape.Length != 0)
+                {
+                    n.InitialC = lstmInputs.Count;
+                    lstmInputs.Add(args[6]);
+                }
+                n = new Instruction(Op.LSTM, lstmInputs.ToArray())
+                {
+                    Direction = n.Direction,
+                    HiddenSize = n.HiddenSize,
+                    Bias = n.Bias,
+                    InitialH = n.InitialH,
+                    InitialC = n.InitialC
+                };
+                y = [a[0], directions, a[1], n.HiddenSize];
                 break;
             case Op.Resize:
                 Require(count == 3 && rank == 4 && args[1].Shape is [0] &&

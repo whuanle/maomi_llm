@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using Maomi.LLM.Runtime.Execution;
@@ -117,7 +118,7 @@ internal sealed partial class CompiledGraph
             graph.Tensors[n.Inputs[0].Slot].Elements < 128 * 1024) return false;
         switch (n.Op)
         {
-            case Op.Relu: case Op.Resize: case Op.GlobalAveragePool: return true;
+            case Op.HardSwish: case Op.Relu: case Op.Resize: case Op.GlobalAveragePool: return true;
             case Op.ReduceMean: return n.Axes is [2, 3];
             // Each worker must hit the same vector/tail boundary as the serial gate.
             case Op.Div: return _gates?[i] != null && n.Inputs[0].Shape[2] * n.Inputs[0].Shape[3] % 8 == 0;
@@ -142,6 +143,7 @@ internal sealed partial class CompiledGraph
         switch (n.Op)
         {
             case Op.Div: cpu.ErfGate(src, dst, gate!.Scale, gate.Shift, ct); break;
+            case Op.HardSwish: HardSwish(src, dst, ct); break;
             case Op.Relu: Relu(src, dst, ct); break;
             case Op.Resize: Upsample(src, dst, n.Shape[3], n.Axis, ct); break;
             case Op.GlobalAveragePool: case Op.ReduceMean:
@@ -282,6 +284,22 @@ internal sealed partial class CompiledGraph
             Positive(v).CopyTo(output[i..]);
         }
         for (; i < input.Length; i++) output[i] = MathF.Max(0, input[i]);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void HardSwish(ReadOnlySpan<float> input, Span<float> output, CancellationToken ct)
+    {
+        var three = new Vector<float>(3);
+        var six = new Vector<float>(6);
+        int i = 0;
+        for (; i <= input.Length - Vector<float>.Count; i += Vector<float>.Count)
+        {
+            if ((i & 4095) == 0) ct.ThrowIfCancellationRequested();
+            var value = new Vector<float>(input[i..]);
+            (value * Vector.Clamp(value + three, Vector<float>.Zero, six) / six).CopyTo(output[i..]);
+        }
+        for (; i < input.Length; i++)
+            output[i] = input[i] * Math.Clamp(input[i] + 3, 0, 6) / 6;
     }
 
     // Interleave four independent planes without changing their accumulation order.

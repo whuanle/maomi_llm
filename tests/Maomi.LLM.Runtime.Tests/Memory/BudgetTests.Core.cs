@@ -28,8 +28,19 @@ internal static partial class BudgetTests
                     finally { arena.Return(); }
                     AssertEx.True(!storage.AsSpan().ContainsAnyExcept((byte)0));
                 }
-                arena.Claimed = false;
+                arena.Release();
             }
+
+            using var retained = budget.Reserve(arena.Claim(8));
+            byte[] first = arena.Rent(8, retained);
+            first.AsSpan(0, 8).Fill(37);
+            arena.Return(false);
+            byte[] second = arena.Rent(8, retained);
+            AssertEx.True(second.AsSpan(0, 8).ToArray().All(value => value == 37));
+            arena.Return(false);
+            arena.Release();
+            AssertEx.True(second.AsSpan(0, 8).IndexOfAnyExcept((byte)0) < 0);
+            AssertEx.Throws<InvalidOperationException>(() => arena.Return());
         }
         AssertEx.Equal(0L, budget.ReservedBytes);
     }

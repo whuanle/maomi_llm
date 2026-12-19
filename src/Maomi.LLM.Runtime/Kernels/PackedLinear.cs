@@ -23,7 +23,6 @@ public sealed class PackedLinear
     public int PreferredScratchElements(CpuKernelDispatch cpu)
         => cpu.UsesFp32Fma && Columns <= int.MaxValue / FastTileRows
             ? FastTileRows * Columns : ScratchElements;
-
     private PackedLinear(float[] panels, int inner, int columns)
         => (_panels, Inner, Columns) = (panels, inner, columns);
 
@@ -79,7 +78,8 @@ public sealed class PackedLinear
         TensorOps.RequireDistinct(scratch, ids);
         TensorOps.RequireDistinct(ids, scores);
         ct.ThrowIfCancellationRequested();
-        int tileRows = cpu.UsesFp32Fma && scratch.Length / Columns >= FastTileRows ? FastTileRows : Rows;
+        int tileRows = cpu.UsesFp32Fma && scratch.Length / Columns >= FastTileRows
+            ? FastTileRows : Rows;
         for (int r = 0; r < rows;)
         {
             int batch = Math.Min(tileRows, rows - r);
@@ -94,7 +94,9 @@ public sealed class PackedLinear
                     scores[r + i] = 0;
                     continue;
                 }
-                double sum = RowSoftmax.Sum(row, max, cpu.UsesFp32Fma, ct);
+                double sum = cpu.UsesFp32Fma
+                    ? RowSoftmax.SumFast(row, max, ct)
+                    : RowSoftmax.Sum(row, max, false, ct);
                 float score = (float)(1 / sum);
                 // A smaller logit can tie the winning probability after conversion to FP32.
                 int best = 0;

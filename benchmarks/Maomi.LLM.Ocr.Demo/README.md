@@ -20,17 +20,6 @@ dotnet "$work/bundle/app/Maomi.LLM.Ocr.Demo.dll" v5 "$models/pp-ocrv5-mobile-rec
 | v3-zh | pp-ocrv3-rec-zh/model-f32.gguf | 中文行识别 |
 | v4 | 仓库 artifacts/models/gguf/rec-f32.gguf | 行识别 |
 | v5 | pp-ocrv5-mobile-rec-onnx/model-f32.gguf | Mobile 行识别 |
-| oxr | oxr-1.0/model.safetensors 及同目录配套文件 | WholePage，固定 1 会话 1 轮 |
-
-## OXR 分段计时
-
-OXR 固定使用一个会话、一轮。可在 JSON 路径后追加 CPU 并发配额，默认值为 1。记录中的 `CpuPermits` 和 `PeakCompute` 分别表示配额和实际同时占用的峰值。
-
-```powershell
-dotnet "$work/bundle/app/Maomi.LLM.Ocr.Demo.dll" oxr "$models/oxr-1.0/model.safetensors" tests/fixtures/real-models/ocr auto 1 1 "$work/oxr-4.json" 4
-```
-
-`Samples[].Output.Stages` 记录首个 logits 前的五段耗时。各段相加为 `FirstLogitsMs`。`ToPatchesMs` 包含快照、排队和图像预处理，`VisionMs` 计至最后一层视觉编码输出，`VisualHeadMs` 计至视觉概率分布，`VisualEmbeddingMs` 包括视觉向量计算和多模态提示拼接，`PrefillMs` 计至首次输出 logits。整页耗时还包括后续生成与会话重置。
 
 ## 复现实验
 
@@ -40,7 +29,7 @@ python "$demo/suite.py" "$work/bundle" --run "$work/local"
 python -B "$demo/report.py" "$work/report" --local "$work/local"
 ```
 
-准备阶段复制约 3 GiB 到工作目录。每次 `--run` 使用新目录，串行运行 13 个独立进程。Paddle 每组先跑一次首请求，再逐个会话各预热一次，最后计时四轮共 24 次。OXR 两页分别记录，包含第一次请求。原始记录区分 Startup 和 Samples。CPU 模式是调度选择，哪些算子使用向量指令由模型包决定。更多细节见 [包边界图](../../docs/models/ocr-family-modules.md)。
+准备阶段只复制 Paddle 行识别权重和六张行图到工作目录。每次 `--run` 使用新目录，串行运行 12 个独立进程。每组先跑一次首请求，再逐个会话各预热一次，最后计时四轮共 24 次。原始记录区分 Startup 和 Samples。CPU 模式是调度选择，哪些算子使用向量指令由模型包决定。更多细节见 [包边界图](../../docs/models/ocr-family-modules.md)。
 
 本地报告核对后，将 bundle 复制到有 .NET 11 运行时和 Python 的目标机，在 bundle 的父目录执行下面的命令。可以用 `--dotnet` 指定私有运行时的可执行文件。
 

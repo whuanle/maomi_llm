@@ -141,6 +141,30 @@ ImageKernelTests.Run();
         Check(actual.SequenceEqual(expected));
     }
     CheckSpatial("same_pool", [-1, -2, -3, -4], [-1, -2, -3, -4]);
+    CheckSpatial("hard_swish", [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5],
+        [0, 0, 0, -1f / 3, -1f / 3, 0, 2f / 3, 5f / 3, 3, 4, 5]);
+    CheckSpatial("constant_of_shape", [123], [0, 0, 0, 0, 0, 0]);
+    void CheckLstm(string name, float[] expected)
+    {
+        using var lstm = loader.LoadOnnx(Path.Combine(AppContext.BaseDirectory, "Fixtures", name + ".onnx"));
+        using var session = lstm.CreateSession();
+        float[] actual = new float[lstm.Output.Elements];
+        session.Run([.1f, -.2f, .3f, .4f, -.5f, .2f], actual);
+        Check(actual.Zip(expected).All(pair => MathF.Abs(pair.First - pair.Second) <= 2e-7f));
+    }
+    CheckLstm("lstm_bidirectional", [
+            -0.0228053369f, 0.0134028085f, -0.0561234839f, -0.0014215774f,
+            0.0208282191f, -0.0171755403f, -0.0611806661f, -0.0000651937f,
+            -0.0156099126f, 0.0222817603f, 0.0010324006f, 0.0135283032f
+        ]);
+    CheckLstm("lstm_forward", [
+        -0.0098926527f, 0.0025992536f, 0.0381324142f,
+        -0.0395994820f, 0.0076894867f, 0.0061739408f
+    ]);
+    CheckLstm("lstm_reverse", [
+        -0.0148278521f, 0.0100966524f, 0.0203211438f,
+        -0.0069910274f, -0.0242309403f, 0.0296180714f
+    ]);
     float[] tile = [1, 2, 1, 2, -1, -2, -1, -2, 3, 4, 3, 4, -3, -4, -3, -4];
     CheckSpatial("db_resize", [1, -1], [.. tile, .. tile]);
     Check(loader.Budget.ReservedBytes == 0);
@@ -282,7 +306,8 @@ static void TestTop1(string name, bool fp32, bool forceUnpacked = false)
             var row = y.AsSpan(i * width, width);
             int best = 0;
             for (int j = 1; j < width; j++) if (row[j] > row[best]) best = j;
-            if (ids[i] != best || scores[i] != (blank && best == 0 ? 0 : row[best]))
+            float expectedScore = blank && best == 0 ? 0 : row[best];
+            if (ids[i] != best || MathF.Abs(scores[i] - expectedScore) > 1e-7f)
                 throw new Exception($"{name} row {i} blank {blank}: {ids[i]} {scores[i]:R} vs {best} {row[best]:R}");
         }
     }

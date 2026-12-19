@@ -18,6 +18,7 @@ public sealed class JevOsInferenceProgram : InferenceProgram<JevOsRequest, JevOs
     }
     public JevOsInferenceProgram(CpuKernelDispatch kernels) { ArgumentNullException.ThrowIfNull(kernels); _kernels = kernels; }
     public override int WorkspaceBytes => JevOsBuffers.Bytes;
+    public override bool ReuseWorkspaceAcrossYields => true;
     public override int GetWorkspaceBytes(JevOsRequest input)
     {
         if (input.Kind == JevOsRequestKind.Tokenize) return 0;

@@ -86,15 +86,25 @@ internal static class CommunityPrimitiveTests
         {
             if (OperatingSystem.IsWindows()) AssertEx.Throws<IOException>(() => File.WriteAllBytes(path,[9,9,9,9]));
             AssertEx.Equal(expected,ModelIntegrity.Verify(stream,expected,default).Sha256);
+            byte[] copy = new byte[4];
+            AssertEx.Equal(expected,ModelIntegrity.Copy(stream,copy,expected,default)!.Sha256);
+            AssertEx.True(copy.SequenceEqual(new byte[]{1,2,3,4}));
+            AssertEx.True(ModelIntegrity.Copy(stream,new byte[4],null,default) is null);
+            AssertEx.Throws<EngineException>(() => ModelIntegrity.Copy(stream,new byte[3],expected,default));
+            AssertEx.Throws<EngineException>(() => ModelIntegrity.Copy(stream,copy,new string('0',64),default));
             AssertEx.Throws<EngineException>(() => ModelIntegrity.Verify(stream,new string('0',64),default));
             using var cancel = new CancellationTokenSource(); cancel.Cancel();
             AssertEx.Throws<OperationCanceledException>(() => ModelIntegrity.Verify(stream,expected,cancel.Token));
+            AssertEx.Throws<OperationCanceledException>(() => ModelIntegrity.Copy(stream,copy,expected,cancel.Token));
         }
         File.WriteAllBytes(path,[1,2,3,5]);
         using var changed = File.OpenRead(path); AssertEx.Throws<EngineException>(() => ModelIntegrity.Verify(changed,expected,default));
         using var during = new CancellationTokenSource();
         using var cancelling = new CancellingFileStream(path,during);
         AssertEx.Throws<OperationCanceledException>(() => ModelIntegrity.Verify(cancelling,expected,during.Token));
+        using var copyCancel = new CancellationTokenSource();
+        using var copyCancelling = new CancellingFileStream(path,copyCancel);
+        AssertEx.Throws<OperationCanceledException>(() => ModelIntegrity.Copy(copyCancelling,new byte[4],expected,copyCancel.Token));
     }
     private sealed class CancellingFileStream(string path,CancellationTokenSource stop) : FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read)
     {

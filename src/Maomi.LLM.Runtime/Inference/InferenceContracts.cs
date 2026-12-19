@@ -82,11 +82,17 @@ public abstract class InferenceProgram<TInput, TOutput>
 {
     public abstract int WorkspaceBytes { get; }
     public abstract long OperationStateBytes { get; }
+    /// <summary>Opt in only when every successful yielded step overwrites all workspace it reads.
+    /// The first step and the next task still receive zeroed storage; task completion, failure and cancellation clear it.</summary>
+    public virtual bool ReuseWorkspaceAcrossYields => false;
     /// <summary>Actual task scratch, bounded by WorkspaceBytes. Evaluated before admission and CreateOperation.</summary>
     public virtual int GetWorkspaceBytes(TInput input) => WorkspaceBytes;
     /// <summary>Actual retained operation allowance, bounded by OperationStateBytes.</summary>
     public virtual long GetOperationStateBytes(TInput input) => OperationStateBytes;
     public abstract long GetInputBytes(TInput input);
+    /// <summary>Release transferred input state when a task finishes before operation construction.
+    /// Cleanup exceptions are suppressed so task and runtime lifetime release can complete.</summary>
+    public virtual void ReleaseInput(TInput input) { }
     public abstract InferenceOperation<TOutput> CreateOperation(TInput input);
 }
 public abstract class InferenceOperation<TOutput> : IDisposable

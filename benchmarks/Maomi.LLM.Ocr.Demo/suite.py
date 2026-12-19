@@ -8,7 +8,7 @@ import subprocess
 
 LINES = ('v3-en', 'v3-zh', 'v4', 'v5')
 CONFIGS = [(family, mode, count, 4) for family in LINES
-           for mode, count in [('scalar', 1), ('auto', 1), ('auto', 2)]] + [('oxr', 'auto', 1, 1)]
+           for mode, count in [('scalar', 1), ('auto', 1), ('auto', 2)]]
 RECHECK = [('v4', 'auto', 2, 4), ('v4', 'auto', 1, 4)]
 
 
@@ -18,16 +18,12 @@ def prepare(bundle, models, v4):
     (bundle / 'fixtures/pixels').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(fixtures / 'manifest.json', bundle / 'fixtures/manifest.json')
     for picture in (fixtures / 'pixels').glob('*.rgb24'):
-        if picture.name.startswith(('page-', 'line-')):
+        if picture.name.startswith('line-'):
             shutil.copyfile(picture, bundle / 'fixtures/pixels' / picture.name)
     for family, folder in [('v3-en', 'pp-ocrv3-rec-en'), ('v3-zh', 'pp-ocrv3-rec-zh'),
                            ('v5', 'pp-ocrv5-mobile-rec-onnx')]:
         shutil.copyfile(models / folder / 'model-f32.gguf', bundle / (family + '.gguf'))
     shutil.copyfile(v4, bundle / 'v4.gguf')
-    (bundle / 'oxr').mkdir(exist_ok=True)
-    companions = root / 'src/Maomi.LLM.Runtime.Ocr.Oxr/Resources/companions.json'
-    for name in ['model.safetensors', 'LICENSE'] + [item['name'] for item in json.loads(companions.read_bytes())]:
-        shutil.copyfile(models / 'oxr-1.0' / name, bundle / 'oxr' / name)
     shutil.copyfile(__file__, bundle / 'suite.py')
 
 
@@ -39,7 +35,7 @@ def run(bundle, out, dotnet, configs):
     for family, mode, workers, rounds in configs:
         key = f'{family}-{mode}-{workers}'
         print('Running', key, flush=True)
-        model = 'oxr/model.safetensors' if family == 'oxr' else family + '.gguf'
+        model = family + '.gguf'
         subprocess.run([dotnet, bundle / 'app/Maomi.LLM.Ocr.Demo.dll', family, bundle / model,
                         bundle / 'fixtures', mode, str(workers), str(rounds), out / (key + '.json')], check=True)
 

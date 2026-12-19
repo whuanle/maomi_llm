@@ -82,6 +82,7 @@ internal sealed class BatchSession<TInput, TResult> : IAsyncDisposable where TIn
         : InferenceProgram<TInput[], IReadOnlyList<TResult>>
     {
         public override int WorkspaceBytes => owner.WorkspaceBytes;
+        public override bool ReuseWorkspaceAcrossYields => owner.ReuseWorkspaceAcrossYields;
         // One tokenizer at a time, plus histories and outputs, plus model-specific per-row state.
         private long State(int rows) => owner.OperationStateBytes + (1 << 20) + (rows - 1) * extraStatePerRow;
         public override long OperationStateBytes => State(3);

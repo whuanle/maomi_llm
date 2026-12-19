@@ -15,6 +15,7 @@ internal sealed class PaddleCtcProgram(PaddleCtcDefinition definition, int graph
     }
     public override InferenceOperation<OcrRecResult> CreateOperation(PaddleCtcImageSnapshot input)
     { ArgumentNullException.ThrowIfNull(input); return new Operation(input, definition, observer, WorkspaceBytes); }
+    public override void ReleaseInput(PaddleCtcImageSnapshot input) => input.Release();
 
     internal sealed class Operation(PaddleCtcImageSnapshot input, PaddleCtcDefinition definition,
         PaddleCtcObserver? observer, int workspaceBytes) : InferenceOperation<OcrRecResult>
@@ -55,6 +56,7 @@ internal sealed class PaddleCtcProgram(PaddleCtcDefinition definition, int graph
             cancellationToken.ThrowIfCancellationRequested();
             return InferenceStep<OcrRecResult>.Complete(result ?? throw new InvalidOperationException("Recognition produced no result."));
         }
+        public override void Dispose() => input.Release();
     }
     internal readonly ref struct ConstantState(FixedGraphConstants constants, RunState state)
     { internal readonly FixedGraphConstants Constants = constants; internal readonly RunState State = state; }

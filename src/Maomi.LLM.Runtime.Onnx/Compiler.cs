@@ -149,10 +149,15 @@ internal sealed partial class Compiler(int opset)
             node.Only(1, 2, 3, 4, 5, 6, 7, 9);
             if (node.Has(7) && node.Text(7) != "") throw new NotSupportedException("Custom ONNX domains are unsupported.");
             string op = node.Text(4);
-            string name = node.Text(2);
-            var args = node.Many(1).Select(Proto.Decode).Select(Resolve).ToArray();
+            var outputs = node.Many(2).Select(Proto.Decode).ToArray();
+            Require(outputs.Length is >= 1 and <= 3, "Invalid output count.");
+            Require(op == "LSTM" || outputs.Length == 1, "Multiple outputs are only supported for LSTM.");
+            string name = outputs[0];
+            var inputs = node.Many(1).Select(Proto.Decode).ToArray();
+            var args = inputs.Select(input => input.Length == 0 && op == "LSTM"
+                ? new Value([]) : Resolve(input)).ToArray();
             for (int i = 0; i < args.Length; i++)
-                if (args[i].Shape is [0] && args[i].Type == Element.Float)
+                if (args[i].Shape is [0] && args[i].Type == Element.Float && op != "LSTM")
                     Require(op == "Resize" && i == 1, "An empty ROI is only supported for Resize.");
             var attrs = new Attributes(node);
             try

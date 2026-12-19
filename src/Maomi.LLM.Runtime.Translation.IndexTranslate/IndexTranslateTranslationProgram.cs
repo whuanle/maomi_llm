@@ -45,6 +45,7 @@ public sealed partial class IndexTranslateTranslationProgram : InferenceProgram<
         _maxTokens = options.MaxNewTokens; _trace = trace;
     }
     public override int WorkspaceBytes => IndexTranslateBuffers.Bytes;
+    public override bool ReuseWorkspaceAcrossYields => true;
     // Production: 20,643,840 raw linear-state bytes plus array headers, bounded 65536-byte
     // source codec work, prompt/history <=672, decoded output overlap and operation metadata.
     // Diagnostic full-prefix recomputation temporarily owns a second fresh linear state.

@@ -41,6 +41,7 @@ public sealed partial class HunyuanTranslationProgram : InferenceProgram<Hunyuan
         _maxTokens = options.MaxNewTokens; _trace = trace;
     }
     public override int WorkspaceBytes => HunyuanBuffers.Bytes;
+    public override bool ReuseWorkspaceAcrossYields => true;
     // Conservative managed peak: bounded raw/formatted strings, tokenizer segments, Unicode/rank-BPE
     // temporaries, source/prompt ID arrays, history <=672, decode/output construction overlap and operation.
     // No activations or KV arrays are retained outside Core workspace/cache.

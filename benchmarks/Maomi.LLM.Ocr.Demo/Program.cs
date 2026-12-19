@@ -9,44 +9,38 @@ using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Inference;
-using Maomi.LLM.Runtime.Models.Ocr.Oxr;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV3;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV4;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV5;
 
-int permits = 1;
-if (args.Length is not (7 or 8) ||
-    (args.Length == 8 && (args[0] != "oxr" || !int.TryParse(args[7], out permits) || permits is < 1 or > 64)) ||
+if (args.Length != 7 ||
     args[3] is not ("auto" or "scalar") ||
     !int.TryParse(args[4], out int workers) || workers is < 1 or > 2 ||
-    !int.TryParse(args[5], out int rounds) || rounds is < 1 or > 100 ||
-    (args[0] == "oxr" && (workers != 1 || rounds != 1)))
+    !int.TryParse(args[5], out int rounds) || rounds is < 1 or > 100)
 {
-    Console.Error.WriteLine("Maomi.LLM.Ocr.Demo <v3-en|v3-zh|v4|v5|oxr> MODEL FIXTURES <auto|scalar> WORKERS ROUNDS OUTPUT.json [OXR_CPU_PERMITS] (OXR: 1 1)");
+    Console.Error.WriteLine("Maomi.LLM.Ocr.Demo <v3-en|v3-zh|v4|v5> MODEL FIXTURES <auto|scalar> WORKERS ROUNDS OUTPUT.json");
     return 2;
 }
 string family = args[0], path = Path.GetFullPath(args[1]);
-bool pages = family == "oxr";
 string profile = family switch
 {
     "v3-en" => "maomi.ppocrv3.rec.en.f32.v1",
     "v3-zh" => "maomi.ppocrv3.rec.zh.f32.v1",
     "v4" => "maomi.ppocrv4.rec.f32.v1",
     "v5" => "maomi.ppocrv5.mobile.rec.f32.v1",
-    "oxr" => OxrRuntime.Profile,
     _ => throw new ArgumentException(family)
 };
-var pictures = Picture.Read(args[2], pages);
+var pictures = Picture.Read(args[2]);
 var started = DateTimeOffset.UtcNow;
 using var process = Process.GetCurrentProcess();
 var loader = new ModelLoader(new()
 {
-    MaxControlledBytes = 8L << 30, MaxCpuConcurrency = pages ? permits : workers,
+    MaxControlledBytes = 8L << 30, MaxCpuConcurrency = workers,
     CpuKernels = new() { Mode = args[3] == "auto" ? CpuKernelMode.Auto : CpuKernelMode.Scalar }
-}, adapters: new ModelAdapterRegistry(PpOcrV3Runtime.Adapter, PpOcrV4Runtime.Adapter, PpOcrV5Runtime.Adapter, OxrRuntime.Adapter));
+}, adapters: new ModelAdapterRegistry(PpOcrV3Runtime.Adapter, PpOcrV4Runtime.Adapter, PpOcrV5Runtime.Adapter));
 using var scheduler = loader.CpuScheduler;
 var samples = new Sample[pictures.Length * rounds];
-Sample[] startup = pages ? [] : new Sample[workers + 1];
+var startup = new Sample[workers + 1];
 double loadMs, openMs, wallMs, cpuMs;
 long loadedBytes, allocated;
 long start = Stopwatch.GetTimestamp();
@@ -56,9 +50,8 @@ using (var model = loader.Load(path))
     if (model.Descriptor.Profile != profile) throw new InvalidDataException($"Expected {profile}, got {model.Descriptor.Profile}.");
     loadedBytes = loader.Budget.ReservedBytes;
     start = Stopwatch.GetTimestamp();
-    var limits = new InferenceRuntimeOptions { WorkerCount = workers, MaxSessions = workers, MaxQueuedTasks = workers, MaxTerminalRecords = 2 };
-    if (pages) limits = limits with { MaxWorkspaceBytes = OxrRuntime.WorkspaceBytes(), MaxOperationStateBytes = OxrRuntime.OperationStateBytes() };
-    await using var runtime = new InferenceRuntime(loader.Budget, limits);
+    await using var runtime = new InferenceRuntime(loader.Budget,
+        new() { WorkerCount = workers, MaxSessions = workers, MaxQueuedTasks = workers, MaxTerminalRecords = 2 });
     var sessions = Enumerable.Range(0, workers).Select(_ => Recognition.Open(family, model, runtime)).ToArray();
     openMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     async Task<Sample> Measure(int lane, Picture picture)
@@ -67,11 +60,8 @@ using (var model = loader.Load(path))
         var prediction = await sessions[lane](picture);
         return new(picture.Key, lane, Stopwatch.GetElapsedTime(t).TotalMilliseconds, prediction);
     }
-    if (!pages)
-    {
-        startup[0] = await Measure(0, pictures[0]);
-        for (int lane = 0; lane < workers; lane++) startup[lane + 1] = await Measure(lane, pictures[1]);
-    }
+    startup[0] = await Measure(0, pictures[0]);
+    for (int lane = 0; lane < workers; lane++) startup[lane + 1] = await Measure(lane, pictures[1]);
     async Task RunLane(int lane)
     {
         for (int i = lane; i < samples.Length; i += workers)

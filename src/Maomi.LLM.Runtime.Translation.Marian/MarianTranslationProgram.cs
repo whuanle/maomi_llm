@@ -24,6 +24,7 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
     }
     internal int RetainedKvBlocks { get; }
     public override int WorkspaceBytes => MarianBuffers.Bytes;
+    public override bool ReuseWorkspaceAcrossYields => true;
     // Cross KV: 6 layers * K/V * 512 source * 512 channels * F32 = 12 MiB.
     // The existing conservative 16 MiB tokenizer/managed allowance includes source IDs,
     // decoder IDs, pending output snapshots and operation/array headers. No encoder state survives a yield.

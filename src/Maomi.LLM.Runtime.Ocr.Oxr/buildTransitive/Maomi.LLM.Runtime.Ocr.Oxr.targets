@@ -1,5 +1,0 @@
-<Project>
-  <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)../notices/*" Link="THIRD-PARTY-NOTICES/OXR/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-  </ItemGroup>
-</Project>

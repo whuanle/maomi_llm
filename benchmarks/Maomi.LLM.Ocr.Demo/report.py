@@ -12,9 +12,12 @@ import zlib
 
 from suite import CONFIGS, LINES, RECHECK
 
-NAMES = {'v3-en': 'V3 英文', 'v3-zh': 'V3 中文', 'v4': 'V4', 'v5': 'V5 Mobile', 'oxr': 'OXR 1.0'}
+NAMES = {'v3-en': 'V3 英文', 'v3-zh': 'V3 中文', 'v4': 'V4', 'v5': 'V5 Mobile'}
 FIXTURES = Path(__file__).resolve().parents[2] / 'tests/fixtures/real-models/ocr'
 MIB = 1024 ** 2
+BUILD_COMPONENTS = ('Ocr.Demo', 'Runtime', 'Runtime.Ocr', 'Runtime.Ocr.PaddleCtc',
+                    'Runtime.Ocr.PpOcrV3', 'Runtime.Ocr.PpOcrV4', 'Runtime.Ocr.PpOcrV5')
+BUILD_SUFFIXES = ('.dll', '.pdb', '.deps.json', '.runtimeconfig.json')
 
 
 def check(ok, message):
@@ -41,7 +44,8 @@ def validate(hosts):
     refs = {a['key']: a for a in assets if a['pixel_format'] == 'RGB24'}
     models, predictions = {}, {}
     for host, data in hosts.items():
-        check('Maomi.LLM.Ocr.Demo.dll' in data['build'] and data['build'] == hosts['本地']['build'], 'Build mismatch')
+        check(any(name in data['build'] for name in ('Maomi.LLM.Ocr.Demo.dll', 'Maomi.Ocr.Demo.dll'))
+              and data['build'] == hosts['本地']['build'], 'Build mismatch')
         environment = set()
         configs = [('runs', config) for config in CONFIGS]
         if 'recheck' in data:
@@ -56,23 +60,20 @@ def validate(hosts):
             pin = (r['ModelSha256'], r['ModelBytes'], r['Profile'])
             check(models.setdefault(family, pin) == pin, where + ' model')
             check(all(r[k] == 0 for k in ('FinalBytes', 'FinalSessions', 'FinalCompute')), where + ' reservations')
-            page = family == 'oxr'
-            keys = ['page-0', 'page-1'] if page else [f'line-{i}' for i in range(6)]
+            keys = [f'line-{i}' for i in range(6)]
             check([x['Key'] for x in r['Inputs']] == keys, where + ' inputs')
             for x in r['Inputs']:
                 ref = refs[x['Key']]
-                truth = '\n'.join(l['text'] for l in ref['truth']['lines']) if page else ref['truth']['text']
+                truth = ref['truth']['text']
                 check((x['Sha256'], x['Truth'], x['Width'], x['Height']) ==
                       (ref['sha256'], truth, ref['width'], ref['height']), where + ' fixture mismatch')
             check([x['Key'] for x in r['Samples']] == keys * rounds, where + ' samples')
-            check([x['Key'] for x in r['Startup']] == ([] if page else ['line-0'] + ['line-1'] * workers), where + ' warmup')
+            check([x['Key'] for x in r['Startup']] == ['line-0'] + ['line-1'] * workers, where + ' warmup')
             check(all(s['Lane'] == i % workers for i, s in enumerate(r['Samples'])), where + ' lane')
             check(0 < sum(x['Ms'] for x in r['Samples']) <= r['WallMs'] * workers, where + ' clock')
             for s in r['Startup'] + r['Samples']:
                 p = s['Output']
                 check(math.isfinite(s['Ms']) and s['Ms'] > 0, where + ' time')
-                if page:
-                    check(p['Termination'] == 'EndOfSequence' and 0 < p['FirstLogitsMs'] <= s['Ms'], where + ' generation')
                 output = (p['Text'], p['Tokens'])
                 check(predictions.setdefault((family, s['Key']), output) == output, where + ' output drift ' + s['Key'])
         check(len(environment) == 1, host + ' inconsistent environment')
@@ -202,9 +203,8 @@ def latency(doc, hosts):
     doc.text('单位为毫秒。加载仅计 ModelLoader.Load。建会话含 Runtime 初始化。首行是进程内第一张 line-0，随后各会话再跑一次 line-1，两者均排除在分位数和吞吐外。P50、P95 按升序取第 12、23 个观测值。')
     rows = []
     for host, data in hosts.items():
-        for r in data['runs'].values():
-            if r['Family'] == 'oxr':
-                continue
+        for family, mode, workers, _ in CONFIGS:
+            r = data['runs'][f'{family}-{mode}-{workers}']
             times = [s['Ms'] for s in r['Samples']]
             rows.append([host, NAMES[r['Family']], f"{r['Dispatch']} × {r['Workers']}"] + [f'{t:.1f}' for t in
                          [r['LoadMs'], r['OpenMs'], r['Startup'][0]['Ms'], sum(times)/len(times), quantile(r,.5), quantile(r,.95), max(times)]])
@@ -261,44 +261,13 @@ def quality(doc, runs, refs):
         doc.table(['模型', '图片', '语言范围', '真值', '识别结果', '编辑距离'], mismatches)
 
 
-def pages(doc, hosts, refs):
-    doc.section('OXR 整页')
-    doc.text('两张 640 × 640 页面依次提交给同一个 WholePage 会话，首张含首次推理开销，第二张在重置后运行。每页只测一次，图像预算 200704–262144 像素，最多 128 个新 token。单列首个 logits 回调时间，余时含后续生成和重置。')
-    rows = []
-    for host, data in hosts.items():
-        r = data['runs']['oxr-auto-1']
-        doc.text(f"{host}加载 {r['LoadMs']/1000:.3f} 秒，建会话 {r['OpenMs']:.1f} 毫秒。两页共 {r['WallMs']/1000:.2f} 秒。")
-        for s in r['Samples']:
-            p = s['Output']
-            first = p['FirstLogitsMs']
-            rows.append([host, s['Key'], f"{s['Ms']/1000:.2f}", f'{first/1000:.2f}', f"{first/s['Ms']:.1%}",
-                         f"{(s['Ms']-first)/1000:.2f}", p['Tokens'], p['Termination']])
-    doc.table(['环境', '页面', '整页 s', '首个 logits s', '占比', '余时 s', 'token 含 EOS', '终止'], rows)
-    if '服务器' in hosts:
-        local, server = [hosts[h]['runs']['oxr-auto-1'] for h in ('本地', '服务器')]
-        ratios = [s['Ms']/l['Ms'] for s,l in zip(server['Samples'], local['Samples'])]
-        doc.text(f'按相同页面比较，服务器用时分别为本地的 {ratios[0]:.1%} 和 {ratios[1]:.1%}。')
-    fractions = [s['Output']['FirstLogitsMs']/s['Ms'] for data in hosts.values()
-                 for s in data['runs']['oxr-auto-1']['Samples']]
-    doc.text(f'从请求开始到首个 logits 占总时间的 {min(fractions):.1%}–{max(fractions):.1%}。这段时间合并了图像预处理、视觉编码和提示词预填充等工作。要定位具体算子，需要在 OXR 包内继续分段测量。')
-    r = hosts['本地']['runs']['oxr-auto-1']
-    doc.gallery(refs, [x['Key'] for x in r['Inputs']])
-    rows = []
-    for x, s in zip(r['Inputs'], r['Samples']):
-        a, b = x['Truth'], s['Output']['Text']
-        normalized = '\n'.join(line for line in b.splitlines() if line)
-        rows.append([x['Key'], json.dumps(a, ensure_ascii=False), json.dumps(b, ensure_ascii=False),
-                     distance(a,b), distance(a,normalized), len(a)])
-    doc.table(['页面', '真值（JSON）', '输出原文（JSON）', '编辑距离', '去空行后距离', '真值长度'], rows)
-    doc.text('真值用单个换行符连接四行。去空行仅删除空字符串行，保留行内空格。两页不估算稳态分位数，也不与单行模型按张数比较。')
-
-
 def resources(doc, hosts):
     doc.section('CPU 与内存')
     doc.text('CPU 时间除以本组实测墙钟时间，约等于该进程平均使用的逻辑核数。内存单位为 MiB。受控峰值是 Core 的预算记账，工作集峰值由操作系统报告，两者口径不同。托管分配为计时区间内全进程累计分配量除以请求数，包含已回收对象。')
     rows = []
     for host, data in hosts.items():
-        for r in data['runs'].values():
+        for family, mode, workers, _ in CONFIGS:
+            r = data['runs'][f'{family}-{mode}-{workers}']
             rows.append([host, NAMES[r['Family']], f"{r['Dispatch']} × {r['Workers']}", f"{r['WallMs']/1000:.2f}",
                          f"{r['CpuMs']/r['WallMs']:.2f}", f"{r['LoadedBytes']/MIB:.1f}", f"{r['BudgetPeakBytes']/MIB:.1f}",
                          f"{r['PeakWorkingSetBytes']/MIB:.1f}", f"{r['AllocatedBytes']/MIB/len(r['Samples']):.3f}"])
@@ -314,16 +283,15 @@ def environment(doc, hosts):
         rows.append([host, local.strftime('%Y-%m-%d %H:%M'), r['Cpu'], r['LogicalProcessors'], r['OS'], r['Arch'], r['Framework']])
     doc.table(['环境', '开始时间 UTC+8', '处理器', '可用逻辑核', '系统', '架构', '运行时'], rows)
     doc.text('Release · .NET JIT · 每个配置一个新进程。输入是自制的横排合成图，先读入 RGB24 再计时。请求计时包含复制有效像素、提交、调度、预处理、模型执行和解码，排除读文件、进程启动、结果写盘和网络传输。每进程受控预算上限 8 GiB。')
-    doc.text('标量为同一版本的 CPU 调度基线。自动模式仅在匹配条件时使用包内优化，例如 PaddleCtc 的无填充、步长 1 的 1×1 卷积。OXR 单独使用自动模式。这里没有测改造前版本、第三方引擎、V4 检测框、版面分析或相机实拍质量。固定顺序单次批测，未隔离整机，样本不足以推断生产容量。')
+    doc.text('标量为同一版本的 CPU 调度基线。自动模式仅在匹配条件时使用包内优化，例如 PaddleCtc 的无填充、步长 1 的 1×1 卷积。这里没有测改造前版本、第三方引擎、V4 检测框、版面分析或相机实拍质量。固定顺序单次批测，未隔离整机，样本不足以推断生产容量。')
     doc.text('每组检查模型、图片、请求完整性和回收状态。所有配置关闭后受控字节、活动会话、运行中计算计数均为零。同一模型同一图片的文本和输出长度在全部记录中一致。原始 JSON 包含逐次毫秒值、输入真值、图片和程序集 SHA-256。')
     runs = hosts['本地']['runs']
     doc.table(['模型', '文件 MiB', '模型 SHA-256'], [[NAMES[f], f"{runs[f+'-auto-1']['ModelBytes']/MIB:.2f}",
                                               runs[f+'-auto-1']['ModelSha256']] for f in NAMES])
     doc.section('复现路径')
-    doc.text('Demo 在宿主注册四个模型系列。Paddle 三个系列共享固定图执行器和 CTC 解码。OXR 独立完成视觉编码与生成。两条路径都由 Runtime 管理权重、会话和 CPU 调度。')
+    doc.text('Demo 注册 PP-OCR V3、V4、V5 三个模型包，共享固定图执行器、CTC 解码和 Runtime 的权重、会话与 CPU 调度。')
     doc.body.append('''<figure class="paths"><strong>Maomi.LLM.Ocr.Demo</strong>
-<div><div>PP-OCR V3 · V4 · V5<br>↓<br>Ocr.PaddleCtc<br>卷积与行解码</div>
-<div>OXR 1.0<br>↓<br>Ocr.Oxr<br>视觉编码与生成</div></div>
+<div><div>PP-OCR V3 · V4 · V5<br>↓<br>Ocr.PaddleCtc<br>卷积与行解码</div></div>
 <strong>Maomi.LLM.Runtime.Ocr · 像素与结果</strong><strong>Maomi.LLM.Runtime · 权重、预算、调度、KV</strong></figure>''')
     doc.md.append('[包依赖图](../../models/ocr-family-modules.md) · [构建、输入准备与运行步骤](../../../benchmarks/Maomi.LLM.Ocr.Demo/README.md)')
     doc.text('从仓库根目录执行以下命令，可用现有记录重建报告。重新计时的步骤见 benchmarks/Maomi.LLM.Ocr.Demo/README.md。')
@@ -332,17 +300,32 @@ def environment(doc, hosts):
     doc.body.append(f'<pre>{command}</pre>')
 
 
+def supported_runs(data):
+    result = dict(data)
+    result['build'] = {name: digest for name, digest in data['build'].items()
+                       if any(name == prefix + component + suffix
+                              for prefix in ('Maomi.LLM.', 'Maomi.')
+                              for component in BUILD_COMPONENTS
+                              for suffix in BUILD_SUFFIXES)}
+    result['runs'] = {f'{family}-{mode}-{workers}': data['runs'][f'{family}-{mode}-{workers}']
+                      for family, mode, workers, _ in CONFIGS}
+    if 'recheck' in data:
+        result['recheck'] = {f'{family}-{mode}-{workers}': data['recheck'][f'{family}-{mode}-{workers}']
+                             for family, mode, workers, _ in RECHECK}
+    return result
+
+
 def render(hosts, out):
+    hosts = {host: supported_runs(data) for host, data in hosts.items()}
     refs = validate(hosts)
     pair = '服务器' in hosts
     doc = Document('Maomi OCR · ' + ('本地与服务器基准' if pair else '本地基准'), 'comparison' if pair else 'local')
-    doc.text('每台机器运行 13 个配置，记录 288 次预热后行识别和 2 次整页生成。两种任务分别评价。')
+    doc.text('每台机器运行 12 个 Paddle 行识别配置，记录 288 次预热后的识别结果。')
     for host, data in hosts.items():
         runs = data['runs']
         v5 = runs['v5-auto-1']
         exact = sum(x['Truth'] == s['Output']['Text'] for x,s in zip(v5['Inputs'], v5['Samples']))
-        pages_ms = [x['Ms'] for x in runs['oxr-auto-1']['Samples']]
-        doc.text(f"{host}的 V5 Mobile 命中 {exact}/6 行，自动单会话 P50 为 {quantile(v5,.5):.1f} ms，双会话吞吐 {rate(runs['v5-auto-2']):.3f} 行/秒。OXR 两页分别耗时 {pages_ms[0]/1000:.2f} 和 {pages_ms[1]/1000:.2f} 秒。")
+        doc.text(f"{host}的 V5 Mobile 命中 {exact}/6 行，自动单会话 P50 为 {quantile(v5,.5):.1f} ms，双会话吞吐 {rate(runs['v5-auto-2']):.3f} 行/秒。")
     if pair:
         runs = hosts['服务器']['runs']
         best = max(LINES, key=lambda family: rate(runs[family+'-auto-2']))
@@ -352,7 +335,6 @@ def render(hosts, out):
     comparison(doc, hosts)
     latency(doc, hosts)
     quality(doc, hosts['本地']['runs'], refs)
-    pages(doc, hosts, refs)
     resources(doc, hosts)
     environment(doc, hosts)
     doc.save(out, hosts)

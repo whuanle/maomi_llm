@@ -170,6 +170,9 @@ internal static class TensorTransformTests
                 TensorTransformKernels.Softmax(x, [3,1,n], expected, 1);
                 cpu.Softmax(x, [3,1,n], actual, -2);
                 Eq(expected, actual, 1e-7f);
+                float[] inPlace = x.ToArray();
+                cpu.Softmax(inPlace, [3,1,n], inPlace, -2);
+                Eq(expected, inPlace, 1e-7f);
                 int[] shape = [3,n];
                 // Warm the exact measured calls, including the extreme-value paths.
                 cpu.Softmax(x, shape, actual, -1);
@@ -185,7 +188,8 @@ internal static class TensorTransformTests
             cpu.Softmax(logits, [1,9], full, -1);
             PackedLinear.Pack(new float[9],1,9).Top1(cpu,[1],logits,new float[9],ids,score);
             AssertEx.Equal(Array.IndexOf(full, full.Max()), ids[0]);
-            AssertEx.Equal(full.Max(), score[0]);
+            if (cpu.UsesFp32Fma) AssertEx.True(MathF.Abs(full.Max() - score[0]) <= 2e-7f);
+            else AssertEx.Equal(full.Max(), score[0]);
             cpu.Softmax([], [3,0], [], -1);
             float[] dst = [1,1,1,1];
             AssertEx.Throws<ArgumentException>(() => cpu.Softmax([1,2,3,float.NaN],[2,2],dst,-1));
@@ -314,7 +318,7 @@ internal static class TensorTransformTests
                     int best = 0;
                     for (int i = 1; i < n; i++) if (row[best] < row[i]) best = i;
                     AssertEx.Equal(best, ids[r]);
-                    AssertEx.Equal(row[best], scores[r]);
+                    AssertEx.True(MathF.Abs(row[best] - scores[r]) <= 2e-7f);
                 }
             }
         }

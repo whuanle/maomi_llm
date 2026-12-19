@@ -84,7 +84,7 @@ public static class GgufReader
 
         GgufTensorInfo[] tensors = new GgufTensorInfo[checked((int)tensorCount)];
         HashSet<string> names = new(checked((int)tensorCount), StringComparer.Ordinal);
-        GgufIssue[] issueStorage = new GgufIssue[tensors.Length];
+        GgufIssue[]? issueStorage = null;
         int issueCount = 0;
         ulong knownBytes = 0;
         for (int i = 0; i < tensors.Length; i++)
@@ -118,14 +118,15 @@ public static class GgufReader
                 bytes = checked(elements / traits.BlockElements * traits.BlockBytes);
                 knownBytes = checked(knownBytes + bytes.Value);
             }
-            else issueStorage[issueCount++] = new(EngineError.UnsupportedTensorType, name, typeOffset,
+            else (issueStorage ??= new GgufIssue[tensors.Length])[issueCount++] = new(EngineError.UnsupportedTensorType, name, typeOffset,
                 "Tensor layout is unknown; its full range and total weights cannot be proven.");
             tensors[i] = new(name, dimensions, type, offset, elements, bytes, directoryOffset);
         }
         context.ObjectName = "data";
         ulong dataOffset = checked(context.Position + (alignment - context.Position % alignment) % alignment);
         if (dataOffset > context.Length) throw context.Error(EngineError.TruncatedFile, "Data alignment padding is truncated.");
-        GgufTensorInfo[] ranges = new GgufTensorInfo[tensors.Length];
+        GgufTensorInfo? previousRange = null;
+        bool rangesOrdered = true;
         int rangeCount = 0;
         foreach (GgufTensorInfo tensor in tensors)
         {
@@ -135,23 +136,39 @@ public static class GgufReader
             // Even unknown layouts must have a representable start within the file.
             ulong end = checked(start + (tensor.ByteLength ?? 0));
             if (end > context.Length) throw context.Error(EngineError.TruncatedFile, "Tensor range extends beyond file.", tensor.DirectoryOffset);
-            if (tensor.ByteLength.HasValue) ranges[rangeCount++] = tensor;
-        }
-        context.CheckCancellation();
-        System.Array.Sort(ranges, 0, rangeCount, TensorOffsetComparer.Instance);
-        for (int i = 1; i < rangeCount; i++)
-        {
-            context.CheckCancellation();
-            GgufTensorInfo previous = ranges[i - 1], current = ranges[i];
-            if (checked(previous.RelativeOffset + previous.ByteLength!.Value) > current.RelativeOffset)
+            if (!tensor.ByteLength.HasValue) continue;
+            if (rangesOrdered && previousRange is not null)
             {
-                context.ObjectName = current.Name;
-                throw context.Error(EngineError.InvalidFormat, "Tensor data ranges overlap.", current.DirectoryOffset);
+                if (tensor.RelativeOffset < previousRange.RelativeOffset) rangesOrdered = false;
+                else if (checked(previousRange.ByteLength!.Value + previousRange.RelativeOffset) > tensor.RelativeOffset)
+                {
+                    context.ObjectName = tensor.Name;
+                    throw context.Error(EngineError.InvalidFormat, "Tensor data ranges overlap.", tensor.DirectoryOffset);
+                }
+            }
+            previousRange = tensor;
+            rangeCount++;
+        }
+        if (!rangesOrdered)
+        {
+            GgufTensorInfo[] ranges = new GgufTensorInfo[rangeCount];
+            rangeCount = 0;
+            foreach (GgufTensorInfo tensor in tensors)
+                if (tensor.ByteLength.HasValue) ranges[rangeCount++] = tensor;
+            System.Array.Sort(ranges, TensorOffsetComparer.Instance);
+            for (int i = 1; i < ranges.Length; i++)
+            {
+                context.CheckCancellation();
+                GgufTensorInfo previous = ranges[i - 1], current = ranges[i];
+                if (checked(previous.RelativeOffset + previous.ByteLength!.Value) > current.RelativeOffset)
+                {
+                    context.ObjectName = current.Name;
+                    throw context.Error(EngineError.InvalidFormat, "Tensor data ranges overlap.", current.DirectoryOffset);
+                }
             }
         }
-        // Exact-size copy is included in the precharged per-tensor allocation allowance.
-        GgufIssue[] issues = new GgufIssue[issueCount];
-        System.Array.Copy(issueStorage, issues, issueCount);
+        GgufIssue[] issues = issueStorage is null ? [] : issueCount == issueStorage.Length
+            ? issueStorage : issueStorage[..issueCount];
         context.CheckCancellation();
         return new(metadata, tensors, issues, dataOffset, knownBytes, alignment, context.AccountedBytes);
     }

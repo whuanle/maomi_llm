@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Text;
 using System.Text.Json;
@@ -19,6 +20,7 @@ public static class SafetensorsReader
         if (!stream.CanRead || !stream.CanSeek) throw new ArgumentException("Safetensors requires a readable, seekable stream.", nameof(stream));
         limits ??= new(); limits.Validate();
         ulong position = 0;
+        byte[]? headerBuffer = null;
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -30,62 +32,94 @@ public static class SafetensorsReader
             if (headerLength < 2) throw Error(EngineError.InvalidFormat, "Header must contain a JSON object.");
             ulong dataOffset = checked(8 + headerLength);
             if (dataOffset > (ulong)stream.Length) throw Error(EngineError.TruncatedFile, "Header is truncated.");
-            byte[] header = new byte[(int)headerLength];
+            int headerBytes = (int)headerLength;
+            headerBuffer = ArrayPool<byte>.Shared.Rent(headerBytes);
+            Span<byte> header = headerBuffer.AsSpan(0, headerBytes);
             ReadExact(stream, header, ref position, cancellationToken);
             if (header[0] != (byte)'{') throw Error(EngineError.InvalidFormat, "Header must begin with '{'.");
-            _ = StrictUtf8.GetCharCount(header);
-            using JsonDocument json = JsonDocument.Parse(header, new JsonDocumentOptions { MaxDepth = 8 });
+            using JsonDocument json = JsonDocument.Parse(headerBuffer.AsMemory(0, headerBytes), new JsonDocumentOptions { MaxDepth = 8 });
             var root = json.RootElement;
             if (root.ValueKind != JsonValueKind.Object) throw Error(EngineError.InvalidFormat, "Header must be an object.");
             Dictionary<string, GgufValue> metadata = new(StringComparer.Ordinal);
-            List<GgufTensorInfo> tensors = [];
-            HashSet<string> names = new(StringComparer.Ordinal);
+            int headerEntries = root.GetPropertyCount();
+            int expectedTensors = Math.Min(limits.MaxTensorCount, headerEntries);
+            int expectedNames = (int)Math.Min((long)limits.MaxTensorCount + 1, headerEntries);
+            List<GgufTensorInfo> tensors = new(expectedTensors);
+            HashSet<string> names = new(expectedNames, StringComparer.Ordinal);
             foreach (var entry in root.EnumerateObject())
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                CheckString(entry.Name, limits);
-                if (!names.Add(entry.Name)) throw Error(EngineError.InvalidFormat, "Duplicate header key.", entry.Name);
-                if (entry.Name == "__metadata__")
+                string name = entry.Name;
+                CheckString(name, limits);
+                if (!names.Add(name)) throw Error(EngineError.InvalidFormat, "Duplicate header key.", name);
+                if (name == "__metadata__")
                 {
                     if (entry.Value.ValueKind != JsonValueKind.Object) throw Error(EngineError.InvalidFormat, "Metadata must be a string dictionary.");
                     foreach (var row in entry.Value.EnumerateObject())
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         if (metadata.Count >= limits.MaxMetadataCount) throw Error(EngineError.LimitExceeded, "Metadata count exceeds policy.");
-                        CheckString(row.Name, limits);
-                        if (row.Value.ValueKind != JsonValueKind.String) throw Error(EngineError.InvalidFormat, "Metadata values must be strings.", row.Name);
+                        string key = row.Name;
+                        CheckString(key, limits);
+                        if (row.Value.ValueKind != JsonValueKind.String) throw Error(EngineError.InvalidFormat, "Metadata values must be strings.", key);
                         string value = row.Value.GetString()!; CheckString(value, limits);
-                        if (!metadata.TryAdd(row.Name, new(GgufValueType.String, value))) throw Error(EngineError.InvalidFormat, "Duplicate metadata key.", row.Name);
+                        if (!metadata.TryAdd(key, new(GgufValueType.String, value))) throw Error(EngineError.InvalidFormat, "Duplicate metadata key.", key);
                     }
                     continue;
                 }
                 if (tensors.Count >= limits.MaxTensorCount) throw Error(EngineError.LimitExceeded, "Tensor count exceeds policy.");
-                if (entry.Name.Length == 0 || entry.Value.ValueKind != JsonValueKind.Object) throw Error(EngineError.InvalidFormat, "Invalid tensor record.", entry.Name);
-                HashSet<string> fields = new(StringComparer.Ordinal);
+                if (name.Length == 0 || entry.Value.ValueKind != JsonValueKind.Object) throw Error(EngineError.InvalidFormat, "Invalid tensor record.", name);
+                bool hasDtype = false, hasShape = false, hasOffsets = false;
+                JsonElement dtypeField = default, shape = default, offsets = default;
                 foreach (var field in entry.Value.EnumerateObject())
-                    if (field.Name is not ("dtype" or "shape" or "data_offsets") || !fields.Add(field.Name))
-                        throw Error(EngineError.InvalidFormat, "Unknown or duplicate tensor field.", entry.Name);
-                if (fields.Count != 3) throw Error(EngineError.InvalidFormat, "Tensor requires dtype, shape and data_offsets.", entry.Name);
-                var record = entry.Value;
-                if (record.GetProperty("dtype").ValueKind != JsonValueKind.String) throw Error(EngineError.InvalidFormat, "Invalid dtype.", entry.Name);
-                string dtype = record.GetProperty("dtype").GetString()!;
+                {
+                    string fieldName = field.Name;
+                    switch (fieldName)
+                    {
+                        case "dtype":
+                            if (hasDtype) throw Error(EngineError.InvalidFormat, "Duplicate tensor field.", name);
+                            hasDtype = true; dtypeField = field.Value; break;
+                        case "shape":
+                            if (hasShape) throw Error(EngineError.InvalidFormat, "Duplicate tensor field.", name);
+                            hasShape = true; shape = field.Value; break;
+                        case "data_offsets":
+                            if (hasOffsets) throw Error(EngineError.InvalidFormat, "Duplicate tensor field.", name);
+                            hasOffsets = true; offsets = field.Value; break;
+                        default: throw Error(EngineError.InvalidFormat, "Unknown tensor field.", name);
+                    }
+                }
+                if (!hasDtype || !hasShape || !hasOffsets) throw Error(EngineError.InvalidFormat, "Tensor requires dtype, shape and data_offsets.", name);
+                if (dtypeField.ValueKind != JsonValueKind.String) throw Error(EngineError.InvalidFormat, "Invalid dtype.", name);
+                string dtype = dtypeField.GetString()!;
                 (uint type, ulong width) = Dtype(dtype);
-                var shape = record.GetProperty("shape");
-                if (shape.ValueKind != JsonValueKind.Array) throw Error(EngineError.InvalidFormat, "Shape must be an array.", entry.Name);
-                if (shape.GetArrayLength() > limits.MaxRank) throw Error(EngineError.LimitExceeded, "Tensor rank exceeds policy.", entry.Name);
+                if (shape.ValueKind != JsonValueKind.Array) throw Error(EngineError.InvalidFormat, "Shape must be an array.", name);
+                if (shape.GetArrayLength() > limits.MaxRank) throw Error(EngineError.LimitExceeded, "Tensor rank exceeds policy.", name);
                 ulong[] dimensions = new ulong[shape.GetArrayLength()];
-                for (int i = 0; i < dimensions.Length; i++) dimensions[dimensions.Length - 1 - i] = Unsigned(shape[i]);
-                ulong elements = dimensions.Contains(0UL) ? 0UL : 1UL;
-                if (elements != 0) foreach (ulong dimension in dimensions) elements = checked(elements * dimension);
-                var offsets = record.GetProperty("data_offsets");
-                if (offsets.ValueKind != JsonValueKind.Array || offsets.GetArrayLength() != 2) throw Error(EngineError.InvalidFormat, "Offsets require exactly two integers.", entry.Name);
+                bool empty = false;
+                for (int i = 0; i < dimensions.Length; i++)
+                {
+                    ulong dimension = Unsigned(shape[i]);
+                    dimensions[dimensions.Length - 1 - i] = dimension;
+                    if (dimension == 0) empty = true;
+                }
+                ulong elements = empty ? 0UL : 1UL;
+                if (!empty) foreach (ulong dimension in dimensions) elements = checked(elements * dimension);
+                if (offsets.ValueKind != JsonValueKind.Array || offsets.GetArrayLength() != 2) throw Error(EngineError.InvalidFormat, "Offsets require exactly two integers.", name);
                 ulong start = Unsigned(offsets[0]), end = Unsigned(offsets[1]);
                 ulong bytes = checked(elements * width);
-                if (end < start || end - start != bytes) throw Error(EngineError.InvalidFormat, "Shape, dtype and data range disagree.", entry.Name);
-                if (end > (ulong)stream.Length - dataOffset) throw Error(EngineError.TruncatedFile, "Tensor extends beyond file.", entry.Name);
-                tensors.Add(new(entry.Name, dimensions, type, start, elements, bytes, 8, dtype));
+                if (end < start || end - start != bytes) throw Error(EngineError.InvalidFormat, "Shape, dtype and data range disagree.", name);
+                if (end > (ulong)stream.Length - dataOffset) throw Error(EngineError.TruncatedFile, "Tensor extends beyond file.", name);
+                tensors.Add(new(name, dimensions, type, start, elements, bytes, 8, dtype));
             }
-            var sorted = tensors.OrderBy(t => t.RelativeOffset).ThenBy(t => t.ByteLength).ToArray();
+            GgufTensorInfo[] directory = tensors.ToArray();
+            GgufTensorInfo[] sorted = directory;
+            for (int i = 1; i < directory.Length; i++)
+            {
+                if (CompareRanges(directory[i - 1], directory[i]) <= 0) continue;
+                sorted = (GgufTensorInfo[])directory.Clone();
+                Array.Sort(sorted, CompareRanges);
+                break;
+            }
             ulong cursor = 0;
             foreach (var tensor in sorted)
             {
@@ -95,17 +129,26 @@ public static class SafetensorsReader
             }
             if (cursor != (ulong)stream.Length - dataOffset) throw Error(EngineError.InvalidFormat, "Unindexed trailing payload bytes.");
             cancellationToken.ThrowIfCancellationRequested();
-            return new(metadata, tensors.ToArray(), [], dataOffset, cursor, 1,
+            return new(metadata, directory, [], dataOffset, cursor, 1,
                 checked(headerLength * 32 + (ulong)tensors.Count * 1024 + 1024), ModelFileFormat.Safetensors);
         }
         catch (Exception error) when (error is JsonException or DecoderFallbackException or OverflowException or InvalidOperationException)
         { throw new EngineException(EngineError.InvalidFormat, "Invalid safetensors header or arithmetic.", "header", position, error); }
         catch (IOException error) { throw new EngineException(EngineError.IoError, "I/O failure reading safetensors.", "file", position, error); }
         catch (UnauthorizedAccessException error) { throw new EngineException(EngineError.IoError, "Access denied reading safetensors.", "file", position, error); }
+        finally
+        {
+            if (headerBuffer is not null) ArrayPool<byte>.Shared.Return(headerBuffer);
+        }
     }
 
     private static ulong Unsigned(JsonElement element) => element.ValueKind == JsonValueKind.Number && element.TryGetUInt64(out ulong value)
         ? value : throw Error(EngineError.InvalidFormat, "Dimensions and offsets must be unsigned integers.");
+    private static int CompareRanges(GgufTensorInfo left, GgufTensorInfo right)
+    {
+        int offset = left.RelativeOffset.CompareTo(right.RelativeOffset);
+        return offset != 0 ? offset : left.ByteLength.GetValueOrDefault().CompareTo(right.ByteLength.GetValueOrDefault());
+    }
     private static void CheckString(string value, SafetensorsReadLimits limits)
     { if (StrictUtf8.GetByteCount(value) > limits.MaxStringBytes) throw Error(EngineError.LimitExceeded, "String exceeds policy."); }
     private static EngineException Error(EngineError code, string message, string name = "header") => new(code, message, name, 8);

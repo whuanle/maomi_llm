@@ -43,15 +43,15 @@ button{font:inherit;font-weight:600;background:none;border:0;cursor:pointer;colo
 </style>
 <body><small>MAOMI · 2026-12-13 · i5-13600KF · Windows x64 · .NET 10</small>
 <h1>四个核心能多处理多少请求？</h1>
-<p>35 个配置做单路与四路对照，另测 OXR 整页生成。绿色为本次 GGUF 和 Safetensors，橙色为同机 SimdPaddleOCR 历史样本。横条表示四路吞吐除以单路吞吐，4 倍为理想线性扩展。各任务的输入与计算量不同，请在同一模型内比较延迟。</p>
+<p>非 OCR 配置与 Paddle 行识别做单路与四路对照。绿色为本次 GGUF 和 Safetensors，橙色为同机 SimdPaddleOCR 历史样本。横条表示四路吞吐除以单路吞吐，4 倍为理想线性扩展。各任务的输入与计算量不同，请在同一模型内比较延迟。</p>
 <section><nav><label>任务 <select id="group"><option>全部</option><option>行识别</option><option>嵌入</option><option>翻译</option><option>决策</option><option>事件</option></select></label>
 <input id="query" type="search" placeholder="搜索名称或格式" aria-label="搜索名称或格式"><small id="count"></small></nav>
 <p>点击列名排序。延迟与分配为单路读数，单位为 ms 和 KiB/请求。速率单位为请求/秒。单请求加速比较一个请求使用 1 个和 4 个 CPU 许可。未测项以横线表示。</p>
 <div style="overflow:auto;max-height:74vh"><table><thead><tr id="header"></tr></thead><tbody></tbody></table></div></section>
 <section><strong>怎样看待差距</strong>
 <p>v5 Mobile 和 v6 Tiny 每款均有 176 行与参考输出相同。表中采用 FP32 累加，四路使用专用线程。单核 P95 仍高于参考，v6 的托管分配也偏高。默认精度结果另见报告。</p>
-<p>非 OCR 仅使用固定短输入。大模型单路只有 8 个热请求，P95 此时等于样本最大值。超过 4 倍的短测结果可能受频率、调度和系统负载影响。OXR 两页分别用时 104.2 s、98.5 s，未纳入行识别比较。</p>
-<a href="../native-survey-2026-12-13.md">完整评测</a> · <a href="ocr.csv">OCR 明细</a> · <a href="text.csv">其他模型</a> · <a href="quality.csv">识别质量</a> · <a href="oxr.json">OXR 记录</a></section>
+<p>非 OCR 仅使用固定短输入。大模型单路只有 8 个热请求，P95 此时等于样本最大值。超过 4 倍的短测结果可能受频率、调度和系统负载影响。</p>
+<a href="../native-survey-2026-12-13.md">完整评测</a> · <a href="ocr.csv">OCR 明细</a> · <a href="text.csv">其他模型</a> · <a href="quality.csv">识别质量</a></section>
 <script>
 const data=DATA_ROWS;
 const keys=['name','format','speedup','p50_1','p95_1','rate_1','rate_4','allocated_1','one_request_speedup'];

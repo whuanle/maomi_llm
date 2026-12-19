@@ -10,7 +10,6 @@
     <Project Path="src/Maomi.LLM.Runtime.Translation.Plamo/Maomi.LLM.Runtime.Translation.Plamo.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Translation.QingYi/Maomi.LLM.Runtime.Translation.QingYi.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Ocr.Indra/Maomi.LLM.Runtime.Ocr.Indra.csproj" />
-    <Project Path="src/Maomi.LLM.Runtime.Ocr.Oxr/Maomi.LLM.Runtime.Ocr.Oxr.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Ocr.PaddleCtc/Maomi.LLM.Runtime.Ocr.PaddleCtc.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Ocr.StbImageSharp/Maomi.LLM.Runtime.Ocr.StbImageSharp.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Ocr.PpOcrV3/Maomi.LLM.Runtime.Ocr.PpOcrV3.csproj" />
@@ -52,8 +51,6 @@
     <Project Path="tests/Maomi.LLM.Ocr.MultiModel.PublicConsumer/Maomi.LLM.Ocr.MultiModel.PublicConsumer.csproj" />
     <Project Path="tests/Maomi.LLM.Onnx.Ctc.PublicConsumer/Maomi.LLM.Onnx.Ctc.PublicConsumer.csproj" />
     <Project Path="tests/Maomi.LLM.Onnx.Tests/Maomi.LLM.Onnx.Tests.csproj" />
-    <Project Path="tests/Maomi.LLM.Oxr.PublicConsumer/Maomi.LLM.Oxr.PublicConsumer.csproj" />
-    <Project Path="tests/Maomi.LLM.Oxr.Tests/Maomi.LLM.Oxr.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Plamo.PublicConsumer/Maomi.LLM.Plamo.PublicConsumer.csproj" />
     <Project Path="tests/Maomi.LLM.Plamo.Tests/Maomi.LLM.Plamo.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Indra.Tests/Maomi.LLM.Indra.Tests.csproj" />

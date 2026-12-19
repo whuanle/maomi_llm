@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "timestampUtc": "2026-12-19T08:37:03.7852309Z",
+  "commit": "5837b2a4dc8e4e9b42e3a54302804e9484549248",
+  "dotnet": "11.0.100",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": {
+    "Name": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "NumberOfCores": 14,
+    "NumberOfLogicalProcessors": 20,
+    "MaxClockSpeed": 3500
+  },
+  "physicalMemoryBytes": 68523835392,
+  "gpu": "NVIDIA GeForce RTX 4060 Ti, 8188",
+  "modelRoot": "G:\\models\\maomi-bench",
+  "affinity": {
+    "one": 256,
+    "four": 1360
+  },
+  "tieredCompilation": 0,
+  "backend": "cpu",
+  "pageCachePolicy": "fresh process; no forced page-cache eviction",
+  "worktree_patch_sha256": "e1f981a90f870be1bf7849fb89751ac5aa56d44a99f6450fc280e554527b82ce",
+  "benchmark_source_id": "5837b2a4dc8e4e9b42e3a54302804e9484549248-dirty-e1f981a90f87",
+  "source_identity_start": {
+    "schemaVersion": 1,
+    "commit": "5837b2a4dc8e4e9b42e3a54302804e9484549248",
+    "worktree_patch_sha256": "e1f981a90f870be1bf7849fb89751ac5aa56d44a99f6450fc280e554527b82ce",
+    "benchmark_source_id": "5837b2a4dc8e4e9b42e3a54302804e9484549248-dirty-e1f981a90f87",
+    "dirty": true,
+    "tracked_patch_bytes": 614421,
+    "untracked_source_files": [
+      "benchmarks/BenchmarkProcess.ps1",
+      "benchmarks/Maomi.LLM.ExtraFormatProbe/Maomi.LLM.ExtraFormatProbe.csproj",
+      "benchmarks/Maomi.LLM.ExtraFormatProbe/Program.cs",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/Assert-SimdProvenance.ps1",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/Invoke-OcrBenchmark.ps1",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/simd-provenance.json",
+      "benchmarks/native-survey/README.md",
+      "benchmarks/native-survey/benchmark_source_identity.py",
+      "benchmarks/native-survey/coverage_inventory.py",
+      "benchmarks/native-survey/isolated.ps1",
+      "benchmarks/native-survey/run-extra.ps1",
+      "benchmarks/native-survey/run-final.ps1",
+      "benchmarks/native-survey/summarize-final.py",
+      "src/Maomi.LLM.Runtime.Onnx/Lstm.cs",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/constant_of_shape.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/hard_swish.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_bidirectional.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_forward.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_reverse.onnx"
+    ],
+    "excluded_paths": [
+      "F:\\workspace\\maomi_llm\\artifacts\\bench-final-optimized-20261219-run7\\final",
+      "F:\\workspace\\maomi_llm\\docs\\benchmarks\\performance-final-optimized-2026-12-19"
+    ]
+  },
+  "source_identity_end": {
+    "schemaVersion": 1,
+    "commit": "5837b2a4dc8e4e9b42e3a54302804e9484549248",
+    "worktree_patch_sha256": "e1f981a90f870be1bf7849fb89751ac5aa56d44a99f6450fc280e554527b82ce",
+    "benchmark_source_id": "5837b2a4dc8e4e9b42e3a54302804e9484549248-dirty-e1f981a90f87",
+    "dirty": true,
+    "tracked_patch_bytes": 614421,
+    "untracked_source_files": [
+      "benchmarks/BenchmarkProcess.ps1",
+      "benchmarks/Maomi.LLM.ExtraFormatProbe/Maomi.LLM.ExtraFormatProbe.csproj",
+      "benchmarks/Maomi.LLM.ExtraFormatProbe/Program.cs",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/Assert-SimdProvenance.ps1",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/Invoke-OcrBenchmark.ps1",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/simd-provenance.json",
+      "benchmarks/native-survey/README.md",
+      "benchmarks/native-survey/benchmark_source_identity.py",
+      "benchmarks/native-survey/coverage_inventory.py",
+      "benchmarks/native-survey/isolated.ps1",
+      "benchmarks/native-survey/run-extra.ps1",
+      "benchmarks/native-survey/run-final.ps1",
+      "benchmarks/native-survey/summarize-final.py",
+      "src/Maomi.LLM.Runtime.Onnx/Lstm.cs",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/constant_of_shape.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/hard_swish.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_bidirectional.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_forward.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_reverse.onnx"
+    ],
+    "excluded_paths": [
+      "F:\\workspace\\maomi_llm\\artifacts\\bench-final-optimized-20261219-run7\\final",
+      "F:\\workspace\\maomi_llm\\docs\\benchmarks\\performance-final-optimized-2026-12-19"
+    ]
+  }
+}

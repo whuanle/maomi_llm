@@ -48,6 +48,7 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
     internal int DecoderLayers => _profile.DecoderLayers;
     internal int RetainedKvBlocks { get; }
     public override int WorkspaceBytes => M2M100Buffers.Bytes;
+    public override bool ReuseWorkspaceAcrossYields => true;
     public override long OperationStateBytes => 32L * 1024 * 1024 + DecoderLayers * 2L * MaximumSourceTokens * HiddenSize * sizeof(float);
 
     public override long GetInputBytes(M2M100TranslationRequest input)

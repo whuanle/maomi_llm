@@ -2,7 +2,7 @@
 
 2026-12-17 新增 [Indra OCR](../../src/Maomi.LLM.Runtime.Ocr.Indra/README.md)。使用 `IndraRuntime.Load` 创建同步识别器，直接接收 `ImageView`。
 
-2026-12-12 更新。当前实现包括 PP-OCRv3、v4、v5、v6 Tiny 和 OXR。[运行时架构与优化边界](../runtime-ocr-cpu-architecture.md) · 同权重 CPU 实测（本地资料） · NHWC 与 FP32 加速复测（本地资料）。当前 Paddle 模型使用固定 GGUF 导出，OXR 使用 safetensors 和配套文件。
+2026-12-12 更新。当前实现包括 PP-OCRv3、v4、v5、v6 Tiny 和 Indra。[运行时架构与优化边界](../runtime-ocr-cpu-architecture.md) · 同权重 CPU 实测（本地资料） · NHWC 与 FP32 加速复测（本地资料）。Paddle 模型使用固定 GGUF 或受支持的 ONNX/Safetensors 导出。
 
 ## 包边界
 
@@ -17,10 +17,9 @@
 | `Maomi.LLM.Runtime.Ocr.PpOcrV4` | 版本、权重和字典校验、检测专属约束、借用图像与任务入口 | 公开行识别，Det320/640 验证原始张量 |
 | `Maomi.LLM.Runtime.Ocr.PpOcrV5` | Mobile 的字典、摘要、输出和会话入口 | 固定 Mobile 识别模型 |
 | `Maomi.LLM.Runtime.Ocr.PpOcrV6` | Tiny 的字典、摘要、输出和会话入口 | 固定 Tiny 识别模型，6906 类 |
-| `Maomi.LLM.Runtime.Ocr.Oxr` | 图像预处理、视觉编码、BF16 展开、提示词、生成与终止 | OXR-1.0，独立文档结果 |
 | `Maomi.LLM.Runtime.Ocr.Indra` | 水平行检测、文字分类、上下文与中日韩识别、CTC 解码 | 固定版本四张 ONNX 图及 meta.json |
 
-宿主显式注册所用系列的 `Adapter`。V3、V5、V6 通过 `PaddleCtcModule` 提供固定配置。V4 另行验证检测版本、空 ROI 和字典，再调用 PaddleCtc 内部实现。V4 与 PaddleCtc 使用相同版本，内部图类型不暴露给宿主。OXR 独立使用 Core 的调度和 KV 事务。
+宿主显式注册所用系列的 `Adapter`。V3、V5、V6 通过 `PaddleCtcModule` 提供固定配置。V4 另行验证检测版本、空 ROI 和字典，再调用 PaddleCtc 内部实现。V4 与 PaddleCtc 使用相同版本，内部图类型不暴露给宿主。Indra 通过独立的四图 ONNX 包执行检测、分类和识别。
 
 ```mermaid
 flowchart TD
@@ -28,16 +27,16 @@ flowchart TD
     Host --> V4[Ocr.PpOcrV4]
     Host --> V5[Ocr.PpOcrV5]
     Host --> V6[Ocr.PpOcrV6]
-    Host --> Oxr[Ocr.Oxr]
     V3 & V4 & V5 & V6 --> Paddle[Ocr.PaddleCtc]
-    Paddle & Oxr & V4 --> Contracts[Ocr]
-    Paddle & Oxr & V4 --> Core[Runtime]
+    Host --> Indra[Ocr.Indra]
+    Paddle & V4 & Indra --> Contracts[Ocr]
+    Paddle & V4 & Indra --> Core[Runtime]
     Contracts --> Core
 ```
 
-`ImageView.CopyPackedPixels` 复制可见行，跳过填充与尾部。各模型在分配前自行检查尺寸和任务限制。Paddle 的识别结果保留字符 ID 和概率，OXR 返回生成的文本、token 和终止原因。
+`ImageView.CopyPackedPixels` 复制可见行，跳过填充与尾部。各模型在分配前自行检查尺寸和任务限制。Paddle 的识别结果保留字符 ID 和概率，Indra 额外组合页面行检测、方向分类和识别结果。
 
-旧版 Core 公开的 `Maomi.LLM.Runtime.Kernels.Scalar.NchwKernels` 已移除。直接调用该类的代码需要迁移。使用系列会话的应用只需同时更新相关包。PaddleCtc 根据已加载模型的 CPU 模式选择路径。无填充、步长为 1 的 1×1 卷积按连续像素向量化，保持通道累加顺序和双精度累加。普通、分组与深度卷积按形状选用 AVX2 或回退标量。OXR 在线性层中用 AVX2 展开 BF16 并保留标量回退。
+旧版 Core 公开的 `Maomi.LLM.Runtime.Kernels.Scalar.NchwKernels` 已移除。直接调用该类的代码需要迁移。使用系列会话的应用只需同时更新相关包。PaddleCtc 根据已加载模型的 CPU 模式选择路径。无填充、步长为 1 的 1×1 卷积按连续像素向量化，保持通道累加顺序和双精度累加。普通、分组与深度卷积按形状选用 AVX2 或回退标量。
 
 PP4 公开类型位于 `Maomi.LLM.Runtime.Models.Ocr.PpOcrV4`，工厂为 `PpOcrV4Runtime`，公开 session 为 `PpOcrV4RecSession`。公共 `ImageView`、`ImagePixelFormat`、`OcrRecResult`、`IOcrRecognitionSession` 保持 `Maomi.LLM.Runtime.Models.Ocr`；结果工厂复制 spans，不建立系列包到公共包的生产 friend 依赖。V6 入口为 `PpOcrV6Runtime`，使用[离线导出工具](../../tools/model-export/export_ppocrv6_tiny.py)。
 
@@ -45,11 +44,11 @@ PP4 公开类型位于 `Maomi.LLM.Runtime.Models.Ocr.PpOcrV4`，工厂为 `PpOcr
 
 [Demo 与复现步骤](../../benchmarks/Maomi.LLM.Ocr.Demo/README.md) · 本地报告（本地资料） · 双机对比（本地资料） · 离线图表（本地资料）
 
-同一份 Release 程序在 Windows 和 Ubuntu 上运行。四个行识别模型分别测标量、自动单会话和自动双会话。OXR 另测两张整页。报告保留原文、预热后逐次耗时和资源统计，标量基线取自当时的工作区。
+同一份 Release 程序在 Windows 和 Ubuntu 上运行。行识别模型分别测标量、自动单会话和自动多会话。报告保留原文、预热后逐次耗时和资源统计，标量基线取自当时的工作区。
 
 ## 2026-12-12 回归
 
-固定模型使用仓库已有的样本和独立参考输出。V3、V5 和 OXR 从 `G:\models\maomi-bench` 读取，V4 从 `artifacts/models/gguf` 读取。所有测试均在本地 CPU 上运行。
+固定模型使用仓库已有的样本和独立参考输出。V3、V5 和 V6 从 `G:\models\maomi-bench` 读取，V4 从 `artifacts/models/gguf` 读取。所有测试均在本地 CPU 上运行。
 
 | 行识别模型 | 完整概率对比次数 | 最大绝对误差 | 与人工文本逐字相同 |
 | --- | ---: | ---: | ---: |
@@ -63,9 +62,7 @@ PP4 公开类型位于 `Maomi.LLM.Runtime.Models.Ocr.PpOcrV4`，工厂为 `PpOcr
 
 V4 检测图使用两页原始张量分别运行 Det320 和 Det640，最大绝对误差分别为 1.37e-5 和 8.02e-5 以内，0.3 阈值掩码与参考完全相同。此项未测试从原图到文本框的处理。识别和两个检测规格分别翻转最大权重的最后一个字节，均在建立映射前被拒绝。内存不足时 `Submit` 直接拒绝请求，释放占位内存后同一会话可重试。
 
-OXR 的 JIT 回归覆盖两种小图、六张行图和两张整页，生成 token ID 和原始文本逐例匹配独立参考。两页各对比 123 个中间张量，最大绝对误差约 0.00102234。队列取消、超时、异常、模型提前关闭和 KV 回滚通过，最终受控资源为零。这里没有验证独立的版面检测、表格或公式准确度。
-
-Core 独立测试通过 182 项，OCR 算子和输入测试分别通过 12 项和 5 项。Windows x64 本地 NuGet 消费端在 JIT 和 NativeAOT（AVX2）下均通过 V3/V5 的 36 组对比、V4 同步识别和 OXR `tiny32`。V4 的 48 组对比和 OXR 的完整 10 例使用项目引用在 JIT 下运行。共享 CPU 上的耗时不用于推断提速比例。
+Core 独立测试通过 182 项，OCR 算子和输入测试分别通过 12 项和 5 项。Windows x64 本地 NuGet 消费端在 JIT 和 NativeAOT（AVX2）下通过 V3/V5 的 36 组对比和 V4 同步识别。V4 的 48 组对比使用项目引用在 JIT 下运行。共享 CPU 上的耗时不用于推断提速比例。
 
 本地包版本为 `0.2.0-alpha.20261212.ocr.1`，目录为 `artifacts/ocr-family-20261212/packages`。使用 `-p:UseOcrPackages=true -p:MaomiPackageVersion=0.2.0-alpha.20261212.ocr.1` 并指定本地包源可以验证包依赖。下列命令在仓库根目录使用项目引用复测。
 
@@ -78,7 +75,6 @@ dotnet run -c Release --project tests/Maomi.LLM.Ocr.PublicConsumer -- --model ar
 foreach ($suite in 'ocr-plans','ocr-graphs','ocr-rec') {
     dotnet run -c Release --project tests/Maomi.LLM.RealModel.Tests -- --suite $suite --assets artifacts/model-research --models artifacts/models --fixtures tests/fixtures
 }
-dotnet run -c Release --project tests/Maomi.LLM.Oxr.PublicConsumer -- --references artifacts/ocr-inference-migration/20261209-oxr-01a25922/assets/reference --model G:\models\maomi-bench\oxr-1.0\model.safetensors
 ```
 
 ## 早期设计：Paddle 的加载与执行路线

@@ -1,3 +1,6 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
 namespace Maomi.LLM.Runtime.Kernels.Scalar;
 
 /// <summary>
@@ -56,6 +59,13 @@ public static class TensorOps
     public static void RequireDistinct(ReadOnlySpan<float> input, Span<float> output)
     {
         if (input.Overlaps(output)) throw new ArgumentException("Writable storage must not overlap an input or another writable span.");
+    }
+
+    internal static void RequireSameOrDistinct(ReadOnlySpan<float> input, Span<float> output)
+    {
+        if (input.Length == output.Length && (input.IsEmpty ||
+            Unsafe.AreSame(ref MemoryMarshal.GetReference(input), ref MemoryMarshal.GetReference(output)))) return;
+        RequireDistinct(input, output);
     }
 
     internal static void RequireFinite(ReadOnlySpan<float> input, CancellationToken cancellationToken)

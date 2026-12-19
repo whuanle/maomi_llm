@@ -23,6 +23,7 @@ public sealed class PpOcrV4RecProgram : InferenceProgram<PpOcrV4ImageSnapshot, O
 
     public override InferenceOperation<OcrRecResult> CreateOperation(PpOcrV4ImageSnapshot input)
     { ArgumentNullException.ThrowIfNull(input); return new Operation(input, _trace, _checkpoint, WorkspaceBytes); }
+    public override void ReleaseInput(PpOcrV4ImageSnapshot input) => input.Release();
 
     internal sealed class Operation(PpOcrV4ImageSnapshot input, IOcrRecTrace? trace,
         IOcrRecCheckpoint? checkpoint, int workspaceBytes) : InferenceOperation<OcrRecResult>
@@ -70,6 +71,7 @@ public sealed class PpOcrV4RecProgram : InferenceProgram<PpOcrV4ImageSnapshot, O
         private IOcrRecTrace? Trace => trace;
         private IOcrRecCheckpoint? Checkpoint => checkpoint;
         private int WorkspaceBytes => workspaceBytes;
+        public override void Dispose() => input.Release();
     }
 
     internal readonly ref struct ConstantState(FixedGraphConstants constants, RunState state)

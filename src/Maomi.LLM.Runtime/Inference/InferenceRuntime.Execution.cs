@@ -22,17 +22,6 @@ public sealed partial class InferenceRuntime
         catch (AggregateException) { /* Caller callbacks cannot strand runtime cleanup. */ } catch (ObjectDisposedException) { }
         finally { Executing.Value = previous; }
     }
-    private void FailBeforeExecution(InferenceWork work, Exception error)
-    {
-        bool finish = false;
-        lock (Gate)
-        {
-            if (work.QueueNode is { } node && !work.Finishing) { _ready.Remove(node); work.QueueNode = null; work.Finishing = true; finish = true; }
-        }
-        if (finish) Finish(work, false, error);
-        else RequestCancellation(work, InferenceFailureReason.Cancelled);
-    }
-
     private async Task WorkerLoop()
     {
         while (true)
@@ -56,25 +45,8 @@ public sealed partial class InferenceRuntime
             {
                 CheckDeadline(work);
                 work.Stop.Token.ThrowIfCancellationRequested();
-                Budget.CpuScheduler.Execute(token =>
-                {
-                    // Workspace is already reserved at submission; allocation precedes operation construction.
-                    byte[] workspace = work.Scratch.Rent(work.WorkspaceBytes, work.Allowance);
-                    try
-                    {
-                        if (!work.Started)
-                        {
-                            work.Started = true;
-                            InferenceSession session = work.Session!;
-                            if (session.Cache is { } cache) work.Transaction = cache.BeginTransaction(cache.Revision);
-                            work.CreateOperation();
-                        }
-                        InferenceScope scope = new(work, work.Session!, workspace);
-                        try { complete = work.Step(scope); }
-                        finally { scope.Active = false; }
-                    }
-                    finally { work.Scratch.Return(); }
-                }, work.Stop.Token);
+                Budget.CpuScheduler.Execute(work, static (state, _) => ExecuteStep(state), work.Stop.Token);
+                complete = work.StepComplete;
             }
             catch (Exception error) { failure = error; }
             finally { Executing.Value = previous; }
@@ -92,6 +64,28 @@ public sealed partial class InferenceRuntime
             if (finish) { if (work.CancellationRequested) SignalCancellation(work); Finish(work, complete, failure); }
             else SignalWorker();
         }
+    }
+    private static void ExecuteStep(InferenceWork work)
+    {
+        // Workspace is already reserved at submission; allocation precedes operation construction.
+        byte[] workspace = work.Scratch.Rent(work.WorkspaceBytes, work.Allowance);
+        bool succeeded = false;
+        work.StepComplete = false;
+        try
+        {
+            if (!work.Started)
+            {
+                work.Started = true;
+                InferenceSession session = work.Session!;
+                if (session.Cache is { } cache) work.Transaction = cache.BeginTransaction(cache.Revision);
+                work.CreateOperation();
+            }
+            InferenceScope scope = new(work, work.Session!, workspace);
+            try { work.StepComplete = work.Step(scope); }
+            finally { scope.Active = false; }
+            succeeded = true;
+        }
+        finally { work.Scratch.Return(!succeeded || work.StepComplete || !work.ReuseWorkspaceAcrossYields); }
     }
     private void CheckDeadline(InferenceWork work)
     {
@@ -155,11 +149,11 @@ public sealed partial class InferenceRuntime
         catch (Exception error) { InferenceFailure info = ClassifySafely(work, error); lock (Gate) { work.Status = InferenceTaskStatus.Failed; work.Failure ??= info; } }
         finally { work.Transaction = null; }
         work.ClearRetainedInput(); work.Allowance.Dispose();
+        work.Scratch.Release();
         bool closeSession;
         lock (Gate)
         {
             session.Writer = null; session.LastActivity = Clock.GetUtcNow();
-            work.Scratch.Claimed = false;
             _tasks.Remove(work.TaskId); _retainedInputBytes -= work.InputBytes;
             work.Finished = true; work.Session = null;
             // A terminal diagnostic allocation failure must not retain a writer/result or kill a worker.

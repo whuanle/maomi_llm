@@ -11,6 +11,7 @@ internal static class SafetensorsAdapterTests
         new("config-errors-and-source-metadata-cannot-spoof-dispatch", Config),
         new("companion-path-size-cumulative-budget-and-cancellation", Companion),
         new("pinned-companion-rechecked-after-admission", PinnedCompanion),
+        new("cached-model-integrity-rejects-another-pin", CachedModelIntegrity),
         new("source-mapping-failure-and-budget-rollback", Rollback),
         new("shards-and-limits-are-explicit", Shards),
     ];
@@ -107,6 +108,21 @@ internal static class SafetensorsAdapterTests
             AssertEx.Equal(0L, loader.Budget.ReservedBytes);
         }
     }
+
+    private static void CachedModelIntegrity(TestContext context)
+    {
+        string path = Create(context, out var temp);
+        using (temp)
+        {
+            string digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));
+            var adapter = new SyntheticAdapter(mode: 5, fileDigest: new string('0', 64));
+            var loader = new ModelLoader(new() { ExpectedModelSha256 = digest }, adapters: new(adapter));
+            var error = AssertEx.Throws<EngineException>(() => loader.Load(path));
+            AssertEx.Equal(EngineError.InvalidModelSchema, error.Code);
+            AssertEx.Equal("integrity.sha256", error.ObjectName);
+            AssertEx.Equal(0L, loader.Budget.ReservedBytes);
+        }
+    }
     private static void Rollback(TestContext context)
     {
         string path = Create(context,out var temp); using (temp)
@@ -140,7 +156,7 @@ internal static class SafetensorsAdapterTests
     { public override string? ProfileName => "synthetic-native"; }
     private sealed class Constants(Action dispose):LoadedModelConstants
     { public override void Dispose()=>dispose(); }
-    private sealed class SyntheticAdapter(string architecture="synthetic",int mode=0):ModelAdapter<SyntheticProfile,Constants>(architecture,mode == 4 ? 131072 : 2048,16)
+    private sealed class SyntheticAdapter(string architecture="synthetic",int mode=0,string? fileDigest=null):ModelAdapter<SyntheticProfile,Constants>(architecture,mode == 4 ? 131072 : 2048,16)
     {
         public override string? SafetensorsModelType=>"synthetic";
         internal int Builds,Disposals;
@@ -149,6 +165,7 @@ internal static class SafetensorsAdapterTests
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(new byte[] { 1, 2, 3, 4 })));
         protected override SyntheticProfile? Validate(ModelValidationContext context,CancellationToken ct)
         {
+            if (mode == 5) context.VerifyFileSha256(fileDigest!, ct);
             if (mode == 4)
             {
                 context.VerifyCompanion(Vocab, ct);

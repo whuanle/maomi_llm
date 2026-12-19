@@ -42,6 +42,7 @@ public sealed partial class PlamoTranslationProgram : InferenceProgram<PlamoTran
     }
     internal int RetainedKvBlocks { get; }
     public override int WorkspaceBytes => PlamoBuffers.Bytes;
+    public override bool ReuseWorkspaceAcrossYields => true;
     // Conservative managed peak: bounded raw/formatted strings, scalar unigram-DP state,
     // temporaries, source/prompt ID arrays, history <=672, decode/output construction overlap and operation.
     // No activations or KV arrays are retained outside Core workspace/cache.

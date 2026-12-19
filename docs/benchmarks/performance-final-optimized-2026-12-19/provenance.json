@@ -1,0 +1,1223 @@
+{
+  "schemaVersion": 2,
+  "benchmark_source": {
+    "commit": "5837b2a4dc8e4e9b42e3a54302804e9484549248",
+    "worktree_patch_sha256": "e1f981a90f870be1bf7849fb89751ac5aa56d44a99f6450fc280e554527b82ce",
+    "benchmark_source_id": "5837b2a4dc8e4e9b42e3a54302804e9484549248-dirty-e1f981a90f87",
+    "dotnet": "11.0.100",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": {
+      "Name": "13th Gen Intel(R) Core(TM) i5-13600KF",
+      "NumberOfCores": 14,
+      "NumberOfLogicalProcessors": 20,
+      "MaxClockSpeed": 3500
+    },
+    "physicalMemoryBytes": 68523835392,
+    "gpu": "NVIDIA GeForce RTX 4060 Ti, 8188",
+    "modelRoot": "G:\\models\\maomi-bench",
+    "affinity": {
+      "one": 256,
+      "four": 1360
+    },
+    "tieredCompilation": 0,
+    "backend": "cpu",
+    "pageCachePolicy": "fresh process; no forced page-cache eviction"
+  },
+  "input_inventory_sha256": "4c0793e32e284154c0abf516642d11cc9bf77669cadfd2e6e3633d5c9d668e22",
+  "model_inputs": {
+    "maomi": [
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "plamo-3-translate-0.8b/maomi-plamo-bf16/reference-v2-contextual-decoder/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\plamo-3-translate-0.8b\\maomi-plamo-bf16\\reference-v2-contextual-decoder\\model.safetensors",
+        "path": "models/plamo-3-translate-0.8b/maomi-plamo-bf16/reference-v2-contextual-decoder/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 1786056969,
+        "sha256": "2443d2d7ce62aa0353f692e42bc128e72596cda3d99cabb9afbf2b9b0ac698fc",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "plamo-3-translate-0.8b"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "plamo-3-translate-0.8b"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "Plamo",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "hy-mt3-1.8b/maomi-hunyuan-bf16/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\hy-mt3-1.8b\\maomi-hunyuan-bf16\\model.safetensors",
+        "path": "models/hy-mt3-1.8b/maomi-hunyuan-bf16/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 3592507893,
+        "sha256": "487d821908d88bb41a4c940cd4695b791ecd92430b0600a1a3a0dcf321266cbb",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "hy-mt3-1.8b"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "hy-mt3-1.8b"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "Hunyuan",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "m2m100-418m/maomi-m2m100-f32/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\m2m100-418m\\maomi-m2m100-f32\\model.safetensors",
+        "path": "models/m2m100-418m/maomi-m2m100-f32/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 1946020603,
+        "sha256": "d968a61d41cf0367478c16e2f743df5434b8674c73e9c4401ab37fd8c9948771",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "m2m100-418m"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "m2m100-418m"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "m2m100-418m",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "small100/maomi-m2m100-f32/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\small100\\maomi-m2m100-f32\\model.safetensors",
+        "path": "models/small100/maomi-m2m100-f32/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 1341312478,
+        "sha256": "e98a0e0faa43836a6fe97b90fe17e4135b9f15d60c7c08275cf4e456ac073a3d",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "small100"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "small100"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "small100",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "jevembed-kalm-mini/maomi/jevembed-f32.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\jevembed-kalm-mini\\maomi\\jevembed-f32.gguf",
+        "path": "models/jevembed-kalm-mini/maomi/jevembed-f32.gguf",
+        "format": "GGUF",
+        "bytes": 1988096256,
+        "sha256": "1b6e35a33b87f39e3748312456bf3674f01b0c19a6afa5221074d985fab729b9",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "jevembed-kalm-mini"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "jevembed-kalm-mini"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "jevembed-kalm-mini",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "jevembed-qwen3-0.6b/maomi/jevembed-f32.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\jevembed-qwen3-0.6b\\maomi\\jevembed-f32.gguf",
+        "path": "models/jevembed-qwen3-0.6b/maomi/jevembed-f32.gguf",
+        "format": "GGUF",
+        "bytes": 2395601824,
+        "sha256": "1948bb187efb3b4dd0b973966e90ff28220b311b7e9c1e1fcc11c2589f850308",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "jevembed-qwen3-0.6b"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "jevembed-qwen3-0.6b"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "jevembed-qwen3-0.6b",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "jevos-v4/jevos-v4-q8_0.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\jevos-v4\\jevos-v4-q8_0.gguf",
+        "path": "models/jevos-v4/jevos-v4-q8_0.gguf",
+        "format": "GGUF",
+        "bytes": 942872288,
+        "sha256": "7fbb74c20533447d9d01a6642315badf112229551eb48192ff7047e64e5cc76c",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "jevos-v4"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "jevos-v4",
+          "catalog_path": "jevos-v4-q8_0.gguf",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "jevos-v4",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "jevos-v5/jevos-v5-q8_0.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\jevos-v5\\jevos-v5-q8_0.gguf",
+        "path": "models/jevos-v5/jevos-v5-q8_0.gguf",
+        "format": "GGUF",
+        "bytes": 942872288,
+        "sha256": "f20f77d2d49c8863fe23a04c1bd237139182bdc97bd2dfc2275f48ad5e4091fa",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "jevos-v5"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "jevos-v5",
+          "catalog_path": "jevos-v5-q8_0.gguf",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "jevos-v5",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "opus-mt-en-zh/gguf/maomi-marian-en-zh-q8_0.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\opus-mt-en-zh\\gguf\\maomi-marian-en-zh-q8_0.gguf",
+        "path": "models/opus-mt-en-zh/gguf/maomi-marian-en-zh-q8_0.gguf",
+        "format": "GGUF",
+        "bytes": 87377792,
+        "sha256": "5abeccb151d6778d8cb632367d038fc7b8d345af469a573833185afaf637a2b2",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "opus-mt-en-zh"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "opus-mt-en-zh"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "marian-q8_0",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\opus-mt-en-zh\\gguf\\maomi-marian-en-zh-f16.gguf",
+        "path": "models/opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+        "format": "GGUF",
+        "bytes": 159865952,
+        "sha256": "a341c486ce21b26f81f62b5ec3223d00132ad08342e3119c6e6befb8ad335fbd",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "opus-mt-en-zh"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "opus-mt-en-zh"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "marian-f16",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\opus-mt-en-zh\\gguf\\maomi-marian-en-zh-f32.gguf",
+        "path": "models/opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf",
+        "format": "GGUF",
+        "bytes": 314507360,
+        "sha256": "a699f3469067079dc1fe20f6431bd7853ef3a2feb9ecf9bcab5179f8a1be5e63",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "opus-mt-en-zh"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "opus-mt-en-zh"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "marian-f32",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "minilm-l6-v2/minilm-l6-v2-q8_0.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\minilm-l6-v2\\minilm-l6-v2-q8_0.gguf",
+        "path": "models/minilm-l6-v2/minilm-l6-v2-q8_0.gguf",
+        "format": "GGUF",
+        "bytes": 24689536,
+        "sha256": "aa31bceecfaa67751d132597a36c3e7b019f2d7e766490d00f0c960bf1343281",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "minilm-l6-v2"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "minilm-l6-v2"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "minilm-q8_0",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "minilm-l6-v2/minilm-l6-v2-f16.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\minilm-l6-v2\\minilm-l6-v2-f16.gguf",
+        "path": "models/minilm-l6-v2/minilm-l6-v2-f16.gguf",
+        "format": "GGUF",
+        "bytes": 45953920,
+        "sha256": "23a31aeead48266a291984c18d4131aed3f921faea97c70926c7721e2a034cf2",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "minilm-l6-v2"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "minilm-l6-v2"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "minilm-f16",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "minilm-l6-v2/minilm-l6-v2-f32.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\minilm-l6-v2\\minilm-l6-v2-f32.gguf",
+        "path": "models/minilm-l6-v2/minilm-l6-v2-f32.gguf",
+        "format": "GGUF",
+        "bytes": 91317984,
+        "sha256": "a479633e1b70d61f6cecc720542e0e7aeaa4c7dae021c526a7be855223d6b62f",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "minilm-l6-v2"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "minilm-l6-v2"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "minilm-f32",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "{repo}/artifacts/models/embedding/model.safetensors",
+        "resolved_path": "F:\\workspace\\maomi_llm\\artifacts\\models\\embedding\\model.safetensors",
+        "path": "repo/artifacts/models/embedding/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 90868376,
+        "sha256": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "minilm-l6-v2"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "minilm-l6-v2",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "minilm-safe",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "bge-small-en-v1.5/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\bge-small-en-v1.5\\model.safetensors",
+        "path": "models/bge-small-en-v1.5/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 133466304,
+        "sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "bge-small-en-v1.5"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "bge-small-en-v1.5",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "bge-small-en-v1.5",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "bge-small-zh-v1.5/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\bge-small-zh-v1.5\\model.safetensors",
+        "path": "models/bge-small-zh-v1.5/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 95827648,
+        "sha256": "354763b9b1357bc9c44f62c6be2276321081ed2567773608c0d0785b61d5a026",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "bge-small-zh-v1.5"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "bge-small-zh-v1.5",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "bge-small-zh-v1.5",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "e5-small-v2/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\e5-small-v2\\model.safetensors",
+        "path": "models/e5-small-v2/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 133466304,
+        "sha256": "45bfa60070649aae2244fbc9d508537779b93b6f353c17b0f95ceccb1c5116c1",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "e5-small-v2"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "e5-small-v2",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "e5-small-v2",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "gte-small/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\gte-small\\model.safetensors",
+        "path": "models/gte-small/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 66746168,
+        "sha256": "9a1eb90bbac323ea08aa5629b624fe6ae75db121b904799c2266a1e2c2de22d2",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "gte-small"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "gte-small",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "gte-small",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "granite-embedding-small-english-r2/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\granite-embedding-small-english-r2\\model.safetensors",
+        "path": "models/granite-embedding-small-english-r2/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 95332048,
+        "sha256": "dcbfaf2ee50d358763cbc0c08e5b045ecbf6aeb02dc0e86ffb910029bf9ebb5f",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "granite-embedding-small-english-r2"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "granite-embedding-small-english-r2",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "granite-embedding-small-english-r2",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "all-mpnet-base-v2/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\all-mpnet-base-v2\\model.safetensors",
+        "path": "models/all-mpnet-base-v2/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 437971872,
+        "sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "all-mpnet-base-v2"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "all-mpnet-base-v2",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "all-mpnet-base-v2",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "multilingual-e5-small/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\multilingual-e5-small\\model.safetensors",
+        "path": "models/multilingual-e5-small/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 470641600,
+        "sha256": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "multilingual-e5-small"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "multilingual-e5-small",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "multilingual-e5-small",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "paraphrase-multilingual-MiniLM-L12-v2/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\paraphrase-multilingual-MiniLM-L12-v2\\model.safetensors",
+        "path": "models/paraphrase-multilingual-MiniLM-L12-v2/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 470641600,
+        "sha256": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "paraphrase-multilingual-MiniLM-L12-v2"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "paraphrase-multilingual-MiniLM-L12-v2",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "paraphrase-multilingual-MiniLM-L12-v2",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "nomic-embed-text-v1.5/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\nomic-embed-text-v1.5\\model.safetensors",
+        "path": "models/nomic-embed-text-v1.5/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 546938168,
+        "sha256": "9e7d262b1fe5ea350782829496efa831901b77486bbde1cea54a4c822d010d5c",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "nomic-embed-text-v1.5"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "nomic-embed-text-v1.5",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "nomic-embed-text-v1.5",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "verdict-small/verdict-small-maomi-f32.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\verdict-small\\verdict-small-maomi-f32.gguf",
+        "path": "models/verdict-small/verdict-small-maomi-f32.gguf",
+        "format": "GGUF",
+        "bytes": 487713696,
+        "sha256": "31bf2d76a83f93dbe6cc207681917474cdeb93279f910e3b1f3efe96afee63a5",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "verdict-small"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "verdict-small"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "verdict-small-gguf",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "verdict-small/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\verdict-small\\model.safetensors",
+        "path": "models/verdict-small/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 470637416,
+        "sha256": "4643c01c30c43c4ee8e1772c3b2c80d82132c96f1fefb2c4b81d96d06809da22",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "verdict-small"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "verdict-small",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "verdict-small-safe",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "watt-flash-0.1/watt-flash-0.1-maomi-f32.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\watt-flash-0.1\\watt-flash-0.1-maomi-f32.gguf",
+        "path": "models/watt-flash-0.1/watt-flash-0.1-maomi-f32.gguf",
+        "format": "GGUF",
+        "bytes": 597076256,
+        "sha256": "f4ab898225859f1b57af2d830f7b388b9522ca309ac007267054d7669c0f38d6",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "watt-flash-0.1"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "watt-flash-0.1"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "watt-flash-0.1-gguf",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "watt-flash-0.1/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\watt-flash-0.1\\model.safetensors",
+        "path": "models/watt-flash-0.1/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 281301050,
+        "sha256": "099e611bd27c9542732b89be47bcace54964c00d9c7161ebccb061648c9780bf",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "watt-flash-0.1"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "watt-flash-0.1",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "watt-flash-0.1-safe",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "maomi-jev-reference/maomi-jev-reference.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\maomi-jev-reference\\maomi-jev-reference.gguf",
+        "path": "models/maomi-jev-reference/maomi-jev-reference.gguf",
+        "format": "GGUF",
+        "bytes": 22880,
+        "sha256": "e210c711507aac710b1d6d0e8d64f33e232e3e16308aa8c23c664ebc6dbd5e63",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "maomi-jev-reference"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "maomi-jev-reference",
+          "catalog_path": "maomi-jev-reference.gguf",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "jev-event",
+        "suite": "nonocr"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "jevembed-kalm-mini/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\jevembed-kalm-mini\\model.safetensors",
+        "path": "models/jevembed-kalm-mini/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 1976161736,
+        "sha256": "f2723301353e6fbba47c483f2fe8ddeec045b0f2dd53c149298736f9937b1ddc",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "jevembed-kalm-mini"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "jevembed-kalm-mini",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "jevembed-kalm-mini-safe",
+        "suite": "extra"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "jevembed-qwen3-0.6b/model.safetensors",
+        "resolved_path": "G:\\models\\maomi-bench\\jevembed-qwen3-0.6b\\model.safetensors",
+        "path": "models/jevembed-qwen3-0.6b/model.safetensors",
+        "format": "Safetensors",
+        "bytes": 2383139480,
+        "sha256": "d3e90fdeb21415b57f474d5ac24b9c9f557c538d54e28b651f8ce637c42f4032",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "jevembed-qwen3-0.6b"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "jevembed-qwen3-0.6b",
+          "catalog_path": "model.safetensors",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "jevembed-qwen3-0.6b-safe",
+        "suite": "extra"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "jevos-v4/jevos-v4-q4_k_m.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\jevos-v4\\jevos-v4-q4_k_m.gguf",
+        "path": "models/jevos-v4/jevos-v4-q4_k_m.gguf",
+        "format": "GGUF",
+        "bytes": 619289312,
+        "sha256": "6303272b640dfd97f37b2a204ead7915cc799b09de18a6a9d1c7659c94ce53a0",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "jevos-v4-q4"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "jevos-v4-q4",
+          "catalog_path": "jevos-v4-q4_k_m.gguf",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "jevos-v4-q4_k_m",
+        "suite": "extra"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "doctr-crnn-mobilenet-v3-small/original.onnx",
+        "resolved_path": "G:\\models\\maomi-bench\\doctr-crnn-mobilenet-v3-small\\original.onnx",
+        "path": "models/doctr-crnn-mobilenet-v3-small/original.onnx",
+        "format": "ONNX",
+        "bytes": 8331378,
+        "sha256": "bded4d49b3e91dac24591ed4f0af3de4c3baab1f9cc07e8e7dc07c9ba66b3b33",
+        "source_lineage": "uncataloged-local-input",
+        "source_catalog_ids": [],
+        "catalog_match": {
+          "status": "uncataloged-local-input",
+          "reason": "The benchmark input intentionally has no catalog source entry."
+        },
+        "profile": "doctr-crnn-mobilenet-v3-small",
+        "suite": "extra"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "pp-ocrv3-rec-en/original.onnx",
+        "resolved_path": "G:\\models\\maomi-bench\\pp-ocrv3-rec-en\\original.onnx",
+        "path": "models/pp-ocrv3-rec-en/original.onnx",
+        "format": "ONNX",
+        "bytes": 8967018,
+        "sha256": "ef7abd8bd3629ae57ea2c28b425c1bd258a871b93fd2fe7c433946ade9b5d9ea",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "pp-ocrv3-rec-en"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "pp-ocrv3-rec-en",
+          "catalog_path": "original.onnx",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "ppocrv3-en-original",
+        "suite": "extra"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "pp-ocrv3-rec-en/static-48x320.onnx",
+        "resolved_path": "G:\\models\\maomi-bench\\pp-ocrv3-rec-en\\static-48x320.onnx",
+        "path": "models/pp-ocrv3-rec-en/static-48x320.onnx",
+        "format": "ONNX",
+        "bytes": 8873000,
+        "sha256": "7fd5341fd122f78870a9e9e76a95dd8808fcf70f13d3ad9769369360a74643ee",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "pp-ocrv3-rec-en"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "pp-ocrv3-rec-en"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "ppocrv3-en-static",
+        "suite": "extra"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "pp-ocrv3-rec-zh/original.onnx",
+        "resolved_path": "G:\\models\\maomi-bench\\pp-ocrv3-rec-zh\\original.onnx",
+        "path": "models/pp-ocrv3-rec-zh/original.onnx",
+        "format": "ONNX",
+        "bytes": 10690752,
+        "sha256": "897a3ededb38fee0dae2c1ccee38241f37df202c9509e3abca02e9217c5ee615",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "pp-ocrv3-rec-zh"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "pp-ocrv3-rec-zh",
+          "catalog_path": "original.onnx",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "ppocrv3-zh-original",
+        "suite": "extra"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "pp-ocrv3-rec-zh/static-48x320.onnx",
+        "resolved_path": "G:\\models\\maomi-bench\\pp-ocrv3-rec-zh\\static-48x320.onnx",
+        "path": "models/pp-ocrv3-rec-zh/static-48x320.onnx",
+        "format": "ONNX",
+        "bytes": 10596610,
+        "sha256": "d31cb362a3f4183c075620ab64dc74acfc4ee1c28ab83d26a03166bb9abc13a5",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "pp-ocrv3-rec-zh"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "pp-ocrv3-rec-zh"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "ppocrv3-zh-static",
+        "suite": "extra"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "_engine-baseline/pp-ocrv4/ch_PP-OCRv4_det_infer.onnx",
+        "resolved_path": "G:\\models\\maomi-bench\\_engine-baseline\\pp-ocrv4\\ch_PP-OCRv4_det_infer.onnx",
+        "path": "models/_engine-baseline/pp-ocrv4/ch_PP-OCRv4_det_infer.onnx",
+        "format": "ONNX",
+        "bytes": 4745517,
+        "sha256": "d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9",
+        "source_lineage": "uncataloged-local-input",
+        "source_catalog_ids": [],
+        "catalog_match": {
+          "status": "uncataloged-local-input",
+          "reason": "The benchmark input intentionally has no catalog source entry."
+        },
+        "profile": "ppocrv4-det",
+        "suite": "extra"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "_engine-baseline/pp-ocrv4/ch_PP-OCRv4_rec_infer.onnx",
+        "resolved_path": "G:\\models\\maomi-bench\\_engine-baseline\\pp-ocrv4\\ch_PP-OCRv4_rec_infer.onnx",
+        "path": "models/_engine-baseline/pp-ocrv4/ch_PP-OCRv4_rec_infer.onnx",
+        "format": "ONNX",
+        "bytes": 10857958,
+        "sha256": "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "pp-ocrv4-rec"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "pp-ocrv4-rec",
+          "catalog_path": "PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "ppocrv4-rec",
+        "suite": "extra"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "pp-ocrv5-mobile-rec-onnx/original.onnx",
+        "resolved_path": "G:\\models\\maomi-bench\\pp-ocrv5-mobile-rec-onnx\\original.onnx",
+        "path": "models/pp-ocrv5-mobile-rec-onnx/original.onnx",
+        "format": "ONNX",
+        "bytes": 16562373,
+        "sha256": "243a0f06d826761323e9045e9b113ab2c191c3aa50565585e628300b8eda0224",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "pp-ocrv5-mobile-rec-onnx"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "pp-ocrv5-mobile-rec-onnx",
+          "catalog_path": "original.onnx",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "ppocrv5-original",
+        "suite": "extra"
+      },
+      {
+        "role": "primary",
+        "engine": "maomi",
+        "relative_path": "pp-ocrv5-mobile-rec-onnx/static-48x320.onnx",
+        "resolved_path": "G:\\models\\maomi-bench\\pp-ocrv5-mobile-rec-onnx\\static-48x320.onnx",
+        "path": "models/pp-ocrv5-mobile-rec-onnx/static-48x320.onnx",
+        "format": "ONNX",
+        "bytes": 16489556,
+        "sha256": "4ebe8309a6e964c800a623c42899d839f8bcdac74cedc7422b8efe524753f87a",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "pp-ocrv5-mobile-rec-onnx"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "pp-ocrv5-mobile-rec-onnx"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "ppocrv5-static",
+        "suite": "extra"
+      },
+      {
+        "role": "maomi-gguf",
+        "engine": "maomi",
+        "relative_path": "pp-ocrv3-rec-en/model-f32.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\pp-ocrv3-rec-en\\model-f32.gguf",
+        "path": "models/pp-ocrv3-rec-en/model-f32.gguf",
+        "format": "GGUF",
+        "bytes": 8999616,
+        "sha256": "a830a844f333e351139942b7670051b258c50acd418e2f06fa7faf26ea8355d1",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "pp-ocrv3-rec-en"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "pp-ocrv3-rec-en"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "ocr-v3-en",
+        "suite": "ocr-native"
+      },
+      {
+        "role": "maomi-gguf",
+        "engine": "maomi",
+        "relative_path": "pp-ocrv3-rec-zh/model-f32.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\pp-ocrv3-rec-zh\\model-f32.gguf",
+        "path": "models/pp-ocrv3-rec-zh/model-f32.gguf",
+        "format": "GGUF",
+        "bytes": 10768928,
+        "sha256": "c27bc823e24d2d265c6e26c99769b207f248c1e124bb208438a83100b1603896",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "pp-ocrv3-rec-zh"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "pp-ocrv3-rec-zh"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "ocr-v3-zh",
+        "suite": "ocr-native"
+      },
+      {
+        "role": "maomi-gguf",
+        "engine": "maomi",
+        "relative_path": "_engine-baseline/pp-ocrv4/rec-f32.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\_engine-baseline\\pp-ocrv4\\rec-f32.gguf",
+        "path": "models/_engine-baseline/pp-ocrv4/rec-f32.gguf",
+        "format": "GGUF",
+        "bytes": 11073792,
+        "sha256": "746e754d7e22c53661708a8e620f1c44d6da8d4fc963dd8281271db0b12300e7",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "pp-ocrv4-rec"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "pp-ocrv4-rec"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "ocr-v4",
+        "suite": "ocr-native"
+      },
+      {
+        "role": "maomi-gguf",
+        "engine": "maomi",
+        "relative_path": "{v5}/model-f32.gguf",
+        "resolved_path": "G:\\models\\maomi-bench\\pp-ocrv5-mobile-rec-onnx\\model-f32.gguf",
+        "path": "models/pp-ocrv5-mobile-rec-onnx/model-f32.gguf",
+        "format": "GGUF",
+        "bytes": 16859968,
+        "sha256": "48d77c63ba70617f9f51aa693de53df5a7067be2fdef712ba7131c6737a09a1c",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "pp-ocrv5-mobile-rec-onnx"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "pp-ocrv5-mobile-rec-onnx"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "ocr-v5",
+        "suite": "ocr-paired"
+      },
+      {
+        "role": "maomi-gguf",
+        "engine": "maomi",
+        "relative_path": "{v6}/model-f32.gguf",
+        "resolved_path": "F:\\workspace\\maomi_llm\\artifacts\\ocr-cpu-1212\\assets\\v6\\model-f32.gguf",
+        "path": "repo/artifacts/ocr-cpu-1212/assets/v6/model-f32.gguf",
+        "format": "GGUF",
+        "bytes": 4539168,
+        "sha256": "b6e3f78219bc2c20b4038542b2b43411038fb990f3d0d3f26a3d214d4ab9a055",
+        "source_lineage": "derived-conversion",
+        "source_catalog_ids": [
+          "pp-ocrv6-tiny-rec"
+        ],
+        "catalog_match": {
+          "status": "derived-conversion",
+          "source_catalog_ids": [
+            "pp-ocrv6-tiny-rec"
+          ],
+          "reason": "Maomi benchmark artifact is derived from the catalog source and is not a catalog file."
+        },
+        "profile": "ocr-v6",
+        "suite": "ocr-paired"
+      }
+    ],
+    "simd_onnx": [
+      {
+        "role": "simd-onnx",
+        "engine": "simd",
+        "relative_path": "{v5}/original.onnx",
+        "resolved_path": "G:\\models\\maomi-bench\\pp-ocrv5-mobile-rec-onnx\\original.onnx",
+        "path": "models/pp-ocrv5-mobile-rec-onnx/original.onnx",
+        "format": "ONNX",
+        "bytes": 16562373,
+        "sha256": "243a0f06d826761323e9045e9b113ab2c191c3aa50565585e628300b8eda0224",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "pp-ocrv5-mobile-rec-onnx"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "pp-ocrv5-mobile-rec-onnx",
+          "catalog_path": "original.onnx",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "ocr-v5",
+        "suite": "ocr-paired"
+      },
+      {
+        "role": "simd-onnx",
+        "engine": "simd",
+        "relative_path": "{v6}/original.onnx",
+        "resolved_path": "F:\\workspace\\maomi_llm\\artifacts\\ocr-cpu-1212\\assets\\v6\\original.onnx",
+        "path": "repo/artifacts/ocr-cpu-1212/assets/v6/original.onnx",
+        "format": "ONNX",
+        "bytes": 4462639,
+        "sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+        "source_lineage": "catalog-source",
+        "source_catalog_ids": [
+          "pp-ocrv6-tiny-rec"
+        ],
+        "catalog_match": {
+          "status": "matched-catalog-sha256",
+          "catalog_id": "pp-ocrv6-tiny-rec",
+          "catalog_path": "rec.onnx",
+          "reason": "Input bytes match the catalog source by SHA-256."
+        },
+        "profile": "ocr-v6",
+        "suite": "ocr-paired"
+      }
+    ]
+  },
+  "process_artifact_identities": [
+    "4c9533f9cf57cec8198e6c6db8c6f45e23e7af7c12e2b71c1c83acfb4e80e9c5",
+    "758b3132bc4d7c7020991f5aa56eadfaa69f025821889a0488f38f0e00fd3a11",
+    "c43c9f100c14ae5fe40381d39b0bd36b675fadda558cfad440ee4f2b0e221031",
+    "ea6b6d433ab5bc3197a799879a33c169bd619cf1aed28c57306693fd50fb11ef",
+    "ee5e337782d3b527206a504309139b598e653c51382cfa3ede9062dbcbd80653"
+  ],
+  "source_identity_start": {
+    "schemaVersion": 1,
+    "commit": "5837b2a4dc8e4e9b42e3a54302804e9484549248",
+    "worktree_patch_sha256": "e1f981a90f870be1bf7849fb89751ac5aa56d44a99f6450fc280e554527b82ce",
+    "benchmark_source_id": "5837b2a4dc8e4e9b42e3a54302804e9484549248-dirty-e1f981a90f87",
+    "dirty": true,
+    "tracked_patch_bytes": 614421,
+    "untracked_source_files": [
+      "benchmarks/BenchmarkProcess.ps1",
+      "benchmarks/Maomi.LLM.ExtraFormatProbe/Maomi.LLM.ExtraFormatProbe.csproj",
+      "benchmarks/Maomi.LLM.ExtraFormatProbe/Program.cs",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/Assert-SimdProvenance.ps1",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/Invoke-OcrBenchmark.ps1",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/simd-provenance.json",
+      "benchmarks/native-survey/README.md",
+      "benchmarks/native-survey/benchmark_source_identity.py",
+      "benchmarks/native-survey/coverage_inventory.py",
+      "benchmarks/native-survey/isolated.ps1",
+      "benchmarks/native-survey/run-extra.ps1",
+      "benchmarks/native-survey/run-final.ps1",
+      "benchmarks/native-survey/summarize-final.py",
+      "src/Maomi.LLM.Runtime.Onnx/Lstm.cs",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/constant_of_shape.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/hard_swish.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_bidirectional.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_forward.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_reverse.onnx"
+    ],
+    "excluded_paths": [
+      "F:\\workspace\\maomi_llm\\artifacts\\bench-final-optimized-20261219-run7\\final",
+      "F:\\workspace\\maomi_llm\\docs\\benchmarks\\performance-final-optimized-2026-12-19"
+    ]
+  },
+  "source_identity_end": {
+    "schemaVersion": 1,
+    "commit": "5837b2a4dc8e4e9b42e3a54302804e9484549248",
+    "worktree_patch_sha256": "e1f981a90f870be1bf7849fb89751ac5aa56d44a99f6450fc280e554527b82ce",
+    "benchmark_source_id": "5837b2a4dc8e4e9b42e3a54302804e9484549248-dirty-e1f981a90f87",
+    "dirty": true,
+    "tracked_patch_bytes": 614421,
+    "untracked_source_files": [
+      "benchmarks/BenchmarkProcess.ps1",
+      "benchmarks/Maomi.LLM.ExtraFormatProbe/Maomi.LLM.ExtraFormatProbe.csproj",
+      "benchmarks/Maomi.LLM.ExtraFormatProbe/Program.cs",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/Assert-SimdProvenance.ps1",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/Invoke-OcrBenchmark.ps1",
+      "benchmarks/Maomi.LLM.Ocr.CpuComparison/simd-provenance.json",
+      "benchmarks/native-survey/README.md",
+      "benchmarks/native-survey/benchmark_source_identity.py",
+      "benchmarks/native-survey/coverage_inventory.py",
+      "benchmarks/native-survey/isolated.ps1",
+      "benchmarks/native-survey/run-extra.ps1",
+      "benchmarks/native-survey/run-final.ps1",
+      "benchmarks/native-survey/summarize-final.py",
+      "src/Maomi.LLM.Runtime.Onnx/Lstm.cs",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/constant_of_shape.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/hard_swish.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_bidirectional.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_forward.onnx",
+      "tests/Maomi.LLM.Onnx.Tests/Fixtures/lstm_reverse.onnx"
+    ],
+    "excluded_paths": [
+      "F:\\workspace\\maomi_llm\\artifacts\\bench-final-optimized-20261219-run7\\final",
+      "F:\\workspace\\maomi_llm\\docs\\benchmarks\\performance-final-optimized-2026-12-19"
+    ]
+  },
+  "simd": {
+    "schemaVersion": 1,
+    "mode": "pinned-dll",
+    "commit": "6c879aad45de8fcf870a65c9531d3bc7da72fb77",
+    "simdOnnxCommit": "9eb6fca69741bbba26581ed921b8d827bde8a65f",
+    "referenceDir": "F:\\workspace\\maomi_llm\\artifacts\\bench-harness-check\\bin\\Maomi.LLM.Ocr.CpuComparison\\release",
+    "manifest": "F:\\workspace\\maomi_llm\\benchmarks\\Maomi.LLM.Ocr.CpuComparison\\simd-provenance.json",
+    "assemblies": {
+      "Sdcb.SimdPaddleOCR.dll": "F31EA838B2208CDD17DE8575387EA53207E7EC8D815B3E8506B550D34E667C78",
+      "Sdcb.SimdPaddleOCR.ModelProvider.dll": "CD17E177313E521A59B21BFBA6D02DB3BEF2D1A56DE85033B4F2808DF916C2A3"
+    },
+    "assemblyIdentity": [
+      {
+        "name": "Sdcb.SimdPaddleOCR.dll",
+        "path": "F:\\workspace\\maomi_llm\\artifacts\\bench-harness-check\\bin\\Maomi.LLM.Ocr.CpuComparison\\release\\Sdcb.SimdPaddleOCR.dll",
+        "bytes": 2798080,
+        "sha256": "f31ea838b2208cdd17de8575387ea53207e7ec8d815b3e8506b550d34e667c78",
+        "productVersion": "3.0.0+6c879aad45de8fcf870a65c9531d3bc7da72fb77"
+      },
+      {
+        "name": "Sdcb.SimdPaddleOCR.ModelProvider.dll",
+        "path": "F:\\workspace\\maomi_llm\\artifacts\\bench-harness-check\\bin\\Maomi.LLM.Ocr.CpuComparison\\release\\Sdcb.SimdPaddleOCR.ModelProvider.dll",
+        "bytes": 7680,
+        "sha256": "cd17e177313e521a59b21bfba6d02db3bef2d1a56de85033b4f2808df916c2a3",
+        "productVersion": "1.0.0+6c879aad45de8fcf870a65c9531d3bc7da72fb77"
+      }
+    ]
+  },
+  "simd_provenance_copies": [
+    "ocr-paired\\simd-provenance.json",
+    "ocr-native\\simd-provenance.json",
+    "onnx\\simd-provenance.json"
+  ],
+  "ocr_corpus": {
+    "source": "F:\\workspace\\maomi_llm\\artifacts\\bench-final-20261218\\ocr-fp32\\data",
+    "rows": 176,
+    "rows_sha256": "99cf28b03f8a98e28ee60325bc18201d926da18e04c5b4032ba10eeb5a96fe1b",
+    "pixel_files": 176,
+    "pixel_bytes": 2564913,
+    "schemaVersion": 1,
+    "mode": "fixed-corpus",
+    "v5_dictionary_sha256": "d1979e9f794c464c0d2e0b70a7fe14dd978e9dc644c0e71f14158cdf8342af1b",
+    "v6_dictionary_sha256": "2af150bab777d86fa1ce821f6a37eabea90f1bb99ab9c41f031262e892a747bc",
+    "v6_dictionary_source": "F:\\workspace\\maomi_llm\\src\\Maomi.LLM.Runtime.Ocr.PpOcrV6\\characters.json",
+    "v6_dictionary_mode": "materialized"
+  },
+  "metrics_contract_sha256": "0545db1d68101a6ec54ff099126bceef23f1489fdac794dbe0bb7c08938dfef5"
+}

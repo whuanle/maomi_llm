@@ -96,6 +96,7 @@ public sealed partial class InferenceRuntime : IAsyncDisposable
         if (options.Timeout > TimeSpan.FromMilliseconds(uint.MaxValue - 1)) throw new ArgumentOutOfRangeException(nameof(options), "Timeout exceeds the timer range.");
         // These trusted user declarations run outside every metadata lock. Admission precedes CreateOperation.
         int maximumWorkspace = session.Program.WorkspaceBytes; long maximumState = session.Program.OperationStateBytes;
+        bool reuseWorkspaceAcrossYields = session.Program.ReuseWorkspaceAcrossYields;
         int workspace = session.Program.GetWorkspaceBytes(input); long state = session.Program.GetOperationStateBytes(input);
         long inputBytes = session.Program.GetInputBytes(input);
         if (maximumWorkspace < 0 || maximumState < 0 || workspace < 0 || state < 0 || inputBytes < 0)
@@ -107,45 +108,71 @@ public sealed partial class InferenceRuntime : IAsyncDisposable
             (options.Streaming ? (Options.StreamBufferCapacity + 1L) * (256L + Options.MaxDeltaChars * 2L) : 0)); }
         catch (OverflowException) { throw Resource("Task allowance overflow."); }
         MaintainIdleResources();
+        DateTimeOffset? deadlineAt = options.Timeout == Timeout.InfiniteTimeSpan ? null : Clock.GetUtcNow();
+        DateTimeOffset submittedAt = Clock.GetUtcNow();
         InferenceWork<TInput, TOutput> work;
         InferenceTask<TOutput> handle;
+        InferenceWork<TInput, TOutput>? provisional = null;
+        try
+        {
+            lock (Gate)
+            {
+                ThrowIfClosing(); EnsureOpen(session);
+                if (session.Writer is not null) throw new EngineException(EngineError.SessionBusy, "Session already has an admitted task.", "session");
+                if (options.ExpectedRevision is { } revision && revision != session.Revision) throw new EngineException(EngineError.StaleSessionRevision, "Stale session revision.", "session");
+                if (session.NeedsContext && !options.RebuildCache) throw new EngineException(EngineError.ContextRequired, "Session cache expired; explicitly request RebuildCache or ResetSession.", "session");
+                if (_tasks.Count >= (long)Options.WorkerCount + Options.MaxQueuedTasks) throw Resource("Runtime task admission is full.");
+                if (inputBytes > Options.MaxRetainedInputBytes - _retainedInputBytes) throw Resource("Retained input limit exceeded.");
+                InferenceScratch? arena = null;
+                for (int index = 0; index < _scratch.Length; index++)
+                {
+                    if (!_scratch[index].Claimed) { arena = _scratch[index]; break; }
+                }
+                if (arena is null) throw new EngineException(EngineError.BudgetExceeded, "Runtime scratch admission is full.", "inference");
+                long scratchAdmission = arena.Claim(workspace);
+                MemoryReservation allowance;
+                try { allowance = Budget.Reserve(checked(bytes + scratchAdmission)); }
+                catch (OverflowException) { arena.Claimed = false; throw Resource("Task allowance overflow."); }
+                catch { arena.Claimed = false; throw; }
+                try
+                {
+                    work = new(this, session, input, workspace, reuseWorkspaceAcrossYields, inputBytes, allowance, options, deadlineAt);
+                    provisional = work; handle = new(work);
+                    work.Scratch = arena;
+                    _tasks.Add(work.TaskId, work);
+                    session.Writer = work; session.LastActivity = submittedAt;
+                    _retainedInputBytes = checked(_retainedInputBytes + inputBytes);
+                }
+                catch
+                {
+                    if (provisional is not null)
+                    {
+                        if (provisional.QueueNode is { } node) _ready.Remove(node);
+                        _tasks.Remove(provisional.TaskId);
+                    }
+                    arena.Claimed = false;
+                    allowance.Dispose(); throw;
+                }
+            }
+        }
+        catch
+        {
+            provisional?.ClearRetainedInput();
+            provisional?.Stop.Dispose();
+            throw;
+        }
+        Exception? attachmentFailure = null;
+        try { work.AttachCancellation(cancellationToken); }
+        catch (Exception error) { attachmentFailure = error; }
+        bool finish;
         lock (Gate)
         {
-            ThrowIfClosing(); EnsureOpen(session);
-            if (session.Writer is not null) throw new EngineException(EngineError.SessionBusy, "Session already has an admitted task.", "session");
-            if (options.ExpectedRevision is { } revision && revision != session.Revision) throw new EngineException(EngineError.StaleSessionRevision, "Stale session revision.", "session");
-            if (session.NeedsContext && !options.RebuildCache) throw new EngineException(EngineError.ContextRequired, "Session cache expired; explicitly request RebuildCache or ResetSession.", "session");
-            if (_tasks.Count >= (long)Options.WorkerCount + Options.MaxQueuedTasks) throw Resource("Runtime task admission is full.");
-            if (inputBytes > Options.MaxRetainedInputBytes - _retainedInputBytes) throw Resource("Retained input limit exceeded.");
-            InferenceScratch arena = _scratch.First(candidate => !candidate.Claimed);
-            long scratchAdmission = arena.Claim(workspace);
-            MemoryReservation allowance;
-            try { allowance = Budget.Reserve(checked(bytes + scratchAdmission)); }
-            catch (OverflowException) { arena.Claimed = false; throw Resource("Task allowance overflow."); }
-            catch { arena.Claimed = false; throw; }
-            InferenceWork<TInput, TOutput>? provisional = null;
-            try
-            {
-                work = new(this, session, input, workspace, inputBytes, allowance, options); provisional = work; handle = new(work);
-                work.Scratch = arena;
-                _tasks.Add(work.TaskId, work); work.QueueNode = _ready.AddLast(work);
-            }
-            catch
-            {
-                if (provisional is not null)
-                {
-                    if (provisional.QueueNode is { } node) _ready.Remove(node);
-                    _tasks.Remove(provisional.TaskId); provisional.ClearRetainedInput(); provisional.Stop.Dispose();
-                }
-                arena.Claimed = false;
-                allowance.Dispose(); throw;
-            }
-            session.Writer = work; session.LastActivity = Clock.GetUtcNow();
-            _retainedInputBytes = checked(_retainedInputBytes + inputBytes);
+            finish = attachmentFailure is not null || work.CancellationRequested;
+            if (finish) work.Finishing = true;
+            else work.QueueNode = _ready.AddLast(work);
         }
-        try { work.AttachCancellation(cancellationToken); }
-        catch (Exception error) { FailBeforeExecution(work, error); }
-        SignalWorker(); return handle;
+        if (finish) Finish(work, false, attachmentFailure); else SignalWorker();
+        return handle;
     }
 
     public bool TryGetTask(InferenceTaskId taskId, out InferenceTaskSnapshot? snapshot)

@@ -27,8 +27,8 @@ def check(ok, detail):
         raise ValueError(detail)
 
 
-def p95(times):
-    return sorted(times)[math.ceil(.95 * len(times)) - 1]
+def percentile(times, fraction):
+    return sorted(times)[math.ceil(fraction * len(times)) - 1]
 
 
 def summarize_text(folder, out):
@@ -49,7 +49,8 @@ def summarize_text(folder, out):
             check(len(t) == n and min(t) > 0 and int(r["peak_workers"]) <= int(r["lanes"]), name)
             lane = r["lanes"]
             item["p50_" + lane] = median(t)
-            item["p95_" + lane] = p95(t)
+            item["p95_" + lane] = percentile(t, .95)
+            item["p99_" + lane] = percentile(t, .99)
             item["rate_" + lane] = n * 1000 / float(r["wall_ms"])
             item["allocated_" + lane] = int(r["managed_bytes"]) / n
             item["peak_mib_" + lane] = int(r["peak_controlled"]) / 1048576
@@ -116,9 +117,11 @@ def summarize_ocr(folder, out):
                     baseline = result
                 check(result == baseline, (model, lanes, trial))
                 records.append(dict(model=model, lanes=lanes, engine="gguf", trial=trial,
-                                    p50=median(times), p95=p95(times), rate=176000/data["wallMs"],
+                                    p50=median(times), p95=percentile(times, .95), p99=percentile(times, .99), rate=176000/data["wallMs"],
                                     cpu_ms=data["cpuMs"]/176, alloc_bytes=data["allocated"]/176,
-                                    peak_mib=data["peak"]/1048576, load=data["load"], first=data["firstMs"],
+                                    controlled_peak_mib=(data["controlledPeakBytes"]/1048576
+                                                         if data["controlledPeakBytes"] is not None else None),
+                                    load=data["load"], first=data["firstMs"],
                                     cold=data["load"] + data["firstMs"]))
         ref = read(REFERENCE / f"{model}-predictions.csv") if paired else None
         if paired:
@@ -131,9 +134,11 @@ def summarize_ocr(folder, out):
                 check(matches == 176, "Strict vs FP32 text changed")
                 times = [item["Ms"] for item in data["outputs"]]
                 records.append(dict(model=model, lanes=1, engine="strict", trial=trial,
-                                    p50=median(times), p95=p95(times), rate=176000/data["wallMs"],
+                                    p50=median(times), p95=percentile(times, .95), p99=percentile(times, .99), rate=176000/data["wallMs"],
                                     cpu_ms=data["cpuMs"]/176, alloc_bytes=data["allocated"]/176,
-                                    peak_mib=data["peak"]/1048576, load=data["load"], first=data["firstMs"],
+                                    controlled_peak_mib=(data["controlledPeakBytes"]/1048576
+                                                         if data["controlledPeakBytes"] is not None else None),
+                                    load=data["load"], first=data["firstMs"],
                                     cold=data["load"] + data["firstMs"]))
         for i, (text, score) in enumerate(baseline):
             predictions[i][model] = text
@@ -155,8 +160,10 @@ def summarize_ocr(folder, out):
             group = [r for r in records + archive if r["model"] == model and r["engine"] == engine]
             item = dict(model=model, engine=engine)
             for n in (1, 4):
-                for key in ("p50", "p95", "rate", "alloc_bytes", "cpu_ms", "peak_mib", "cold"):
-                    item[key + "_" + str(n)] = median(float(r[key]) for r in group if int(r["lanes"]) == n)
+                for key in ("p50", "p95", "p99", "rate", "alloc_bytes", "cpu_ms",
+                            "controlled_peak_mib", "cold"):
+                    values = [float(r[key]) for r in group if int(r["lanes"]) == n and key in r]
+                    item[key + "_" + str(n)] = median(values) if values else ""
             item["speedup"] = item["rate_4"]/item["rate_1"]
             item["efficiency_pct"] = item["speedup"] * 25
             item["tail_ratio"] = item["p95_1"]/item["p50_1"]
@@ -165,9 +172,6 @@ def summarize_ocr(folder, out):
     save(out / "trials.csv", records + archive)
     save(out / "predictions.csv", predictions)
     save(out / "quality.csv", quality)
-    page = json.loads((folder / "oxr.json").read_bytes())
-    check(len(page["Samples"]) == 2 and page["FinalBytes"] == page["FinalSessions"] == page["FinalCompute"] == 0, "OXR")
-    (out / "oxr.json").write_text(json.dumps(page, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

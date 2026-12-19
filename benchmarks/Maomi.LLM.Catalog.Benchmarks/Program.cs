@@ -9,7 +9,6 @@ using Maomi.LLM.Runtime.Models.Decision.WattFlash;
 using Maomi.LLM.Runtime.Models.Jev;
 using Maomi.LLM.Runtime.Models.Ocr;
 using Maomi.LLM.Runtime.Models.Ocr.PaddleCtc;
-using Maomi.LLM.Runtime.Models.Ocr.Oxr;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV5;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
 using Maomi.LLM.Runtime.Models.Translation.Hunyuan;
@@ -88,7 +87,7 @@ static void Probe(string id, string path)
     if (!File.Exists(path)) throw new FileNotFoundException(path);
     // Probe the closest available adapters. A failed load has no inference timing.
     var loader = new ModelLoader(new() { MaxControlledBytes = 8L << 30 },
-        adapters: new(OxrRuntime.Adapter, HunyuanTranslationRuntime.Adapter, M2M100TranslationRuntime.Adapter,
+        adapters: new(HunyuanTranslationRuntime.Adapter, M2M100TranslationRuntime.Adapter,
             MarianTranslationRuntime.Adapter, PpOcrV5Runtime.Adapter, PpOcrV6Runtime.Adapter));
     using var cpu = loader.CpuScheduler;
     try
@@ -145,13 +144,6 @@ else if (id.StartsWith("pp-ocr"))
         return CtcDecoder.DecodeTop1(ids,scores,labels).Text;
     }
     Measure(() => Read(2), _ => lines.Select(i => new { i, expected = expected[i], actual = Read(i) }).ToArray());
-}
-else if (id == "oxr-1.0")
-{
-    var img = OcrImage.Load("models/images/agenda.png");
-    await using var model = Load(() => OxrRuntime.Load(path));
-    Measure(() => model.RecognizeAsync(img.AsView(), maxNewTokens: 256).GetAwaiter().GetResult(),
-        result => new { result.Content, tokens = result.GeneratedTokenIds.Count, termination = result.Termination.ToString() }, 1);
 }
 else if (id == "maomi-jev-reference")
 {

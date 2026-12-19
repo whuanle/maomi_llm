@@ -196,6 +196,7 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
                 case Op.Sigmoid: cpu.Sigmoid(a, y, ct); break;
                 case Op.Erf: cpu.Erf(a, y, ct); break;
                 case Op.HardSigmoid: K.Unary(a, y, TensorUnaryOperation.HardSigmoid, n.Alpha, n.Beta, ct); break;
+                case Op.HardSwish: HardSwish(a, y, ct); break;
                 case Op.Relu:
                     if (cpu.UsesFp32Fma) Relu(a, y, ct);
                     else K.Unary(a, y, TensorUnaryOperation.Relu, ct: ct);
@@ -246,6 +247,12 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
                     else
                         K.Gemm(a, sa, b, sb, c.IsEmpty ? [0f] : c, c.IsEmpty ? [] : args[2].Shape,
                             y, sy, n.TransA, n.TransB, n.Alpha, n.Beta, ct);
+                    break;
+                case Op.LSTM:
+                    Lstm(n, a, b, c,
+                        n.Bias < 0 ? default : Read(arena, args[n.Bias]),
+                        n.InitialH < 0 ? default : Read(arena, args[n.InitialH]),
+                        n.InitialC < 0 ? default : Read(arena, args[n.InitialC]), y, ct);
                     break;
                 case Op.MaxPool:
                 case Op.AveragePool: Pool(a, sa, y, n, ct, i == _pool, cpu.UsesFp32Fma); break;
