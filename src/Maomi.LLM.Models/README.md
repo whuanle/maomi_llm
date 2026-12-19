@@ -4,7 +4,7 @@
 
 `indra-ocr` 包含文字行检测、文字分类、基础和中日韩识别图及配套词表。把 `model.EntryPath` 交给 `Maomi.LLM.Runtime.Ocr.Indra` 的 `IndraRuntime.Load`，离线使用时保留同目录五个文件。请先核对[权重许可](https://huggingface.co/datalab-to/indra-ocr/blob/a04fa100e778192aa54d040a983983c6d3ee4ce5/LICENSE)。
 
-从 `0.1.0` 起，中英互译可下载 `qingyi-mt-140m`（143.85 MB）；当前稳定版为 `0.1.1`。将 `model.EntryPath` 交给 `Maomi.LLM.Runtime.Translation.QingYi` 的 `QingYiTranslationRuntime.Load`。离线部署时保留下载目录中的全部四个文件。
+从 `0.1.0` 起，中英互译可下载 `qingyi-mt-140m`（143.85 MB）；当前稳定版为 `0.1.2`。将 `model.EntryPath` 交给 `Maomi.LLM.Runtime.Translation.QingYi` 的 `QingYiTranslationRuntime.Load`。离线部署时保留下载目录中的全部四个文件。
 
 ```csharp
 using Maomi.LLM.Models;
