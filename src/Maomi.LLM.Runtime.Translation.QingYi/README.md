@@ -4,7 +4,7 @@
 
 ## 下载和加载
 
-安装同版本的 `Maomi.LLM.Models` 和 `Maomi.LLM.Runtime.Translation.QingYi`。从 `0.1.0-beta.4` 起支持此模型。
+安装同版本的 `Maomi.LLM.Models` 和 `Maomi.LLM.Runtime.Translation.QingYi`。从 `0.1.0` 起支持此模型。
 
 ```csharp
 using Maomi.LLM.Models;
