@@ -8,6 +8,11 @@ foreach (var model in ModelCatalog.All)
 {
     Check(ids.Add(model.Id) && SafePath(model.Id) && !model.Id.Contains('/'));
     Check(model.Repository.Scheme == "https" && model.Repository.AbsoluteUri.Contains(model.Revision));
+    if (model.Id is "bge-small-en-v1.5" or "bge-small-zh-v1.5")
+    {
+        Check(model.ModelScopeRepository is not null);
+        Check(model.ModelScopeRepository!.Host == "modelscope.cn");
+    }
     Check(model.Files.Any(f => f.Path == model.Entry));
     var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     foreach (var file in model.Files)
@@ -27,6 +32,16 @@ try
     await Expect<ArgumentException>(() => downloader.DownloadAsync("../unknown", root.FullName));
     await Expect<OperationCanceledException>(() => downloader.DownloadAsync(id, root.FullName, cancellationToken: new(true)));
     Check(handler.Offsets.Count == 0);
+
+    var sourceHandler = new TestHandler(bytes);
+    using var sourceClient = new HttpClient(sourceHandler);
+    using var modelScopeDownloader = new ModelDownloader(sourceClient, ModelDownloadSource.ModelScope);
+    await Expect<InvalidDataException>(() => modelScopeDownloader.DownloadAsync("bge-small-zh-v1.5", root.FullName));
+    Check(sourceHandler.Uris.Count == 1);
+    Check(sourceHandler.Uris[0].AbsoluteUri.StartsWith(
+        "https://modelscope.cn/models/AI-ModelScope/bge-small-zh-v1.5/resolve/master/",
+        StringComparison.Ordinal));
+
     string folder = Directory.CreateDirectory(Path.Combine(root.FullName, id)).FullName;
     string entry = Path.Combine(folder, ModelCatalog.Get(id).Entry);
     string part = entry + ".partial";
@@ -73,10 +88,12 @@ static async Task Expect<T>(Func<Task> action) where T : Exception
 sealed class TestHandler(byte[] bytes) : HttpMessageHandler
 {
     public List<long> Offsets { get; } = [];
+    public List<Uri> Uris { get; } = [];
     public bool IgnoreRange { get; set; }
     public bool Corrupt { get; set; }
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        Uris.Add(request.RequestUri!);
         int offset = (int)(request.Headers.Range?.Ranges.Single().From ?? 0);
         Offsets.Add(offset);
         if (IgnoreRange) offset = 0;

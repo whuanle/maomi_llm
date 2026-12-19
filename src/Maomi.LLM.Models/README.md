@@ -4,7 +4,7 @@
 
 `indra-ocr` 包含文字行检测、文字分类、基础和中日韩识别图及配套词表。把 `model.EntryPath` 交给 `Maomi.LLM.Runtime.Ocr.Indra` 的 `IndraRuntime.Load`，离线使用时保留同目录五个文件。请先核对[权重许可](https://huggingface.co/datalab-to/indra-ocr/blob/a04fa100e778192aa54d040a983983c6d3ee4ce5/LICENSE)。
 
-从 `0.1.0` 起，中英互译可下载 `qingyi-mt-140m`（143.85 MB）；当前稳定版为 `0.1.2`。将 `model.EntryPath` 交给 `Maomi.LLM.Runtime.Translation.QingYi` 的 `QingYiTranslationRuntime.Load`。离线部署时保留下载目录中的全部四个文件。
+从 `0.1.0` 起，中英互译可下载 `qingyi-mt-140m`（143.85 MB）；当前稳定版为 `0.1.3`。将 `model.EntryPath` 交给 `Maomi.LLM.Runtime.Translation.QingYi` 的 `QingYiTranslationRuntime.Load`。离线部署时保留下载目录中的全部四个文件。
 
 ```csharp
 using Maomi.LLM.Models;
@@ -15,6 +15,7 @@ Console.WriteLine(model.EntryPath);
 ```
 
 使用本地代理时改用 `new ModelDownloader(proxy: "http://127.0.0.1:7890")`，端口以本机配置为准。
+使用国内 ModelScope 镜像时改用 `new ModelDownloader(ModelDownloadSource.ModelScope)`；需要先尝试 Hugging Face、失败后回退时使用 `ModelDownloadSource.Auto`。权重、配置和词表仍按 SHA-256 校验。
 通过 `ModelCatalog.All` 和 `ModelCatalog.Get(id).Files` 查询仓库、版本、文件地址和大小。
 `ModelKind.Ready` 可直接交给对应模型包，`Source` 需要转换，`Reference` 仅供对照。
 PP-OCR 的 ONNX 识别模型使用 `Maomi.LLM.Runtime.Onnx` 的 `loader.LoadOnnx(model.EntryPath, [1, 3, 48, 320])` 加载。识别文字还需要与模型匹配的字典和 CTC 解码。

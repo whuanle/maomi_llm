@@ -226,6 +226,8 @@
     "group": "Embedding",
     "kind": "Ready",
     "repository": "https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "modelscope": "https://modelscope.cn/models/AI-ModelScope/bge-small-en-v1.5",
+    "modelscope_revision": "master",
     "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
     "entry": "model.safetensors",
     "files": [
@@ -281,6 +283,8 @@
     "group": "Embedding",
     "kind": "Ready",
     "repository": "https://huggingface.co/BAAI/bge-small-zh-v1.5/tree/7999e1d3359715c523056ef9478215996d62a620",
+    "modelscope": "https://modelscope.cn/models/AI-ModelScope/bge-small-zh-v1.5",
+    "modelscope_revision": "master",
     "revision": "7999e1d3359715c523056ef9478215996d62a620",
     "entry": "model.safetensors",
     "files": [

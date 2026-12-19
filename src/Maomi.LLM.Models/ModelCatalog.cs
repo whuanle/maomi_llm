@@ -8,7 +8,8 @@ public enum ModelKind { Ready, Source, Reference }
 public sealed record ModelFile(string Path, long Bytes, string Sha256, Uri Url);
 
 public sealed record ModelInfo(string Id, string Group, ModelKind Kind, Uri Repository,
-    string Revision, string Entry, IReadOnlyList<ModelFile> Files)
+    string Revision, string Entry, IReadOnlyList<ModelFile> Files,
+    Uri? ModelScopeRepository = null, string ModelScopeRevision = "master")
 {
     public long TotalBytes => Files.Sum(f => f.Bytes);
 }
@@ -34,6 +35,12 @@ public static class ModelCatalog
         {
             string Text(string key) => row.GetProperty(key).GetString()!;
             var files = new List<ModelFile>();
+            Uri? modelScopeRepository = row.TryGetProperty("modelscope", out var modelScope)
+                ? new Uri(modelScope.GetString()!, UriKind.Absolute)
+                : null;
+            string modelScopeRevision = row.TryGetProperty("modelscope_revision", out var modelScopeRevisionElement)
+                ? modelScopeRevisionElement.GetString()!
+                : "master";
             foreach (var file in row.GetProperty("files").EnumerateArray())
             {
                 string path = file.GetProperty("path").GetString()!;
@@ -43,7 +50,8 @@ public static class ModelCatalog
                     file.GetProperty("sha256").GetString()!, new Uri(url, UriKind.Absolute)));
             }
             models.Add(new(Text("id"), Text("group"), Enum.Parse<ModelKind>(Text("kind")),
-                new Uri(Text("repository")), Text("revision"), Text("entry"), files.AsReadOnly()));
+                new Uri(Text("repository")), Text("revision"), Text("entry"), files.AsReadOnly(),
+                modelScopeRepository, modelScopeRevision));
         }
         return models.AsReadOnly();
     }

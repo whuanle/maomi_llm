@@ -30,6 +30,8 @@ using var model = BgeEmbeddingRuntime.Load(file.EntryPath);
 Console.WriteLine(model.Embed("猫咪智能助手").Count);
 ```
 
+国内网络可使用 `new ModelDownloader(ModelDownloadSource.ModelScope)` 指定 ModelScope；需要自动回退可使用 `new ModelDownloader(ModelDownloadSource.Auto)`。
+
 [模型清单](src/Maomi.LLM.Models/catalog.json)中的 `Ready` 可直接加载，`Source` 需转换，`Reference` 用于评测。图片处理请看 [OCR 示例](src/Maomi.LLM.Runtime.Ocr.StbImageSharp/README.md)。
 
 ## 项目与包命名
@@ -40,11 +42,11 @@ Console.WriteLine(model.Embed("猫咪智能助手").Count);
 
 ## 安装 NuGet 稳定版
 
-[Maomi.LLM.Runtime](https://www.nuget.org/packages/Maomi.LLM.Runtime/) 支持 .NET 8、9、10、11。当前稳定版本为 `0.1.2`。安装具体模块时，NuGet 会还原同版本依赖。例如，使用 PP-OCRv6 Tiny 行识别时运行以下命令。
+[Maomi.LLM.Runtime](https://www.nuget.org/packages/Maomi.LLM.Runtime/) 支持 .NET 8、9、10、11。当前稳定版本为 `0.1.3`。安装具体模块时，NuGet 会还原同版本依赖。例如，使用 PP-OCRv6 Tiny 行识别时运行以下命令。
 
 ```powershell
-dotnet add package Maomi.LLM.Runtime.Ocr.PpOcrV6 --version 0.1.2
-dotnet add package Maomi.LLM.Runtime.Ocr.StbImageSharp --version 0.1.2
+dotnet add package Maomi.LLM.Runtime.Ocr.PpOcrV6 --version 0.1.3
+dotnet add package Maomi.LLM.Runtime.Ocr.StbImageSharp --version 0.1.3
 ```
 
 模型权重需要单独准备。其他模块可在 [NuGet.org](https://www.nuget.org/packages?q=Maomi.LLM.Runtime) 查看。
