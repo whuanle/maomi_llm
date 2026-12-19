@@ -201,16 +201,6 @@ public sealed class ModelDownloader : IDisposable
     private static Uri? GetModelScopeUrl(ModelInfo model, ModelFile file)
     {
         Uri? repository = model.ModelScopeRepository;
-        if (repository is null && model.Repository.Host.Equals("huggingface.co", StringComparison.OrdinalIgnoreCase))
-        {
-            var segments = model.Repository.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
-            if (segments.Length >= 2)
-            {
-                string owner = Uri.EscapeDataString(segments[0]);
-                string name = Uri.EscapeDataString(segments[1]);
-                repository = new Uri($"https://modelscope.cn/models/{owner}/{name}", UriKind.Absolute);
-            }
-        }
         if (repository is null) return null;
 
         string revision = Uri.EscapeDataString(model.ModelScopeRevision);

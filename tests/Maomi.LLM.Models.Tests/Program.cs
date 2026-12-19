@@ -42,6 +42,9 @@ try
         "https://modelscope.cn/models/AI-ModelScope/bge-small-zh-v1.5/resolve/master/",
         StringComparison.Ordinal));
 
+    using var unsupportedScopeDownloader = new ModelDownloader(sourceClient, ModelDownloadSource.ModelScope);
+    await Expect<NotSupportedException>(() => unsupportedScopeDownloader.DownloadAsync(id, root.FullName));
+
     string folder = Directory.CreateDirectory(Path.Combine(root.FullName, id)).FullName;
     string entry = Path.Combine(folder, ModelCatalog.Get(id).Entry);
     string part = entry + ".partial";

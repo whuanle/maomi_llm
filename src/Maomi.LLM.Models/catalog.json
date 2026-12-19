@@ -171,6 +171,7 @@
     "group": "Embedding",
     "kind": "Ready",
     "repository": "https://huggingface.co/sentence-transformers/all-mpnet-base-v2/tree/e8c3b32edf5434bc2275fc9bab85f82640a19130",
+    "modelscope": "https://modelscope.cn/models/sentence-transformers/all-mpnet-base-v2",
     "revision": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
     "entry": "model.safetensors",
     "files": [
@@ -340,6 +341,7 @@
     "group": "Embedding",
     "kind": "Ready",
     "repository": "https://huggingface.co/intfloat/e5-small-v2/tree/ffb93f3bd4047442299a41ebb6fa998a38507c52",
+    "modelscope": "https://modelscope.cn/models/intfloat/e5-small-v2",
     "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
     "entry": "model.safetensors",
     "files": [
@@ -395,6 +397,7 @@
     "group": "Embedding",
     "kind": "Ready",
     "repository": "https://huggingface.co/ibm-granite/granite-embedding-small-english-r2/tree/2ab6fa8ea2d674564defd37171ae19079b864b33",
+    "modelscope": "https://modelscope.cn/models/AI-ModelScope/granite-embedding-small-english-r2",
     "revision": "2ab6fa8ea2d674564defd37171ae19079b864b33",
     "entry": "model.safetensors",
     "files": [
@@ -505,6 +508,7 @@
     "group": "Embedding",
     "kind": "Ready",
     "repository": "https://huggingface.co/HIT-TMG/JevEmbed-KaLM-Embedding-V2.5/tree/f23f17857e6a55b164eab868ce21e8a57970371a",
+    "modelscope": "https://modelscope.cn/models/HIT-TMG/JevEmbed-KaLM-Embedding-V2.5",
     "revision": "f23f17857e6a55b164eab868ce21e8a57970371a",
     "entry": "model.safetensors",
     "files": [
@@ -590,6 +594,7 @@
     "group": "Embedding",
     "kind": "Ready",
     "repository": "https://huggingface.co/HIT-TMG/JevEmbed-Qwen3-Embedding-0.6B/tree/e4a71aacd9b47ae6106fe57b7bf1c39992dc7ab1",
+    "modelscope": "https://modelscope.cn/models/HIT-TMG/JevEmbed-Qwen3-Embedding-0.6B",
     "revision": "e4a71aacd9b47ae6106fe57b7bf1c39992dc7ab1",
     "entry": "model.safetensors",
     "files": [
@@ -675,6 +680,7 @@
     "group": "Embedding",
     "kind": "Ready",
     "repository": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "modelscope": "https://modelscope.cn/models/AI-ModelScope/all-MiniLM-L6-v2",
     "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
     "entry": "model.safetensors",
     "files": [
@@ -710,6 +716,7 @@
     "group": "Embedding",
     "kind": "Ready",
     "repository": "https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "modelscope": "https://modelscope.cn/models/AI-ModelScope/multilingual-e5-small",
     "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
     "entry": "model.safetensors",
     "files": [
@@ -765,6 +772,7 @@
     "group": "Embedding",
     "kind": "Ready",
     "repository": "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5/tree/e9b6763023c676ca8431644204f50c2b100d9aab",
+    "modelscope": "https://modelscope.cn/models/nomic-ai/nomic-embed-text-v1.5",
     "revision": "e9b6763023c676ca8431644204f50c2b100d9aab",
     "entry": "model.safetensors",
     "files": [
@@ -1121,6 +1129,7 @@
     "group": "OCR",
     "kind": "Ready",
     "repository": "https://huggingface.co/datalab-to/indra-ocr/tree/a04fa100e778192aa54d040a983983c6d3ee4ce5",
+    "modelscope": "https://modelscope.cn/models/datalab-to/indra-ocr",
     "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5",
     "entry": "rec.onnx",
     "files": [
@@ -1278,6 +1287,7 @@
     "group": "Research",
     "kind": "Reference",
     "repository": "https://huggingface.co/zai-org/GLM-OCR/tree/2e85a62840ccac27daa451df36c736c4636b8628",
+    "modelscope": "https://modelscope.cn/models/zai-org/GLM-OCR",
     "revision": "2e85a62840ccac27daa451df36c736c4636b8628",
     "entry": "model.safetensors",
     "files": [
@@ -1333,6 +1343,7 @@
     "group": "Research",
     "kind": "Reference",
     "repository": "https://huggingface.co/ibm-granite/granite-docling-v2-500m/tree/5c755096c2bda47ca448794fb842f758dd959a58",
+    "modelscope": "https://modelscope.cn/models/ibm-granite/granite-docling-v2-500m",
     "revision": "5c755096c2bda47ca448794fb842f758dd959a58",
     "entry": "model.safetensors",
     "files": [
@@ -1383,6 +1394,7 @@
     "group": "Research",
     "kind": "Reference",
     "repository": "https://huggingface.co/tencent/Hy-MT2-1.8B/tree/2518b5470cae9c6752518a7b2d2cdbebcde2e622",
+    "modelscope": "https://modelscope.cn/models/tencent/Hy-MT2-1.8B",
     "revision": "2518b5470cae9c6752518a7b2d2cdbebcde2e622",
     "entry": "model.safetensors",
     "files": [
@@ -1443,6 +1455,7 @@
     "group": "Research",
     "kind": "Reference",
     "repository": "https://huggingface.co/lightonai/LightOnOCR-3-0.8B/tree/36d8636925327c671bd8e479c517a004f7566bd9",
+    "modelscope": "https://modelscope.cn/models/lightonai/LightOnOCR-3-0.8B",
     "revision": "36d8636925327c671bd8e479c517a004f7566bd9",
     "entry": "model.safetensors",
     "files": [
@@ -1708,6 +1721,7 @@
     "group": "Translation",
     "kind": "Ready",
     "repository": "https://huggingface.co/IndexTeam/Index-Translate-2B/tree/9bc08445315723eb9b77d1b93505915eb03c3f01",
+    "modelscope": "https://modelscope.cn/models/IndexTeam/Index-Translate-2B",
     "revision": "9bc08445315723eb9b77d1b93505915eb03c3f01",
     "entry": "model.safetensors",
     "files": [
@@ -1768,6 +1782,7 @@
     "group": "Translation",
     "kind": "Source",
     "repository": "https://huggingface.co/facebook/m2m100_418M/tree/55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+    "modelscope": "https://modelscope.cn/models/facebook/m2m100_418M",
     "revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
     "entry": "pytorch_model.bin",
     "files": [
@@ -1818,6 +1833,7 @@
     "group": "Translation",
     "kind": "Source",
     "repository": "https://huggingface.co/Helsinki-NLP/opus-mt-en-zh/tree/408d9bc410a388e1d9aef112a2daba955b945255",
+    "modelscope": "https://modelscope.cn/models/Helsinki-NLP/opus-mt-en-zh",
     "revision": "408d9bc410a388e1d9aef112a2daba955b945255",
     "entry": "pytorch_model.bin",
     "files": [
@@ -1873,6 +1889,7 @@
     "group": "Translation",
     "kind": "Ready",
     "repository": "https://huggingface.co/pfnet/plamo-3-translate-0.8b/tree/81cf269eda669a128657aae7337fe6518eda772a",
+    "modelscope": "https://modelscope.cn/models/pfnet/plamo-3-translate-0.8b",
     "revision": "81cf269eda669a128657aae7337fe6518eda772a",
     "entry": "model.safetensors",
     "files": [
