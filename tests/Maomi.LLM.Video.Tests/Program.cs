@@ -1,9 +1,10 @@
 if (args is not ["--contracts"] and
     not ["--ownership-geometry"] and
-    not ["--managed-session"])
+    not ["--managed-session"] and
+    not ["--abi"])
 {
     Console.Error.WriteLine(
-        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--managed-session");
+        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--managed-session|--abi");
     Environment.ExitCode = 2;
     return;
 }
@@ -17,9 +18,13 @@ else if (args is ["--ownership-geometry"])
     VideoOwnershipTests.Run();
     VideoGeometryTests.Run();
 }
-else
+else if (args is ["--managed-session"])
 {
     using var fixture = new ManagedVideoFixture();
     await VideoQueueTests.RunAsync(fixture);
     await YoloVideoSessionTests.RunAsync(fixture);
+}
+else
+{
+    FfmpegAbiTests.Run();
 }
