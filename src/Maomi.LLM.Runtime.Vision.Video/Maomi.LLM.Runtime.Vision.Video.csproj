@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <PackageId>Maomi.LLM.Runtime.Vision.Video</PackageId>
+    <Description>Owned, bounded video frames and serial YOLO detection pipeline.</Description>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
+    <InternalsVisibleTo Include="Maomi.LLM.Video.Tests" />
+  </ItemGroup>
+</Project>
