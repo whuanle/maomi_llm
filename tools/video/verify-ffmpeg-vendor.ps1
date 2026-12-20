@@ -271,17 +271,58 @@ function Assert-FfmpegVendorNoReparseDestination
     }
 }
 
+function Assert-FfmpegVendorPathContained
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Path,
+        [Parameter(Mandatory = $true)]
+        [string] $BoundaryRoot,
+        [Parameter(Mandatory = $true)]
+        [string] $Context
+    )
+
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    $fullRoot = [IO.Path]::GetFullPath($BoundaryRoot)
+    $relative = [IO.Path]::GetRelativePath($fullRoot, $fullPath)
+    $outside = [IO.Path]::IsPathRooted($relative) -or
+        $relative -ceq '..' -or
+        $relative.StartsWith('..' + [IO.Path]::DirectorySeparatorChar, [StringComparison]::Ordinal) -or
+        $relative.StartsWith('..' + [IO.Path]::AltDirectorySeparatorChar, [StringComparison]::Ordinal)
+    Assert-FfmpegVendorCondition (-not $outside) "$Context path '$fullPath' escapes mutation boundary '$fullRoot'."
+}
+
+# These pathname checks enforce containment and reject existing reparses immediately around mutations.
+# They do not claim handle-atomic protection against arbitrary concurrent malicious rename actors.
+function Assert-FfmpegVendorMutationPath
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Path,
+        [Parameter(Mandatory = $true)]
+        [string] $BoundaryRoot,
+        [Parameter(Mandatory = $true)]
+        [string] $Context
+    )
+
+    Assert-FfmpegVendorPathContained -Path $Path -BoundaryRoot $BoundaryRoot -Context $Context
+    Assert-FfmpegVendorNoReparseDestination -Path ([IO.Path]::GetFullPath($BoundaryRoot))
+    Assert-FfmpegVendorNoReparseDestination -Path ([IO.Path]::GetFullPath($Path))
+}
+
 function New-FfmpegVendorSafeDirectory
 {
     param(
         [Parameter(Mandatory = $true)]
-        [string] $Path
+        [string] $Path,
+        [Parameter(Mandatory = $true)]
+        [string] $BoundaryRoot
     )
 
     $fullPath = [IO.Path]::GetFullPath($Path)
-    Assert-FfmpegVendorNoReparseDestination -Path $fullPath
+    Assert-FfmpegVendorMutationPath -Path $fullPath -BoundaryRoot $BoundaryRoot -Context 'Vendor directory creation'
     [IO.Directory]::CreateDirectory($fullPath) | Out-Null
-    Assert-FfmpegVendorNoReparsePath -Path $fullPath
+    Assert-FfmpegVendorMutationPath -Path $fullPath -BoundaryRoot $BoundaryRoot -Context 'Vendor directory creation'
     return $fullPath
 }
 
@@ -1563,12 +1604,14 @@ function Write-FfmpegVendorUtf8File
         [Parameter(Mandatory = $true)]
         [string] $Path,
         [Parameter(Mandatory = $true)]
-        [string] $Text
+        [string] $Text,
+        [Parameter(Mandatory = $true)]
+        [string] $BoundaryRoot
     )
 
     Assert-FfmpegVendorCondition (-not $Text.Contains("`r")) "Generated text for '$Path' cannot contain carriage returns."
     [byte[]] $bytes = [Text.UTF8Encoding]::new($false).GetBytes($Text)
-    Write-FfmpegVendorBytes -Path $Path -Bytes $bytes
+    Write-FfmpegVendorBytes -Path $Path -Bytes $bytes -BoundaryRoot $BoundaryRoot
 }
 
 function Write-FfmpegVendorBytes
@@ -1577,16 +1620,18 @@ function Write-FfmpegVendorBytes
         [Parameter(Mandatory = $true)]
         [string] $Path,
         [Parameter(Mandatory = $true)]
-        [byte[]] $Bytes
+        [byte[]] $Bytes,
+        [Parameter(Mandatory = $true)]
+        [string] $BoundaryRoot
     )
 
     $fullPath = [IO.Path]::GetFullPath($Path)
-    Assert-FfmpegVendorNoReparseDestination -Path $fullPath
     $directory = [IO.Path]::GetDirectoryName($fullPath)
-    [void] (New-FfmpegVendorSafeDirectory -Path $directory)
-    Assert-FfmpegVendorNoReparseDestination -Path $fullPath
+    Assert-FfmpegVendorMutationPath -Path $fullPath -BoundaryRoot $BoundaryRoot -Context 'Vendor file write'
+    [void] (New-FfmpegVendorSafeDirectory -Path $directory -BoundaryRoot $BoundaryRoot)
+    Assert-FfmpegVendorMutationPath -Path $fullPath -BoundaryRoot $BoundaryRoot -Context 'Vendor file write'
     [IO.File]::WriteAllBytes($fullPath, $Bytes)
-    Assert-FfmpegVendorNoReparsePath -Path $fullPath
+    Assert-FfmpegVendorMutationPath -Path $fullPath -BoundaryRoot $BoundaryRoot -Context 'Vendor file write'
 }
 
 function Copy-FfmpegVendorFile
@@ -1596,19 +1641,24 @@ function Copy-FfmpegVendorFile
         [string] $SourcePath,
         [Parameter(Mandatory = $true)]
         [string] $DestinationPath,
+        [Parameter(Mandatory = $true)]
+        [string] $SourceBoundaryRoot,
+        [Parameter(Mandatory = $true)]
+        [string] $DestinationBoundaryRoot,
         [switch] $Overwrite
     )
 
     $source = [IO.Path]::GetFullPath($SourcePath)
     $destination = [IO.Path]::GetFullPath($DestinationPath)
     Assert-FfmpegVendorCondition ([IO.File]::Exists($source)) "Source file '$source' is missing."
-    Assert-FfmpegVendorNoReparsePath -Path $source
-    Assert-FfmpegVendorNoReparseDestination -Path $destination
-    [void] (New-FfmpegVendorSafeDirectory -Path ([IO.Path]::GetDirectoryName($destination)))
-    Assert-FfmpegVendorNoReparseDestination -Path $destination
+    Assert-FfmpegVendorMutationPath -Path $source -BoundaryRoot $SourceBoundaryRoot -Context 'Vendor file copy source'
+    Assert-FfmpegVendorMutationPath -Path $destination -BoundaryRoot $DestinationBoundaryRoot -Context 'Vendor file copy destination'
+    [void] (New-FfmpegVendorSafeDirectory -Path ([IO.Path]::GetDirectoryName($destination)) -BoundaryRoot $DestinationBoundaryRoot)
+    Assert-FfmpegVendorMutationPath -Path $source -BoundaryRoot $SourceBoundaryRoot -Context 'Vendor file copy source'
+    Assert-FfmpegVendorMutationPath -Path $destination -BoundaryRoot $DestinationBoundaryRoot -Context 'Vendor file copy destination'
     [IO.File]::Copy($source, $destination, [bool] $Overwrite)
-    Assert-FfmpegVendorNoReparsePath -Path $source
-    Assert-FfmpegVendorNoReparsePath -Path $destination
+    Assert-FfmpegVendorMutationPath -Path $source -BoundaryRoot $SourceBoundaryRoot -Context 'Vendor file copy source'
+    Assert-FfmpegVendorMutationPath -Path $destination -BoundaryRoot $DestinationBoundaryRoot -Context 'Vendor file copy destination'
 }
 
 function Assert-FfmpegVendorSameVolume
@@ -1631,19 +1681,24 @@ function Move-FfmpegVendorPath
         [Parameter(Mandatory = $true)]
         [string] $SourcePath,
         [Parameter(Mandatory = $true)]
-        [string] $DestinationPath
+        [string] $DestinationPath,
+        [Parameter(Mandatory = $true)]
+        [string] $SourceBoundaryRoot,
+        [Parameter(Mandatory = $true)]
+        [string] $DestinationBoundaryRoot
     )
 
     $source = [IO.Path]::GetFullPath($SourcePath)
     $destination = [IO.Path]::GetFullPath($DestinationPath)
     $sourceItem = Get-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue
     Assert-FfmpegVendorCondition ($null -ne $sourceItem) "Vendor move source '$source' is missing."
-    Assert-FfmpegVendorNoReparsePath -Path $source
-    Assert-FfmpegVendorNoReparseDestination -Path $destination
+    Assert-FfmpegVendorMutationPath -Path $source -BoundaryRoot $SourceBoundaryRoot -Context 'Vendor move source'
+    Assert-FfmpegVendorMutationPath -Path $destination -BoundaryRoot $DestinationBoundaryRoot -Context 'Vendor move destination'
     Assert-FfmpegVendorCondition ($null -eq (Get-Item -LiteralPath $destination -Force -ErrorAction SilentlyContinue)) "Vendor move destination '$destination' already exists."
-    [void] (New-FfmpegVendorSafeDirectory -Path ([IO.Path]::GetDirectoryName($destination)))
-    Assert-FfmpegVendorNoReparseDestination -Path $destination
+    [void] (New-FfmpegVendorSafeDirectory -Path ([IO.Path]::GetDirectoryName($destination)) -BoundaryRoot $DestinationBoundaryRoot)
     Assert-FfmpegVendorSameVolume -FirstPath $source -SecondPath $destination
+    Assert-FfmpegVendorMutationPath -Path $source -BoundaryRoot $SourceBoundaryRoot -Context 'Vendor move source'
+    Assert-FfmpegVendorMutationPath -Path $destination -BoundaryRoot $DestinationBoundaryRoot -Context 'Vendor move destination'
     if ($sourceItem.PSIsContainer)
     {
         [IO.Directory]::Move($source, $destination)
@@ -1653,38 +1708,66 @@ function Move-FfmpegVendorPath
         [IO.File]::Move($source, $destination)
     }
     Assert-FfmpegVendorCondition (-not [IO.File]::Exists($source) -and -not [IO.Directory]::Exists($source)) "Vendor move source '$source' still exists after the move."
-    Assert-FfmpegVendorNoReparsePath -Path $destination
+    Assert-FfmpegVendorMutationPath -Path $source -BoundaryRoot $SourceBoundaryRoot -Context 'Vendor move source'
+    Assert-FfmpegVendorMutationPath -Path $destination -BoundaryRoot $DestinationBoundaryRoot -Context 'Vendor move destination'
 }
 
 function Remove-FfmpegVendorSafePath
 {
     param(
         [Parameter(Mandatory = $true)]
-        [string] $Path
+        [string] $Path,
+        [Parameter(Mandatory = $true)]
+        [string] $BoundaryRoot
     )
 
     $fullPath = [IO.Path]::GetFullPath($Path)
-    Assert-FfmpegVendorNoReparseDestination -Path $fullPath
+    Assert-FfmpegVendorMutationPath -Path $fullPath -BoundaryRoot $BoundaryRoot -Context 'Vendor path removal'
     $item = Get-Item -LiteralPath $fullPath -Force -ErrorAction SilentlyContinue
     if ($null -eq $item)
     {
+        Assert-FfmpegVendorMutationPath -Path $fullPath -BoundaryRoot $BoundaryRoot -Context 'Vendor path removal'
         return
     }
 
-    Assert-FfmpegVendorNoReparsePath -Path $fullPath
     if ($item.PSIsContainer)
     {
-        foreach ($entry in Get-ChildItem -LiteralPath $fullPath -Force -Recurse)
+        foreach ($entry in Get-ChildItem -LiteralPath $fullPath -Force)
         {
-            Assert-FfmpegVendorNoReparsePath -Path $entry.FullName
+            Remove-FfmpegVendorSafePath -Path $entry.FullName -BoundaryRoot $BoundaryRoot
         }
-        [IO.Directory]::Delete($fullPath, $true)
+        Assert-FfmpegVendorMutationPath -Path $fullPath -BoundaryRoot $BoundaryRoot -Context 'Vendor directory removal'
+        [IO.Directory]::Delete($fullPath, $false)
     }
     else
     {
+        Assert-FfmpegVendorMutationPath -Path $fullPath -BoundaryRoot $BoundaryRoot -Context 'Vendor file removal'
         [IO.File]::Delete($fullPath)
     }
-    Assert-FfmpegVendorNoReparseDestination -Path $fullPath
+    Assert-FfmpegVendorMutationPath -Path $fullPath -BoundaryRoot $BoundaryRoot -Context 'Vendor path removal'
+}
+
+function Get-FfmpegVendorFailureException
+{
+    param(
+        [AllowNull()]
+        [object] $Failure
+    )
+
+    if ($null -eq $Failure)
+    {
+        return $null
+    }
+
+    if ($Failure -is [System.Management.Automation.ErrorRecord])
+    {
+        return $Failure.Exception
+    }
+    if ($Failure -is [Exception])
+    {
+        return $Failure
+    }
+    return [InvalidOperationException]::new([string] $Failure)
 }
 
 function Test-FfmpegVendorIncompleteRollback
@@ -1694,22 +1777,10 @@ function Test-FfmpegVendorIncompleteRollback
         [object] $Failure
     )
 
-    if ($null -eq $Failure)
+    [Exception] $exception = Get-FfmpegVendorFailureException -Failure $Failure
+    if ($null -eq $exception)
     {
         return $false
-    }
-
-    [Exception] $exception = if ($Failure -is [System.Management.Automation.ErrorRecord])
-    {
-        $Failure.Exception
-    }
-    elseif ($Failure -is [Exception])
-    {
-        $Failure
-    }
-    else
-    {
-        $null
     }
 
     while ($null -ne $exception)
@@ -1729,18 +1800,50 @@ function Complete-FfmpegVendorTransactionCleanup
     param(
         [Parameter(Mandatory = $true)]
         [string] $TransactionRoot,
+        [Parameter(Mandatory = $true)]
+        [string] $BoundaryRoot,
         [AllowNull()]
         [object] $Failure = $null
     )
 
     $transactionPath = [IO.Path]::GetFullPath($TransactionRoot)
+    Assert-FfmpegVendorMutationPath -Path $transactionPath -BoundaryRoot $BoundaryRoot -Context 'Vendor transaction cleanup'
     if (Test-FfmpegVendorIncompleteRollback -Failure $Failure)
     {
         Write-Warning "FFmpeg vendor rollback was incomplete; recovery evidence retained at '$transactionPath'."
         return
     }
 
-    Remove-FfmpegVendorSafePath -Path $transactionPath
+    Remove-FfmpegVendorSafePath -Path $transactionPath -BoundaryRoot $BoundaryRoot
+}
+
+function Complete-FfmpegVendorFailedTransactionCleanup
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $TransactionRoot,
+        [Parameter(Mandatory = $true)]
+        [string] $BoundaryRoot,
+        [Parameter(Mandatory = $true)]
+        [object] $Failure
+    )
+
+    try
+    {
+        Complete-FfmpegVendorTransactionCleanup -TransactionRoot $TransactionRoot -BoundaryRoot $BoundaryRoot -Failure $Failure
+    }
+    catch
+    {
+        [Exception] $primaryFailure = Get-FfmpegVendorFailureException -Failure $Failure
+        $cleanupFailure = $_
+        $recoveryRoot = [IO.Path]::GetFullPath($TransactionRoot)
+        $cleanupException = [InvalidOperationException]::new(
+            "FFmpeg vendor transaction failed: $($primaryFailure.Message) Cleanup also failed: $($cleanupFailure.Exception.Message) Recovery root retained at '$recoveryRoot'.",
+            $primaryFailure)
+        $cleanupException.Data['FfmpegVendorCleanupFailed'] = $true
+        $cleanupException.Data['FfmpegVendorRecoveryRoot'] = $recoveryRoot
+        throw $cleanupException
+    }
 }
 
 function Invoke-FfmpegVendorAtomicReplace
@@ -1751,12 +1854,16 @@ function Invoke-FfmpegVendorAtomicReplace
         [Parameter(Mandatory = $true)]
         [string] $TransactionRoot,
         [Parameter(Mandatory = $true)]
+        [string] $DestinationRoot,
+        [Parameter(Mandatory = $true)]
         [scriptblock] $PostInstall
     )
 
     Assert-FfmpegVendorCondition ($Replacements.Count -gt 0) 'Vendor transaction requires at least one replacement.'
-    $transactionPath = New-FfmpegVendorSafeDirectory -Path $TransactionRoot
-    $backupRoot = New-FfmpegVendorSafeDirectory -Path (Join-Path $transactionPath 'backups')
+    $destinationBoundary = [IO.Path]::GetFullPath($DestinationRoot)
+    Assert-FfmpegVendorNoReparsePath -Path $destinationBoundary
+    $transactionPath = New-FfmpegVendorSafeDirectory -Path $TransactionRoot -BoundaryRoot $destinationBoundary
+    $backupRoot = New-FfmpegVendorSafeDirectory -Path (Join-Path $transactionPath 'backups') -BoundaryRoot $transactionPath
     $states = @()
     for ($index = 0; $index -lt $Replacements.Count; $index++)
     {
@@ -1766,9 +1873,9 @@ function Invoke-FfmpegVendorAtomicReplace
         $backup = Join-Path $backupRoot $index.ToString('D3')
         $sourceItem = Get-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue
         Assert-FfmpegVendorCondition ($null -ne $sourceItem) "Vendor transaction source '$source' is missing."
-        Assert-FfmpegVendorNoReparsePath -Path $source
-        Assert-FfmpegVendorNoReparseDestination -Path $destination
-        Assert-FfmpegVendorNoReparseDestination -Path $backup
+        Assert-FfmpegVendorMutationPath -Path $source -BoundaryRoot $transactionPath -Context 'Vendor transaction source'
+        Assert-FfmpegVendorMutationPath -Path $destination -BoundaryRoot $destinationBoundary -Context 'Vendor transaction destination'
+        Assert-FfmpegVendorMutationPath -Path $backup -BoundaryRoot $transactionPath -Context 'Vendor transaction backup'
         Assert-FfmpegVendorSameVolume -FirstPath $source -SecondPath $destination
         Assert-FfmpegVendorSameVolume -FirstPath $destination -SecondPath $backup
         $destinationItem = Get-Item -LiteralPath $destination -Force -ErrorAction SilentlyContinue
@@ -1797,14 +1904,14 @@ function Invoke-FfmpegVendorAtomicReplace
             if ($state.HadOriginal)
             {
                 $state.BackupAttempted = $true
-                Move-FfmpegVendorPath -SourcePath $state.DestinationPath -DestinationPath $state.BackupPath
+                Move-FfmpegVendorPath -SourcePath $state.DestinationPath -DestinationPath $state.BackupPath -SourceBoundaryRoot $destinationBoundary -DestinationBoundaryRoot $transactionPath
                 $state.BackedUp = $true
             }
         }
         foreach ($state in $states)
         {
             $state.InstallAttempted = $true
-            Move-FfmpegVendorPath -SourcePath $state.SourcePath -DestinationPath $state.DestinationPath
+            Move-FfmpegVendorPath -SourcePath $state.SourcePath -DestinationPath $state.DestinationPath -SourceBoundaryRoot $transactionPath -DestinationBoundaryRoot $destinationBoundary
             $state.Installed = $true
         }
         & $PostInstall
@@ -1822,14 +1929,14 @@ function Invoke-FfmpegVendorAtomicReplace
                 $sourceExists = $null -ne (Get-Item -LiteralPath $state.SourcePath -Force -ErrorAction SilentlyContinue)
                 if (($state.Installed -or ($state.InstallAttempted -and -not $sourceExists)) -and $destinationExists)
                 {
-                    Remove-FfmpegVendorSafePath -Path $state.DestinationPath
+                    Remove-FfmpegVendorSafePath -Path $state.DestinationPath -BoundaryRoot $destinationBoundary
                     $state.Installed = $false
                 }
                 $backupExists = $null -ne (Get-Item -LiteralPath $state.BackupPath -Force -ErrorAction SilentlyContinue)
                 if (($state.BackedUp -or ($state.BackupAttempted -and $backupExists)) -and $backupExists)
                 {
                     Assert-FfmpegVendorCondition ($null -eq (Get-Item -LiteralPath $state.DestinationPath -Force -ErrorAction SilentlyContinue)) "Vendor rollback destination '$($state.DestinationPath)' is not empty."
-                    Move-FfmpegVendorPath -SourcePath $state.BackupPath -DestinationPath $state.DestinationPath
+                    Move-FfmpegVendorPath -SourcePath $state.BackupPath -DestinationPath $state.DestinationPath -SourceBoundaryRoot $transactionPath -DestinationBoundaryRoot $destinationBoundary
                     $state.BackedUp = $false
                 }
             }
@@ -1844,6 +1951,8 @@ function Invoke-FfmpegVendorAtomicReplace
             {
                 $destinationExists = $null -ne (Get-Item -LiteralPath $state.DestinationPath -Force -ErrorAction SilentlyContinue)
                 $backupExists = $null -ne (Get-Item -LiteralPath $state.BackupPath -Force -ErrorAction SilentlyContinue)
+                Assert-FfmpegVendorMutationPath -Path $state.DestinationPath -BoundaryRoot $destinationBoundary -Context 'Vendor rollback destination state'
+                Assert-FfmpegVendorMutationPath -Path $state.BackupPath -BoundaryRoot $transactionPath -Context 'Vendor rollback backup state'
                 Assert-FfmpegVendorCondition ($destinationExists -eq $state.HadOriginal) "Vendor rollback did not restore the expected destination state for '$($state.DestinationPath)'."
                 Assert-FfmpegVendorCondition (-not $backupExists) "Vendor rollback did not consume backup '$($state.BackupPath)'."
             }
@@ -1895,7 +2004,7 @@ function Install-FfmpegVendorStagedPayload
             DestinationPath = Join-Path $RepositoryRoot ($Lock.generated.abiConstants.path -replace '/', [IO.Path]::DirectorySeparatorChar)
         }
     )
-    Invoke-FfmpegVendorAtomicReplace -Replacements $replacements -TransactionRoot $TransactionRoot -PostInstall {
+    Invoke-FfmpegVendorAtomicReplace -Replacements $replacements -TransactionRoot $TransactionRoot -DestinationRoot $RepositoryRoot -PostInstall {
         Assert-FfmpegVendorPayload -Lock $Lock -RepositoryRoot $RepositoryRoot
     }
 }
@@ -2271,11 +2380,12 @@ function New-FfmpegVendorZipFixture
     )
 
     [string[]] $entries = Read-FfmpegVendorArchiveEntryAllowlist -Lock $Lock -RepositoryRoot $RepositoryRoot
-    $fixturePath = New-FfmpegVendorSafeDirectory -Path $FixtureRoot
+    $fixtureBoundaryRoot = [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($FixtureRoot))
+    $fixturePath = New-FfmpegVendorSafeDirectory -Path $FixtureRoot -BoundaryRoot $fixtureBoundaryRoot
     $allowlistSource = Get-FfmpegVendorExactCasePath -Root $RepositoryRoot -RelativePath $Lock.archive.entryAllowlist.path
     $allowlistRelative = $Lock.archive.entryAllowlist.path -replace '/', [IO.Path]::DirectorySeparatorChar
     $allowlistTarget = Join-Path $fixturePath $allowlistRelative
-    Copy-FfmpegVendorFile -SourcePath $allowlistSource -DestinationPath $allowlistTarget -Overwrite
+    Copy-FfmpegVendorFile -SourcePath $allowlistSource -DestinationPath $allowlistTarget -SourceBoundaryRoot $RepositoryRoot -DestinationBoundaryRoot $fixtureBoundaryRoot -Overwrite
 
     $admittedByPath = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
     foreach ($admitted in $Lock.archive.admittedFiles)
@@ -2286,7 +2396,7 @@ function New-FfmpegVendorZipFixture
     $projectRoot = Join-Path $RepositoryRoot 'src/Maomi.LLM.Runtime.Vision.Video.FFmpeg'
     $zipPathFull = [IO.Path]::GetFullPath($ZipPath)
     Assert-FfmpegVendorNoReparseDestination -Path $zipPathFull
-    [void] (New-FfmpegVendorSafeDirectory -Path ([IO.Path]::GetDirectoryName($zipPathFull)))
+    [void] (New-FfmpegVendorSafeDirectory -Path ([IO.Path]::GetDirectoryName($zipPathFull)) -BoundaryRoot $fixtureBoundaryRoot)
     Assert-FfmpegVendorNoReparseDestination -Path $zipPathFull
     Add-Type -AssemblyName System.IO.Compression
     $archive = [IO.Compression.ZipFile]::Open($zipPathFull, [IO.Compression.ZipArchiveMode]::Create)
@@ -2814,11 +2924,11 @@ function Invoke-FfmpegVendorNegativeMatrix
     $mutationZip = Join-Path $temporaryRoot 'mutation.zip'
     try
     {
-        [void] (New-FfmpegVendorSafeDirectory -Path $fixtureRoot)
+        [void] (New-FfmpegVendorSafeDirectory -Path $fixtureRoot -BoundaryRoot $temporaryRoot)
 
         $redirectTarget = Join-Path $temporaryRoot 'redirect-target'
         $redirectLink = Join-Path $temporaryRoot 'redirect-link'
-        [void] (New-FfmpegVendorSafeDirectory -Path $redirectTarget)
+        [void] (New-FfmpegVendorSafeDirectory -Path $redirectTarget -BoundaryRoot $temporaryRoot)
         $redirectCreated = $false
         if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT)
         {
@@ -2842,7 +2952,21 @@ function Invoke-FfmpegVendorNegativeMatrix
             if ($redirectCreated)
             {
                 Invoke-FfmpegVendorExpectedFailure -Name 'destination reparse redirection' -ExpectedMessage "FFmpeg vendor verification failed: Reparse point is not allowed at '$redirectLink'." -Action {
-                    Write-FfmpegVendorBytes -Path (Join-Path $redirectLink 'redirected.bin') -Bytes ([byte[]] @(1))
+                    Write-FfmpegVendorBytes -Path (Join-Path $redirectLink 'redirected.bin') -Bytes ([byte[]] @(1)) -BoundaryRoot $temporaryRoot
+                }
+                $redirectSource = Join-Path $temporaryRoot 'redirect-source.bin'
+                Write-FfmpegVendorBytes -Path $redirectSource -Bytes ([byte[]] @(1)) -BoundaryRoot $temporaryRoot
+                Invoke-FfmpegVendorExpectedFailure -Name 'directory reparse redirection' -ExpectedMessage "FFmpeg vendor verification failed: Reparse point is not allowed at '$redirectLink'." -Action {
+                    New-FfmpegVendorSafeDirectory -Path (Join-Path $redirectLink 'redirected-directory') -BoundaryRoot $temporaryRoot
+                }
+                Invoke-FfmpegVendorExpectedFailure -Name 'copy reparse redirection' -ExpectedMessage "FFmpeg vendor verification failed: Reparse point is not allowed at '$redirectLink'." -Action {
+                    Copy-FfmpegVendorFile -SourcePath $redirectSource -DestinationPath (Join-Path $redirectLink 'copied.bin') -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot
+                }
+                Invoke-FfmpegVendorExpectedFailure -Name 'move reparse redirection' -ExpectedMessage "FFmpeg vendor verification failed: Reparse point is not allowed at '$redirectLink'." -Action {
+                    Move-FfmpegVendorPath -SourcePath $redirectSource -DestinationPath (Join-Path $redirectLink 'moved.bin') -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot
+                }
+                Invoke-FfmpegVendorExpectedFailure -Name 'removal reparse redirection' -ExpectedMessage "FFmpeg vendor verification failed: Reparse point is not allowed at '$redirectLink'." -Action {
+                    Remove-FfmpegVendorSafePath -Path (Join-Path $redirectLink 'removed.bin') -BoundaryRoot $temporaryRoot
                 }
             }
         }
@@ -2854,33 +2978,38 @@ function Invoke-FfmpegVendorNegativeMatrix
             }
         }
 
+        $escapedWritePath = Join-Path ([IO.Path]::GetDirectoryName($temporaryRoot)) ('escaped-write-' + [guid]::NewGuid().ToString('N'))
+        Invoke-FfmpegVendorExpectedFailure -Name 'write containment escape' -ExpectedMessage "FFmpeg vendor verification failed: Vendor file write path '$escapedWritePath' escapes mutation boundary '$temporaryRoot'." -Action {
+            Write-FfmpegVendorBytes -Path $escapedWritePath -Bytes ([byte[]] @(1)) -BoundaryRoot $temporaryRoot
+        }
+
         $transactionLive = Join-Path $temporaryRoot 'transaction-live.txt'
-        $transactionStaged = Join-Path $temporaryRoot 'transaction-staged.txt'
         $transactionWork = Join-Path $temporaryRoot 'transaction-work'
-        Write-FfmpegVendorBytes -Path $transactionLive -Bytes ([Text.Encoding]::ASCII.GetBytes('original'))
-        Write-FfmpegVendorBytes -Path $transactionStaged -Bytes ([Text.Encoding]::ASCII.GetBytes('replacement'))
+        $transactionStaged = Join-Path $transactionWork 'staging/transaction-staged.txt'
+        Write-FfmpegVendorBytes -Path $transactionLive -Bytes ([Text.Encoding]::ASCII.GetBytes('original')) -BoundaryRoot $temporaryRoot
+        Write-FfmpegVendorBytes -Path $transactionStaged -Bytes ([Text.Encoding]::ASCII.GetBytes('replacement')) -BoundaryRoot $transactionWork
         Invoke-FfmpegVendorExpectedFailure -Name 'transaction post-install rollback' -ExpectedMessage 'negative post-install verification' -Action {
             Invoke-FfmpegVendorAtomicReplace -Replacements @(
                 [pscustomobject] @{
                     SourcePath = $transactionStaged
                     DestinationPath = $transactionLive
                 }
-            ) -TransactionRoot $transactionWork -PostInstall {
+            ) -TransactionRoot $transactionWork -DestinationRoot $temporaryRoot -PostInstall {
                 throw 'negative post-install verification'
             }
         }
         Assert-FfmpegVendorCondition ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($transactionLive)) -ceq 'original') 'Vendor transaction rollback did not restore the original file.'
         Assert-FfmpegVendorCondition (-not [IO.File]::Exists($transactionStaged)) 'Vendor transaction rollback unexpectedly restored the staging file.'
-        Complete-FfmpegVendorTransactionCleanup -TransactionRoot $transactionWork
+        Complete-FfmpegVendorTransactionCleanup -TransactionRoot $transactionWork -BoundaryRoot $temporaryRoot
         Assert-FfmpegVendorCondition (-not [IO.Directory]::Exists($transactionWork)) 'Complete vendor rollback transaction root was not removed.'
 
         $incompleteLive = Join-Path $temporaryRoot 'incomplete-live.txt'
-        $incompleteStaged = Join-Path $temporaryRoot 'incomplete-staged.txt'
         $incompleteWork = Join-Path $temporaryRoot 'incomplete-transaction'
+        $incompleteStaged = Join-Path $incompleteWork 'staging/incomplete-staged.txt'
         $incompleteBackup = Join-Path $incompleteWork 'backups/000'
         $rollbackLock = [pscustomobject] @{ Stream = $null }
-        Write-FfmpegVendorBytes -Path $incompleteLive -Bytes ([Text.Encoding]::ASCII.GetBytes('original'))
-        Write-FfmpegVendorBytes -Path $incompleteStaged -Bytes ([Text.Encoding]::ASCII.GetBytes('replacement'))
+        Write-FfmpegVendorBytes -Path $incompleteLive -Bytes ([Text.Encoding]::ASCII.GetBytes('original')) -BoundaryRoot $temporaryRoot
+        Write-FfmpegVendorBytes -Path $incompleteStaged -Bytes ([Text.Encoding]::ASCII.GetBytes('replacement')) -BoundaryRoot $incompleteWork
         $incompleteFailure = $null
         try
         {
@@ -2891,7 +3020,7 @@ function Invoke-FfmpegVendorNegativeMatrix
                         SourcePath = $incompleteStaged
                         DestinationPath = $incompleteLive
                     }
-                ) -TransactionRoot $incompleteWork -PostInstall {
+                ) -TransactionRoot $incompleteWork -DestinationRoot $temporaryRoot -PostInstall {
                     $rollbackLock.Stream = [IO.File]::Open($incompleteBackup, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
                     throw 'negative incomplete rollback verification'
                 }
@@ -2905,7 +3034,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorCondition (Test-FfmpegVendorIncompleteRollback -Failure $incompleteFailure) 'Incomplete vendor rollback was not marked for recovery retention.'
             Assert-FfmpegVendorCondition ($incompleteFailure.Exception.Message.Contains($incompleteWork)) 'Incomplete vendor rollback did not emit its recovery root.'
             $recoveryWarnings = @()
-            Complete-FfmpegVendorTransactionCleanup -TransactionRoot $incompleteWork -Failure $incompleteFailure -WarningVariable recoveryWarnings
+            Complete-FfmpegVendorTransactionCleanup -TransactionRoot $incompleteWork -BoundaryRoot $temporaryRoot -Failure $incompleteFailure -WarningVariable recoveryWarnings
             Assert-FfmpegVendorCondition ([IO.Directory]::Exists($incompleteWork)) 'Incomplete vendor rollback transaction root was removed.'
             Assert-FfmpegVendorCondition ([IO.File]::Exists($incompleteBackup)) 'Incomplete vendor rollback backup was removed.'
             Assert-FfmpegVendorCondition (@($recoveryWarnings | Where-Object { [string] $_ -clike ('*' + $incompleteWork + '*') }).Count -eq 1) 'Incomplete vendor rollback recovery warning did not identify the retained root.'
@@ -2921,6 +3050,71 @@ function Invoke-FfmpegVendorNegativeMatrix
             }
         }
 
+        $outsideTransactionSource = Join-Path $temporaryRoot 'outside-transaction-source.txt'
+        $outsideTransactionWork = Join-Path $temporaryRoot 'outside-transaction-work'
+        $outsideTransactionDestination = Join-Path $temporaryRoot 'outside-transaction-destination.txt'
+        Write-FfmpegVendorBytes -Path $outsideTransactionSource -Bytes ([byte[]] @(1)) -BoundaryRoot $temporaryRoot
+        Write-FfmpegVendorBytes -Path $outsideTransactionDestination -Bytes ([byte[]] @(2)) -BoundaryRoot $temporaryRoot
+        Invoke-FfmpegVendorExpectedFailure -Name 'transaction source containment' -ExpectedMessage "FFmpeg vendor verification failed: Vendor transaction source path '$outsideTransactionSource' escapes mutation boundary '$outsideTransactionWork'." -Action {
+            Invoke-FfmpegVendorAtomicReplace -Replacements @(
+                [pscustomobject] @{
+                    SourcePath = $outsideTransactionSource
+                    DestinationPath = $outsideTransactionDestination
+                }
+            ) -TransactionRoot $outsideTransactionWork -DestinationRoot $temporaryRoot -PostInstall { }
+        }
+
+        $outsideDestinationBoundary = Join-Path $temporaryRoot 'destination-boundary'
+        $outsideDestinationWork = Join-Path $outsideDestinationBoundary 'transaction-work'
+        $outsideDestinationSource = Join-Path $outsideDestinationWork 'staging/transaction-source.txt'
+        $outsideDestinationPath = Join-Path $temporaryRoot 'outside-destination.txt'
+        Write-FfmpegVendorBytes -Path $outsideDestinationSource -Bytes ([byte[]] @(1)) -BoundaryRoot $outsideDestinationWork
+        Write-FfmpegVendorBytes -Path $outsideDestinationPath -Bytes ([byte[]] @(2)) -BoundaryRoot $temporaryRoot
+        Invoke-FfmpegVendorExpectedFailure -Name 'transaction destination containment' -ExpectedMessage "FFmpeg vendor verification failed: Vendor transaction destination path '$outsideDestinationPath' escapes mutation boundary '$outsideDestinationBoundary'." -Action {
+            Invoke-FfmpegVendorAtomicReplace -Replacements @(
+                [pscustomobject] @{
+                    SourcePath = $outsideDestinationSource
+                    DestinationPath = $outsideDestinationPath
+                }
+            ) -TransactionRoot $outsideDestinationWork -DestinationRoot $outsideDestinationBoundary -PostInstall { }
+        }
+
+        if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT)
+        {
+            $lockedCleanupRoot = Join-Path $temporaryRoot 'locked-cleanup'
+            $lockedCleanupFile = Join-Path $lockedCleanupRoot 'locked.txt'
+            Write-FfmpegVendorBytes -Path $lockedCleanupFile -Bytes ([Text.Encoding]::ASCII.GetBytes('cleanup evidence')) -BoundaryRoot $temporaryRoot
+            $cleanupLock = $null
+            $primaryFailure = [InvalidOperationException]::new('negative primary ingest failure')
+            try
+            {
+                $cleanupLock = [IO.File]::Open($lockedCleanupFile, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+                $cleanupFailure = $null
+                try
+                {
+                    Complete-FfmpegVendorFailedTransactionCleanup -TransactionRoot $lockedCleanupRoot -BoundaryRoot $temporaryRoot -Failure $primaryFailure
+                    throw 'FFmpeg vendor negative matrix failed: locked cleanup did not fail.'
+                }
+                catch
+                {
+                    $cleanupFailure = $_
+                }
+                Assert-FfmpegVendorCondition ([object]::ReferenceEquals($cleanupFailure.Exception.InnerException, $primaryFailure)) 'Cleanup failure did not preserve the original ingest exception.'
+                Assert-FfmpegVendorCondition ($cleanupFailure.Exception.Message.Contains('negative primary ingest failure')) 'Cleanup failure diagnostics omitted the primary ingest failure.'
+                Assert-FfmpegVendorCondition ($cleanupFailure.Exception.Message.Contains('Cleanup also failed')) 'Cleanup failure diagnostics omitted the cleanup failure.'
+                Assert-FfmpegVendorCondition ($cleanupFailure.Exception.Message.Contains($lockedCleanupRoot)) 'Cleanup failure diagnostics omitted the recovery root.'
+                Assert-FfmpegVendorCondition ([IO.Directory]::Exists($lockedCleanupRoot)) 'Locked cleanup recovery root was removed.'
+                Assert-FfmpegVendorCondition ([IO.File]::Exists($lockedCleanupFile)) 'Locked cleanup evidence was removed.'
+            }
+            finally
+            {
+                if ($null -ne $cleanupLock)
+                {
+                    $cleanupLock.Dispose()
+                }
+            }
+        }
+
         New-FfmpegVendorZipFixture -Lock $Lock -RepositoryRoot $RepositoryRoot -FixtureRoot $fixtureRoot -ZipPath $fixtureZip
         $fixtureLock = Copy-FfmpegVendorJsonObject -Value $Lock
         Set-FfmpegVendorFixtureArchiveIdentity -Lock $fixtureLock -ZipPath $fixtureZip
@@ -2928,7 +3122,7 @@ function Invoke-FfmpegVendorNegativeMatrix
 
         foreach ($suffix in @('.exe', '.lib', '.a', '.o'))
         {
-            Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
+            Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot -Overwrite
             $extraPath = $Lock.archive.rootEntry + '/bin/negative' + $suffix
             Add-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $extraPath -Bytes ([byte[]] @(1))
             $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
@@ -2938,7 +3132,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             }
         }
 
-        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot -Overwrite
         $missingPath = $Lock.archive.rootEntry + '/bin/ffmpeg.exe'
         Remove-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $missingPath
         $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
@@ -2947,7 +3141,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot -Overwrite
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath ($Lock.archive.rootEntry + '/bin/ffprobe.exe') -Bytes ([byte[]] @(77))
         $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
         $bad.archive.length = [long] (Get-Item -LiteralPath $mutationZip).Length
@@ -2958,7 +3152,7 @@ function Invoke-FfmpegVendorNegativeMatrix
 
         $firstAdmitted = $Lock.archive.admittedFiles[0]
         [byte[]] $firstMemberBytes = Read-FfmpegVendorZipFixtureEntry -ZipPath $fixtureZip -EntryPath $firstAdmitted.archivePath
-        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot -Overwrite
         [byte[]] $shortMemberBytes = [byte[]]::new($firstMemberBytes.Length - 1)
         [Array]::Copy($firstMemberBytes, $shortMemberBytes, $shortMemberBytes.Length)
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $shortMemberBytes
@@ -2968,7 +3162,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot -Overwrite
         [byte[]] $wrongHashBytes = $firstMemberBytes.Clone()
         $wrongHashBytes[0] = if ($wrongHashBytes[0] -eq 0) { 1 } else { 0 }
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $wrongHashBytes
@@ -2978,7 +3172,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot -Overwrite
         [byte[]] $badMachineBytes = $firstMemberBytes.Clone()
         $peOffset = [int] (Read-FfmpegVendorUInt32 -Bytes $badMachineBytes -Offset 0x3C -Context 'negative PE machine fixture DOS e_lfanew')
         [Array]::Copy([BitConverter]::GetBytes([uint16] 0x14C), 0, $badMachineBytes, $peOffset + 4, 2)
@@ -2990,7 +3184,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot -Overwrite
         [byte[]] $badDependencyBytes = $firstMemberBytes.Clone()
         Replace-FfmpegVendorAsciiBytes -Bytes $badDependencyBytes -Original 'avcodec-61.dll' -Replacement 'zzcodec-61.dll'
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $badDependencyBytes
@@ -3002,7 +3196,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot -Overwrite
         [byte[]] $badExportBytes = $firstMemberBytes.Clone()
         Replace-FfmpegVendorAsciiBytes -Bytes $badExportBytes -Original 'av_find_best_stream' -Replacement 'av_find_best_strean'
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $badExportBytes
@@ -3015,7 +3209,7 @@ function Invoke-FfmpegVendorNegativeMatrix
 
         $configurationAdmitted = @($Lock.archive.admittedFiles | Where-Object destination -ceq 'runtimes/win-x64/native/avutil-59.dll')[0]
         [byte[]] $configurationBytes = Read-FfmpegVendorZipFixtureEntry -ZipPath $fixtureZip -EntryPath $configurationAdmitted.archivePath
-        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot -Overwrite
         [byte[]] $badConfigurationBytes = $configurationBytes.Clone()
         Replace-FfmpegVendorAsciiBytes -Bytes $badConfigurationBytes -Original '--enable-libaom' -Replacement '--enable-libaon'
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $configurationAdmitted.archivePath -Bytes $badConfigurationBytes
@@ -3026,7 +3220,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot -Overwrite
         [byte[]] $duplicateConfigurationText = [Text.Encoding]::ASCII.GetBytes($Lock.capabilities.configuration.text)
         [byte[]] $duplicateConfigurationBytes = [byte[]]::new($configurationBytes.Length + $duplicateConfigurationText.Length + 1)
         [Array]::Copy($configurationBytes, 0, $duplicateConfigurationBytes, 0, $configurationBytes.Length)
@@ -3041,7 +3235,7 @@ function Invoke-FfmpegVendorNegativeMatrix
 
         $licenseAdmitted = @($Lock.archive.admittedFiles | Where-Object kind -ceq 'license')[0]
         [byte[]] $licenseBytes = Read-FfmpegVendorZipFixtureEntry -ZipPath $fixtureZip -EntryPath $licenseAdmitted.archivePath
-        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -SourceBoundaryRoot $temporaryRoot -DestinationBoundaryRoot $temporaryRoot -Overwrite
         [byte[]] $badLicenseBytes = $licenseBytes.Clone()
         Replace-FfmpegVendorAsciiBytes -Bytes $badLicenseBytes -Original 'GNU LESSER GENERAL PUBLIC LICENSE' -Replacement 'GNU LESSER GENERAL PUBLIC LICENSx'
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $licenseAdmitted.archivePath -Bytes $badLicenseBytes
@@ -3054,7 +3248,7 @@ function Invoke-FfmpegVendorNegativeMatrix
     }
     finally
     {
-        Remove-FfmpegVendorSafePath -Path $temporaryRoot
+        Remove-FfmpegVendorSafePath -Path $temporaryRoot -BoundaryRoot ([IO.Path]::GetDirectoryName($temporaryRoot))
     }
 }
 
@@ -3170,10 +3364,12 @@ function Write-FfmpegUtf8Lf
         [Parameter(Mandatory = $true)]
         [string] $Path,
         [Parameter(Mandatory = $true)]
-        [string] $Text
+        [string] $Text,
+        [Parameter(Mandatory = $true)]
+        [string] $BoundaryRoot
     )
 
-    Write-FfmpegVendorUtf8File -Path $Path -Text $Text
+    Write-FfmpegVendorUtf8File -Path $Path -Text $Text -BoundaryRoot $BoundaryRoot
 }
 
 if ($MyInvocation.InvocationName -cne '.')

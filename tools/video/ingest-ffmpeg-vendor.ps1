@@ -84,7 +84,7 @@ try
 
     Assert-FfmpegVendorSameVolume -FirstPath $repositoryRoot -SecondPath $transactionRoot
     Assert-FfmpegVendorNoReparseDestination -Path $transactionRoot
-    [void] (New-FfmpegVendorSafeDirectory -Path $stagingRepositoryRoot)
+    [void] (New-FfmpegVendorSafeDirectory -Path $stagingRepositoryRoot -BoundaryRoot $transactionRoot)
     Assert-FfmpegVendorNoReparsePath -Path $stagingRepositoryRoot
     Assert-FfmpegVendorIdentityText -Text ([Text.UTF8Encoding]::new($false, $true).GetString([IO.File]::ReadAllBytes($lockPath))) -Context 'Staged vendor lock JSON'
 
@@ -103,7 +103,7 @@ try
         Assert-FfmpegVendorSafeRelativePath -Path $relativePath -Context 'Staged repository path'
         $destination = Join-Path $stagingRepositoryRoot ($relativePath -replace '/', [IO.Path]::DirectorySeparatorChar)
         Assert-FfmpegVendorNoReparseDestination -Path $destination
-        Write-FfmpegVendorBytes -Path $destination -Bytes ([byte[]] $stagedRepositoryBytes[$relativePath])
+        Write-FfmpegVendorBytes -Path $destination -Bytes ([byte[]] $stagedRepositoryBytes[$relativePath]) -BoundaryRoot $transactionRoot
         Assert-FfmpegVendorNoReparsePath -Path $destination
     }
 
@@ -113,9 +113,9 @@ try
 catch
 {
     $ingestFailure = $_
-    Complete-FfmpegVendorTransactionCleanup -TransactionRoot $transactionRoot -Failure $ingestFailure
+    Complete-FfmpegVendorFailedTransactionCleanup -TransactionRoot $transactionRoot -BoundaryRoot $repositoryRoot -Failure $ingestFailure
     throw
 }
 
-Complete-FfmpegVendorTransactionCleanup -TransactionRoot $transactionRoot
+Complete-FfmpegVendorTransactionCleanup -TransactionRoot $transactionRoot -BoundaryRoot $repositoryRoot
 Write-Host 'PASS FFmpeg vendor ingest.'
