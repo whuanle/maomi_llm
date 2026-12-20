@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 namespace Maomi.LLM.Runtime.Models.Vision.Video;
 
@@ -67,6 +68,55 @@ public readonly record struct YoloVideoSourceTransition(
     YoloVideoReconnectReason Reason,
     TimeSpan RetryDelay);
 
+public sealed class YoloVideoReadResult
+{
+    private YoloVideoReadResult(
+        YoloVideoReadKind kind,
+        YoloVideoFrame? frame,
+        YoloVideoSourceTransition? transition)
+    {
+        Kind = kind;
+        Frame = frame;
+        Transition = transition;
+    }
+
+    public YoloVideoReadKind Kind { get; }
+    public YoloVideoFrame? Frame { get; }
+    public YoloVideoSourceTransition? Transition { get; }
+
+    public static YoloVideoReadResult FromFrame(YoloVideoFrame frame)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        return new YoloVideoReadResult(YoloVideoReadKind.Frame, frame, null);
+    }
+
+    public static YoloVideoReadResult FromTransition(
+        YoloVideoSourceTransition transition)
+    {
+        if (transition.Kind is not (
+            YoloVideoReadKind.Connected or
+            YoloVideoReadKind.Reconnecting or
+            YoloVideoReadKind.Reconnected))
+            throw new ArgumentOutOfRangeException(
+                nameof(transition),
+                transition.Kind,
+                "Read transitions must be Connected, Reconnecting, or Reconnected.");
+
+        return new YoloVideoReadResult(transition.Kind, null, transition);
+    }
+
+    public static YoloVideoReadResult EndOfStream { get; } =
+        new(YoloVideoReadKind.EndOfStream, null, null);
+}
+
+public interface IYoloVideoSource : IAsyncDisposable
+{
+    YoloVideoSourceInfo Info { get; }
+
+    ValueTask<YoloVideoReadResult> ReadAsync(
+        CancellationToken cancellationToken = default);
+}
+
 public enum YoloVideoSourceError
 {
     InvalidArgument,
@@ -116,4 +166,50 @@ public enum YoloVideoEventKind
 {
     Frame,
     Transition,
+}
+
+public sealed record YoloVideoFrameResult(
+    YoloVideoFrameInfo Frame,
+    YoloBox[] Boxes,
+    TimeSpan QueueDelay,
+    TimeSpan ProcessingDuration,
+    TimeSpan DetectDuration,
+    long FramesDroppedBefore);
+
+public sealed class YoloVideoEvent
+{
+    private YoloVideoEvent(
+        YoloVideoEventKind kind,
+        YoloVideoFrameResult? frame,
+        YoloVideoSourceTransition? transition)
+    {
+        Kind = kind;
+        Frame = frame;
+        Transition = transition;
+    }
+
+    public YoloVideoEventKind Kind { get; }
+    public YoloVideoFrameResult? Frame { get; }
+    public YoloVideoSourceTransition? Transition { get; }
+
+    public static YoloVideoEvent FromFrame(YoloVideoFrameResult frame)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        return new YoloVideoEvent(YoloVideoEventKind.Frame, frame, null);
+    }
+
+    public static YoloVideoEvent FromTransition(
+        YoloVideoSourceTransition transition)
+    {
+        if (transition.Kind is not (
+            YoloVideoReadKind.Connected or
+            YoloVideoReadKind.Reconnecting or
+            YoloVideoReadKind.Reconnected))
+            throw new ArgumentOutOfRangeException(
+                nameof(transition),
+                transition.Kind,
+                "Event transitions must be Connected, Reconnecting, or Reconnected.");
+
+        return new YoloVideoEvent(YoloVideoEventKind.Transition, null, transition);
+    }
 }

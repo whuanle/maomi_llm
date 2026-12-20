@@ -1,8 +1,17 @@
-if (args is not ["--contracts"])
+if (args is not ["--contracts"] and not ["--ownership-geometry"])
 {
-    Console.Error.WriteLine("Usage: Maomi.LLM.Video.Tests --contracts");
+    Console.Error.WriteLine(
+        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry");
     Environment.ExitCode = 2;
     return;
 }
 
-VideoContractTests.Run();
+if (args is ["--contracts"])
+{
+    VideoContractTests.Run();
+}
+else
+{
+    VideoOwnershipTests.Run();
+    VideoGeometryTests.Run();
+}
