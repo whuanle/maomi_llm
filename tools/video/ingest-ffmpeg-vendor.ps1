@@ -14,78 +14,104 @@ $verifierPath = Join-Path $PSScriptRoot 'verify-ffmpeg-vendor.ps1'
 
 . $verifierPath
 
-$lock = Get-FfmpegVendorLock -Path $lockPath
-Assert-FfmpegLock -Lock $lock
-$resolvedZip = Resolve-FfmpegLocalZipPath -ZipPath $ZipPath
-$resolvedZip = Assert-FfmpegArchiveIdentity -ZipPath $resolvedZip -Lock $lock
-Assert-FfmpegArchiveStructure -ZipPath $resolvedZip -Lock $lock
-
 $payloadRoot = Join-Path $projectRoot 'runtimes/win-x64/native'
 $noticesRoot = Join-Path $projectRoot 'notices'
-[string[]] $payloadNames = @($lock.libraries | ForEach-Object fileName) + 'FFMPEG-VENDOR-MANIFEST.json'
-[string[]] $legalNames = @($lock.legal.paths | ForEach-Object { [IO.Path]::GetFileName($_) })
+$abiPath = Join-Path $repositoryRoot 'src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegAbiConstants.g.cs'
+$transactionRoot = Join-Path $repositoryRoot ('.ffmpeg-vendor-ingest-' + [guid]::NewGuid().ToString('N'))
+$stagingRepositoryRoot = Join-Path $transactionRoot 'repository'
 
-if ([IO.Directory]::Exists($payloadRoot))
+try
 {
-    [IO.FileSystemInfo[]] $entries = @(Get-ChildItem -LiteralPath $payloadRoot -Force)
-    foreach ($entry in $entries)
+    $lock = Get-FfmpegVendorLock -Path $lockPath
+    Assert-FfmpegLock -Lock $lock
+    $resolvedZip = Resolve-FfmpegLocalZipPath -ZipPath $ZipPath
+    $resolvedZip = Assert-FfmpegArchiveIdentity -ZipPath $resolvedZip -Lock $lock
+    Assert-FfmpegArchiveStructure -ZipPath $resolvedZip -Lock $lock
+
+    [string[]] $payloadNames = @($lock.libraries | ForEach-Object fileName) + 'FFMPEG-VENDOR-MANIFEST.json'
+    [string[]] $legalNames = @($lock.legal.paths | ForEach-Object { [IO.Path]::GetFileName($_) })
+    Assert-FfmpegVendorNoReparseDestination -Path $payloadRoot
+    Assert-FfmpegVendorNoReparseDestination -Path $noticesRoot
+    Assert-FfmpegVendorNoReparseDestination -Path $abiPath
+    if ([IO.Directory]::Exists($payloadRoot))
     {
-        Assert-FfmpegVendorCondition (-not $entry.PSIsContainer) "Native payload contains unexpected directory '$($entry.FullName)'."
-        Assert-FfmpegVendorCondition ($payloadNames -ccontains $entry.Name) "Native payload contains unlisted file '$($entry.FullName)'."
-        Assert-FfmpegVendorNoReparsePath -Path $entry.FullName
+        Assert-FfmpegVendorExactDirectoryEntries -Path $payloadRoot -ExpectedNames $payloadNames -Context 'native payload directory before ingest'
+        foreach ($entry in Get-ChildItem -LiteralPath $payloadRoot -Force)
+        {
+            Assert-FfmpegVendorCondition (-not $entry.PSIsContainer) "Native payload contains unexpected directory '$($entry.FullName)'."
+        }
     }
-}
+    Assert-FfmpegVendorCondition ([IO.Directory]::Exists($noticesRoot)) "Vendored notices directory is missing at '$noticesRoot'."
+    Assert-FfmpegVendorExactDirectoryEntries -Path $noticesRoot -ExpectedNames $legalNames -Context 'legal notices directory before ingest'
 
-if ([IO.Directory]::Exists($noticesRoot))
-{
-    [IO.FileSystemInfo[]] $entries = @(Get-ChildItem -LiteralPath $noticesRoot -Force)
-    foreach ($entry in $entries)
+    $stagedProjectBytes = @{}
+    foreach ($admitted in $lock.archive.admittedFiles)
     {
-        Assert-FfmpegVendorCondition (-not $entry.PSIsContainer) "Legal notice payload contains unexpected directory '$($entry.FullName)'."
-        Assert-FfmpegVendorCondition ($legalNames -ccontains $entry.Name) "Legal notice payload contains unlisted file '$($entry.FullName)'."
-        Assert-FfmpegVendorNoReparsePath -Path $entry.FullName
+        Assert-FfmpegVendorAdmittedFilePolicy -AdmittedFile $admitted
+        [byte[]] $bytes = Copy-FfmpegVendorAdmittedArchiveBytes -ZipPath $resolvedZip -AdmittedFile $admitted
+        Assert-FfmpegVendorCondition ($bytes.LongLength -eq $admitted.length) "Staged member '$($admitted.archivePath)' has the wrong length."
+        Assert-FfmpegVendorCondition ((Get-FfmpegVendorSha256 -Bytes $bytes) -ceq $admitted.sha256) "Staged member '$($admitted.archivePath)' has the wrong SHA-256."
+        $stagedProjectBytes[$admitted.destination] = $bytes
     }
-}
 
-$stagedBytes = @{}
-foreach ($admitted in $lock.archive.admittedFiles)
-{
-    Assert-FfmpegVendorAdmittedFilePolicy -AdmittedFile $admitted
-    [byte[]] $bytes = Copy-FfmpegVendorAdmittedArchiveBytes -ZipPath $resolvedZip -AdmittedFile $admitted
-    Assert-FfmpegVendorCondition ($bytes.LongLength -eq $admitted.length) "Staged member '$($admitted.archivePath)' has the wrong length."
-    Assert-FfmpegVendorCondition ((Get-FfmpegVendorSha256 -Bytes $bytes) -ceq $admitted.sha256) "Staged member '$($admitted.archivePath)' has the wrong SHA-256."
-    $stagedBytes[$admitted.destination] = $bytes
-}
+    [string[]] $entryAllowlist = Read-FfmpegVendorArchiveEntryAllowlist -Lock $lock -RepositoryRoot $repositoryRoot
+    Assert-FfmpegVendorCondition ($entryAllowlist.Count -eq $lock.archive.entryAllowlist.entryCount) 'Archive entry allowlist count changed before staging.'
+    $allowlistPath = Get-FfmpegVendorExactCasePath -Root $repositoryRoot -RelativePath $lock.archive.entryAllowlist.path
+    [byte[]] $allowlistBytes = [IO.File]::ReadAllBytes($allowlistPath)
+    Assert-FfmpegVendorIdentityText -Text ([Text.UTF8Encoding]::new($false, $true).GetString($allowlistBytes)) -Context 'Archive entry allowlist'
 
-if (-not [IO.Directory]::Exists($payloadRoot))
-{
-    [IO.Directory]::CreateDirectory($payloadRoot) | Out-Null
-}
-Assert-FfmpegVendorNoReparsePath -Path $payloadRoot
-
-foreach ($admitted in $lock.archive.admittedFiles)
-{
-    $destination = Join-Path $projectRoot ($admitted.destination -replace '/', [IO.Path]::DirectorySeparatorChar)
-    $directory = [IO.Path]::GetDirectoryName($destination)
-    if (-not [IO.Directory]::Exists($directory))
+    foreach ($legalFile in $lock.legal.files)
     {
-        [IO.Directory]::CreateDirectory($directory) | Out-Null
+        if ($stagedProjectBytes.ContainsKey([string] $legalFile.path))
+        {
+            [byte[]] $bytes = [byte[]] $stagedProjectBytes[[string] $legalFile.path]
+        }
+        else
+        {
+            $legalPath = Get-FfmpegVendorExactCasePath -Root $projectRoot -RelativePath $legalFile.path
+            [byte[]] $bytes = [IO.File]::ReadAllBytes($legalPath)
+        }
+        Assert-FfmpegVendorLegalFileBytes -Bytes $bytes -FileLock $legalFile -Lock $lock -Context "Legal file '$($legalFile.path)' before staging"
+        $stagedProjectBytes[[string] $legalFile.path] = $bytes
     }
-    Assert-FfmpegVendorNoReparsePath -Path $directory
-    if ([IO.File]::Exists($destination))
+
+    $abiText = New-FfmpegAbiConstantsText -Lock $lock
+    [byte[]] $abiBytes = [Text.UTF8Encoding]::new($false).GetBytes($abiText)
+    Assert-FfmpegVendorUtf8GeneratedBytes -ActualBytes $abiBytes -ExpectedText $abiText -ExpectedHash $lock.generated.abiConstants.sha256 -Context 'Staged FfmpegAbiConstants.g.cs'
+    $manifestText = New-FfmpegVendorManifestText -Lock $lock
+    [byte[]] $manifestBytes = [Text.UTF8Encoding]::new($false).GetBytes($manifestText)
+    Assert-FfmpegVendorManifestBytes -ActualBytes $manifestBytes -Lock $lock
+
+    Assert-FfmpegVendorSameVolume -FirstPath $repositoryRoot -SecondPath $transactionRoot
+    Assert-FfmpegVendorNoReparseDestination -Path $transactionRoot
+    [void] (New-FfmpegVendorSafeDirectory -Path $stagingRepositoryRoot)
+    Assert-FfmpegVendorNoReparsePath -Path $stagingRepositoryRoot
+    Assert-FfmpegVendorIdentityText -Text ([Text.UTF8Encoding]::new($false, $true).GetString([IO.File]::ReadAllBytes($lockPath))) -Context 'Staged vendor lock JSON'
+
+    $stagedRepositoryBytes = @{}
+    $stagedRepositoryBytes[$lock.archive.entryAllowlist.path] = $allowlistBytes
+    $stagedRepositoryBytes['tools/video/ffmpeg-vendor.lock.json'] = [IO.File]::ReadAllBytes($lockPath)
+    foreach ($path in $stagedProjectBytes.Keys)
     {
+        $stagedRepositoryBytes['src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/' + $path] = [byte[]] $stagedProjectBytes[$path]
+    }
+    $stagedRepositoryBytes[$lock.generated.abiConstants.path] = $abiBytes
+    $stagedRepositoryBytes[$lock.generated.manifest.path] = $manifestBytes
+
+    foreach ($relativePath in $stagedRepositoryBytes.Keys)
+    {
+        Assert-FfmpegVendorSafeRelativePath -Path $relativePath -Context 'Staged repository path'
+        $destination = Join-Path $stagingRepositoryRoot ($relativePath -replace '/', [IO.Path]::DirectorySeparatorChar)
+        Assert-FfmpegVendorNoReparseDestination -Path $destination
+        Write-FfmpegVendorBytes -Path $destination -Bytes ([byte[]] $stagedRepositoryBytes[$relativePath])
         Assert-FfmpegVendorNoReparsePath -Path $destination
     }
-    [IO.File]::WriteAllBytes($destination, [byte[]] $stagedBytes[$admitted.destination])
+
+    Assert-FfmpegVendorPayload -Lock $lock -RepositoryRoot $stagingRepositoryRoot
+    Install-FfmpegVendorStagedPayload -Lock $lock -RepositoryRoot $repositoryRoot -StagingRepositoryRoot $stagingRepositoryRoot -TransactionRoot $transactionRoot
+    Write-Host 'PASS FFmpeg vendor ingest.'
 }
-
-$abiPath = Join-Path $repositoryRoot ($lock.generated.abiConstants.path -replace '/', [IO.Path]::DirectorySeparatorChar)
-$abiText = New-FfmpegAbiConstantsText -Lock $lock
-Write-FfmpegUtf8Lf -Path $abiPath -Text $abiText
-
-$manifestPath = Join-Path $repositoryRoot ($lock.generated.manifest.path -replace '/', [IO.Path]::DirectorySeparatorChar)
-$manifestText = New-FfmpegVendorManifestText -Lock $lock
-Write-FfmpegUtf8Lf -Path $manifestPath -Text $manifestText
-
-Assert-FfmpegVendorPayload -Lock $lock -RepositoryRoot $repositoryRoot
-Write-Host 'PASS FFmpeg vendor ingest.'
+finally
+{
+    Remove-FfmpegVendorSafePath -Path $transactionRoot
+}

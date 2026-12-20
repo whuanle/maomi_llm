@@ -14,9 +14,10 @@ the exact LGPL version 3 text as LGPL-3.0-or-later.txt and the GNU General
 Public License version 3 text as GPL-3.0-or-later.txt.
 
 FFMPEG-SOURCE-OFFER.md is the written three-year offer for corresponding source
-for package Maomi.LLM.Runtime.Vision.Video.FFmpeg 0.1.5. It identifies the vendor
-release, official source commit and snapshot, archive/configuration hashes, full
-configure command, request URL, and replacement boundary.
+for every distributed release of package Maomi.LLM.Runtime.Vision.Video.FFmpeg
+that carries the exact payload identity above. It identifies the vendor release,
+official source commit and snapshot, archive/configuration hashes, full configure
+command, request URL, and replacement boundary.
 
 The embedded configure command identifies build options and option-related
 fingerprints, but it does not by itself prove the revisions of every dependency

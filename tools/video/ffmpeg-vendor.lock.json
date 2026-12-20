@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 3,
-  "profile": "maomi-ffmpeg-win-x64-lgpl-v3",
+  "schemaVersion": 4,
+  "profile": "maomi-ffmpeg-win-x64-lgpl-v4",
   "archive": {
     "fileName": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip",
     "length": 55500099,
@@ -570,13 +570,13 @@
     "files": [
       {
         "path": "notices/FFMPEG-COPYRIGHT.txt",
-        "length": 1423,
-        "sha256": "2BF98A01C865C6E4FC35552BC527497B904F48225FBB3E61A96020D42C2EC93A"
+        "length": 1492,
+        "sha256": "9550C4787A2CF01733EF1682F8FDF7DFD50A2D5531CE36FB2E49DEF587711800"
       },
       {
         "path": "notices/FFMPEG-SOURCE-OFFER.md",
-        "length": 6207,
-        "sha256": "142A1ED1E46574AEFB1382404F26D076231068A0EB13AE996748AD7B815291F2"
+        "length": 6363,
+        "sha256": "8EF410F11BEB87C1EE50B7DF3C95E7BCBDB09E3042707690B61680D656DC4BA9"
       },
       {
         "path": "notices/LGPL-3.0-or-later.txt",
@@ -610,7 +610,6 @@
     },
     "offer": {
       "packageId": "Maomi.LLM.Runtime.Vision.Video.FFmpeg",
-      "packageVersion": "0.1.5",
       "requestUrl": "https://github.com/whuanle/maomi_llm/issues",
       "validityYears": 3
     }
@@ -624,7 +623,7 @@
     },
     "manifest": {
       "path": "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json",
-      "sha256": "8F8CBE14F15D6A0BBCD30B01E54B2D4AB16EFB9EFFD943168259969DE9CC0255",
+      "sha256": "9B43300C24A9F3A528D5CBD7B083E72BF859920625937EC254499980350A19DE",
       "encoding": "UTF-8-no-BOM",
       "lineEndings": "LF"
     }

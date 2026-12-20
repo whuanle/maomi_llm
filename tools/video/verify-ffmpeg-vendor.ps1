@@ -150,6 +150,37 @@ function Assert-FfmpegVendorJsonHasNoDuplicateKeys
     }
 }
 
+function Assert-FfmpegVendorIdentityText
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Text,
+        [Parameter(Mandatory = $true)]
+        [string] $Context
+    )
+
+    if ($Text -cmatch '(?im)["'']?packageVersion["'']?\s*[:=]')
+    {
+        throw "FFmpeg vendor verification failed: $Context contains a forbidden packageVersion key."
+    }
+
+    $packageId = 'Maomi.LLM.Runtime.Vision.Video.FFmpeg'
+    $escapedPackageId = [regex]::Escape($packageId)
+    $semanticVersion = '[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?'
+    [string[]] $packageVersionPatterns = @(
+        "(?is)(?:NuGet\s+)?package\s+[^A-Za-z0-9]{0,16}$escapedPackageId[^A-Za-z0-9]{0,32}version[^A-Za-z0-9]{0,8}(?:v)?$semanticVersion",
+        "(?is)$escapedPackageId[^A-Za-z0-9]{0,24}version[^A-Za-z0-9]{0,8}(?:v)?$semanticVersion",
+        "(?is)\bpackage\s+[^A-Za-z0-9]{0,16}$escapedPackageId[^A-Za-z0-9]{0,12}(?:v)?$semanticVersion"
+    )
+    foreach ($pattern in $packageVersionPatterns)
+    {
+        if ([regex]::IsMatch($Text, $pattern, [Text.RegularExpressions.RegexOptions]::None))
+        {
+            throw "FFmpeg vendor verification failed: $Context contains a concrete NuGet package-version phrase for '$packageId'."
+        }
+    }
+}
+
 function Assert-FfmpegVendorSafeRelativePath
 {
     param(
@@ -215,6 +246,43 @@ function Assert-FfmpegVendorNoReparsePath
         }
         $item = Get-Item -LiteralPath $parentPath -Force
     }
+}
+
+function Assert-FfmpegVendorNoReparseDestination
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Path
+    )
+
+    $current = [IO.Path]::GetFullPath($Path)
+    while ($true)
+    {
+        $item = Get-Item -LiteralPath $current -Force -ErrorAction SilentlyContinue
+        if ($null -ne $item)
+        {
+            Assert-FfmpegVendorNoReparsePath -Path $item.FullName
+            return
+        }
+
+        $parent = [IO.Path]::GetDirectoryName($current)
+        Assert-FfmpegVendorCondition (-not [string]::IsNullOrEmpty($parent) -and $parent -cne $current) "Destination '$Path' has no existing ancestor."
+        $current = $parent
+    }
+}
+
+function New-FfmpegVendorSafeDirectory
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Path
+    )
+
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    Assert-FfmpegVendorNoReparseDestination -Path $fullPath
+    [IO.Directory]::CreateDirectory($fullPath) | Out-Null
+    Assert-FfmpegVendorNoReparsePath -Path $fullPath
+    return $fullPath
 }
 
 function Assert-FfmpegVendorExactDirectoryEntries
@@ -646,8 +714,8 @@ function Assert-FfmpegVendorLockSchema
     {
         Assert-FfmpegVendorString -Value $limitation -Context 'legal.source.limitations[]'
     }
-    Assert-FfmpegVendorExactKeys -Value $Lock.legal.offer -Expected @('packageId', 'packageVersion', 'requestUrl', 'validityYears') -Context 'legal.offer'
-    foreach ($property in @('packageId', 'packageVersion', 'requestUrl'))
+    Assert-FfmpegVendorExactKeys -Value $Lock.legal.offer -Expected @('packageId', 'requestUrl', 'validityYears') -Context 'legal.offer'
+    foreach ($property in @('packageId', 'requestUrl'))
     {
         Assert-FfmpegVendorString -Value $Lock.legal.offer.$property -Context "legal.offer.$property"
     }
@@ -672,8 +740,8 @@ function Assert-FfmpegVendorApprovedProfile
         [object] $Lock
     )
 
-    Assert-FfmpegVendorCondition ($Lock.schemaVersion -eq 3) 'Unsupported lock schema version.'
-    Assert-FfmpegVendorCondition ($Lock.profile -ceq 'maomi-ffmpeg-win-x64-lgpl-v3') 'Unexpected vendor profile.'
+    Assert-FfmpegVendorCondition ($Lock.schemaVersion -eq 4) 'Unsupported lock schema version.'
+    Assert-FfmpegVendorCondition ($Lock.profile -ceq 'maomi-ffmpeg-win-x64-lgpl-v4') 'Unexpected vendor profile.'
     Assert-FfmpegVendorCondition ($Lock.archive.fileName -ceq 'ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip') 'Unexpected approved ZIP filename.'
     Assert-FfmpegVendorCondition ($Lock.archive.length -eq 55500099) 'Unexpected approved ZIP length.'
     Assert-FfmpegVendorCondition ($Lock.archive.sha256 -ceq 'A5B24188A1A7C3D4A7A1295BD597F35AD5EF7757796E6A8DB1CC1B922FF84E16') 'Unexpected approved ZIP SHA-256.'
@@ -745,7 +813,6 @@ function Assert-FfmpegVendorApprovedProfile
     Assert-FfmpegVendorCondition ($Lock.legal.copyright.owner -ceq 'FFmpeg Project developers and contributors') 'Copyright owner changed.'
     Assert-FfmpegVendorCondition ($Lock.legal.copyright.years -ceq '2000-2025') 'Copyright years changed.'
     Assert-FfmpegVendorCondition ($Lock.legal.offer.packageId -ceq 'Maomi.LLM.Runtime.Vision.Video.FFmpeg') 'Source-offer package ID changed.'
-    Assert-FfmpegVendorCondition ($Lock.legal.offer.packageVersion -ceq '0.1.5') 'Source-offer package version changed.'
     Assert-FfmpegVendorCondition ($Lock.legal.offer.requestUrl -ceq 'https://github.com/whuanle/maomi_llm/issues') 'Source-offer request URL changed.'
     Assert-FfmpegVendorCondition ($Lock.legal.offer.validityYears -eq 3) 'Source offer must remain valid for three years.'
 }
@@ -764,6 +831,7 @@ function Read-FfmpegVendorLock
     Assert-FfmpegVendorCondition (-not ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)) 'Vendor lock cannot have a UTF-8 BOM.'
     $utf8 = [Text.UTF8Encoding]::new($false, $true)
     $json = $utf8.GetString($bytes)
+    Assert-FfmpegVendorIdentityText -Text $json -Context 'Vendor lock JSON'
     Assert-FfmpegVendorJsonHasNoDuplicateKeys -Json $json
     $lock = ConvertFrom-Json -InputObject $json -Depth 100 -DateKind String
     Assert-FfmpegVendorLockSchema -Lock $lock
@@ -1463,7 +1531,6 @@ function New-FfmpegVendorManifestText
         schemaVersion = [int] $Lock.schemaVersion
         profile = [string] $Lock.profile
         packageId = [string] $Lock.legal.offer.packageId
-        packageVersion = [string] $Lock.legal.offer.packageVersion
         architecture = [string] $Lock.identity.architecture
         ffmpegVersion = [string] $Lock.identity.ffmpegVersion
         buildIdentity = [string] $Lock.identity.buildIdentity
@@ -1500,13 +1567,262 @@ function Write-FfmpegVendorUtf8File
     )
 
     Assert-FfmpegVendorCondition (-not $Text.Contains("`r")) "Generated text for '$Path' cannot contain carriage returns."
-    $directory = [IO.Path]::GetDirectoryName($Path)
-    if (-not [IO.Directory]::Exists($directory))
-    {
-        [IO.Directory]::CreateDirectory($directory) | Out-Null
-    }
     [byte[]] $bytes = [Text.UTF8Encoding]::new($false).GetBytes($Text)
-    [IO.File]::WriteAllBytes($Path, $bytes)
+    Write-FfmpegVendorBytes -Path $Path -Bytes $bytes
+}
+
+function Write-FfmpegVendorBytes
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Path,
+        [Parameter(Mandatory = $true)]
+        [byte[]] $Bytes
+    )
+
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    Assert-FfmpegVendorNoReparseDestination -Path $fullPath
+    $directory = [IO.Path]::GetDirectoryName($fullPath)
+    [void] (New-FfmpegVendorSafeDirectory -Path $directory)
+    Assert-FfmpegVendorNoReparseDestination -Path $fullPath
+    [IO.File]::WriteAllBytes($fullPath, $Bytes)
+    Assert-FfmpegVendorNoReparsePath -Path $fullPath
+}
+
+function Copy-FfmpegVendorFile
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $SourcePath,
+        [Parameter(Mandatory = $true)]
+        [string] $DestinationPath,
+        [switch] $Overwrite
+    )
+
+    $source = [IO.Path]::GetFullPath($SourcePath)
+    $destination = [IO.Path]::GetFullPath($DestinationPath)
+    Assert-FfmpegVendorCondition ([IO.File]::Exists($source)) "Source file '$source' is missing."
+    Assert-FfmpegVendorNoReparsePath -Path $source
+    Assert-FfmpegVendorNoReparseDestination -Path $destination
+    [void] (New-FfmpegVendorSafeDirectory -Path ([IO.Path]::GetDirectoryName($destination)))
+    Assert-FfmpegVendorNoReparseDestination -Path $destination
+    [IO.File]::Copy($source, $destination, [bool] $Overwrite)
+    Assert-FfmpegVendorNoReparsePath -Path $source
+    Assert-FfmpegVendorNoReparsePath -Path $destination
+}
+
+function Assert-FfmpegVendorSameVolume
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $FirstPath,
+        [Parameter(Mandatory = $true)]
+        [string] $SecondPath
+    )
+
+    $firstRoot = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($FirstPath))
+    $secondRoot = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($SecondPath))
+    Assert-FfmpegVendorCondition (-not [string]::IsNullOrEmpty($firstRoot) -and -not [string]::IsNullOrEmpty($secondRoot) -and $firstRoot -ieq $secondRoot) "Vendor transaction paths must be on the same volume: '$FirstPath' ($firstRoot), '$SecondPath' ($secondRoot)."
+}
+
+function Move-FfmpegVendorPath
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $SourcePath,
+        [Parameter(Mandatory = $true)]
+        [string] $DestinationPath
+    )
+
+    $source = [IO.Path]::GetFullPath($SourcePath)
+    $destination = [IO.Path]::GetFullPath($DestinationPath)
+    $sourceItem = Get-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue
+    Assert-FfmpegVendorCondition ($null -ne $sourceItem) "Vendor move source '$source' is missing."
+    Assert-FfmpegVendorNoReparsePath -Path $source
+    Assert-FfmpegVendorNoReparseDestination -Path $destination
+    Assert-FfmpegVendorCondition ($null -eq (Get-Item -LiteralPath $destination -Force -ErrorAction SilentlyContinue)) "Vendor move destination '$destination' already exists."
+    [void] (New-FfmpegVendorSafeDirectory -Path ([IO.Path]::GetDirectoryName($destination)))
+    Assert-FfmpegVendorNoReparseDestination -Path $destination
+    Assert-FfmpegVendorSameVolume -FirstPath $source -SecondPath $destination
+    if ($sourceItem.PSIsContainer)
+    {
+        [IO.Directory]::Move($source, $destination)
+    }
+    else
+    {
+        [IO.File]::Move($source, $destination)
+    }
+    Assert-FfmpegVendorCondition (-not [IO.File]::Exists($source) -and -not [IO.Directory]::Exists($source)) "Vendor move source '$source' still exists after the move."
+    Assert-FfmpegVendorNoReparsePath -Path $destination
+}
+
+function Remove-FfmpegVendorSafePath
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Path
+    )
+
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    Assert-FfmpegVendorNoReparseDestination -Path $fullPath
+    $item = Get-Item -LiteralPath $fullPath -Force -ErrorAction SilentlyContinue
+    if ($null -eq $item)
+    {
+        return
+    }
+
+    Assert-FfmpegVendorNoReparsePath -Path $fullPath
+    if ($item.PSIsContainer)
+    {
+        foreach ($entry in Get-ChildItem -LiteralPath $fullPath -Force -Recurse)
+        {
+            Assert-FfmpegVendorNoReparsePath -Path $entry.FullName
+        }
+        [IO.Directory]::Delete($fullPath, $true)
+    }
+    else
+    {
+        [IO.File]::Delete($fullPath)
+    }
+    Assert-FfmpegVendorNoReparseDestination -Path $fullPath
+}
+
+function Invoke-FfmpegVendorAtomicReplace
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [object[]] $Replacements,
+        [Parameter(Mandatory = $true)]
+        [string] $TransactionRoot,
+        [Parameter(Mandatory = $true)]
+        [scriptblock] $PostInstall
+    )
+
+    Assert-FfmpegVendorCondition ($Replacements.Count -gt 0) 'Vendor transaction requires at least one replacement.'
+    $transactionPath = New-FfmpegVendorSafeDirectory -Path $TransactionRoot
+    $backupRoot = New-FfmpegVendorSafeDirectory -Path (Join-Path $transactionPath 'backups')
+    $states = @()
+    for ($index = 0; $index -lt $Replacements.Count; $index++)
+    {
+        $replacement = $Replacements[$index]
+        $source = [IO.Path]::GetFullPath([string] $replacement.SourcePath)
+        $destination = [IO.Path]::GetFullPath([string] $replacement.DestinationPath)
+        $backup = Join-Path $backupRoot $index.ToString('D3')
+        $sourceItem = Get-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue
+        Assert-FfmpegVendorCondition ($null -ne $sourceItem) "Vendor transaction source '$source' is missing."
+        Assert-FfmpegVendorNoReparsePath -Path $source
+        Assert-FfmpegVendorNoReparseDestination -Path $destination
+        Assert-FfmpegVendorNoReparseDestination -Path $backup
+        Assert-FfmpegVendorSameVolume -FirstPath $source -SecondPath $destination
+        Assert-FfmpegVendorSameVolume -FirstPath $destination -SecondPath $backup
+        $destinationItem = Get-Item -LiteralPath $destination -Force -ErrorAction SilentlyContinue
+        $hadOriginal = $null -ne $destinationItem
+        if ($hadOriginal)
+        {
+            Assert-FfmpegVendorNoReparsePath -Path $destination
+            Assert-FfmpegVendorCondition ($sourceItem.PSIsContainer -eq $destinationItem.PSIsContainer) "Vendor transaction source and destination types differ for '$destination'."
+        }
+        $states += [pscustomobject] @{
+            SourcePath = $source
+            DestinationPath = $destination
+            BackupPath = $backup
+            HadOriginal = $hadOriginal
+            BackupAttempted = $false
+            BackedUp = $false
+            InstallAttempted = $false
+            Installed = $false
+        }
+    }
+
+    try
+    {
+        foreach ($state in $states)
+        {
+            if ($state.HadOriginal)
+            {
+                $state.BackupAttempted = $true
+                Move-FfmpegVendorPath -SourcePath $state.DestinationPath -DestinationPath $state.BackupPath
+                $state.BackedUp = $true
+            }
+        }
+        foreach ($state in $states)
+        {
+            $state.InstallAttempted = $true
+            Move-FfmpegVendorPath -SourcePath $state.SourcePath -DestinationPath $state.DestinationPath
+            $state.Installed = $true
+        }
+        & $PostInstall
+    }
+    catch
+    {
+        $transactionFailure = $_
+        $rollbackErrors = @()
+        for ($index = $states.Count - 1; $index -ge 0; $index--)
+        {
+            $state = $states[$index]
+            try
+            {
+                $destinationExists = $null -ne (Get-Item -LiteralPath $state.DestinationPath -Force -ErrorAction SilentlyContinue)
+                $sourceExists = $null -ne (Get-Item -LiteralPath $state.SourcePath -Force -ErrorAction SilentlyContinue)
+                if (($state.Installed -or ($state.InstallAttempted -and -not $sourceExists)) -and $destinationExists)
+                {
+                    Remove-FfmpegVendorSafePath -Path $state.DestinationPath
+                    $state.Installed = $false
+                }
+                $backupExists = $null -ne (Get-Item -LiteralPath $state.BackupPath -Force -ErrorAction SilentlyContinue)
+                if (($state.BackedUp -or ($state.BackupAttempted -and $backupExists)) -and $backupExists)
+                {
+                    Assert-FfmpegVendorCondition ($null -eq (Get-Item -LiteralPath $state.DestinationPath -Force -ErrorAction SilentlyContinue)) "Vendor rollback destination '$($state.DestinationPath)' is not empty."
+                    Move-FfmpegVendorPath -SourcePath $state.BackupPath -DestinationPath $state.DestinationPath
+                    $state.BackedUp = $false
+                }
+            }
+            catch
+            {
+                $rollbackErrors += $_.Exception.Message
+            }
+        }
+        if ($rollbackErrors.Count -gt 0)
+        {
+            throw "FFmpeg vendor transaction failed and rollback was incomplete: $($transactionFailure.Exception.Message) Rollback errors: $($rollbackErrors -join ' | ')"
+        }
+        throw
+    }
+}
+
+function Install-FfmpegVendorStagedPayload
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [object] $Lock,
+        [Parameter(Mandatory = $true)]
+        [string] $RepositoryRoot,
+        [Parameter(Mandatory = $true)]
+        [string] $StagingRepositoryRoot,
+        [Parameter(Mandatory = $true)]
+        [string] $TransactionRoot
+    )
+
+    $liveProjectRoot = Join-Path $RepositoryRoot 'src/Maomi.LLM.Runtime.Vision.Video.FFmpeg'
+    $stagingProjectRoot = Join-Path $StagingRepositoryRoot 'src/Maomi.LLM.Runtime.Vision.Video.FFmpeg'
+    Assert-FfmpegVendorPayload -Lock $Lock -RepositoryRoot $StagingRepositoryRoot
+    $replacements = @(
+        [pscustomobject] @{
+            SourcePath = Join-Path $stagingProjectRoot 'runtimes/win-x64/native'
+            DestinationPath = Join-Path $liveProjectRoot 'runtimes/win-x64/native'
+        },
+        [pscustomobject] @{
+            SourcePath = Join-Path $stagingProjectRoot 'notices'
+            DestinationPath = Join-Path $liveProjectRoot 'notices'
+        },
+        [pscustomobject] @{
+            SourcePath = Join-Path $stagingProjectRoot ($Lock.generated.abiConstants.path -replace '^src/Maomi\.LLM\.Runtime\.Vision\.Video\.FFmpeg/', '' -replace '/', [IO.Path]::DirectorySeparatorChar)
+            DestinationPath = Join-Path $RepositoryRoot ($Lock.generated.abiConstants.path -replace '/', [IO.Path]::DirectorySeparatorChar)
+        }
+    )
+    Invoke-FfmpegVendorAtomicReplace -Replacements $replacements -TransactionRoot $TransactionRoot -PostInstall {
+        Assert-FfmpegVendorPayload -Lock $Lock -RepositoryRoot $RepositoryRoot
+    }
 }
 
 function Assert-FfmpegVendorUtf8GeneratedBytes
@@ -1541,6 +1857,8 @@ function Assert-FfmpegVendorManifestBytes
         [object] $Lock
     )
 
+    $text = [Text.UTF8Encoding]::new($false, $true).GetString($ActualBytes)
+    Assert-FfmpegVendorIdentityText -Text $text -Context 'FFMPEG-VENDOR-MANIFEST.json'
     $expectedText = New-FfmpegVendorManifestText -Lock $Lock
     Assert-FfmpegVendorUtf8GeneratedBytes -ActualBytes $ActualBytes -ExpectedText $expectedText -ExpectedHash $Lock.generated.manifest.sha256 -Context 'FFMPEG-VENDOR-MANIFEST.json'
 }
@@ -1612,10 +1930,12 @@ function Assert-FfmpegVendorLegalFileBytes
     {
         'notices/FFMPEG-COPYRIGHT.txt'
         {
+            Assert-FfmpegVendorIdentityText -Text $text -Context $Context
             Assert-FfmpegVendorAsciiText -Text $text -Tokens @($Lock.identity.buildIdentity, $Lock.identity.sourceRevision, $Lock.identity.spdxLicense, $Lock.legal.copyright.owner, $Lock.legal.copyright.years) -Context $Context
         }
         'notices/FFMPEG-SOURCE-OFFER.md'
         {
+            Assert-FfmpegVendorIdentityText -Text $text -Context $Context
             Assert-FfmpegVendorAsciiText -Text $text -Tokens @($Lock.identity.buildIdentity, $Lock.identity.sourceRevision, $Lock.archive.origin.downloadUrl, $Lock.legal.source.snapshotUrl, $Lock.capabilities.configuration.sha256, $Lock.legal.offer.requestUrl, 'Corresponding Source', 'three years', 'Replacement') -Context $Context
         }
         'notices/LGPL-3.0-or-later.txt'
@@ -1839,7 +2159,7 @@ function Copy-FfmpegVendorJsonObject
         [object] $Value
     )
 
-    return ConvertFrom-Json -InputObject (ConvertTo-Json -InputObject $Value -Depth 100) -Depth 100
+    return ConvertFrom-Json -InputObject (ConvertTo-Json -InputObject $Value -Depth 100) -Depth 100 -DateKind String
 }
 
 function Copy-FfmpegVendorPeMetadataForTest
@@ -1876,12 +2196,11 @@ function New-FfmpegVendorZipFixture
     )
 
     [string[]] $entries = Read-FfmpegVendorArchiveEntryAllowlist -Lock $Lock -RepositoryRoot $RepositoryRoot
+    $fixturePath = New-FfmpegVendorSafeDirectory -Path $FixtureRoot
     $allowlistSource = Get-FfmpegVendorExactCasePath -Root $RepositoryRoot -RelativePath $Lock.archive.entryAllowlist.path
     $allowlistRelative = $Lock.archive.entryAllowlist.path -replace '/', [IO.Path]::DirectorySeparatorChar
-    $allowlistTarget = Join-Path $FixtureRoot $allowlistRelative
-    $allowlistDirectory = [IO.Path]::GetDirectoryName($allowlistTarget)
-    [IO.Directory]::CreateDirectory($allowlistDirectory) | Out-Null
-    [IO.File]::Copy($allowlistSource, $allowlistTarget, $true)
+    $allowlistTarget = Join-Path $fixturePath $allowlistRelative
+    Copy-FfmpegVendorFile -SourcePath $allowlistSource -DestinationPath $allowlistTarget -Overwrite
 
     $admittedByPath = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
     foreach ($admitted in $Lock.archive.admittedFiles)
@@ -1890,9 +2209,12 @@ function New-FfmpegVendorZipFixture
     }
 
     $projectRoot = Join-Path $RepositoryRoot 'src/Maomi.LLM.Runtime.Vision.Video.FFmpeg'
-    [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($ZipPath)) | Out-Null
+    $zipPathFull = [IO.Path]::GetFullPath($ZipPath)
+    Assert-FfmpegVendorNoReparseDestination -Path $zipPathFull
+    [void] (New-FfmpegVendorSafeDirectory -Path ([IO.Path]::GetDirectoryName($zipPathFull)))
+    Assert-FfmpegVendorNoReparseDestination -Path $zipPathFull
     Add-Type -AssemblyName System.IO.Compression
-    $archive = [IO.Compression.ZipFile]::Open($ZipPath, [IO.Compression.ZipArchiveMode]::Create)
+    $archive = [IO.Compression.ZipFile]::Open($zipPathFull, [IO.Compression.ZipArchiveMode]::Create)
     try
     {
         foreach ($entryPath in $entries)
@@ -1925,6 +2247,7 @@ function New-FfmpegVendorZipFixture
     finally
     {
         $archive.Dispose()
+        Assert-FfmpegVendorNoReparsePath -Path $zipPathFull
     }
 }
 
@@ -1937,6 +2260,7 @@ function Read-FfmpegVendorZipFixtureEntry
         [string] $EntryPath
     )
 
+    Assert-FfmpegVendorNoReparsePath -Path $ZipPath
     Add-Type -AssemblyName System.IO.Compression
     $archive = [IO.Compression.ZipFile]::OpenRead($ZipPath)
     try
@@ -1959,6 +2283,7 @@ function Read-FfmpegVendorZipFixtureEntry
     finally
     {
         $archive.Dispose()
+        Assert-FfmpegVendorNoReparsePath -Path $ZipPath
     }
 }
 
@@ -1973,6 +2298,7 @@ function Write-FfmpegVendorZipFixtureEntry
         [byte[]] $Bytes
     )
 
+    Assert-FfmpegVendorNoReparsePath -Path $ZipPath
     Add-Type -AssemblyName System.IO.Compression
     $archive = [IO.Compression.ZipFile]::Open($ZipPath, [IO.Compression.ZipArchiveMode]::Update)
     try
@@ -1994,6 +2320,7 @@ function Write-FfmpegVendorZipFixtureEntry
     finally
     {
         $archive.Dispose()
+        Assert-FfmpegVendorNoReparsePath -Path $ZipPath
     }
 }
 
@@ -2007,6 +2334,7 @@ function Add-FfmpegVendorZipFixtureEntry
         [byte[]] $Bytes = [byte[]]::new(0)
     )
 
+    Assert-FfmpegVendorNoReparsePath -Path $ZipPath
     Add-Type -AssemblyName System.IO.Compression
     $archive = [IO.Compression.ZipFile]::Open($ZipPath, [IO.Compression.ZipArchiveMode]::Update)
     try
@@ -2026,6 +2354,7 @@ function Add-FfmpegVendorZipFixtureEntry
     finally
     {
         $archive.Dispose()
+        Assert-FfmpegVendorNoReparsePath -Path $ZipPath
     }
 }
 
@@ -2038,6 +2367,7 @@ function Remove-FfmpegVendorZipFixtureEntry
         [string] $EntryPath
     )
 
+    Assert-FfmpegVendorNoReparsePath -Path $ZipPath
     Add-Type -AssemblyName System.IO.Compression
     $archive = [IO.Compression.ZipFile]::Open($ZipPath, [IO.Compression.ZipArchiveMode]::Update)
     try
@@ -2049,6 +2379,7 @@ function Remove-FfmpegVendorZipFixtureEntry
     finally
     {
         $archive.Dispose()
+        Assert-FfmpegVendorNoReparsePath -Path $ZipPath
     }
 }
 
@@ -2139,11 +2470,39 @@ function Invoke-FfmpegVendorNegativeMatrix
         Assert-FfmpegVendorApprovedProfile -Lock $bad
     }
 
+    Invoke-FfmpegVendorExpectedFailure -Name 'lock packageVersion key' -ExpectedMessage 'FFmpeg vendor verification failed: Negative lock JSON contains a forbidden packageVersion key.' -Action {
+        Assert-FfmpegVendorIdentityText -Text '{"packageId":"Maomi.LLM.Runtime.Vision.Video.FFmpeg","packageVersion":"0.1.5"}' -Context 'Negative lock JSON'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'concrete NuGet package-version phrase' -ExpectedMessage "FFmpeg vendor verification failed: Negative legal identity contains a concrete NuGet package-version phrase for 'Maomi.LLM.Runtime.Vision.Video.FFmpeg'." -Action {
+        Assert-FfmpegVendorIdentityText -Text 'NuGet package `Maomi.LLM.Runtime.Vision.Video.FFmpeg`, version `0.1.5`.' -Context 'Negative legal identity'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'legal offer packageVersion schema' -ExpectedMessage 'FFmpeg vendor verification failed: legal.offer has an unexpected property count.' -Action {
+        $bad = Copy-FfmpegVendorJsonObject -Value $Lock
+        $bad.legal.offer | Add-Member -NotePropertyName packageVersion -NotePropertyValue '0.1.5'
+        Assert-FfmpegVendorLockSchema -Lock $bad
+    }
+
     $projectRoot = Join-Path $RepositoryRoot 'src/Maomi.LLM.Runtime.Vision.Video.FFmpeg'
     $firstLibrary = $Lock.libraries[0]
     $firstPath = Get-FfmpegVendorExactCasePath -Root $RepositoryRoot -RelativePath ('src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/' + $firstLibrary.fileName)
     $metadata = Read-FfmpegVendorPeMetadata -Bytes ([IO.File]::ReadAllBytes($firstPath)) -Context 'negative-matrix PE fixture'
     [string[]] $vendoredNames = @($Lock.libraries | ForEach-Object fileName)
+
+    $sourceOfferFile = @($Lock.legal.files | Where-Object path -ceq 'notices/FFMPEG-SOURCE-OFFER.md')[0]
+    $sourceOfferPath = Get-FfmpegVendorExactCasePath -Root $projectRoot -RelativePath $sourceOfferFile.path
+    Invoke-FfmpegVendorExpectedFailure -Name 'version-coupled source offer' -ExpectedMessage 'FFmpeg vendor verification failed: Negative version-coupled source offer contains a concrete NuGet package-version phrase for ''Maomi.LLM.Runtime.Vision.Video.FFmpeg''.' -Action {
+        [byte[]] $originalBytes = [IO.File]::ReadAllBytes($sourceOfferPath)
+        [byte[]] $suffixBytes = [Text.Encoding]::ASCII.GetBytes("`nNuGet package ``Maomi.LLM.Runtime.Vision.Video.FFmpeg``, version ``0.1.5``.`n")
+        [byte[]] $bytes = [byte[]]::new($originalBytes.Length + $suffixBytes.Length)
+        [Array]::Copy($originalBytes, 0, $bytes, 0, $originalBytes.Length)
+        [Array]::Copy($suffixBytes, 0, $bytes, $originalBytes.Length, $suffixBytes.Length)
+        $fileLock = Copy-FfmpegVendorJsonObject -Value $sourceOfferFile
+        $fileLock.length = [long] $bytes.LongLength
+        $fileLock.sha256 = Get-FfmpegVendorSha256 -Bytes $bytes
+        Assert-FfmpegVendorLegalFileBytes -Bytes $bytes -FileLock $fileLock -Lock $Lock -Context 'Negative version-coupled source offer'
+    }
 
     Invoke-FfmpegVendorExpectedFailure -Name 'PE machine' -ExpectedMessage "FFmpeg vendor verification failed: PE machine changed for '$($firstLibrary.fileName)'." -Action {
         $bad = Copy-FfmpegVendorPeMetadataForTest -Metadata $metadata
@@ -2341,6 +2700,13 @@ function Invoke-FfmpegVendorNegativeMatrix
         Assert-FfmpegVendorManifestBytes -ActualBytes $bad -Lock $Lock
     }
 
+    Invoke-FfmpegVendorExpectedFailure -Name 'manifest packageVersion key' -ExpectedMessage 'FFmpeg vendor verification failed: FFMPEG-VENDOR-MANIFEST.json contains a forbidden packageVersion key.' -Action {
+        $manifestText = New-FfmpegVendorManifestText -Lock $Lock
+        $manifestText = $manifestText.Replace('  "packageId": "Maomi.LLM.Runtime.Vision.Video.FFmpeg",', '  "packageId": "Maomi.LLM.Runtime.Vision.Video.FFmpeg",' + "`n" + '  "packageVersion": "0.1.5",')
+        [byte[]] $bad = [Text.UTF8Encoding]::new($false).GetBytes($manifestText)
+        Assert-FfmpegVendorManifestBytes -ActualBytes $bad -Lock $Lock
+    }
+
     $abiConstantsPath = Get-FfmpegVendorExactCasePath -Root $RepositoryRoot -RelativePath $Lock.generated.abiConstants.path
     [byte[]] $abiConstantsBytes = [IO.File]::ReadAllBytes($abiConstantsPath)
     $abiConstantsText = New-FfmpegAbiConstantsText -Lock $Lock
@@ -2373,7 +2739,64 @@ function Invoke-FfmpegVendorNegativeMatrix
     $mutationZip = Join-Path $temporaryRoot 'mutation.zip'
     try
     {
-        [IO.Directory]::CreateDirectory($fixtureRoot) | Out-Null
+        [void] (New-FfmpegVendorSafeDirectory -Path $fixtureRoot)
+
+        $redirectTarget = Join-Path $temporaryRoot 'redirect-target'
+        $redirectLink = Join-Path $temporaryRoot 'redirect-link'
+        [void] (New-FfmpegVendorSafeDirectory -Path $redirectTarget)
+        $redirectCreated = $false
+        if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT)
+        {
+            New-Item -ItemType Junction -Path $redirectLink -Target $redirectTarget | Out-Null
+            $redirectCreated = $true
+        }
+        else
+        {
+            try
+            {
+                New-Item -ItemType SymbolicLink -Path $redirectLink -Target $redirectTarget | Out-Null
+                $redirectCreated = $true
+            }
+            catch
+            {
+                Write-Warning 'Skipping vendor reparse redirection self-test because symbolic links are unavailable.'
+            }
+        }
+        try
+        {
+            if ($redirectCreated)
+            {
+                Invoke-FfmpegVendorExpectedFailure -Name 'destination reparse redirection' -ExpectedMessage "FFmpeg vendor verification failed: Reparse point is not allowed at '$redirectLink'." -Action {
+                    Write-FfmpegVendorBytes -Path (Join-Path $redirectLink 'redirected.bin') -Bytes ([byte[]] @(1))
+                }
+            }
+        }
+        finally
+        {
+            if ($redirectCreated -and [IO.Directory]::Exists($redirectLink))
+            {
+                [IO.Directory]::Delete($redirectLink)
+            }
+        }
+
+        $transactionLive = Join-Path $temporaryRoot 'transaction-live.txt'
+        $transactionStaged = Join-Path $temporaryRoot 'transaction-staged.txt'
+        $transactionWork = Join-Path $temporaryRoot 'transaction-work'
+        Write-FfmpegVendorBytes -Path $transactionLive -Bytes ([Text.Encoding]::ASCII.GetBytes('original'))
+        Write-FfmpegVendorBytes -Path $transactionStaged -Bytes ([Text.Encoding]::ASCII.GetBytes('replacement'))
+        Invoke-FfmpegVendorExpectedFailure -Name 'transaction post-install rollback' -ExpectedMessage 'negative post-install verification' -Action {
+            Invoke-FfmpegVendorAtomicReplace -Replacements @(
+                [pscustomobject] @{
+                    SourcePath = $transactionStaged
+                    DestinationPath = $transactionLive
+                }
+            ) -TransactionRoot $transactionWork -PostInstall {
+                throw 'negative post-install verification'
+            }
+        }
+        Assert-FfmpegVendorCondition ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($transactionLive)) -ceq 'original') 'Vendor transaction rollback did not restore the original file.'
+        Assert-FfmpegVendorCondition (-not [IO.File]::Exists($transactionStaged)) 'Vendor transaction rollback unexpectedly restored the staging file.'
+
         New-FfmpegVendorZipFixture -Lock $Lock -RepositoryRoot $RepositoryRoot -FixtureRoot $fixtureRoot -ZipPath $fixtureZip
         $fixtureLock = Copy-FfmpegVendorJsonObject -Value $Lock
         Set-FfmpegVendorFixtureArchiveIdentity -Lock $fixtureLock -ZipPath $fixtureZip
@@ -2381,7 +2804,7 @@ function Invoke-FfmpegVendorNegativeMatrix
 
         foreach ($suffix in @('.exe', '.lib', '.a', '.o'))
         {
-            [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+            Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
             $extraPath = $Lock.archive.rootEntry + '/bin/negative' + $suffix
             Add-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $extraPath -Bytes ([byte[]] @(1))
             $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
@@ -2391,7 +2814,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             }
         }
 
-        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
         $missingPath = $Lock.archive.rootEntry + '/bin/ffmpeg.exe'
         Remove-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $missingPath
         $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
@@ -2400,7 +2823,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath ($Lock.archive.rootEntry + '/bin/ffprobe.exe') -Bytes ([byte[]] @(77))
         $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
         $bad.archive.length = [long] (Get-Item -LiteralPath $mutationZip).Length
@@ -2411,7 +2834,7 @@ function Invoke-FfmpegVendorNegativeMatrix
 
         $firstAdmitted = $Lock.archive.admittedFiles[0]
         [byte[]] $firstMemberBytes = Read-FfmpegVendorZipFixtureEntry -ZipPath $fixtureZip -EntryPath $firstAdmitted.archivePath
-        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
         [byte[]] $shortMemberBytes = [byte[]]::new($firstMemberBytes.Length - 1)
         [Array]::Copy($firstMemberBytes, $shortMemberBytes, $shortMemberBytes.Length)
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $shortMemberBytes
@@ -2421,7 +2844,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
         [byte[]] $wrongHashBytes = $firstMemberBytes.Clone()
         $wrongHashBytes[0] = if ($wrongHashBytes[0] -eq 0) { 1 } else { 0 }
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $wrongHashBytes
@@ -2431,7 +2854,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
         [byte[]] $badMachineBytes = $firstMemberBytes.Clone()
         $peOffset = [int] (Read-FfmpegVendorUInt32 -Bytes $badMachineBytes -Offset 0x3C -Context 'negative PE machine fixture DOS e_lfanew')
         [Array]::Copy([BitConverter]::GetBytes([uint16] 0x14C), 0, $badMachineBytes, $peOffset + 4, 2)
@@ -2443,7 +2866,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
         [byte[]] $badDependencyBytes = $firstMemberBytes.Clone()
         Replace-FfmpegVendorAsciiBytes -Bytes $badDependencyBytes -Original 'avcodec-61.dll' -Replacement 'zzcodec-61.dll'
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $badDependencyBytes
@@ -2455,7 +2878,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
         [byte[]] $badExportBytes = $firstMemberBytes.Clone()
         Replace-FfmpegVendorAsciiBytes -Bytes $badExportBytes -Original 'av_find_best_stream' -Replacement 'av_find_best_strean'
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $badExportBytes
@@ -2468,7 +2891,7 @@ function Invoke-FfmpegVendorNegativeMatrix
 
         $configurationAdmitted = @($Lock.archive.admittedFiles | Where-Object destination -ceq 'runtimes/win-x64/native/avutil-59.dll')[0]
         [byte[]] $configurationBytes = Read-FfmpegVendorZipFixtureEntry -ZipPath $fixtureZip -EntryPath $configurationAdmitted.archivePath
-        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
         [byte[]] $badConfigurationBytes = $configurationBytes.Clone()
         Replace-FfmpegVendorAsciiBytes -Bytes $badConfigurationBytes -Original '--enable-libaom' -Replacement '--enable-libaon'
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $configurationAdmitted.archivePath -Bytes $badConfigurationBytes
@@ -2479,7 +2902,7 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
         }
 
-        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
         [byte[]] $duplicateConfigurationText = [Text.Encoding]::ASCII.GetBytes($Lock.capabilities.configuration.text)
         [byte[]] $duplicateConfigurationBytes = [byte[]]::new($configurationBytes.Length + $duplicateConfigurationText.Length + 1)
         [Array]::Copy($configurationBytes, 0, $duplicateConfigurationBytes, 0, $configurationBytes.Length)
@@ -2494,7 +2917,7 @@ function Invoke-FfmpegVendorNegativeMatrix
 
         $licenseAdmitted = @($Lock.archive.admittedFiles | Where-Object kind -ceq 'license')[0]
         [byte[]] $licenseBytes = Read-FfmpegVendorZipFixtureEntry -ZipPath $fixtureZip -EntryPath $licenseAdmitted.archivePath
-        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        Copy-FfmpegVendorFile -SourcePath $fixtureZip -DestinationPath $mutationZip -Overwrite
         [byte[]] $badLicenseBytes = $licenseBytes.Clone()
         Replace-FfmpegVendorAsciiBytes -Bytes $badLicenseBytes -Original 'GNU LESSER GENERAL PUBLIC LICENSE' -Replacement 'GNU LESSER GENERAL PUBLIC LICENSx'
         Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $licenseAdmitted.archivePath -Bytes $badLicenseBytes
@@ -2507,10 +2930,7 @@ function Invoke-FfmpegVendorNegativeMatrix
     }
     finally
     {
-        if ([IO.Directory]::Exists($temporaryRoot))
-        {
-            [IO.Directory]::Delete($temporaryRoot, $true)
-        }
+        Remove-FfmpegVendorSafePath -Path $temporaryRoot
     }
 }
 

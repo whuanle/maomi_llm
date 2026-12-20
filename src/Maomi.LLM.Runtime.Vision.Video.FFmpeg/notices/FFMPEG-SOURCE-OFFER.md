@@ -3,7 +3,9 @@
 ## Covered distribution
 
 This written offer applies to the FFmpeg 7.1.1 Windows x64 shared libraries in
-NuGet package `Maomi.LLM.Runtime.Vision.Video.FFmpeg`, version `0.1.5`.
+every distributed release of NuGet package
+`Maomi.LLM.Runtime.Vision.Video.FFmpeg` that carries the exact payload identity
+recorded below, regardless of the Maomi package release version.
 
 The binary archive is:
 
@@ -45,25 +47,24 @@ For the covered non-source distributions, the distributor offers to provide to
 any person who possesses the corresponding object code, at no charge, the
 complete Corresponding Source needed to regenerate, install, and run the covered
 libraries under their applicable GPLv3/LGPLv3 terms. This offer remains valid for
-at least three years after each applicable distribution of
-`Maomi.LLM.Runtime.Vision.Video.FFmpeg` version `0.1.5` and remains valid for as
-long as spare parts or customer support are offered for an applicable product
-model distributed with that package.
+at least three years after each applicable distribution of a package release of
+`Maomi.LLM.Runtime.Vision.Video.FFmpeg` carrying the exact payload identity
+recorded above, and remains valid for as long as spare parts or customer support
+are offered for an applicable product model distributed with that payload.
 
 Submit a corresponding-source request at:
 
 https://github.com/whuanle/maomi_llm/issues
 
-The request should identify package `Maomi.LLM.Runtime.Vision.Video.FFmpeg`,
-version `0.1.5`, the build identity, and the full revision above. The source
-fulfillment must include the exact FFmpeg source, project and vendor build
-scripts, modifications and patches, complete configure/build instructions,
-verified dependency and toolchain revisions, generated build inputs, applicable
-license and copyright notices, and the installation information required to
-replace and use the libraries. Network source access is provided without charge.
-If physical transfer is required and permitted by the applicable license, the
-charge may be no more than the reasonable cost of physically performing that
-transfer.
+The request should identify package `Maomi.LLM.Runtime.Vision.Video.FFmpeg`, the
+build identity, and the full revision above. The source fulfillment must include
+the exact FFmpeg source, project and vendor build scripts, modifications and
+patches, complete configure/build instructions, verified dependency and toolchain
+revisions, generated build inputs, applicable license and copyright notices, and
+the installation information required to replace and use the libraries. Network
+source access is provided without charge. If physical transfer is required and
+permitted by the applicable license, the charge may be no more than the
+reasonable cost of physically performing that transfer.
 
 This offer covers the FFmpeg libraries distributed in this package. It does not
 assign LGPLv3 or GPLv3 to independently written Maomi C# code.

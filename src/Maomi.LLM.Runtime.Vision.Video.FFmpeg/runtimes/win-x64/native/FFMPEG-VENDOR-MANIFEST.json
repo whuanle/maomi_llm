@@ -1,8 +1,7 @@
 {
-  "schemaVersion": 3,
-  "profile": "maomi-ffmpeg-win-x64-lgpl-v3",
+  "schemaVersion": 4,
+  "profile": "maomi-ffmpeg-win-x64-lgpl-v4",
   "packageId": "Maomi.LLM.Runtime.Vision.Video.FFmpeg",
-  "packageVersion": "0.1.5",
   "architecture": "win-x64",
   "ffmpegVersion": "7.1.1",
   "buildIdentity": "n7.1.1-5-g276bd388f3-20250331",
