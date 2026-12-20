@@ -11,6 +11,10 @@
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="../../.gitattributes"
+          Link=".gitattributes"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
     <None Include="../Maomi.LLM.Yolo.Tests/fixtures/yolo_session_fixed.onnx"
           Link="fixtures/yolo_session_fixed.onnx"
           CopyToOutputDirectory="PreserveNewest" />

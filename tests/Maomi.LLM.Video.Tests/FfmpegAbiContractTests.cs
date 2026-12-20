@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using Maomi.LLM.Runtime.Models.Vision.Video.FFmpeg;
 using Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop;
 
@@ -11,10 +12,35 @@ internal static class FfmpegAbiContractTests
 {
     public static void Run()
     {
+        CheckManifestCheckoutContract();
         CheckManagedLayouts();
         CheckValues();
         CheckImports();
         CheckSafeHandles();
+    }
+
+    private static void CheckManifestCheckoutContract()
+    {
+        const string repositoryPath =
+            "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/" +
+            "FFMPEG-VENDOR-MANIFEST.json";
+        const string expectedAttribute = repositoryPath + " text eol=lf";
+        const string expectedHash =
+            "9B43300C24A9F3A528D5CBD7B083E72BF859920625937EC254499980350A19DE";
+
+        string attributesPath = Path.Combine(AppContext.BaseDirectory, ".gitattributes");
+        Check(File.Exists(attributesPath), "Task 4 publishes the repository attributes.");
+        Check(File.ReadAllLines(attributesPath).Count(line => line == expectedAttribute) == 1,
+            "The vendor manifest has one exact LF checkout rule.");
+
+        string manifestPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "runtimes", "win-x64", "native", "FFMPEG-VENDOR-MANIFEST.json");
+        byte[] bytes = File.ReadAllBytes(manifestPath);
+        Check(bytes.Contains((byte)'\n') && !bytes.Contains((byte)'\r'),
+            "The vendor manifest remains LF-only after checkout and copy.");
+        Check(Convert.ToHexString(SHA256.HashData(bytes)) == expectedHash,
+            "The LF vendor manifest retains its locked SHA-256 bytes.");
     }
 
     private static void CheckManagedLayouts()
