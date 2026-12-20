@@ -1,0 +1,548 @@
+{
+  "schemaVersion": 1,
+  "profile": "maomi-ffmpeg-win-x64-lgpl-v1",
+  "archive": {
+    "fileName": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip",
+    "length": 55500099,
+    "sha256": "A5B24188A1A7C3D4A7A1295BD597F35AD5EF7757796E6A8DB1CC1B922FF84E16",
+    "rootEntry": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1",
+    "admittedFiles": [
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1/bin/avformat-61.dll",
+        "destination": "runtimes/win-x64/native/avformat-61.dll",
+        "kind": "shared-library",
+        "length": 19631104,
+        "sha256": "6A7EE7DBCA81A1234BE8E6290D00671F596289823DBB5ED1D5636A8D2025C517"
+      },
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1/bin/avcodec-61.dll",
+        "destination": "runtimes/win-x64/native/avcodec-61.dll",
+        "kind": "shared-library",
+        "length": 62296064,
+        "sha256": "D8D62AA7CA0B339C1EB4471B2C90F0B75711A0B6F98BAAB8DA39919A352A4F3B"
+      },
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1/bin/avutil-59.dll",
+        "destination": "runtimes/win-x64/native/avutil-59.dll",
+        "kind": "shared-library",
+        "length": 2802176,
+        "sha256": "9194AE96CD878D57CF8663848F335E799FEF50E93D3054E43A2156203DFC4A51"
+      },
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1/bin/swscale-8.dll",
+        "destination": "runtimes/win-x64/native/swscale-8.dll",
+        "kind": "shared-library",
+        "length": 703488,
+        "sha256": "2A11BD8BFF2F4B57B6BFCEB50AA6715E6B6BFA9974FFC7E50E779B8CF176FA33"
+      },
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1/bin/swresample-5.dll",
+        "destination": "runtimes/win-x64/native/swresample-5.dll",
+        "kind": "shared-library",
+        "length": 658944,
+        "sha256": "31B339FEBBB419E106B3F32E6D0CC9CCB936E051965532780F7E82126BB9EC9C"
+      },
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1/LICENSE.txt",
+        "destination": "notices/LGPL-2.1-or-later.txt",
+        "kind": "license",
+        "length": 7651,
+        "sha256": "DA7EABB7BAFDF7D3AE5E9F223AA5BDC1EECE45AC569DC21B3B037520B4464768"
+      }
+    ]
+  },
+  "identity": {
+    "ffmpegVersion": "7.1.1",
+    "buildIdentity": "n7.1.1-5-g276bd388f3-20250331",
+    "tag": "n7.1.1",
+    "sourceRevision": "276bd388f3",
+    "commitsAfterTag": 5,
+    "buildTimestamp": 1743424474,
+    "buildDateUtc": "2025-03-31T12:34:34Z",
+    "architecture": "win-x64",
+    "linkage": "shared",
+    "spdxLicense": "LGPL-3.0-or-later",
+    "configurationSha256": "59B7885BC436F304CF5DD14D0E67BEDCFECF6153E95566817E3659C9BBD22344"
+  },
+  "libraries": [
+    {
+      "fileName": "avformat-61.dll",
+      "abiMajor": 61,
+      "apiVersion": {
+        "major": 61,
+        "minor": 7,
+        "micro": 100,
+        "packed": 3999588
+      },
+      "pe": {
+        "machine": 34404,
+        "optionalMagic": 523,
+        "imageBase": 6442450944,
+        "subsystem": 3,
+        "characteristics": 8750,
+        "dllCharacteristics": 352,
+        "timestamp": 1743424474,
+        "exportCount": 190
+      },
+      "imports": [
+        "ADVAPI32.dll",
+        "bcrypt.dll",
+        "CRYPT32.dll",
+        "GDI32.dll",
+        "IPHLPAPI.DLL",
+        "KERNEL32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "Secur32.dll",
+        "SHELL32.dll",
+        "USER32.dll",
+        "WS2_32.dll",
+        "avcodec-61.dll",
+        "avutil-59.dll"
+      ],
+      "vendoredDependencies": [
+        "avcodec-61.dll",
+        "avutil-59.dll"
+      ],
+      "requiredExports": [
+        "av_find_best_stream",
+        "av_read_frame",
+        "av_seek_frame",
+        "avformat_alloc_context",
+        "avformat_close_input",
+        "avformat_configuration",
+        "avformat_find_stream_info",
+        "avformat_free_context",
+        "avformat_license",
+        "avformat_network_deinit",
+        "avformat_network_init",
+        "avformat_open_input",
+        "avformat_version"
+      ],
+      "forbiddenExports": [
+        "av_register_all",
+        "av_write_header"
+      ]
+    },
+    {
+      "fileName": "avcodec-61.dll",
+      "abiMajor": 61,
+      "apiVersion": {
+        "major": 61,
+        "minor": 19,
+        "micro": 101,
+        "packed": 4002661
+      },
+      "pe": {
+        "machine": 34404,
+        "optionalMagic": 523,
+        "imageBase": 6442450944,
+        "subsystem": 3,
+        "characteristics": 8750,
+        "dllCharacteristics": 352,
+        "timestamp": 1743424474,
+        "exportCount": 273
+      },
+      "imports": [
+        "ADVAPI32.dll",
+        "d2d1.dll",
+        "DWrite.dll",
+        "KERNEL32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "ntdll.dll",
+        "ole32.dll",
+        "api-ms-win-core-synch-l1-2-0.dll",
+        "avutil-59.dll",
+        "swresample-5.dll"
+      ],
+      "vendoredDependencies": [
+        "avutil-59.dll",
+        "swresample-5.dll"
+      ],
+      "requiredExports": [
+        "av_packet_alloc",
+        "av_packet_free",
+        "av_packet_unref",
+        "avcodec_alloc_context3",
+        "avcodec_configuration",
+        "avcodec_find_decoder",
+        "avcodec_flush_buffers",
+        "avcodec_free_context",
+        "avcodec_license",
+        "avcodec_open2",
+        "avcodec_parameters_to_context",
+        "avcodec_receive_frame",
+        "avcodec_send_packet",
+        "avcodec_version"
+      ],
+      "forbiddenExports": [
+        "avcodec_register_all"
+      ]
+    },
+    {
+      "fileName": "avutil-59.dll",
+      "abiMajor": 59,
+      "apiVersion": {
+        "major": 59,
+        "minor": 39,
+        "micro": 100,
+        "packed": 3876708
+      },
+      "pe": {
+        "machine": 34404,
+        "optionalMagic": 523,
+        "imageBase": 6442450944,
+        "subsystem": 3,
+        "characteristics": 8750,
+        "dllCharacteristics": 352,
+        "timestamp": 1743424474,
+        "exportCount": 599
+      },
+      "imports": [
+        "ADVAPI32.dll",
+        "bcrypt.dll",
+        "CFGMGR32.dll",
+        "KERNEL32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "ole32.dll",
+        "USER32.dll"
+      ],
+      "vendoredDependencies": [],
+      "requiredExports": [
+        "av_dict_free",
+        "av_dict_set",
+        "av_frame_alloc",
+        "av_frame_free",
+        "av_frame_unref",
+        "av_opt_set",
+        "av_rescale_q",
+        "av_strerror",
+        "avutil_configuration",
+        "avutil_license",
+        "avutil_version"
+      ],
+      "forbiddenExports": []
+    },
+    {
+      "fileName": "swscale-8.dll",
+      "abiMajor": 8,
+      "apiVersion": {
+        "major": 8,
+        "minor": 3,
+        "micro": 100,
+        "packed": 525156
+      },
+      "pe": {
+        "machine": 34404,
+        "optionalMagic": 523,
+        "imageBase": 6442450944,
+        "subsystem": 3,
+        "characteristics": 8750,
+        "dllCharacteristics": 352,
+        "timestamp": 1743424474,
+        "exportCount": 31
+      },
+      "imports": [
+        "ADVAPI32.dll",
+        "KERNEL32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "avutil-59.dll"
+      ],
+      "vendoredDependencies": [
+        "avutil-59.dll"
+      ],
+      "requiredExports": [
+        "sws_freeContext",
+        "sws_getCachedContext",
+        "sws_getContext",
+        "sws_scale",
+        "swscale_configuration",
+        "swscale_license",
+        "swscale_version"
+      ],
+      "forbiddenExports": []
+    },
+    {
+      "fileName": "swresample-5.dll",
+      "abiMajor": 5,
+      "apiVersion": {
+        "major": 5,
+        "minor": 3,
+        "micro": 100,
+        "packed": 328548
+      },
+      "pe": {
+        "machine": 34404,
+        "optionalMagic": 523,
+        "imageBase": 6442450944,
+        "subsystem": 3,
+        "characteristics": 8750,
+        "dllCharacteristics": 352,
+        "timestamp": 1743424474,
+        "exportCount": 23
+      },
+      "imports": [
+        "ADVAPI32.dll",
+        "KERNEL32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "avutil-59.dll"
+      ],
+      "vendoredDependencies": [
+        "avutil-59.dll"
+      ],
+      "requiredExports": [
+        "swr_alloc",
+        "swr_alloc_set_opts2",
+        "swr_convert",
+        "swr_free",
+        "swr_init",
+        "swresample_configuration",
+        "swresample_license",
+        "swresample_version"
+      ],
+      "forbiddenExports": []
+    }
+  ],
+  "capabilities": {
+    "configuration": {
+      "library": "avutil-59.dll",
+      "sha256": "59B7885BC436F304CF5DD14D0E67BEDCFECF6153E95566817E3659C9BBD22344",
+      "requiredTokens": [
+        "--enable-version3",
+        "--enable-shared",
+        "--disable-static",
+        "--enable-pthreads",
+        "--enable-libaom",
+        "--enable-libopenh264"
+      ],
+      "forbiddenTokens": [
+        "--enable-gpl",
+        "--enable-static"
+      ]
+    },
+    "requiredMarkers": [
+      {
+        "library": "avcodec-61.dll",
+        "tokens": [
+          "H.264",
+          "HEVC",
+          "yuv420p"
+        ]
+      },
+      {
+        "library": "avformat-61.dll",
+        "tokens": [
+          "Matroska",
+          "mov,mp4,3gp,3g2",
+          "RTSP",
+          "TCP",
+          "UDP",
+          "file"
+        ]
+      },
+      {
+        "library": "avutil-59.dll",
+        "tokens": [
+          "rgb24",
+          "yuv420p"
+        ]
+      }
+    ]
+  },
+  "abi": {
+    "callingConvention": "cdecl",
+    "pointerSize": 8,
+    "types": [
+      {
+        "name": "AVFormatContext",
+        "size": 472,
+        "alignment": 8,
+        "fields": [
+          { "name": "streams", "offset": 48 },
+          { "name": "duration", "offset": 104 },
+          { "name": "interrupt_callback", "offset": 216 }
+        ]
+      },
+      {
+        "name": "AVStream",
+        "size": 232,
+        "alignment": 8,
+        "fields": [
+          { "name": "codecpar", "offset": 16 },
+          { "name": "time_base", "offset": 32 },
+          { "name": "duration", "offset": 48 },
+          { "name": "avg_frame_rate", "offset": 88 },
+          { "name": "sample_aspect_ratio", "offset": 72 }
+        ]
+      },
+      {
+        "name": "AVCodecParameters",
+        "size": 176,
+        "alignment": 8,
+        "fields": [
+          { "name": "format", "offset": 44 },
+          { "name": "width", "offset": 72 },
+          { "name": "height", "offset": 76 },
+          { "name": "sample_aspect_ratio", "offset": 80 }
+        ]
+      },
+      {
+        "name": "AVPacket",
+        "size": 104,
+        "alignment": 8,
+        "fields": [
+          { "name": "pts", "offset": 8 },
+          { "name": "stream_index", "offset": 36 },
+          { "name": "duration", "offset": 64 }
+        ]
+      },
+      {
+        "name": "AVFrame",
+        "size": 440,
+        "alignment": 8,
+        "fields": [
+          { "name": "data", "offset": 0 },
+          { "name": "linesize", "offset": 64 },
+          { "name": "width", "offset": 104 },
+          { "name": "height", "offset": 108 },
+          { "name": "format", "offset": 116 },
+          { "name": "pts", "offset": 136 },
+          { "name": "best_effort_timestamp", "offset": 320 }
+        ]
+      },
+      {
+        "name": "AVCodecContext",
+        "size": 864,
+        "alignment": 8,
+        "fields": [
+          { "name": "time_base", "offset": 84 },
+          { "name": "sample_aspect_ratio", "offset": 132 },
+          { "name": "thread_count", "offset": 656 }
+        ]
+      },
+      {
+        "name": "AVRational",
+        "size": 8,
+        "alignment": 4,
+        "fields": [
+          { "name": "num", "offset": 0 },
+          { "name": "den", "offset": 4 }
+        ]
+      },
+      {
+        "name": "AVIOInterruptCB",
+        "size": 16,
+        "alignment": 8,
+        "fields": [
+          { "name": "callback", "offset": 0 },
+          { "name": "opaque", "offset": 8 }
+        ]
+      }
+    ]
+  },
+  "legal": {
+    "paths": [
+      "notices/FFMPEG-COPYRIGHT.txt",
+      "notices/FFMPEG-SOURCE-OFFER.md",
+      "notices/LGPL-2.1-or-later.txt"
+    ],
+    "files": [
+      {
+        "path": "notices/FFMPEG-COPYRIGHT.txt",
+        "length": 1186,
+        "sha256": "4EE858191331BFB7D090F5870661A5BC961518A0B91E2BEE7385B9FDF8B7CD74"
+      },
+      {
+        "path": "notices/FFMPEG-SOURCE-OFFER.md",
+        "length": 2505,
+        "sha256": "7D1F163E5DC6A9B6D0E86621A709FB28168F596E0E7A8083EF802E82D400BA51"
+      },
+      {
+        "path": "notices/LGPL-2.1-or-later.txt",
+        "length": 7651,
+        "sha256": "DA7EABB7BAFDF7D3AE5E9F223AA5BDC1EECE45AC569DC21B3B037520B4464768"
+      }
+    ],
+    "copyright": {
+      "owner": "FFmpeg Project developers and contributors",
+      "years": "2000-2025"
+    },
+    "source": {
+      "repository": "https://git.ffmpeg.org/ffmpeg.git",
+      "revision": "276bd388f3",
+      "buildIdentity": "n7.1.1-5-g276bd388f3-20250331",
+      "completeness": "corresponding-source-not-provided",
+      "sourceArchiveIncluded": false,
+      "limitations": [
+        "The vendor archive identifies only a short revision fragment and contains no source tree.",
+        "The vendor archive contains no configure invocation, build scripts, toolchain manifest, SBOM, or third-party notices.",
+        "The release cannot claim complete LGPL source-offer compliance until exact corresponding source and distribution materials are independently supplied."
+      ]
+    }
+  },
+  "generated": {
+    "abiConstants": {
+      "path": "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegAbiConstants.g.cs",
+      "sha256": "66F5D4ED098121267C17ED38DD40B29B3C2C516514D8EC5AFB0B93E3546C6953",
+      "encoding": "UTF-8-no-BOM",
+      "lineEndings": "LF"
+    },
+    "manifest": {
+      "path": "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json",
+      "sha256": "15306C2CD8C4EDEEDA7DB275268B0BE9C23085075E021C4435FCF5EDFB0DE5D5",
+      "encoding": "UTF-8-no-BOM",
+      "lineEndings": "LF"
+    }
+  }
+}

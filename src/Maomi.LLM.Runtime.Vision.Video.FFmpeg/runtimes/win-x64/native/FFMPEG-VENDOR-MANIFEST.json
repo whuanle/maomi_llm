@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "profile": "maomi-ffmpeg-win-x64-lgpl-v1",
+  "architecture": "win-x64",
+  "ffmpegVersion": "7.1.1",
+  "buildIdentity": "n7.1.1-5-g276bd388f3-20250331",
+  "sourceRevision": "276bd388f3",
+  "spdxLicense": "LGPL-3.0-or-later",
+  "archiveSha256": "A5B24188A1A7C3D4A7A1295BD597F35AD5EF7757796E6A8DB1CC1B922FF84E16",
+  "configurationSha256": "59B7885BC436F304CF5DD14D0E67BEDCFECF6153E95566817E3659C9BBD22344",
+  "files": [
+    {
+      "path": "avformat-61.dll",
+      "length": 19631104,
+      "sha256": "6A7EE7DBCA81A1234BE8E6290D00671F596289823DBB5ED1D5636A8D2025C517"
+    },
+    {
+      "path": "avcodec-61.dll",
+      "length": 62296064,
+      "sha256": "D8D62AA7CA0B339C1EB4471B2C90F0B75711A0B6F98BAAB8DA39919A352A4F3B"
+    },
+    {
+      "path": "avutil-59.dll",
+      "length": 2802176,
+      "sha256": "9194AE96CD878D57CF8663848F335E799FEF50E93D3054E43A2156203DFC4A51"
+    },
+    {
+      "path": "swscale-8.dll",
+      "length": 703488,
+      "sha256": "2A11BD8BFF2F4B57B6BFCEB50AA6715E6B6BFA9974FFC7E50E779B8CF176FA33"
+    },
+    {
+      "path": "swresample-5.dll",
+      "length": 658944,
+      "sha256": "31B339FEBBB419E106B3F32E6D0CC9CCB936E051965532780F7E82126BB9EC9C"
+    }
+  ],
+  "libraries": [
+    {
+      "fileName": "avformat-61.dll",
+      "abiMajor": 61,
+      "packedVersion": 3999588,
+      "vendoredDependencies": [
+        "avcodec-61.dll",
+        "avutil-59.dll"
+      ]
+    },
+    {
+      "fileName": "avcodec-61.dll",
+      "abiMajor": 61,
+      "packedVersion": 4002661,
+      "vendoredDependencies": [
+        "avutil-59.dll",
+        "swresample-5.dll"
+      ]
+    },
+    {
+      "fileName": "avutil-59.dll",
+      "abiMajor": 59,
+      "packedVersion": 3876708,
+      "vendoredDependencies": []
+    },
+    {
+      "fileName": "swscale-8.dll",
+      "abiMajor": 8,
+      "packedVersion": 525156,
+      "vendoredDependencies": [
+        "avutil-59.dll"
+      ]
+    },
+    {
+      "fileName": "swresample-5.dll",
+      "abiMajor": 5,
+      "packedVersion": 328548,
+      "vendoredDependencies": [
+        "avutil-59.dll"
+      ]
+    }
+  ],
+  "legalPaths": [
+    "notices/FFMPEG-COPYRIGHT.txt",
+    "notices/FFMPEG-SOURCE-OFFER.md",
+    "notices/LGPL-2.1-or-later.txt"
+  ]
+}
