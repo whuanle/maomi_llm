@@ -33,6 +33,7 @@ internal static class FfmpegAbiConstants
     internal const int AvStreamIdOffset = 12;
     internal const int AvStreamCodecparOffset = 16;
     internal const int AvStreamTimeBaseOffset = 32;
+    internal const int AvStreamStartTimeOffset = 40;
     internal const int AvStreamDurationOffset = 48;
     internal const int AvStreamSampleAspectRatioOffset = 72;
     internal const int AvStreamAvgFrameRateOffset = 88;

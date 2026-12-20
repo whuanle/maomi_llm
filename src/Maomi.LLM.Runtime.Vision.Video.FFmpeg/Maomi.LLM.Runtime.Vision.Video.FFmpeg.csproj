@@ -4,20 +4,31 @@
     <PackageId>Maomi.LLM.Runtime.Vision.Video.FFmpeg</PackageId>
     <IsPackable>true</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <_FfmpegCopyNativePayload>false</_FfmpegCopyNativePayload>
+    <_FfmpegCopyNativePayload Condition="'$(RuntimeIdentifier)' == 'win-x64'">true</_FfmpegCopyNativePayload>
+    <_FfmpegCopyNativePayload Condition="'$(RuntimeIdentifier)' == '' And '$(NETCoreSdkRuntimeIdentifier)' == 'win-x64' And ('$(Platform)' == '' Or '$(Platform)' == 'AnyCPU' Or '$(Platform)' == 'x64') And ('$(PlatformTarget)' == '' Or '$(PlatformTarget)' == 'AnyCPU' Or '$(PlatformTarget)' == 'x64') And '$(Prefer32Bit)' != 'true'">true</_FfmpegCopyNativePayload>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Maomi.LLM.Runtime.Vision.Video/Maomi.LLM.Runtime.Vision.Video.csproj" />
     <InternalsVisibleTo Include="Maomi.LLM.Video.Tests" />
-    <None Include="runtimes/win-x64/native/avformat-61.dll" Pack="true" PackagePath="runtimes/win-x64/native/" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/avformat-61.dll" />
-    <None Include="runtimes/win-x64/native/avcodec-61.dll" Pack="true" PackagePath="runtimes/win-x64/native/" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/avcodec-61.dll" />
-    <None Include="runtimes/win-x64/native/avutil-59.dll" Pack="true" PackagePath="runtimes/win-x64/native/" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/avutil-59.dll" />
-    <None Include="runtimes/win-x64/native/swscale-8.dll" Pack="true" PackagePath="runtimes/win-x64/native/" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/swscale-8.dll" />
-    <None Include="runtimes/win-x64/native/swresample-5.dll" Pack="true" PackagePath="runtimes/win-x64/native/" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/swresample-5.dll" />
-    <None Include="runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json" Pack="true" PackagePath="runtimes/win-x64/native/" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json" />
+    <None Include="runtimes/win-x64/native/avformat-61.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="runtimes/win-x64/native/avcodec-61.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="runtimes/win-x64/native/avutil-59.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="runtimes/win-x64/native/swscale-8.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="runtimes/win-x64/native/swresample-5.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json" Pack="true" PackagePath="runtimes/win-x64/native/" />
     <None Include="notices/FFMPEG-COPYRIGHT.txt" Pack="true" PackagePath="notices/" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="THIRD-PARTY-NOTICES/FFMPEG-COPYRIGHT.txt" />
     <None Include="notices/FFMPEG-SOURCE-OFFER.md" Pack="true" PackagePath="notices/" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="THIRD-PARTY-NOTICES/FFMPEG-SOURCE-OFFER.md" />
     <None Include="notices/LGPL-3.0-or-later.txt" Pack="true" PackagePath="notices/" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="THIRD-PARTY-NOTICES/LGPL-3.0-or-later.txt" />
     <None Include="notices/GPL-3.0-or-later.txt" Pack="true" PackagePath="notices/" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="THIRD-PARTY-NOTICES/GPL-3.0-or-later.txt" />
     <None Include="buildTransitive/Maomi.LLM.Runtime.Vision.Video.FFmpeg.targets" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_FfmpegCopyNativePayload)' == 'true'">
+    <None Update="runtimes/win-x64/native/avformat-61.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/avformat-61.dll" />
+    <None Update="runtimes/win-x64/native/avcodec-61.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/avcodec-61.dll" />
+    <None Update="runtimes/win-x64/native/avutil-59.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/avutil-59.dll" />
+    <None Update="runtimes/win-x64/native/swscale-8.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/swscale-8.dll" />
+    <None Update="runtimes/win-x64/native/swresample-5.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/swresample-5.dll" />
+    <None Update="runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json" />
   </ItemGroup>
 </Project>

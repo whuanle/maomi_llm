@@ -672,8 +672,8 @@ function Assert-FfmpegVendorApprovedProfile
         [object] $Lock
     )
 
-    Assert-FfmpegVendorCondition ($Lock.schemaVersion -eq 2) 'Unsupported lock schema version.'
-    Assert-FfmpegVendorCondition ($Lock.profile -ceq 'maomi-ffmpeg-win-x64-lgpl-v2') 'Unexpected vendor profile.'
+    Assert-FfmpegVendorCondition ($Lock.schemaVersion -eq 3) 'Unsupported lock schema version.'
+    Assert-FfmpegVendorCondition ($Lock.profile -ceq 'maomi-ffmpeg-win-x64-lgpl-v3') 'Unexpected vendor profile.'
     Assert-FfmpegVendorCondition ($Lock.archive.fileName -ceq 'ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip') 'Unexpected approved ZIP filename.'
     Assert-FfmpegVendorCondition ($Lock.archive.length -eq 55500099) 'Unexpected approved ZIP length.'
     Assert-FfmpegVendorCondition ($Lock.archive.sha256 -ceq 'A5B24188A1A7C3D4A7A1295BD597F35AD5EF7757796E6A8DB1CC1B922FF84E16') 'Unexpected approved ZIP SHA-256.'
@@ -1255,7 +1255,7 @@ function Assert-FfmpegVendorAbiProfile
     Assert-FfmpegVendorCondition ($Lock.abi.pointerSize -eq 8) 'Pointer size changed.'
     $expected = @(
         @('AVFormatContext', 472, 8, @(@('nb_streams', 44), @('streams', 48), @('duration', 104), @('flags', 128), @('interrupt_callback', 216))),
-        @('AVStream', 232, 8, @(@('index', 8), @('id', 12), @('codecpar', 16), @('time_base', 32), @('duration', 48), @('sample_aspect_ratio', 72), @('avg_frame_rate', 88), @('side_data', 200), @('nb_side_data', 208))),
+        @('AVStream', 232, 8, @(@('index', 8), @('id', 12), @('codecpar', 16), @('time_base', 32), @('start_time', 40), @('duration', 48), @('sample_aspect_ratio', 72), @('avg_frame_rate', 88), @('side_data', 200), @('nb_side_data', 208))),
         @('AVCodecParameters', 176, 8, @(@('codec_type', 0), @('codec_id', 4), @('codec_tag', 8), @('extradata', 16), @('extradata_size', 24), @('coded_side_data', 32), @('nb_coded_side_data', 40), @('format', 44), @('bit_rate', 48), @('width', 72), @('height', 76), @('sample_aspect_ratio', 80), @('framerate', 88))),
         @('AVPacket', 104, 8, @(@('pts', 8), @('dts', 16), @('data', 24), @('size', 32), @('stream_index', 36), @('flags', 40), @('side_data', 48), @('side_data_elems', 56), @('duration', 64), @('time_base', 96))),
         @('AVPacketSideData', 24, 8, @(@('data', 0), @('size', 8), @('type', 16))),
@@ -1333,6 +1333,7 @@ function ConvertTo-FfmpegVendorPascalCase
         'thread_count' = 'ThreadCount'
         'stream_index' = 'StreamIndex'
         'time_base' = 'TimeBase'
+        'start_time' = 'StartTime'
         'AV_PKT_DATA_DISPLAYMATRIX' = 'AvPacketDataDisplayMatrix'
         'AV_PKT_FLAG_KEY' = 'AvPacketFlagKey'
         'AV_PKT_FLAG_CORRUPT' = 'AvPacketFlagCorrupt'
@@ -2187,6 +2188,30 @@ function Invoke-FfmpegVendorNegativeMatrix
         Assert-FfmpegVendorPeMatches -Library $firstLibrary -Metadata $bad -VendoredNames $vendoredNames
     }
 
+    Invoke-FfmpegVendorExpectedFailure -Name 'ABI struct size' -ExpectedMessage "FFmpeg vendor verification failed: ABI size changed for 'AVStream'." -Action {
+        $bad = Copy-FfmpegVendorJsonObject -Value $Lock
+        $bad.abi.types[1].size = 240
+        Assert-FfmpegVendorAbiProfile -Lock $bad
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'ABI field offset' -ExpectedMessage "FFmpeg vendor verification failed: ABI offset changed for 'AVStream.start_time'." -Action {
+        $bad = Copy-FfmpegVendorJsonObject -Value $Lock
+        $bad.abi.types[1].fields[4].offset = 41
+        Assert-FfmpegVendorAbiProfile -Lock $bad
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'ABI enum value' -ExpectedMessage 'FFmpeg vendor verification failed: ABI display-matrix enum value changed.' -Action {
+        $bad = Copy-FfmpegVendorJsonObject -Value $Lock
+        $bad.abi.enums[0].members[0].value = 6
+        Assert-FfmpegVendorAbiProfile -Lock $bad
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'ABI constant value' -ExpectedMessage "FFmpeg vendor verification failed: ABI constant value changed for 'AV_PKT_FLAG_KEY'." -Action {
+        $bad = Copy-FfmpegVendorJsonObject -Value $Lock
+        $bad.abi.constants[0].value = 3
+        Assert-FfmpegVendorAbiProfile -Lock $bad
+    }
+
     Invoke-FfmpegVendorExpectedFailure -Name 'configuration exact text' -ExpectedMessage 'FFmpeg vendor verification failed: negative capability exact text does not match the locked exact text.' -Action {
         $configuration = [pscustomobject] @{ Text = $Lock.capabilities.configuration.text + ' ' }
         $configuration | Add-Member -NotePropertyName Sha256 -NotePropertyValue $Lock.capabilities.configuration.sha256
@@ -2314,6 +2339,32 @@ function Invoke-FfmpegVendorNegativeMatrix
     Invoke-FfmpegVendorExpectedFailure -Name 'manifest' -ExpectedMessage 'FFmpeg vendor verification failed: FFMPEG-VENDOR-MANIFEST.json does not match deterministic generated text.' -Action {
         [byte[]] $bad = [Text.UTF8Encoding]::new($false).GetBytes((New-FfmpegVendorManifestText -Lock $Lock) + " `n")
         Assert-FfmpegVendorManifestBytes -ActualBytes $bad -Lock $Lock
+    }
+
+    $abiConstantsPath = Get-FfmpegVendorExactCasePath -Root $RepositoryRoot -RelativePath $Lock.generated.abiConstants.path
+    [byte[]] $abiConstantsBytes = [IO.File]::ReadAllBytes($abiConstantsPath)
+    $abiConstantsText = New-FfmpegAbiConstantsText -Lock $Lock
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'generated ABI offset text' -ExpectedMessage 'FFmpeg vendor verification failed: FfmpegAbiConstants.g.cs does not match deterministic generated text.' -Action {
+        [byte[]] $bad = $abiConstantsBytes.Clone()
+        Replace-FfmpegVendorAsciiBytes -Bytes $bad -Original 'AvStreamStartTimeOffset = 40' -Replacement 'AvStreamStartTimeOffset = 41'
+        Assert-FfmpegVendorUtf8GeneratedBytes -ActualBytes $bad -ExpectedText $abiConstantsText -ExpectedHash $Lock.generated.abiConstants.sha256 -Context 'FfmpegAbiConstants.g.cs'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'generated ABI enum text' -ExpectedMessage 'FFmpeg vendor verification failed: FfmpegAbiConstants.g.cs does not match deterministic generated text.' -Action {
+        [byte[]] $bad = $abiConstantsBytes.Clone()
+        Replace-FfmpegVendorAsciiBytes -Bytes $bad -Original 'AvPacketDataDisplayMatrix = 5' -Replacement 'AvPacketDataDisplayMatrix = 6'
+        Assert-FfmpegVendorUtf8GeneratedBytes -ActualBytes $bad -ExpectedText $abiConstantsText -ExpectedHash $Lock.generated.abiConstants.sha256 -Context 'FfmpegAbiConstants.g.cs'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'generated ABI constant text' -ExpectedMessage 'FFmpeg vendor verification failed: FfmpegAbiConstants.g.cs does not match deterministic generated text.' -Action {
+        [byte[]] $bad = $abiConstantsBytes.Clone()
+        Replace-FfmpegVendorAsciiBytes -Bytes $bad -Original 'AvPacketFlagKey = 1' -Replacement 'AvPacketFlagKey = 2'
+        Assert-FfmpegVendorUtf8GeneratedBytes -ActualBytes $bad -ExpectedText $abiConstantsText -ExpectedHash $Lock.generated.abiConstants.sha256 -Context 'FfmpegAbiConstants.g.cs'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'generated ABI hash' -ExpectedMessage 'FFmpeg vendor verification failed: FfmpegAbiConstants.g.cs SHA-256 does not match the lock.' -Action {
+        Assert-FfmpegVendorUtf8GeneratedBytes -ActualBytes $abiConstantsBytes -ExpectedText $abiConstantsText -ExpectedHash ('0' * 64) -Context 'FfmpegAbiConstants.g.cs'
     }
 
     $temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ('maomi-ffmpeg-selftest-' + [guid]::NewGuid().ToString('N'))

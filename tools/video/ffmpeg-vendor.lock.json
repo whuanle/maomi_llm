@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 2,
-  "profile": "maomi-ffmpeg-win-x64-lgpl-v2",
+  "schemaVersion": 3,
+  "profile": "maomi-ffmpeg-win-x64-lgpl-v3",
   "archive": {
     "fileName": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip",
     "length": 55500099,
@@ -439,6 +439,7 @@
           { "name": "id", "offset": 12 },
           { "name": "codecpar", "offset": 16 },
           { "name": "time_base", "offset": 32 },
+          { "name": "start_time", "offset": 40 },
           { "name": "duration", "offset": 48 },
           { "name": "sample_aspect_ratio", "offset": 72 },
           { "name": "avg_frame_rate", "offset": 88 },
@@ -617,13 +618,13 @@
   "generated": {
     "abiConstants": {
       "path": "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegAbiConstants.g.cs",
-      "sha256": "324E0073DB709B092B02719273B7316AD0EE0788A579F4889C93A93141A5B7D4",
+      "sha256": "57B5455E0788B6951658A9B93692DEDA969E5B85ED55C50960BF11C63EB72A12",
       "encoding": "UTF-8-no-BOM",
       "lineEndings": "LF"
     },
     "manifest": {
       "path": "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json",
-      "sha256": "6B2DAFBE88310EF36E81F1AD39185ED0A31AC48A732E757252085317C3E411D2",
+      "sha256": "8F8CBE14F15D6A0BBCD30B01E54B2D4AB16EFB9EFFD943168259969DE9CC0255",
       "encoding": "UTF-8-no-BOM",
       "lineEndings": "LF"
     }
