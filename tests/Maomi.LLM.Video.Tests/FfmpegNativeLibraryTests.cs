@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -57,6 +58,8 @@ internal static class FfmpegNativeLibraryTests
 
         ExpectForeignModuleRejection(nativeSource);
         ExpectLockedModuleFailure(nativeSource);
+        ExpectJunctionRejection(nativeSource);
+        ExpectDirectoryChainSwapFailure(nativeSource);
         Check(!FfmpegNativeLibrary.IsShutdown &&
             FfmpegNativeLibrary.ActiveLifetimeCount == 0 &&
             FfmpegNativeLibrary.RetainedModuleCount == 0,
@@ -64,17 +67,33 @@ internal static class FfmpegNativeLibraryTests
 
         string validRoot = CopyAndMutate(nativeSource, _ => { });
         int moduleLoadedHookCount = 0;
+        int moduleLoadingHookCount = 0;
         int nativeProbesHookCount = 0;
+        string? shadowedDependencyPath = null;
         FfmpegNativeLifetime lifetime;
+        FfmpegNativeLibrary.SetModuleLoadingTestHook((fileName, paths) =>
+        {
+            moduleLoadingHookCount++;
+            if (fileName != "avformat-61.dll")
+                return;
+
+            (string dependencyName, string dependencyPath) =
+                FindUnloadedAvFormatDependency();
+            shadowedDependencyPath = Path.Combine(
+                Path.GetDirectoryName(paths[fileName])!, dependencyName);
+            File.Copy(dependencyPath, shadowedDependencyPath);
+        });
         FfmpegNativeLibrary.SetModuleLoadedTestHook((_, paths) =>
         {
             moduleLoadedHookCount++;
-            CheckModuleLocksHeld(paths);
+            CheckFileLocksHeld(paths);
+            CheckDirectoryLocksHeld(paths);
         });
         FfmpegNativeLibrary.SetNativeProbesTestHook(paths =>
         {
             nativeProbesHookCount++;
-            CheckModuleLocksHeld(paths);
+            CheckFileLocksHeld(paths);
+            CheckDirectoryLocksHeld(paths);
         });
         try
         {
@@ -82,11 +101,19 @@ internal static class FfmpegNativeLibraryTests
         }
         finally
         {
+            FfmpegNativeLibrary.SetModuleLoadingTestHook(null);
             FfmpegNativeLibrary.SetModuleLoadedTestHook(null);
             FfmpegNativeLibrary.SetNativeProbesTestHook(null);
         }
-        Check(moduleLoadedHookCount == 5 && nativeProbesHookCount == 2,
+        Check(moduleLoadingHookCount == 5 && moduleLoadedHookCount == 5 &&
+                nativeProbesHookCount == 2,
             "All exact loads and native probe phases run while locks are observable.");
+        Check(shadowedDependencyPath is not null && File.Exists(shadowedDependencyPath),
+            "The load-boundary race fixture creates a package-local system DLL shadow.");
+        Check(Process.GetCurrentProcess().Modules.Cast<ProcessModule>().All(module =>
+                !string.Equals(module.FileName, shadowedDependencyPath,
+                    StringComparison.OrdinalIgnoreCase)),
+            "The system dependency shadow is never loaded from the package directory.");
         string validRidRoot = RidRoot(validRoot);
         Check(FfmpegNativeLibrary.LoadedPaths.Count == 5,
             "Exactly five modules load.");
@@ -210,12 +237,13 @@ internal static class FfmpegNativeLibraryTests
         FfmpegNativeLibrary.SetPreLoadTestHook(paths =>
         {
             hookCalled = true;
-            foreach (string fileName in NativeFiles.Take(5))
+            foreach (string fileName in NativeFiles)
             {
                 string path = paths[fileName];
                 writesBlocked &= IsWriteBlocked(path);
                 replacementsBlocked &= IsReplacementBlocked(path);
             }
+            CheckDirectoryLocksHeld(paths);
 
             throw new InvalidOperationException("stop after lock contract probe");
         });
@@ -230,11 +258,147 @@ internal static class FfmpegNativeLibraryTests
         }
 
         Check(hookCalled && writesBlocked && replacementsBlocked,
-            "Read-only file shares block writes and replacement for every admitted module.");
+            "Read-only file shares block writes and replacement for every admitted file.");
         Check(FfmpegNativeLibrary.RetainedModuleCount == 0 &&
             FfmpegNativeLibrary.LoadedPaths.Count == 0 &&
             !FfmpegNativeLibrary.IsShutdown,
             "Locked pre-load failure remains retryable without native loads.");
+    }
+
+    private static void ExpectJunctionRejection(string nativeSource)
+    {
+        ExpectFfmpeg(CopyAndMutate(nativeSource, root =>
+            {
+                string runtimes = Path.Combine(root, "runtimes");
+                string parked = Path.Combine(root, "runtimes-real");
+                Directory.Move(runtimes, parked);
+                CreateJunction(runtimes, parked);
+            }),
+            "win-x64", "pre-existing directory junction");
+    }
+
+    private static void ExpectDirectoryChainSwapFailure(string nativeSource)
+    {
+        string container = Path.Combine(
+            Path.GetTempPath(), "maomi-{{SECRET_1c3k7jme}}" + Guid.NewGuid().ToString("N"));
+        string packageRoot = Path.Combine(container, "package");
+        string alternateRoot = Path.Combine(container, "alternate");
+        CopyPackage(nativeSource, packageRoot);
+        CopyPackage(nativeSource, alternateRoot);
+
+        string packageJunction = Path.Combine(container, "package-junction");
+        string containerJunction = container + "-junction";
+        string runtimesJunction = Path.Combine(packageRoot, "runtimes-junction");
+        string ridJunction = Path.Combine(packageRoot, "runtimes", "rid-junction");
+        string nativeJunction = Path.Combine(
+            packageRoot, "runtimes", "win-x64", "native-junction");
+        CreateJunction(packageJunction, alternateRoot);
+        CreateJunction(containerJunction, alternateRoot);
+        CreateJunction(runtimesJunction, Path.Combine(alternateRoot, "runtimes"));
+        CreateJunction(ridJunction,
+            Path.Combine(alternateRoot, "runtimes", "win-x64"));
+        CreateJunction(nativeJunction, RidRoot(alternateRoot));
+
+        string[] originals =
+        [
+            container,
+            packageRoot,
+            Path.Combine(packageRoot, "runtimes"),
+            Path.Combine(packageRoot, "runtimes", "win-x64"),
+            RidRoot(packageRoot),
+        ];
+        string[] stagedJunctions =
+        [
+            containerJunction,
+            packageJunction,
+            runtimesJunction,
+            ridJunction,
+            nativeJunction,
+        ];
+        bool hookCalled = false;
+        bool allMovesBlocked = true;
+        bool anyAliasInstalled = false;
+        var blockedMoves = new bool[originals.Length];
+        FfmpegNativeLibrary.SetDirectoryLockedTestHook(ridRoot =>
+        {
+            hookCalled = true;
+            CheckFileLocksHeld(NativeFiles.ToDictionary(
+                fileName => fileName,
+                fileName => Path.Combine(ridRoot, fileName),
+                StringComparer.Ordinal));
+            for (int index = 0; index < originals.Length; index++)
+            {
+                DirectorySwapResult result = TryJunctionSwap(
+                    originals[index],
+                    stagedJunctions[index],
+                    originals[index] + "-parked");
+                blockedMoves[index] = result.MoveBlocked;
+                allMovesBlocked &= result.MoveBlocked;
+                anyAliasInstalled |= result.AliasInstalled;
+            }
+
+            CheckDirectoryLocksHeld(ridRoot);
+            throw new InvalidOperationException("stop after directory swap probe");
+        });
+        try
+        {
+            ExpectFfmpeg(packageRoot, "win-x64", "locked directory-chain swap");
+            Check(hookCalled && allMovesBlocked && !anyAliasInstalled,
+                "Every ancestor and RID directory blocks a junction swap before loading: " +
+                string.Join(",", blockedMoves));
+            Check(FfmpegNativeLibrary.RetainedModuleCount == 0 &&
+                FfmpegNativeLibrary.LoadedPaths.Count == 0 &&
+                !FfmpegNativeLibrary.IsShutdown,
+                "Blocked directory swap failure remains redacted and retryable.");
+        }
+        finally
+        {
+            FfmpegNativeLibrary.SetDirectoryLockedTestHook(null);
+            TryDeleteJunction(containerJunction);
+            TryDelete(container);
+        }
+    }
+
+    private static DirectorySwapResult TryJunctionSwap(
+        string original,
+        string stagedJunction,
+        string parked)
+    {
+        bool moved = false;
+        bool aliasInstalled = false;
+        try
+        {
+            Directory.Move(original, parked);
+            moved = true;
+            try
+            {
+                Directory.Move(stagedJunction, original);
+                aliasInstalled = true;
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+        finally
+        {
+            if (moved)
+            {
+                if (aliasInstalled)
+                    Directory.Delete(original, recursive: false);
+                Directory.Move(parked, original);
+            }
+        }
+
+        return new DirectorySwapResult(!moved, aliasInstalled);
     }
 
     private static bool IsWriteBlocked(string path)
@@ -279,12 +443,87 @@ internal static class FfmpegNativeLibraryTests
         }
     }
 
-    private static void CheckModuleLocksHeld(
+    private static (string DependencyName, string DependencyPath)
+        FindUnloadedAvFormatDependency()
+    {
+        var loadedNames = Process.GetCurrentProcess().Modules
+            .Cast<ProcessModule>()
+            .Select(module => module.ModuleName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string[] candidates =
+        [
+            "SHELL32.dll",
+            "GDI32.dll",
+            "Secur32.dll",
+            "IPHLPAPI.DLL",
+            "CRYPT32.dll",
+            "WS2_32.dll",
+        ];
+        foreach (string candidate in candidates)
+        {
+            string path = Path.Combine(Environment.SystemDirectory, candidate);
+            if (!loadedNames.Contains(candidate) && File.Exists(path))
+                return (candidate, path);
+        }
+
+        throw new InvalidOperationException(
+            "No unloaded avformat system dependency is available for the search-isolation race test.");
+    }
+
+    private static void CheckFileLocksHeld(
         IReadOnlyDictionary<string, string> paths)
     {
-        foreach (string fileName in NativeFiles.Take(5))
+        foreach (string fileName in NativeFiles)
             Check(IsWriteBlocked(paths[fileName]) && IsReplacementBlocked(paths[fileName]),
-                "Module lock remains held for " + fileName + ".");
+                "File lock remains held for " + fileName + ".");
+    }
+
+    private static void CheckDirectoryLocksHeld(
+        IReadOnlyDictionary<string, string> paths)
+    {
+        string nativeRoot = Path.GetDirectoryName(paths[NativeFiles[^1]])!;
+        CheckDirectoryLocksHeld(nativeRoot);
+    }
+
+    private static void CheckDirectoryLocksHeld(string nativeRoot)
+    {
+        string ridRoot = Directory.GetParent(nativeRoot)!.FullName;
+        string runtimesRoot = Directory.GetParent(ridRoot)!.FullName;
+        string packageRoot = Directory.GetParent(runtimesRoot)!.FullName;
+        foreach (string directory in new[]
+                 {
+                     packageRoot,
+                     runtimesRoot,
+                     ridRoot,
+                     nativeRoot,
+                 })
+        {
+            Check(IsDirectoryReplacementBlocked(directory),
+                "Directory lock blocks replacement in " + directory + ".");
+        }
+    }
+
+    private static bool IsDirectoryReplacementBlocked(string directory)
+    {
+        string movedPath = directory + "-lock-probe-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            Directory.Move(directory, movedPath);
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return true;
+        }
+        finally
+        {
+            if (Directory.Exists(movedPath) && !Directory.Exists(directory))
+                Directory.Move(movedPath, directory);
+        }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -332,12 +571,37 @@ internal static class FfmpegNativeLibraryTests
     {
         string packageRoot = Path.Combine(
             Path.GetTempPath(), "maomi-ffmpeg-abi-" + Guid.NewGuid().ToString("N"));
+        CopyPackage(nativeSource, packageRoot);
+        mutate(packageRoot);
+        return packageRoot;
+    }
+
+    private static void CopyPackage(string nativeSource, string packageRoot)
+    {
         string destination = RidRoot(packageRoot);
         Directory.CreateDirectory(destination);
         foreach (string fileName in NativeFiles)
             File.Copy(Path.Combine(nativeSource, fileName), Path.Combine(destination, fileName));
-        mutate(packageRoot);
-        return packageRoot;
+    }
+
+    private static void CreateJunction(string path, string target)
+    {
+        var startInfo = new ProcessStartInfo("cmd.exe")
+        {
+            CreateNoWindow = true,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            Arguments = "/d /c mklink /J \"" + path + "\" \"" + target + "\"",
+        };
+        using Process process = Process.Start(startInfo) ??
+            throw new InvalidOperationException("Could not start cmd.exe for junction creation.");
+        string standardOutput = process.StandardOutput.ReadToEnd();
+        string standardError = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        Check(process.ExitCode == 0 && Directory.Exists(path),
+            "Windows junction fixture can be created without elevation: " +
+            process.ExitCode + "; " + standardOutput + standardError);
     }
 
     private static void ExpectFfmpeg(string packageRoot, string rid, string description)
@@ -394,6 +658,21 @@ internal static class FfmpegNativeLibraryTests
         }
     }
 
+    private static void TryDeleteJunction(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+                Directory.Delete(path, recursive: false);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
     private static bool HashMatchesManifest(string path, string ridRoot)
     {
         string manifestPath = Path.Combine(ridRoot, "FFMPEG-VENDOR-MANIFEST.json");
@@ -423,4 +702,8 @@ internal static class FfmpegNativeLibraryTests
         if (!condition)
             throw new InvalidOperationException("Test assertion failed: " + message);
     }
+
+    private readonly record struct DirectorySwapResult(
+        bool MoveBlocked,
+        bool AliasInstalled);
 }

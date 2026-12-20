@@ -155,6 +155,7 @@ internal static class FfmpegAbiContractTests
             typeof(SwScaleNative),
             typeof(SwResampleProbeNative),
             typeof(AvFormatContextHandle),
+            typeof(FfmpegNativeLibrary),
         ];
         CheckNoLegacyImports(typeof(AvFormatNative));
         CheckNoLegacyImports(typeof(AvCodecNative));
@@ -162,7 +163,11 @@ internal static class FfmpegAbiContractTests
         CheckNoLegacyImports(typeof(SwScaleNative));
         CheckNoLegacyImports(typeof(SwResampleProbeNative));
         CheckNoLegacyImports(typeof(AvFormatContextHandle));
+        CheckNoLegacyImports(typeof(FfmpegNativeLibrary));
 
+        CheckImports(typeof(FfmpegNativeLibrary), "kernel32.dll",
+            "CreateFileW", "GetFileInformationByHandle",
+            "GetFinalPathNameByHandleW", "LoadLibraryExW");
         CheckImports(typeof(AvFormatNative), "avformat-61",
             "av_find_best_stream", "av_read_frame", "av_seek_frame",
             "avformat_close_input",
