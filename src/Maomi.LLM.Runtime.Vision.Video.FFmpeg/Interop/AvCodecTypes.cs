@@ -20,8 +20,9 @@ internal enum AvPixelFormat : int
     Rgb24 = 2,
 }
 
-[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvCodecParametersSize)]
-internal struct AvCodecParameters
+[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvCodecParametersSize,
+    Pack = FfmpegAbiConstants.AvCodecParametersAlignment)]
+internal partial struct AvCodecParameters
 {
     [FieldOffset(FfmpegAbiConstants.AvCodecParametersCodecTypeOffset)]
     internal AvMediaType CodecType;
@@ -63,8 +64,9 @@ internal struct AvCodecParameters
     internal AvRational FrameRate;
 }
 
-[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvPacketSize)]
-internal struct AvPacket
+[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvPacketSize,
+    Pack = FfmpegAbiConstants.AvPacketAlignment)]
+internal partial struct AvPacket
 {
     [FieldOffset(FfmpegAbiConstants.AvPacketPtsOffset)]
     internal long Pts;
@@ -97,8 +99,9 @@ internal struct AvPacket
     internal AvRational TimeBase;
 }
 
-[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvPacketSideDataSize)]
-internal struct AvPacketSideData
+[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvPacketSideDataSize,
+    Pack = FfmpegAbiConstants.AvPacketSideDataAlignment)]
+internal partial struct AvPacketSideData
 {
     [FieldOffset(FfmpegAbiConstants.AvPacketSideDataDataOffset)]
     internal nint Data;
@@ -110,8 +113,9 @@ internal struct AvPacketSideData
     internal FfmpegAbiConstants.AvPacketSideDataType Type;
 }
 
-[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvCodecContextSize)]
-internal struct AvCodecContext
+[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvCodecContextSize,
+    Pack = FfmpegAbiConstants.AvCodecContextAlignment)]
+internal partial struct AvCodecContext
 {
     [FieldOffset(FfmpegAbiConstants.AvCodecContextTimeBaseOffset)]
     internal AvRational TimeBase;

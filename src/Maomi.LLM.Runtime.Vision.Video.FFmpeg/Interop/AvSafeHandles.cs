@@ -4,27 +4,36 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop;
 
-internal sealed class AvFormatContextHandle : SafeHandleZeroOrMinusOneIsInvalid
+internal sealed unsafe partial class AvFormatContextHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
+    private bool allocated;
+
     public AvFormatContextHandle()
         : base(ownsHandle: true)
     {
     }
 
-    internal static AvFormatContextHandle FromOwned(nint pointer)
+    internal static AvFormatContextHandle Allocate()
     {
+        nint pointer = AllocContext();
         var handle = new AvFormatContextHandle();
         handle.SetHandle(pointer);
+        handle.allocated = true;
         return handle;
     }
 
-    protected override unsafe bool ReleaseHandle()
+    protected override bool ReleaseHandle()
     {
         try
         {
             nint pointer = handle;
             if (pointer != 0)
-                AvFormatNative.CloseInput(&pointer);
+            {
+                if (allocated)
+                    FreeContext(pointer);
+                else
+                    AvFormatNative.CloseInput(&pointer);
+            }
             return true;
         }
         catch
@@ -32,6 +41,14 @@ internal sealed class AvFormatContextHandle : SafeHandleZeroOrMinusOneIsInvalid
             return false;
         }
     }
+
+    [LibraryImport("avformat-61", EntryPoint = "avformat_alloc_context")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    private static partial nint AllocContext();
+
+    [LibraryImport("avformat-61", EntryPoint = "avformat_free_context")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    private static partial void FreeContext(nint context);
 }
 
 internal sealed class AvCodecContextHandle : SafeHandleZeroOrMinusOneIsInvalid

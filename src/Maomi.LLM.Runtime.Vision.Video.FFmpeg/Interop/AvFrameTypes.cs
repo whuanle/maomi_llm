@@ -2,8 +2,9 @@ using System.Runtime.InteropServices;
 
 namespace Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop;
 
-[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvFrameSize)]
-internal unsafe struct AvFrame
+[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvFrameSize,
+    Pack = FfmpegAbiConstants.AvFrameAlignment)]
+internal unsafe partial struct AvFrame
 {
     [FieldOffset(FfmpegAbiConstants.AvFrameDataOffset)]
     internal fixed byte Data[64];

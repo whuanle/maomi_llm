@@ -20,12 +20,14 @@ internal static class FfmpegAbiContractTests
     private static void CheckManagedLayouts()
     {
         CheckLayout<AvFormatContext>(FfmpegAbiConstants.AvFormatContextSize,
+            FfmpegAbiConstants.AvFormatContextAlignment,
             ("NbStreams", FfmpegAbiConstants.AvFormatContextNbStreamsOffset),
             ("Streams", FfmpegAbiConstants.AvFormatContextStreamsOffset),
             ("Duration", FfmpegAbiConstants.AvFormatContextDurationOffset),
             ("Flags", FfmpegAbiConstants.AvFormatContextFlagsOffset),
             ("InterruptCallback", FfmpegAbiConstants.AvFormatContextInterruptCallbackOffset));
         CheckLayout<AvStream>(FfmpegAbiConstants.AvStreamSize,
+            FfmpegAbiConstants.AvStreamAlignment,
             ("Index", FfmpegAbiConstants.AvStreamIndexOffset),
             ("Id", FfmpegAbiConstants.AvStreamIdOffset),
             ("CodecParameters", FfmpegAbiConstants.AvStreamCodecparOffset),
@@ -37,6 +39,7 @@ internal static class FfmpegAbiContractTests
             ("SideData", FfmpegAbiConstants.AvStreamSideDataOffset),
             ("NbSideData", FfmpegAbiConstants.AvStreamNbSideDataOffset));
         CheckLayout<AvCodecParameters>(FfmpegAbiConstants.AvCodecParametersSize,
+            FfmpegAbiConstants.AvCodecParametersAlignment,
             ("CodecType", FfmpegAbiConstants.AvCodecParametersCodecTypeOffset),
             ("CodecId", FfmpegAbiConstants.AvCodecParametersCodecIdOffset),
             ("CodecTag", FfmpegAbiConstants.AvCodecParametersCodecTagOffset),
@@ -51,6 +54,7 @@ internal static class FfmpegAbiContractTests
             ("SampleAspectRatio", FfmpegAbiConstants.AvCodecParametersSampleAspectRatioOffset),
             ("FrameRate", FfmpegAbiConstants.AvCodecParametersFramerateOffset));
         CheckLayout<AvPacket>(FfmpegAbiConstants.AvPacketSize,
+            FfmpegAbiConstants.AvPacketAlignment,
             ("Pts", FfmpegAbiConstants.AvPacketPtsOffset),
             ("Dts", FfmpegAbiConstants.AvPacketDtsOffset),
             ("Data", FfmpegAbiConstants.AvPacketDataOffset),
@@ -62,10 +66,12 @@ internal static class FfmpegAbiContractTests
             ("Duration", FfmpegAbiConstants.AvPacketDurationOffset),
             ("TimeBase", FfmpegAbiConstants.AvPacketTimeBaseOffset));
         CheckLayout<AvPacketSideData>(FfmpegAbiConstants.AvPacketSideDataSize,
+            FfmpegAbiConstants.AvPacketSideDataAlignment,
             ("Data", FfmpegAbiConstants.AvPacketSideDataDataOffset),
             ("Size", FfmpegAbiConstants.AvPacketSideDataSizeOffset),
             ("Type", FfmpegAbiConstants.AvPacketSideDataTypeOffset));
         CheckLayout<AvFrame>(FfmpegAbiConstants.AvFrameSize,
+            FfmpegAbiConstants.AvFrameAlignment,
             ("Data", FfmpegAbiConstants.AvFrameDataOffset),
             ("LineSize", FfmpegAbiConstants.AvFrameLinesizeOffset),
             ("ExtendedData", FfmpegAbiConstants.AvFrameExtendedDataOffset),
@@ -78,13 +84,16 @@ internal static class FfmpegAbiContractTests
             ("BestEffortTimestamp", FfmpegAbiConstants.AvFrameBestEffortTimestampOffset),
             ("Duration", FfmpegAbiConstants.AvFrameDurationOffset));
         CheckLayout<AvCodecContext>(FfmpegAbiConstants.AvCodecContextSize,
+            FfmpegAbiConstants.AvCodecContextAlignment,
             ("TimeBase", FfmpegAbiConstants.AvCodecContextTimeBaseOffset),
             ("SampleAspectRatio", FfmpegAbiConstants.AvCodecContextSampleAspectRatioOffset),
             ("ThreadCount", FfmpegAbiConstants.AvCodecContextThreadCountOffset));
         CheckLayout<AvRational>(FfmpegAbiConstants.AvRationalSize,
+            FfmpegAbiConstants.AvRationalAlignment,
             ("Num", FfmpegAbiConstants.AvRationalNumOffset),
             ("Den", FfmpegAbiConstants.AvRationalDenOffset));
         CheckLayout<AvioInterruptCallback>(FfmpegAbiConstants.AvioInterruptCallbackSize,
+            FfmpegAbiConstants.AvioInterruptCallbackAlignment,
             ("Callback", FfmpegAbiConstants.AvioInterruptCallbackCallbackOffset),
             ("Opaque", FfmpegAbiConstants.AvioInterruptCallbackOpaqueOffset));
         FfmpegNativeLibrary.ValidateManagedAbi();
@@ -119,20 +128,30 @@ internal static class FfmpegAbiContractTests
             typeof(AvUtilNative),
             typeof(SwScaleNative),
             typeof(SwResampleProbeNative),
+            typeof(AvFormatContextHandle),
         ];
         CheckNoLegacyImports(typeof(AvFormatNative));
         CheckNoLegacyImports(typeof(AvCodecNative));
         CheckNoLegacyImports(typeof(AvUtilNative));
         CheckNoLegacyImports(typeof(SwScaleNative));
         CheckNoLegacyImports(typeof(SwResampleProbeNative));
+        CheckNoLegacyImports(typeof(AvFormatContextHandle));
 
         CheckImports(typeof(AvFormatNative), "avformat-61",
             "av_find_best_stream", "av_read_frame", "av_seek_frame",
-            "avformat_alloc_context", "avformat_close_input",
+            "avformat_close_input",
             "avformat_configuration", "avformat_find_stream_info",
-            "avformat_free_context", "avformat_license",
+            "avformat_license",
             "avformat_network_deinit", "avformat_network_init",
             "avformat_open_input", "avformat_version");
+        CheckImports(typeof(AvFormatContextHandle), "avformat-61",
+            "avformat_alloc_context", "avformat_free_context");
+        MethodInfo allocate = typeof(AvFormatContextHandle).GetMethod(
+            nameof(AvFormatContextHandle.Allocate),
+            BindingFlags.Static | BindingFlags.NonPublic)!;
+        Check(allocate is not null && allocate.IsAssembly &&
+            allocate.ReturnType == typeof(AvFormatContextHandle),
+            "Format allocation returns the owned SafeHandle.");
         CheckImports(typeof(AvCodecNative), "avcodec-61",
             "av_packet_alloc", "av_packet_free", "av_packet_unref",
             "avcodec_alloc_context3", "avcodec_configuration",
@@ -222,8 +241,14 @@ internal static class FfmpegAbiContractTests
 
     private static void CheckLayout<T>(
         int expectedSize,
+        int expectedPack,
         params (string Field, int Offset)[] fields)
     {
+        StructLayoutAttribute? layout = typeof(T).StructLayoutAttribute;
+        Check(layout is not null && layout.Value == LayoutKind.Explicit &&
+            layout.Pack == expectedPack,
+            $"{typeof(T).Name} layout: expected explicit pack {expectedPack}, " +
+            $"actual {layout?.Pack}.");
         int actualSize = Marshal.SizeOf<T>();
         Check(actualSize == expectedSize,
             $"{typeof(T).Name} size: expected {expectedSize}, actual {actualSize}.");

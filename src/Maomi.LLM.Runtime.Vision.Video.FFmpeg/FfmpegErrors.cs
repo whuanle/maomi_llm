@@ -21,6 +21,9 @@ public sealed class FfmpegVideoException : YoloVideoSourceException
 
 internal static class FfmpegErrors
 {
+    internal static FfmpegVideoException InvalidArgument() =>
+        new(0, YoloVideoSourceError.InvalidArgument, isRetryable: false);
+
     internal static FfmpegVideoException AbiMismatch() =>
         new(0, YoloVideoSourceError.AbiMismatch, isRetryable: false);
 }

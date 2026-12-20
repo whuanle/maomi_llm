@@ -27,8 +27,14 @@ internal static class FfmpegOptionTests
         InvalidTimeSpans();
         ValidRtspBounds();
         InvalidRtspBounds();
+        InvalidLoaderOptions();
         Check(FfmpegNativeLibrary.LoadedPaths.Count == 0,
             "Option validation never initializes native modules.");
+        Check(FfmpegNativeLibrary.ActiveLifetimeCount == 0 &&
+            !FfmpegNativeLibrary.IsNetworkInitialized &&
+            FfmpegNativeLibrary.NetworkInitializationCount == 0 &&
+            FfmpegNativeLibrary.NetworkDeinitializationCount == 0,
+            "Option validation never acquires native lifetime state.");
 
         var error = new FfmpegVideoException(
             -17, YoloVideoSourceError.DecodeError, isRetryable: true);
@@ -170,6 +176,43 @@ internal static class FfmpegOptionTests
             ExpectArgument(
                 () => new FfmpegRtspOptions { MaximumReconnectAttempts = value }.Validate(),
                 nameof(FfmpegRtspOptions.MaximumReconnectAttempts));
+    }
+
+    private static void InvalidLoaderOptions()
+    {
+        string nonexistentRoot = Path.Combine(
+            Path.GetTempPath(), "maomi-missing-ffmpeg-" + Guid.NewGuid().ToString("N"));
+        ExpectInvalidFfmpeg(() => FfmpegNativeLibrary.Initialize(
+            nonexistentRoot, "not-a-rid", new FfmpegVideoOptions { MaximumWidth = 0 }),
+            "invalid video options precede native qualification");
+        ExpectInvalidFfmpeg(() => FfmpegNativeLibrary.Initialize(
+            nonexistentRoot, "not-a-rid", new FfmpegVideoOptions(),
+            new FfmpegRtspOptions { Decoder = null! }),
+            "invalid RTSP options precede native qualification");
+        ExpectInvalidFfmpeg(() => FfmpegNativeLibrary.Initialize(
+            nonexistentRoot, "not-a-rid", null!, new FfmpegRtspOptions()),
+            "null video options precede native qualification");
+    }
+
+    private static void ExpectInvalidFfmpeg(Action action, string description)
+    {
+        try
+        {
+            action();
+        }
+        catch (FfmpegVideoException error)
+        {
+            Check(error.Error == YoloVideoSourceError.InvalidArgument &&
+                !error.IsRetryable && error.NativeStatus == 0 &&
+                error.InnerException is null && error.Data.Count == 0,
+                description + " is redacted InvalidArgument/false.");
+            Check(error.Message ==
+                    "FFmpeg video source error: InvalidArgument; nativeStatus=0; retryable=False.",
+                description + " has a stable redacted message.");
+            return;
+        }
+
+        throw new InvalidOperationException(description + " unexpectedly initialized.");
     }
 
     private static void ExpectArgument(Action action, string parameterName)

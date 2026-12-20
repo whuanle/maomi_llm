@@ -2,8 +2,9 @@ using System.Runtime.InteropServices;
 
 namespace Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop;
 
-[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvRationalSize)]
-internal struct AvRational
+[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvRationalSize,
+    Pack = FfmpegAbiConstants.AvRationalAlignment)]
+internal partial struct AvRational
 {
     [FieldOffset(FfmpegAbiConstants.AvRationalNumOffset)]
     internal int Num;
@@ -12,8 +13,9 @@ internal struct AvRational
     internal int Den;
 }
 
-[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvioInterruptCallbackSize)]
-internal struct AvioInterruptCallback
+[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvioInterruptCallbackSize,
+    Pack = FfmpegAbiConstants.AvioInterruptCallbackAlignment)]
+internal partial struct AvioInterruptCallback
 {
     [FieldOffset(FfmpegAbiConstants.AvioInterruptCallbackCallbackOffset)]
     internal nint Callback;
@@ -22,8 +24,9 @@ internal struct AvioInterruptCallback
     internal nint Opaque;
 }
 
-[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvFormatContextSize)]
-internal struct AvFormatContext
+[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvFormatContextSize,
+    Pack = FfmpegAbiConstants.AvFormatContextAlignment)]
+internal partial struct AvFormatContext
 {
     [FieldOffset(FfmpegAbiConstants.AvFormatContextNbStreamsOffset)]
     internal uint NbStreams;
@@ -41,8 +44,9 @@ internal struct AvFormatContext
     internal AvioInterruptCallback InterruptCallback;
 }
 
-[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvStreamSize)]
-internal struct AvStream
+[StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvStreamSize,
+    Pack = FfmpegAbiConstants.AvStreamAlignment)]
+internal partial struct AvStream
 {
     [FieldOffset(FfmpegAbiConstants.AvStreamIndexOffset)]
     internal int Index;

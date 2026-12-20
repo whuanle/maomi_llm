@@ -53,11 +53,23 @@ internal static class FfmpegNativeLibraryTests
                 "win-x64", "hash " + fileName);
         }
 
+        Check(!FfmpegNativeLibrary.IsShutdown &&
+            FfmpegNativeLibrary.ActiveLifetimeCount == 0 &&
+            FfmpegNativeLibrary.RetainedModuleCount == 0,
+            "Pre-resolver failures remain retryable.");
+
         string validRoot = CopyAndMutate(nativeSource, _ => { });
-        FfmpegNativeLibrary.Initialize(validRoot, "win-x64");
+        FfmpegNativeLifetime lifetime = FfmpegNativeLibrary.Initialize(
+            validRoot, "win-x64");
         string validRidRoot = RidRoot(validRoot);
         Check(FfmpegNativeLibrary.LoadedPaths.Count == 5,
             "Exactly five modules load.");
+        Check(FfmpegNativeLibrary.ActiveLifetimeCount == 1 &&
+            FfmpegNativeLibrary.RetainedModuleCount == 5 &&
+            FfmpegNativeLibrary.IsNetworkInitialized &&
+            FfmpegNativeLibrary.NetworkInitializationCount == 1 &&
+            FfmpegNativeLibrary.NetworkDeinitializationCount == 0,
+            "First initialization acquires one lifetime and initializes networking once.");
         foreach (string path in FfmpegNativeLibrary.LoadedPaths)
         {
             Check(Path.IsPathFullyQualified(path) && IsContainedBy(path, validRidRoot),
@@ -69,15 +81,89 @@ internal static class FfmpegNativeLibraryTests
                 FfmpegNativeLibrary.LoadedPaths.OrderBy(Path.GetFileName)),
             "Loaded module order is stable.");
 
+        FfmpegNativeLifetime secondLifetime = FfmpegNativeLibrary.Initialize(
+            validRoot, "win-x64", new FfmpegVideoOptions(), new FfmpegRtspOptions());
+        Check(FfmpegNativeLibrary.ActiveLifetimeCount == 2 &&
+            FfmpegNativeLibrary.NetworkInitializationCount == 1,
+            "Same-root initialization increments the lease count without reinitializing.");
+
         ExpectFfmpeg(CopyAndMutate(nativeSource, _ => { }),
             "win-x64", "different package root after initialization");
-        FfmpegNativeLibrary.Initialize(validRoot, "win-x64");
+        Check(FfmpegNativeLibrary.ActiveLifetimeCount == 2 &&
+            FfmpegNativeLibrary.RetainedModuleCount == 5 &&
+            FfmpegNativeLibrary.LoadedPaths.Count == 5 &&
+            FfmpegNativeLibrary.IsNetworkInitialized &&
+            !FfmpegNativeLibrary.IsShutdown,
+            "A different-root failure preserves active loader state.");
+
+        ExpectActiveResetRejection();
+
+        using (var context = AvFormatContextHandle.Allocate())
         using (var packet = AvPacketHandle.Allocate())
         using (var frame = AvFrameHandle.Allocate())
         {
-            Check(!packet.IsInvalid && !frame.IsInvalid,
-                "Failed repeat initialization preserves native resolution.");
+            Check(!context.IsInvalid && !packet.IsInvalid && !frame.IsInvalid,
+                "Native SafeHandles allocate while the lifetime is active.");
         }
+
+        secondLifetime.Dispose();
+        secondLifetime.Dispose();
+        Check(FfmpegNativeLibrary.ActiveLifetimeCount == 1 &&
+            FfmpegNativeLibrary.RetainedModuleCount == 5 &&
+            FfmpegNativeLibrary.IsNetworkInitialized &&
+            FfmpegNativeLibrary.NetworkDeinitializationCount == 0,
+            "Disposing one idempotent lease retains active native state.");
+
+        lifetime.Dispose();
+        Check(FfmpegNativeLibrary.ActiveLifetimeCount == 0 &&
+            FfmpegNativeLibrary.RetainedModuleCount == 0 &&
+            FfmpegNativeLibrary.LoadedPaths.Count == 0 &&
+            !FfmpegNativeLibrary.IsNetworkInitialized &&
+            FfmpegNativeLibrary.NetworkInitializationCount == 1 &&
+            FfmpegNativeLibrary.NetworkDeinitializationCount == 1 &&
+            FfmpegNativeLibrary.IsShutdown,
+            "Last lease disposal deinitializes networking and unloads terminal state.");
+
+        string[] unloadOrder = FfmpegNativeLibrary.UnloadedPaths
+            .Select(Path.GetFileName)
+            .Select(name => name ?? string.Empty)
+            .ToArray();
+        Check(unloadOrder.SequenceEqual([
+                "avformat-61.dll",
+                "avcodec-61.dll",
+                "swscale-8.dll",
+                "swresample-5.dll",
+                "avutil-59.dll",
+            ], StringComparer.Ordinal),
+            "Retained modules unload in strict reverse load order.");
+        Check(FfmpegNativeLibrary.UnloadedPaths.All(path =>
+                IsContainedBy(path, validRidRoot)),
+            "Unloaded paths remain attributable to the qualified RID root.");
+
+        FfmpegNativeLibrary.Shutdown();
+        FfmpegNativeLibrary.Reset();
+        Check(FfmpegNativeLibrary.IsShutdown &&
+            FfmpegNativeLibrary.NetworkDeinitializationCount == 1,
+            "Reset and shutdown are idempotent.");
+        ExpectFfmpeg(validRoot, "win-x64", "initialization after terminal shutdown");
+    }
+
+    private static void ExpectActiveResetRejection()
+    {
+        try
+        {
+            FfmpegNativeLibrary.Reset();
+        }
+        catch (FfmpegVideoException error)
+        {
+            Check(error.Error == YoloVideoSourceError.AbiMismatch &&
+                !error.IsRetryable && error.NativeStatus == 0 &&
+                error.InnerException is null && error.Data.Count == 0,
+                "Reset with active lifetimes is redacted AbiMismatch/false.");
+            return;
+        }
+
+        throw new InvalidOperationException("Reset unexpectedly succeeded with active lifetimes.");
     }
 
     private static string CopyAndMutate(

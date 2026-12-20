@@ -25,14 +25,6 @@ internal static unsafe partial class AvFormatNative
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int NetworkDeinit();
 
-    [LibraryImport("avformat-61", EntryPoint = "avformat_alloc_context")]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial nint AllocContext();
-
-    [LibraryImport("avformat-61", EntryPoint = "avformat_free_context")]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void FreeContext(nint context);
-
     [LibraryImport("avformat-61", EntryPoint = "avformat_open_input")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int OpenInput(

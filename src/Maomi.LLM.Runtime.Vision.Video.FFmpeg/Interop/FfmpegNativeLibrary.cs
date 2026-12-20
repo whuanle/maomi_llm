@@ -19,6 +19,7 @@ internal static unsafe class FfmpegNativeLibrary
     private static readonly object Sync = new();
     private static readonly Dictionary<string, nint> ActiveHandles =
         new(StringComparer.Ordinal);
+    private static readonly List<RetainedModule> RetainedModules = [];
     private static readonly NativeProfile[] Profiles = CreateProfiles();
     private static readonly string[] LegalPaths =
     [
@@ -57,8 +58,15 @@ internal static unsafe class FfmpegNativeLibrary
     ];
 
     private static IReadOnlyList<string> loadedPaths = Array.Empty<string>();
+    private static IReadOnlyList<string> unloadedPaths = Array.Empty<string>();
     private static string? loadedRoot;
     private static bool resolverInstalled;
+    private static bool resolverUsed;
+    private static bool networkInitialized;
+    private static bool shutdown;
+    private static int activeLifetimeCount;
+    private static int networkInitializationCount;
+    private static int networkDeinitializationCount;
 
     internal static IReadOnlyList<string> LoadedPaths
     {
@@ -69,24 +77,109 @@ internal static unsafe class FfmpegNativeLibrary
         }
     }
 
-    internal static void Initialize(string packageRoot, string rid)
+    internal static IReadOnlyList<string> UnloadedPaths
     {
+        get
+        {
+            lock (Sync)
+                return unloadedPaths;
+        }
+    }
+
+    internal static int ActiveLifetimeCount
+    {
+        get
+        {
+            lock (Sync)
+                return activeLifetimeCount;
+        }
+    }
+
+    internal static int RetainedModuleCount
+    {
+        get
+        {
+            lock (Sync)
+                return RetainedModules.Count;
+        }
+    }
+
+    internal static bool IsNetworkInitialized
+    {
+        get
+        {
+            lock (Sync)
+                return networkInitialized;
+        }
+    }
+
+    internal static bool IsShutdown
+    {
+        get
+        {
+            lock (Sync)
+                return shutdown;
+        }
+    }
+
+    internal static int NetworkInitializationCount
+    {
+        get
+        {
+            lock (Sync)
+                return networkInitializationCount;
+        }
+    }
+
+    internal static int NetworkDeinitializationCount
+    {
+        get
+        {
+            lock (Sync)
+                return networkDeinitializationCount;
+        }
+    }
+
+    internal static FfmpegNativeLifetime Initialize(string packageRoot, string rid) =>
+        Initialize(packageRoot, rid, new FfmpegVideoOptions());
+
+    internal static FfmpegNativeLifetime Initialize(
+        string packageRoot,
+        string rid,
+        FfmpegVideoOptions options,
+        FfmpegRtspOptions? rtspOptions = null)
+    {
+        ValidateOptions(options, rtspOptions);
+
         lock (Sync)
         {
-            bool hadInitializedState = loadedRoot is not null;
-            List<nint> newlyLoaded = [];
+            if (shutdown)
+                throw FfmpegErrors.AbiMismatch();
+
+            if (loadedRoot is not null)
+            {
+                try
+                {
+                    Require(rid == RequiredRid, "rid");
+                    Require(OperatingSystem.IsWindows() &&
+                        RuntimeInformation.OSArchitecture == Architecture.X64, "host");
+                    PackageLocation location = LocatePackage(packageRoot);
+                    Require(StringEquals(loadedRoot, location.RidRoot), "root");
+                    activeLifetimeCount++;
+                    return FfmpegNativeLifetime.Create();
+                }
+                catch
+                {
+                    throw FfmpegErrors.AbiMismatch();
+                }
+            }
+
             try
             {
                 Require(rid == RequiredRid, "rid");
                 Require(OperatingSystem.IsWindows() &&
                     RuntimeInformation.OSArchitecture == Architecture.X64, "host");
                 PackageLocation location = LocatePackage(packageRoot);
-
-                if (loadedRoot is not null)
-                {
-                    Require(StringEquals(loadedRoot, location.RidRoot), "root");
-                    return;
-                }
 
                 QualifiedPackage package = QualifyPackage(location);
                 var loadedModulePaths = new Dictionary<string, string>(
@@ -96,7 +189,7 @@ internal static unsafe class FfmpegNativeLibrary
                     string path = package.Paths[fileName];
                     nint handle = NativeLibrary.Load(path);
                     Require(handle != 0, "load");
-                    newlyLoaded.Add(handle);
+                    RetainedModules.Add(new RetainedModule(handle, path));
                     ActiveHandles[fileName] = handle;
                     ActiveHandles[Path.GetFileNameWithoutExtension(fileName)] = handle;
                     string actualPath = GetLoadedModulePath(handle);
@@ -107,31 +200,113 @@ internal static unsafe class FfmpegNativeLibrary
 
                 InstallResolver();
                 ProbeNativeIdentity(package);
+                networkInitializationCount++;
+                Require(AvFormatNative.NetworkInit() == 0, "network initialization");
+                networkInitialized = true;
 
                 loadedPaths = Array.AsReadOnly(Profiles
                     .Select(profile => loadedModulePaths[profile.FileName])
                     .OrderBy(Path.GetFileName, StringComparer.Ordinal)
                     .ToArray());
                 loadedRoot = package.RidRoot;
-                newlyLoaded.Clear();
+                activeLifetimeCount = 1;
+                return FfmpegNativeLifetime.Create();
             }
             catch
             {
-                if (!hadInitializedState)
-                    ActiveHandles.Clear();
-                for (int index = newlyLoaded.Count - 1; index >= 0; index--)
-                {
-                    try
-                    {
-                        NativeLibrary.Free(newlyLoaded[index]);
-                    }
-                    catch
-                    {
-                    }
-                }
+                if (resolverUsed)
+                    ShutdownCore();
+                else
+                    UnloadRetainedModules();
                 throw FfmpegErrors.AbiMismatch();
             }
         }
+    }
+
+    internal static void ReleaseLifetime()
+    {
+        lock (Sync)
+        {
+            if (activeLifetimeCount == 0)
+                return;
+
+            activeLifetimeCount--;
+            if (activeLifetimeCount == 0)
+                ShutdownCore();
+        }
+    }
+
+    internal static void Reset()
+    {
+        lock (Sync)
+        {
+            if (activeLifetimeCount != 0)
+                throw FfmpegErrors.AbiMismatch();
+
+            if (!shutdown)
+                ShutdownCore();
+        }
+    }
+
+    internal static void Shutdown() => Reset();
+
+    private static void ValidateOptions(
+        FfmpegVideoOptions options,
+        FfmpegRtspOptions? rtspOptions)
+    {
+        try
+        {
+            if (options is null)
+                throw new ArgumentNullException(nameof(options));
+            options.Validate();
+            rtspOptions?.Validate();
+        }
+        catch (ArgumentException)
+        {
+            throw FfmpegErrors.InvalidArgument();
+        }
+    }
+
+    private static void ShutdownCore()
+    {
+        shutdown = true;
+        if (networkInitialized)
+        {
+            networkDeinitializationCount++;
+            try
+            {
+                _ = AvFormatNative.NetworkDeinit();
+            }
+            catch
+            {
+            }
+            networkInitialized = false;
+        }
+
+        UnloadRetainedModules();
+    }
+
+    private static void UnloadRetainedModules()
+    {
+        var unloaded = new List<string>(RetainedModules.Count);
+        for (int index = RetainedModules.Count - 1; index >= 0; index--)
+        {
+            RetainedModule module = RetainedModules[index];
+            unloaded.Add(module.Path);
+            try
+            {
+                NativeLibrary.Free(module.Handle);
+            }
+            catch
+            {
+            }
+        }
+
+        unloadedPaths = Array.AsReadOnly(unloaded.ToArray());
+        RetainedModules.Clear();
+        ActiveHandles.Clear();
+        loadedPaths = Array.Empty<string>();
+        loadedRoot = null;
     }
 
     internal static void ValidateManagedAbi()
@@ -140,13 +315,17 @@ internal static unsafe class FfmpegNativeLibrary
         {
             Require(FfmpegAbiConstants.PointerSize == IntPtr.Size, "pointer");
             Require(FfmpegAbiConstants.CallingConvention == "Cdecl", "call");
-            CheckLayout<AvFormatContext>(FfmpegAbiConstants.AvFormatContextSize,
+            CheckLayout<AvFormatContext>(
+                FfmpegAbiConstants.AvFormatContextSize,
+                FfmpegAbiConstants.AvFormatContextAlignment,
                 ("NbStreams", FfmpegAbiConstants.AvFormatContextNbStreamsOffset),
                 ("Streams", FfmpegAbiConstants.AvFormatContextStreamsOffset),
                 ("Duration", FfmpegAbiConstants.AvFormatContextDurationOffset),
                 ("Flags", FfmpegAbiConstants.AvFormatContextFlagsOffset),
                 ("InterruptCallback", FfmpegAbiConstants.AvFormatContextInterruptCallbackOffset));
-            CheckLayout<AvStream>(FfmpegAbiConstants.AvStreamSize,
+            CheckLayout<AvStream>(
+                FfmpegAbiConstants.AvStreamSize,
+                FfmpegAbiConstants.AvStreamAlignment,
                 ("Index", FfmpegAbiConstants.AvStreamIndexOffset),
                 ("Id", FfmpegAbiConstants.AvStreamIdOffset),
                 ("CodecParameters", FfmpegAbiConstants.AvStreamCodecparOffset),
@@ -157,7 +336,9 @@ internal static unsafe class FfmpegNativeLibrary
                 ("AverageFrameRate", FfmpegAbiConstants.AvStreamAvgFrameRateOffset),
                 ("SideData", FfmpegAbiConstants.AvStreamSideDataOffset),
                 ("NbSideData", FfmpegAbiConstants.AvStreamNbSideDataOffset));
-            CheckLayout<AvCodecParameters>(FfmpegAbiConstants.AvCodecParametersSize,
+            CheckLayout<AvCodecParameters>(
+                FfmpegAbiConstants.AvCodecParametersSize,
+                FfmpegAbiConstants.AvCodecParametersAlignment,
                 ("CodecType", FfmpegAbiConstants.AvCodecParametersCodecTypeOffset),
                 ("CodecId", FfmpegAbiConstants.AvCodecParametersCodecIdOffset),
                 ("CodecTag", FfmpegAbiConstants.AvCodecParametersCodecTagOffset),
@@ -171,7 +352,9 @@ internal static unsafe class FfmpegNativeLibrary
                 ("Height", FfmpegAbiConstants.AvCodecParametersHeightOffset),
                 ("SampleAspectRatio", FfmpegAbiConstants.AvCodecParametersSampleAspectRatioOffset),
                 ("FrameRate", FfmpegAbiConstants.AvCodecParametersFramerateOffset));
-            CheckLayout<AvPacket>(FfmpegAbiConstants.AvPacketSize,
+            CheckLayout<AvPacket>(
+                FfmpegAbiConstants.AvPacketSize,
+                FfmpegAbiConstants.AvPacketAlignment,
                 ("Pts", FfmpegAbiConstants.AvPacketPtsOffset),
                 ("Dts", FfmpegAbiConstants.AvPacketDtsOffset),
                 ("Data", FfmpegAbiConstants.AvPacketDataOffset),
@@ -182,11 +365,15 @@ internal static unsafe class FfmpegNativeLibrary
                 ("SideDataElements", FfmpegAbiConstants.AvPacketSideDataElemsOffset),
                 ("Duration", FfmpegAbiConstants.AvPacketDurationOffset),
                 ("TimeBase", FfmpegAbiConstants.AvPacketTimeBaseOffset));
-            CheckLayout<AvPacketSideData>(FfmpegAbiConstants.AvPacketSideDataSize,
+            CheckLayout<AvPacketSideData>(
+                FfmpegAbiConstants.AvPacketSideDataSize,
+                FfmpegAbiConstants.AvPacketSideDataAlignment,
                 ("Data", FfmpegAbiConstants.AvPacketSideDataDataOffset),
                 ("Size", FfmpegAbiConstants.AvPacketSideDataSizeOffset),
                 ("Type", FfmpegAbiConstants.AvPacketSideDataTypeOffset));
-            CheckLayout<AvFrame>(FfmpegAbiConstants.AvFrameSize,
+            CheckLayout<AvFrame>(
+                FfmpegAbiConstants.AvFrameSize,
+                FfmpegAbiConstants.AvFrameAlignment,
                 ("Data", FfmpegAbiConstants.AvFrameDataOffset),
                 ("LineSize", FfmpegAbiConstants.AvFrameLinesizeOffset),
                 ("ExtendedData", FfmpegAbiConstants.AvFrameExtendedDataOffset),
@@ -198,14 +385,20 @@ internal static unsafe class FfmpegNativeLibrary
                 ("Flags", FfmpegAbiConstants.AvFrameFlagsOffset),
                 ("BestEffortTimestamp", FfmpegAbiConstants.AvFrameBestEffortTimestampOffset),
                 ("Duration", FfmpegAbiConstants.AvFrameDurationOffset));
-            CheckLayout<AvCodecContext>(FfmpegAbiConstants.AvCodecContextSize,
+            CheckLayout<AvCodecContext>(
+                FfmpegAbiConstants.AvCodecContextSize,
+                FfmpegAbiConstants.AvCodecContextAlignment,
                 ("TimeBase", FfmpegAbiConstants.AvCodecContextTimeBaseOffset),
                 ("SampleAspectRatio", FfmpegAbiConstants.AvCodecContextSampleAspectRatioOffset),
                 ("ThreadCount", FfmpegAbiConstants.AvCodecContextThreadCountOffset));
-            CheckLayout<AvRational>(FfmpegAbiConstants.AvRationalSize,
+            CheckLayout<AvRational>(
+                FfmpegAbiConstants.AvRationalSize,
+                FfmpegAbiConstants.AvRationalAlignment,
                 ("Num", FfmpegAbiConstants.AvRationalNumOffset),
                 ("Den", FfmpegAbiConstants.AvRationalDenOffset));
-            CheckLayout<AvioInterruptCallback>(FfmpegAbiConstants.AvioInterruptCallbackSize,
+            CheckLayout<AvioInterruptCallback>(
+                FfmpegAbiConstants.AvioInterruptCallbackSize,
+                FfmpegAbiConstants.AvioInterruptCallbackAlignment,
                 ("Callback", FfmpegAbiConstants.AvioInterruptCallbackCallbackOffset),
                 ("Opaque", FfmpegAbiConstants.AvioInterruptCallbackOpaqueOffset));
         }
@@ -494,6 +687,7 @@ internal static unsafe class FfmpegNativeLibrary
     {
         lock (Sync)
         {
+            resolverUsed = true;
             if (ActiveHandles.TryGetValue(libraryName, out nint handle) && handle != 0)
                 return handle;
             throw FfmpegErrors.AbiMismatch();
@@ -670,8 +864,12 @@ internal static unsafe class FfmpegNativeLibrary
 
     private static void CheckLayout<T>(
         int size,
+        int alignment,
         params (string Field, int Offset)[] fields)
     {
+        StructLayoutAttribute? layout = typeof(T).StructLayoutAttribute;
+        Require(layout is not null && layout.Value == LayoutKind.Explicit &&
+            layout.Pack == alignment, "layout pack");
         Require(Marshal.SizeOf<T>() == size, "layout size");
         foreach ((string field, int offset) in fields)
             Require(checked((int)Marshal.OffsetOf<T>(field)) == offset, "layout offset");
@@ -760,6 +958,8 @@ internal static unsafe class FfmpegNativeLibrary
         string[] RequiredExports,
         string[] ForbiddenExports,
         string[] Markers);
+
+    private readonly record struct RetainedModule(nint Handle, string Path);
 
     private sealed record PeImage(
         ushort Machine,
