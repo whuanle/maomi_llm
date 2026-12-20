@@ -277,6 +277,56 @@ function Assert-FfmpegVendorExactStringSequence
     }
 }
 
+function Read-FfmpegVendorArchiveEntryAllowlist
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [object] $Lock,
+        [Parameter(Mandatory = $true)]
+        [string] $RepositoryRoot
+    )
+
+    $path = Get-FfmpegVendorExactCasePath -Root $RepositoryRoot -RelativePath $Lock.archive.entryAllowlist.path
+    Assert-FfmpegVendorFileHash -Path $path -Length $Lock.archive.entryAllowlist.length -Sha256 $Lock.archive.entryAllowlist.sha256 -Context 'Archive entry allowlist'
+    [byte[]] $bytes = [IO.File]::ReadAllBytes($path)
+    Assert-FfmpegVendorCondition (-not ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)) 'Archive entry allowlist cannot have a UTF-8 BOM.'
+    $text = [Text.UTF8Encoding]::new($false, $true).GetString($bytes)
+    Assert-FfmpegVendorCondition (-not $text.Contains("`r")) 'Archive entry allowlist must use LF line endings.'
+    Assert-FfmpegVendorCondition ($text.EndsWith("`n")) 'Archive entry allowlist must end with LF.'
+    [string[]] $entries = @($text.Substring(0, $text.Length - 1).Split("`n"))
+    Assert-FfmpegVendorCondition ($entries.Count -eq $Lock.archive.entryAllowlist.entryCount) 'Archive entry allowlist entry count does not match the lock.'
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $folded = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($entry in $entries)
+    {
+        $isDirectory = $entry.EndsWith('/')
+        Assert-FfmpegVendorArchivePathSafe -Path $entry -IsDirectory $isDirectory
+        Assert-FfmpegVendorCondition ($seen.Add($entry)) "Archive entry allowlist has exact duplicate '$entry'."
+        Assert-FfmpegVendorCondition ($folded.Add($entry)) "Archive entry allowlist has a case-alias duplicate '$entry'."
+        $memberPath = $entry.TrimEnd('/')
+        Assert-FfmpegVendorCondition ($memberPath -ceq $Lock.archive.rootEntry -or $memberPath.StartsWith($Lock.archive.rootEntry + '/', [StringComparison]::Ordinal)) "Archive entry allowlist member escapes approved root: '$entry'."
+    }
+    return $entries
+}
+
+function Assert-FfmpegVendorArchiveEntries
+{
+    param(
+        [AllowEmptyCollection()]
+        [string[]] $Actual,
+        [Parameter(Mandatory = $true)]
+        [string[]] $Expected
+    )
+
+    $actualValues = @($Actual)
+    $expectedValues = @($Expected)
+    Assert-FfmpegVendorCondition ($actualValues.Count -eq $expectedValues.Count) "ZIP entry list has $($actualValues.Count) entries, expected $($expectedValues.Count)."
+    for ($index = 0; $index -lt $expectedValues.Count; $index++)
+    {
+        Assert-FfmpegVendorCondition ($actualValues[$index] -ceq $expectedValues[$index]) "ZIP entry list differs at index ${index}: '$($actualValues[$index])' != '$($expectedValues[$index])'."
+    }
+}
+
 function Get-FfmpegVendorSha256
 {
     param(
@@ -336,6 +386,31 @@ function Assert-FfmpegVendorFileHash
     Assert-FfmpegVendorCondition ($actualHash -ceq $Sha256) "$Context has SHA-256 $actualHash, expected $Sha256."
 }
 
+function Assert-FfmpegVendorLocalDrivePath
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Path
+    )
+
+    $pathRoot = [IO.Path]::GetPathRoot($Path)
+    Assert-FfmpegVendorCondition (-not [string]::IsNullOrEmpty($pathRoot) -and $pathRoot -cmatch '^[A-Za-z]:[\\/]$') "Vendor ZIP input '$Path' does not resolve to a drive-backed path."
+    $driveName = $pathRoot.Substring(0, 1)
+    $powerShellDrive = Get-PSDrive -Name $driveName -PSProvider FileSystem -ErrorAction SilentlyContinue
+    Assert-FfmpegVendorCondition ($null -ne $powerShellDrive) "Vendor ZIP input drive '$driveName`:' is not a PowerShell filesystem drive."
+    [string] $powerShellRoot = $powerShellDrive.Root
+    Assert-FfmpegVendorCondition (-not $powerShellRoot.StartsWith('\')) "Vendor ZIP input drive '$driveName`:' is mapped to network storage."
+    [string] $displayRoot = $powerShellDrive.DisplayRoot
+    if (-not [string]::IsNullOrWhiteSpace($displayRoot))
+    {
+        Assert-FfmpegVendorCondition (-not $displayRoot.StartsWith('\')) "Vendor ZIP input drive '$driveName`:' is mapped to network storage."
+    }
+
+    $driveInfo = [IO.DriveInfo]::new($pathRoot)
+    Assert-FfmpegVendorCondition ($driveInfo.DriveType -ne [IO.DriveType]::Network) "Vendor ZIP input drive '$driveName`:' is a mapped network drive."
+    Assert-FfmpegVendorCondition ($driveInfo.DriveType -notin @([IO.DriveType]::Unknown, [IO.DriveType]::NoRootDirectory)) "Vendor ZIP input drive '$driveName`:' is not a local filesystem drive."
+}
+
 function Resolve-FfmpegVendorLocalZipInput
 {
     param(
@@ -348,11 +423,18 @@ function Resolve-FfmpegVendorLocalZipInput
     Assert-FfmpegVendorCondition (-not $ZipPath.StartsWith('\')) 'Vendor ZIP input cannot be UNC or network-rooted.'
 
     $candidate = $ZipPath
+    $driveRelative = $ZipPath -cmatch '^[A-Za-z]:(?![\\/])'
+    Assert-FfmpegVendorCondition (-not $driveRelative) 'Vendor ZIP input cannot be drive-relative.'
     $looksLikeDrivePath = $ZipPath -cmatch '^[A-Za-z]:[\\/]'
-    if (-not $looksLikeDrivePath -and [Uri]::TryCreate($ZipPath, [UriKind]::Absolute, [ref] $uri))
+    $looksLikeUri = $ZipPath -cmatch '^[A-Za-z][A-Za-z0-9+.-]*:' -and -not $looksLikeDrivePath
+    if ($looksLikeUri)
     {
+        [Uri] $uri = $null
+        Assert-FfmpegVendorCondition ([Uri]::TryCreate($ZipPath, [UriKind]::Absolute, [ref] $uri)) 'Vendor ZIP input URI is malformed.'
         Assert-FfmpegVendorCondition ($uri.Scheme -ceq 'file') 'Vendor ZIP input must be a local file path.'
-        Assert-FfmpegVendorCondition ($uri.IsFile -and -not $uri.IsUnc) 'Vendor ZIP input must be a local file URI.'
+        Assert-FfmpegVendorCondition ($uri.OriginalString.StartsWith('file:///', [StringComparison]::OrdinalIgnoreCase)) 'Vendor ZIP input must be an absolute local file URI.'
+        Assert-FfmpegVendorCondition ($uri.IsFile -and -not $uri.IsUnc -and [string]::IsNullOrEmpty($uri.Host) -and [string]::IsNullOrEmpty($uri.UserInfo)) 'Vendor ZIP input must be a local file URI without a host.'
+        Assert-FfmpegVendorCondition ([string]::IsNullOrEmpty($uri.Query) -and [string]::IsNullOrEmpty($uri.Fragment)) 'Vendor ZIP input file URI cannot contain a query or fragment.'
         $candidate = $uri.LocalPath
     }
 
@@ -360,6 +442,7 @@ function Resolve-FfmpegVendorLocalZipInput
     Assert-FfmpegVendorCondition ($resolved.Provider.Name -ceq 'FileSystem') 'Vendor ZIP input must resolve through the filesystem provider.'
     $path = $resolved.ProviderPath
     Assert-FfmpegVendorCondition (-not $path.StartsWith('\')) 'Vendor ZIP input cannot resolve to UNC or network storage.'
+    Assert-FfmpegVendorLocalDrivePath -Path $path
     Assert-FfmpegVendorCondition ([IO.File]::Exists($path)) "Vendor ZIP input '$path' is not a file."
     Assert-FfmpegVendorNoReparsePath -Path $path
     return $path
@@ -404,11 +487,22 @@ function Assert-FfmpegVendorLockSchema
     Assert-FfmpegVendorNumber -Value $Lock.schemaVersion -Context 'lock.schemaVersion'
     Assert-FfmpegVendorString -Value $Lock.profile -Context 'lock.profile'
 
-    Assert-FfmpegVendorExactKeys -Value $Lock.archive -Expected @('fileName', 'length', 'sha256', 'rootEntry', 'admittedFiles') -Context 'lock.archive'
+    Assert-FfmpegVendorExactKeys -Value $Lock.archive -Expected @('fileName', 'length', 'sha256', 'rootEntry', 'origin', 'entryAllowlist', 'admittedFiles') -Context 'lock.archive'
     Assert-FfmpegVendorString -Value $Lock.archive.fileName -Context 'lock.archive.fileName'
     Assert-FfmpegVendorNumber -Value $Lock.archive.length -Context 'lock.archive.length'
     Assert-FfmpegVendorHash -Value $Lock.archive.sha256 -Context 'lock.archive.sha256'
     Assert-FfmpegVendorString -Value $Lock.archive.rootEntry -Context 'lock.archive.rootEntry'
+    Assert-FfmpegVendorExactKeys -Value $Lock.archive.origin -Expected @('publisher', 'releaseUrl', 'downloadUrl') -Context 'lock.archive.origin'
+    foreach ($property in @('publisher', 'releaseUrl', 'downloadUrl'))
+    {
+        Assert-FfmpegVendorString -Value $Lock.archive.origin.$property -Context "lock.archive.origin.$property"
+    }
+    Assert-FfmpegVendorExactKeys -Value $Lock.archive.entryAllowlist -Expected @('path', 'entryCount', 'length', 'sha256') -Context 'lock.archive.entryAllowlist'
+    Assert-FfmpegVendorString -Value $Lock.archive.entryAllowlist.path -Context 'lock.archive.entryAllowlist.path'
+    Assert-FfmpegVendorSafeRelativePath -Path $Lock.archive.entryAllowlist.path -Context 'archive entry allowlist path'
+    Assert-FfmpegVendorNumber -Value $Lock.archive.entryAllowlist.entryCount -Context 'lock.archive.entryAllowlist.entryCount'
+    Assert-FfmpegVendorNumber -Value $Lock.archive.entryAllowlist.length -Context 'lock.archive.entryAllowlist.length'
+    Assert-FfmpegVendorHash -Value $Lock.archive.entryAllowlist.sha256 -Context 'lock.archive.entryAllowlist.sha256'
     Assert-FfmpegVendorArray -Value $Lock.archive.admittedFiles -Context 'lock.archive.admittedFiles'
     foreach ($file in $Lock.archive.admittedFiles)
     {
@@ -420,8 +514,8 @@ function Assert-FfmpegVendorLockSchema
         Assert-FfmpegVendorHash -Value $file.sha256 -Context 'admitted file sha256'
     }
 
-    Assert-FfmpegVendorExactKeys -Value $Lock.identity -Expected @('ffmpegVersion', 'buildIdentity', 'tag', 'sourceRevision', 'commitsAfterTag', 'buildTimestamp', 'buildDateUtc', 'architecture', 'linkage', 'spdxLicense', 'configurationSha256') -Context 'lock.identity'
-    foreach ($property in @('ffmpegVersion', 'buildIdentity', 'tag', 'sourceRevision', 'buildDateUtc', 'architecture', 'linkage', 'spdxLicense'))
+    Assert-FfmpegVendorExactKeys -Value $Lock.identity -Expected @('ffmpegVersion', 'buildIdentity', 'tag', 'sourceRevision', 'sourceRevisionShort', 'commitsAfterTag', 'buildTimestamp', 'buildDateUtc', 'architecture', 'linkage', 'spdxLicense', 'configurationSha256') -Context 'lock.identity'
+    foreach ($property in @('ffmpegVersion', 'buildIdentity', 'tag', 'sourceRevision', 'sourceRevisionShort', 'buildDateUtc', 'architecture', 'linkage', 'spdxLicense'))
     {
         Assert-FfmpegVendorString -Value $Lock.identity.$property -Context "lock.identity.$property"
     }
@@ -458,9 +552,10 @@ function Assert-FfmpegVendorLockSchema
     }
 
     Assert-FfmpegVendorExactKeys -Value $Lock.capabilities -Expected @('configuration', 'requiredMarkers') -Context 'lock.capabilities'
-    Assert-FfmpegVendorExactKeys -Value $Lock.capabilities.configuration -Expected @('library', 'sha256', 'requiredTokens', 'forbiddenTokens') -Context 'lock.capabilities.configuration'
+    Assert-FfmpegVendorExactKeys -Value $Lock.capabilities.configuration -Expected @('library', 'sha256', 'text', 'requiredTokens', 'forbiddenTokens') -Context 'lock.capabilities.configuration'
     Assert-FfmpegVendorString -Value $Lock.capabilities.configuration.library -Context 'configuration.library'
     Assert-FfmpegVendorHash -Value $Lock.capabilities.configuration.sha256 -Context 'configuration.sha256'
+    Assert-FfmpegVendorString -Value $Lock.capabilities.configuration.text -Context 'configuration.text'
     foreach ($property in @('requiredTokens', 'forbiddenTokens'))
     {
         Assert-FfmpegVendorArray -Value $Lock.capabilities.configuration.$property -Context "configuration.$property"
@@ -481,7 +576,7 @@ function Assert-FfmpegVendorLockSchema
         }
     }
 
-    Assert-FfmpegVendorExactKeys -Value $Lock.abi -Expected @('callingConvention', 'pointerSize', 'types') -Context 'lock.abi'
+    Assert-FfmpegVendorExactKeys -Value $Lock.abi -Expected @('callingConvention', 'pointerSize', 'types', 'enums', 'constants') -Context 'lock.abi'
     Assert-FfmpegVendorString -Value $Lock.abi.callingConvention -Context 'abi.callingConvention'
     Assert-FfmpegVendorNumber -Value $Lock.abi.pointerSize -Context 'abi.pointerSize'
     Assert-FfmpegVendorArray -Value $Lock.abi.types -Context 'abi.types'
@@ -499,8 +594,30 @@ function Assert-FfmpegVendorLockSchema
             Assert-FfmpegVendorNumber -Value $field.offset -Context 'abi.field.offset'
         }
     }
+    Assert-FfmpegVendorArray -Value $Lock.abi.enums -Context 'abi.enums'
+    foreach ($enum in $Lock.abi.enums)
+    {
+        Assert-FfmpegVendorExactKeys -Value $enum -Expected @('name', 'underlyingType', 'members') -Context 'abi.enums[]'
+        Assert-FfmpegVendorString -Value $enum.name -Context 'abi.enum.name'
+        Assert-FfmpegVendorString -Value $enum.underlyingType -Context 'abi.enum.underlyingType'
+        Assert-FfmpegVendorArray -Value $enum.members -Context 'abi.enum.members'
+        foreach ($member in $enum.members)
+        {
+            Assert-FfmpegVendorExactKeys -Value $member -Expected @('name', 'value') -Context 'abi.enum.members[]'
+            Assert-FfmpegVendorString -Value $member.name -Context 'abi.enum.member.name'
+            Assert-FfmpegVendorNumber -Value $member.value -Context 'abi.enum.member.value'
+        }
+    }
+    Assert-FfmpegVendorArray -Value $Lock.abi.constants -Context 'abi.constants'
+    foreach ($constant in $Lock.abi.constants)
+    {
+        Assert-FfmpegVendorExactKeys -Value $constant -Expected @('name', 'type', 'value') -Context 'abi.constants[]'
+        Assert-FfmpegVendorString -Value $constant.name -Context 'abi.constant.name'
+        Assert-FfmpegVendorString -Value $constant.type -Context 'abi.constant.type'
+        Assert-FfmpegVendorNumber -Value $constant.value -Context 'abi.constant.value'
+    }
 
-    Assert-FfmpegVendorExactKeys -Value $Lock.legal -Expected @('paths', 'files', 'copyright', 'source') -Context 'lock.legal'
+    Assert-FfmpegVendorExactKeys -Value $Lock.legal -Expected @('paths', 'files', 'copyright', 'source', 'offer') -Context 'lock.legal'
     Assert-FfmpegVendorArray -Value $Lock.legal.paths -Context 'legal.paths'
     Assert-FfmpegVendorArray -Value $Lock.legal.files -Context 'legal.files'
     foreach ($path in $Lock.legal.paths)
@@ -518,8 +635,8 @@ function Assert-FfmpegVendorLockSchema
     Assert-FfmpegVendorExactKeys -Value $Lock.legal.copyright -Expected @('owner', 'years') -Context 'legal.copyright'
     Assert-FfmpegVendorString -Value $Lock.legal.copyright.owner -Context 'legal.copyright.owner'
     Assert-FfmpegVendorString -Value $Lock.legal.copyright.years -Context 'legal.copyright.years'
-    Assert-FfmpegVendorExactKeys -Value $Lock.legal.source -Expected @('repository', 'revision', 'buildIdentity', 'completeness', 'sourceArchiveIncluded', 'limitations') -Context 'legal.source'
-    foreach ($property in @('repository', 'revision', 'buildIdentity', 'completeness'))
+    Assert-FfmpegVendorExactKeys -Value $Lock.legal.source -Expected @('repository', 'revision', 'revisionShort', 'commitUrl', 'snapshotUrl', 'buildIdentity', 'completeness', 'sourceArchiveIncluded', 'limitations') -Context 'legal.source'
+    foreach ($property in @('repository', 'revision', 'revisionShort', 'commitUrl', 'snapshotUrl', 'buildIdentity', 'completeness'))
     {
         Assert-FfmpegVendorString -Value $Lock.legal.source.$property -Context "legal.source.$property"
     }
@@ -529,6 +646,12 @@ function Assert-FfmpegVendorLockSchema
     {
         Assert-FfmpegVendorString -Value $limitation -Context 'legal.source.limitations[]'
     }
+    Assert-FfmpegVendorExactKeys -Value $Lock.legal.offer -Expected @('packageId', 'packageVersion', 'requestUrl', 'validityYears') -Context 'legal.offer'
+    foreach ($property in @('packageId', 'packageVersion', 'requestUrl'))
+    {
+        Assert-FfmpegVendorString -Value $Lock.legal.offer.$property -Context "legal.offer.$property"
+    }
+    Assert-FfmpegVendorNumber -Value $Lock.legal.offer.validityYears -Context 'legal.offer.validityYears'
 
     Assert-FfmpegVendorExactKeys -Value $Lock.generated -Expected @('abiConstants', 'manifest') -Context 'lock.generated'
     foreach ($property in @('abiConstants', 'manifest'))
@@ -549,12 +672,19 @@ function Assert-FfmpegVendorApprovedProfile
         [object] $Lock
     )
 
-    Assert-FfmpegVendorCondition ($Lock.schemaVersion -eq 1) 'Unsupported lock schema version.'
-    Assert-FfmpegVendorCondition ($Lock.profile -ceq 'maomi-ffmpeg-win-x64-lgpl-v1') 'Unexpected vendor profile.'
+    Assert-FfmpegVendorCondition ($Lock.schemaVersion -eq 2) 'Unsupported lock schema version.'
+    Assert-FfmpegVendorCondition ($Lock.profile -ceq 'maomi-ffmpeg-win-x64-lgpl-v2') 'Unexpected vendor profile.'
     Assert-FfmpegVendorCondition ($Lock.archive.fileName -ceq 'ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip') 'Unexpected approved ZIP filename.'
     Assert-FfmpegVendorCondition ($Lock.archive.length -eq 55500099) 'Unexpected approved ZIP length.'
     Assert-FfmpegVendorCondition ($Lock.archive.sha256 -ceq 'A5B24188A1A7C3D4A7A1295BD597F35AD5EF7757796E6A8DB1CC1B922FF84E16') 'Unexpected approved ZIP SHA-256.'
     Assert-FfmpegVendorCondition ($Lock.archive.rootEntry -ceq 'ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1') 'Unexpected approved ZIP root entry.'
+    Assert-FfmpegVendorCondition ($Lock.archive.origin.publisher -ceq 'FFmpeg-Builds (BtbN)') 'Unexpected approved package publisher.'
+    Assert-FfmpegVendorCondition ($Lock.archive.origin.releaseUrl -ceq 'https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2025-03-31-12-55') 'Approved package release URL changed.'
+    Assert-FfmpegVendorCondition ($Lock.archive.origin.downloadUrl -ceq 'https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2025-03-31-12-55/ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip') 'Approved package download URL changed.'
+    Assert-FfmpegVendorCondition ($Lock.archive.entryAllowlist.path -ceq 'tools/video/ffmpeg-vendor.archive-entries.txt') 'Archive entry allowlist path changed.'
+    Assert-FfmpegVendorCondition ($Lock.archive.entryAllowlist.entryCount -eq 224) 'Archive entry allowlist count changed.'
+    Assert-FfmpegVendorCondition ($Lock.archive.entryAllowlist.length -eq 17034) 'Archive entry allowlist length changed.'
+    Assert-FfmpegVendorCondition ($Lock.archive.entryAllowlist.sha256 -ceq '11BB9624E951E2431683A746B8545F5188C7431B02DB4049DE48528493F19C63') 'Archive entry allowlist SHA-256 changed.'
 
     $expectedAdmitted = @(
         @('avformat-61.dll', 'runtimes/win-x64/native/avformat-61.dll', 'shared-library', 19631104, '6A7EE7DBCA81A1234BE8E6290D00671F596289823DBB5ED1D5636A8D2025C517'),
@@ -562,7 +692,7 @@ function Assert-FfmpegVendorApprovedProfile
         @('avutil-59.dll', 'runtimes/win-x64/native/avutil-59.dll', 'shared-library', 2802176, '9194AE96CD878D57CF8663848F335E799FEF50E93D3054E43A2156203DFC4A51'),
         @('swscale-8.dll', 'runtimes/win-x64/native/swscale-8.dll', 'shared-library', 703488, '2A11BD8BFF2F4B57B6BFCEB50AA6715E6B6BFA9974FFC7E50E779B8CF176FA33'),
         @('swresample-5.dll', 'runtimes/win-x64/native/swresample-5.dll', 'shared-library', 658944, '31B339FEBBB419E106B3F32E6D0CC9CCB936E051965532780F7E82126BB9EC9C'),
-        @('LICENSE.txt', 'notices/LGPL-2.1-or-later.txt', 'license', 7651, 'DA7EABB7BAFDF7D3AE5E9F223AA5BDC1EECE45AC569DC21B3B037520B4464768')
+        @('LICENSE.txt', 'notices/LGPL-3.0-or-later.txt', 'license', 7651, 'DA7EABB7BAFDF7D3AE5E9F223AA5BDC1EECE45AC569DC21B3B037520B4464768')
     )
     Assert-FfmpegVendorCondition ($Lock.archive.admittedFiles.Count -eq $expectedAdmitted.Count) 'Approved archive admission count changed.'
     for ($index = 0; $index -lt $expectedAdmitted.Count; $index++)
@@ -581,7 +711,8 @@ function Assert-FfmpegVendorApprovedProfile
         ffmpegVersion = '7.1.1'
         buildIdentity = 'n7.1.1-5-g276bd388f3-20250331'
         tag = 'n7.1.1'
-        sourceRevision = '276bd388f3'
+        sourceRevision = '276bd388f33b5071799691aee6e0cd99c7133d61'
+        sourceRevisionShort = '276bd388f3'
         commitsAfterTag = 5
         buildTimestamp = 1743424474
         buildDateUtc = '2025-03-31T12:34:34Z'
@@ -595,7 +726,7 @@ function Assert-FfmpegVendorApprovedProfile
         Assert-FfmpegVendorCondition ($Lock.identity.$property -ceq $identityValues[$property]) "Approved identity property '$property' changed."
     }
 
-    Assert-FfmpegVendorExactStringSequence -Actual @($Lock.legal.paths) -Expected @('notices/FFMPEG-COPYRIGHT.txt', 'notices/FFMPEG-SOURCE-OFFER.md', 'notices/LGPL-2.1-or-later.txt') -Context 'legal path list'
+    Assert-FfmpegVendorExactStringSequence -Actual @($Lock.legal.paths) -Expected @('notices/FFMPEG-COPYRIGHT.txt', 'notices/FFMPEG-SOURCE-OFFER.md', 'notices/LGPL-3.0-or-later.txt', 'notices/GPL-3.0-or-later.txt') -Context 'legal path list'
     Assert-FfmpegVendorCondition ($Lock.generated.abiConstants.path -ceq 'src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegAbiConstants.g.cs') 'ABI constants path changed.'
     Assert-FfmpegVendorCondition ($Lock.generated.manifest.path -ceq 'src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json') 'Vendor manifest path changed.'
     foreach ($generated in @($Lock.generated.abiConstants, $Lock.generated.manifest))
@@ -605,11 +736,18 @@ function Assert-FfmpegVendorApprovedProfile
     }
     Assert-FfmpegVendorCondition ($Lock.legal.source.repository -ceq 'https://git.ffmpeg.org/ffmpeg.git') 'FFmpeg repository identity changed.'
     Assert-FfmpegVendorCondition ($Lock.legal.source.revision -ceq $Lock.identity.sourceRevision) 'Legal source revision does not match the build identity.'
+    Assert-FfmpegVendorCondition ($Lock.legal.source.revisionShort -ceq $Lock.identity.sourceRevisionShort) 'Legal short source revision does not match the build identity.'
+    Assert-FfmpegVendorCondition ($Lock.legal.source.commitUrl -ceq 'https://git.ffmpeg.org/gitweb/ffmpeg.git/commit/?id=276bd388f33b5071799691aee6e0cd99c7133d61') 'FFmpeg source commit URL changed.'
+    Assert-FfmpegVendorCondition ($Lock.legal.source.snapshotUrl -ceq 'https://git.ffmpeg.org/gitweb/ffmpeg.git/snapshot/276bd388f33b5071799691aee6e0cd99c7133d61.tar.gz') 'FFmpeg source snapshot URL changed.'
     Assert-FfmpegVendorCondition ($Lock.legal.source.buildIdentity -ceq $Lock.identity.buildIdentity) 'Legal build identity does not match the binary identity.'
-    Assert-FfmpegVendorCondition ($Lock.legal.source.completeness -ceq 'corresponding-source-not-provided') 'Legal completeness status changed.'
+    Assert-FfmpegVendorCondition ($Lock.legal.source.completeness -ceq 'corresponding-source-offered-on-request') 'Legal completeness status changed.'
     Assert-FfmpegVendorCondition (-not $Lock.legal.source.sourceArchiveIncluded) 'The archive must not falsely claim to include corresponding source.'
     Assert-FfmpegVendorCondition ($Lock.legal.copyright.owner -ceq 'FFmpeg Project developers and contributors') 'Copyright owner changed.'
     Assert-FfmpegVendorCondition ($Lock.legal.copyright.years -ceq '2000-2025') 'Copyright years changed.'
+    Assert-FfmpegVendorCondition ($Lock.legal.offer.packageId -ceq 'Maomi.LLM.Runtime.Vision.Video.FFmpeg') 'Source-offer package ID changed.'
+    Assert-FfmpegVendorCondition ($Lock.legal.offer.packageVersion -ceq '0.1.5') 'Source-offer package version changed.'
+    Assert-FfmpegVendorCondition ($Lock.legal.offer.requestUrl -ceq 'https://github.com/whuanle/maomi_llm/issues') 'Source-offer request URL changed.'
+    Assert-FfmpegVendorCondition ($Lock.legal.offer.validityYears -eq 3) 'Source offer must remain valid for three years.'
 }
 
 function Read-FfmpegVendorLock
@@ -983,6 +1121,7 @@ function Assert-FfmpegVendorConfiguration
         [string] $Context
     )
 
+    Assert-FfmpegVendorCondition ($Configuration.Text -ceq $ConfigurationLock.text) "$Context does not match the locked exact text."
     Assert-FfmpegVendorCondition ($Configuration.Sha256 -ceq $ConfigurationLock.sha256) "$Context SHA-256 does not match the lock."
     Assert-FfmpegVendorAsciiText -Text $Configuration.Text -Tokens @($ConfigurationLock.requiredTokens) -Context $Context
     foreach ($token in $ConfigurationLock.forbiddenTokens)
@@ -1095,9 +1234,14 @@ function Assert-FfmpegVendorLibraryProfile
         }
     }
 
+    $avUtilLibrary = @($Lock.libraries | Where-Object fileName -ceq 'avutil-59.dll')
+    Assert-FfmpegVendorCondition ($avUtilLibrary.Count -eq 1 -and $avUtilLibrary[0].requiredExports -ccontains 'av_display_rotation_get') 'Required display-rotation export was removed from the avutil profile.'
+
     Assert-FfmpegVendorCondition ($Lock.capabilities.configuration.library -ceq 'avutil-59.dll') 'Configuration source library changed.'
     Assert-FfmpegVendorCondition ($Lock.capabilities.configuration.sha256 -ceq '59B7885BC436F304CF5DD14D0E67BEDCFECF6153E95566817E3659C9BBD22344') 'Configuration fingerprint changed.'
     Assert-FfmpegVendorCondition ($Lock.capabilities.configuration.sha256 -ceq $Lock.identity.configurationSha256) 'Configuration identity fingerprints disagree.'
+    [byte[]] $configurationBytes = [Text.Encoding]::ASCII.GetBytes([string] $Lock.capabilities.configuration.text)
+    Assert-FfmpegVendorCondition ((Get-FfmpegVendorSha256 -Bytes $configurationBytes) -ceq $Lock.capabilities.configuration.sha256) 'Locked exact configuration text SHA-256 changed.'
 }
 
 function Assert-FfmpegVendorAbiProfile
@@ -1110,11 +1254,12 @@ function Assert-FfmpegVendorAbiProfile
     Assert-FfmpegVendorCondition ($Lock.abi.callingConvention -ceq 'cdecl') 'Calling convention changed.'
     Assert-FfmpegVendorCondition ($Lock.abi.pointerSize -eq 8) 'Pointer size changed.'
     $expected = @(
-        @('AVFormatContext', 472, 8, @(@('streams', 48), @('duration', 104), @('interrupt_callback', 216))),
-        @('AVStream', 232, 8, @(@('codecpar', 16), @('time_base', 32), @('duration', 48), @('avg_frame_rate', 88), @('sample_aspect_ratio', 72))),
-        @('AVCodecParameters', 176, 8, @(@('format', 44), @('width', 72), @('height', 76), @('sample_aspect_ratio', 80))),
-        @('AVPacket', 104, 8, @(@('pts', 8), @('stream_index', 36), @('duration', 64))),
-        @('AVFrame', 440, 8, @(@('data', 0), @('linesize', 64), @('width', 104), @('height', 108), @('format', 116), @('pts', 136), @('best_effort_timestamp', 320))),
+        @('AVFormatContext', 472, 8, @(@('nb_streams', 44), @('streams', 48), @('duration', 104), @('flags', 128), @('interrupt_callback', 216))),
+        @('AVStream', 232, 8, @(@('index', 8), @('id', 12), @('codecpar', 16), @('time_base', 32), @('duration', 48), @('sample_aspect_ratio', 72), @('avg_frame_rate', 88), @('side_data', 200), @('nb_side_data', 208))),
+        @('AVCodecParameters', 176, 8, @(@('codec_type', 0), @('codec_id', 4), @('codec_tag', 8), @('extradata', 16), @('extradata_size', 24), @('coded_side_data', 32), @('nb_coded_side_data', 40), @('format', 44), @('bit_rate', 48), @('width', 72), @('height', 76), @('sample_aspect_ratio', 80), @('framerate', 88))),
+        @('AVPacket', 104, 8, @(@('pts', 8), @('dts', 16), @('data', 24), @('size', 32), @('stream_index', 36), @('flags', 40), @('side_data', 48), @('side_data_elems', 56), @('duration', 64), @('time_base', 96))),
+        @('AVPacketSideData', 24, 8, @(@('data', 0), @('size', 8), @('type', 16))),
+        @('AVFrame', 440, 8, @(@('data', 0), @('linesize', 64), @('extended_data', 96), @('width', 104), @('height', 108), @('format', 116), @('sample_aspect_ratio', 128), @('pts', 136), @('flags', 292), @('best_effort_timestamp', 320), @('duration', 432))),
         @('AVCodecContext', 864, 8, @(@('time_base', 84), @('sample_aspect_ratio', 132), @('thread_count', 656))),
         @('AVRational', 8, 4, @(@('num', 0), @('den', 4))),
         @('AVIOInterruptCB', 16, 8, @(@('callback', 0), @('opaque', 8)))
@@ -1135,6 +1280,32 @@ function Assert-FfmpegVendorAbiProfile
             Assert-FfmpegVendorCondition ($actualType.fields[$fieldIndex].offset -lt $actualType.size) "ABI offset is outside '$($actualType.name)'."
         }
     }
+
+    Assert-FfmpegVendorCondition ($Lock.abi.enums.Count -eq 1) 'ABI enum count changed.'
+    Assert-FfmpegVendorCondition ($Lock.abi.enums[0].name -ceq 'AVPacketSideDataType') 'ABI packet-side-data enum changed.'
+    Assert-FfmpegVendorCondition ($Lock.abi.enums[0].underlyingType -ceq 'int') 'ABI packet-side-data enum underlying type changed.'
+    Assert-FfmpegVendorCondition ($Lock.abi.enums[0].members.Count -eq 1) 'ABI packet-side-data enum member count changed.'
+    Assert-FfmpegVendorCondition ($Lock.abi.enums[0].members[0].name -ceq 'AV_PKT_DATA_DISPLAYMATRIX') 'ABI display-matrix enum member changed.'
+    Assert-FfmpegVendorCondition ($Lock.abi.enums[0].members[0].value -eq 5) 'ABI display-matrix enum value changed.'
+
+    $expectedConstants = @(
+        @('AV_PKT_FLAG_KEY', 'int', 1),
+        @('AV_PKT_FLAG_CORRUPT', 'int', 2),
+        @('AV_FRAME_FLAG_CORRUPT', 'int', 1),
+        @('AV_FRAME_FLAG_KEY', 'int', 2),
+        @('AV_FRAME_FLAG_DISCARD', 'int', 4),
+        @('AV_FRAME_FLAG_INTERLACED', 'int', 8),
+        @('AV_FRAME_FLAG_TOP_FIELD_FIRST', 'int', 16)
+    )
+    Assert-FfmpegVendorCondition ($Lock.abi.constants.Count -eq $expectedConstants.Count) 'ABI constant count changed.'
+    for ($constantIndex = 0; $constantIndex -lt $expectedConstants.Count; $constantIndex++)
+    {
+        $expectedConstant = $expectedConstants[$constantIndex]
+        $actualConstant = $Lock.abi.constants[$constantIndex]
+        Assert-FfmpegVendorCondition ($actualConstant.name -ceq $expectedConstant[0]) "ABI constant name changed at index $constantIndex."
+        Assert-FfmpegVendorCondition ($actualConstant.type -ceq $expectedConstant[1]) "ABI constant type changed for '$($actualConstant.name)'."
+        Assert-FfmpegVendorCondition ($actualConstant.value -eq $expectedConstant[2]) "ABI constant value changed for '$($actualConstant.name)'."
+    }
 }
 
 function ConvertTo-FfmpegVendorPascalCase
@@ -1149,10 +1320,12 @@ function ConvertTo-FfmpegVendorPascalCase
         'AVStream' = 'AvStream'
         'AVCodecParameters' = 'AvCodecParameters'
         'AVPacket' = 'AvPacket'
+        'AVPacketSideData' = 'AvPacketSideData'
         'AVFrame' = 'AvFrame'
         'AVCodecContext' = 'AvCodecContext'
         'AVRational' = 'AvRational'
         'AVIOInterruptCB' = 'AvioInterruptCallback'
+        'AVPacketSideDataType' = 'AvPacketSideDataType'
         'avg_frame_rate' = 'AvgFrameRate'
         'sample_aspect_ratio' = 'SampleAspectRatio'
         'best_effort_timestamp' = 'BestEffortTimestamp'
@@ -1160,6 +1333,14 @@ function ConvertTo-FfmpegVendorPascalCase
         'thread_count' = 'ThreadCount'
         'stream_index' = 'StreamIndex'
         'time_base' = 'TimeBase'
+        'AV_PKT_DATA_DISPLAYMATRIX' = 'AvPacketDataDisplayMatrix'
+        'AV_PKT_FLAG_KEY' = 'AvPacketFlagKey'
+        'AV_PKT_FLAG_CORRUPT' = 'AvPacketFlagCorrupt'
+        'AV_FRAME_FLAG_CORRUPT' = 'AvFrameFlagCorrupt'
+        'AV_FRAME_FLAG_KEY' = 'AvFrameFlagKey'
+        'AV_FRAME_FLAG_DISCARD' = 'AvFrameFlagDiscard'
+        'AV_FRAME_FLAG_INTERLACED' = 'AvFrameFlagInterlaced'
+        'AV_FRAME_FLAG_TOP_FIELD_FIRST' = 'AvFrameFlagTopFieldFirst'
     }
     if ($known.Contains($Value))
     {
@@ -1195,6 +1376,7 @@ function New-FfmpegAbiConstantsText
     $lines.Add("    internal const string CallingConvention = `"Cdecl`";")
     $lines.Add("    internal const string FfmpegVersion = `"$($Lock.identity.ffmpegVersion)`";")
     $lines.Add("    internal const string BuildIdentity = `"$($Lock.identity.buildIdentity)`";")
+    $lines.Add("    internal const string SourceRevision = `"$($Lock.identity.sourceRevision)`";")
     $lines.Add('')
     $libraryNames = @{
         'avformat-61.dll' = 'AvFormat'
@@ -1222,6 +1404,25 @@ function New-FfmpegAbiConstantsText
         }
         $lines.Add('')
     }
+    foreach ($enum in $Lock.abi.enums)
+    {
+        $enumName = ConvertTo-FfmpegVendorPascalCase -Value $enum.name
+        $lines.Add("    internal enum $enumName : $($enum.underlyingType)")
+        $lines.Add('    {')
+        foreach ($member in $enum.members)
+        {
+            $memberName = ConvertTo-FfmpegVendorPascalCase -Value $member.name
+            $lines.Add("        $memberName = $($member.value),")
+        }
+        $lines.Add('    }')
+        $lines.Add('')
+    }
+    foreach ($constant in $Lock.abi.constants)
+    {
+        $constantName = ConvertTo-FfmpegVendorPascalCase -Value $constant.name
+        $lines.Add("    internal const $($constant.type) $constantName = $($constant.value);")
+    }
+    $lines.Add('')
     if ($lines[$lines.Count - 1] -eq '')
     {
         $lines.RemoveAt($lines.Count - 1)
@@ -1258,15 +1459,27 @@ function New-FfmpegVendorManifestText
         }
     }
     $manifest = [ordered] @{
-        schemaVersion = 1
+        schemaVersion = [int] $Lock.schemaVersion
         profile = [string] $Lock.profile
+        packageId = [string] $Lock.legal.offer.packageId
+        packageVersion = [string] $Lock.legal.offer.packageVersion
         architecture = [string] $Lock.identity.architecture
         ffmpegVersion = [string] $Lock.identity.ffmpegVersion
         buildIdentity = [string] $Lock.identity.buildIdentity
         sourceRevision = [string] $Lock.identity.sourceRevision
+        sourceRevisionShort = [string] $Lock.identity.sourceRevisionShort
         spdxLicense = [string] $Lock.identity.spdxLicense
         archiveSha256 = [string] $Lock.archive.sha256
+        archiveReleaseUrl = [string] $Lock.archive.origin.releaseUrl
+        archiveDownloadUrl = [string] $Lock.archive.origin.downloadUrl
+        archiveEntryAllowlistSha256 = [string] $Lock.archive.entryAllowlist.sha256
+        archiveEntryCount = [int] $Lock.archive.entryAllowlist.entryCount
+        sourceRepository = [string] $Lock.legal.source.repository
+        sourceCommitUrl = [string] $Lock.legal.source.commitUrl
+        sourceSnapshotUrl = [string] $Lock.legal.source.snapshotUrl
         configurationSha256 = [string] $Lock.identity.configurationSha256
+        configuration = [string] $Lock.capabilities.configuration.text
+        sourceOfferRequestUrl = [string] $Lock.legal.offer.requestUrl
         files = $files
         libraries = $libraries
         legalPaths = @($Lock.legal.paths | ForEach-Object { [string] $_ })
@@ -1345,6 +1558,8 @@ function Assert-FfmpegVendorPayload
     $projectRoot = Join-Path $RepositoryRoot 'src/Maomi.LLM.Runtime.Vision.Video.FFmpeg'
     $payloadRoot = Join-Path $projectRoot 'runtimes/win-x64/native'
     $noticesRoot = Join-Path $projectRoot 'notices'
+    [string[]] $entryAllowlist = Read-FfmpegVendorArchiveEntryAllowlist -Lock $Lock -RepositoryRoot $RepositoryRoot
+    Assert-FfmpegVendorCondition ($entryAllowlist.Count -eq $Lock.archive.entryAllowlist.entryCount) 'Archive entry allowlist count changed after parsing.'
     Assert-FfmpegVendorCondition ([IO.Directory]::Exists($payloadRoot)) 'Vendored runtime payload directory is missing.'
     Assert-FfmpegVendorCondition ([IO.Directory]::Exists($noticesRoot)) 'Vendored notices directory is missing.'
 
@@ -1400,12 +1615,16 @@ function Assert-FfmpegVendorLegalFileBytes
         }
         'notices/FFMPEG-SOURCE-OFFER.md'
         {
-            Assert-FfmpegVendorAsciiText -Text $text -Tokens @($Lock.identity.buildIdentity, $Lock.identity.sourceRevision, 'corresponding source', 'no source tree', 'build scripts', 'third-party notices', 'replacement') -Context $Context
+            Assert-FfmpegVendorAsciiText -Text $text -Tokens @($Lock.identity.buildIdentity, $Lock.identity.sourceRevision, $Lock.archive.origin.downloadUrl, $Lock.legal.source.snapshotUrl, $Lock.capabilities.configuration.sha256, $Lock.legal.offer.requestUrl, 'Corresponding Source', 'three years', 'Replacement') -Context $Context
         }
-        'notices/LGPL-2.1-or-later.txt'
+        'notices/LGPL-3.0-or-later.txt'
         {
             Assert-FfmpegVendorAsciiText -Text $text -Tokens @('GNU LESSER GENERAL PUBLIC LICENSE', 'Version 3, 29 June 2007') -Context $Context
             Assert-FfmpegVendorCondition (-not $text.Contains('Version 2.1, February 1999', [StringComparison]::Ordinal)) "$Context still contains the LGPL 2.1 header."
+        }
+        'notices/GPL-3.0-or-later.txt'
+        {
+            Assert-FfmpegVendorAsciiText -Text $text -Tokens @('GNU GENERAL PUBLIC LICENSE', 'Version 3, 29 June 2007') -Context $Context
         }
         default
         {
@@ -1433,7 +1652,7 @@ function Assert-FfmpegVendorLegalPayload
         [byte[]] $bytes = [IO.File]::ReadAllBytes($path)
         Assert-FfmpegVendorLegalFileBytes -Bytes $bytes -FileLock $file -Lock $Lock -Context "Legal file '$($file.path)'"
     }
-    $licenseRecord = @($Lock.legal.files | Where-Object path -ceq 'notices/LGPL-2.1-or-later.txt')
+    $licenseRecord = @($Lock.legal.files | Where-Object path -ceq 'notices/LGPL-3.0-or-later.txt')
     $admittedLicense = @($Lock.archive.admittedFiles | Where-Object kind -ceq 'license')
     Assert-FfmpegVendorCondition ($licenseRecord.Count -eq 1 -and $admittedLicense.Count -eq 1) 'License evidence records are not unique.'
     Assert-FfmpegVendorCondition ($licenseRecord[0].length -eq $admittedLicense[0].length -and $licenseRecord[0].sha256 -ceq $admittedLicense[0].sha256) 'Committed license must exactly match the LGPLv3 archive license.'
@@ -1451,6 +1670,7 @@ function Assert-FfmpegVendorAdmittedFilePolicy
     Assert-FfmpegVendorCondition (-not $AdmittedFile.archivePath.EndsWith('.exe', [StringComparison]::OrdinalIgnoreCase)) 'Executable archive members cannot be admitted.'
     Assert-FfmpegVendorCondition (-not $AdmittedFile.archivePath.EndsWith('.lib', [StringComparison]::OrdinalIgnoreCase)) 'Static-library archive members cannot be admitted.'
     Assert-FfmpegVendorCondition (-not $AdmittedFile.archivePath.EndsWith('.a', [StringComparison]::OrdinalIgnoreCase)) 'Static-library archive members cannot be admitted.'
+    Assert-FfmpegVendorCondition (-not $AdmittedFile.archivePath.EndsWith('.o', [StringComparison]::OrdinalIgnoreCase)) 'Object-file archive members cannot be admitted.'
     Assert-FfmpegVendorCondition (-not $AdmittedFile.archivePath.EndsWith('.zip', [StringComparison]::OrdinalIgnoreCase)) 'Nested archives cannot be admitted.'
     Assert-FfmpegVendorCondition ($AdmittedFile.kind -cin @('shared-library', 'license')) 'Admitted member has an unsupported kind.'
     if ($AdmittedFile.kind -ceq 'shared-library')
@@ -1459,7 +1679,7 @@ function Assert-FfmpegVendorAdmittedFilePolicy
     }
     if ($AdmittedFile.kind -ceq 'license')
     {
-        Assert-FfmpegVendorCondition ($AdmittedFile.destination -ceq 'notices/LGPL-2.1-or-later.txt') 'License admission destination changed.'
+        Assert-FfmpegVendorCondition ($AdmittedFile.destination -ceq 'notices/LGPL-3.0-or-later.txt') 'License admission destination changed.'
     }
 }
 
@@ -1469,13 +1689,19 @@ function Assert-FfmpegVendorZip
         [Parameter(Mandatory = $true)]
         [string] $ZipPath,
         [Parameter(Mandatory = $true)]
-        [object] $Lock
+        [object] $Lock,
+        [string] $RepositoryRoot
     )
 
     $resolvedZip = Resolve-FfmpegVendorLocalZipInput -ZipPath $ZipPath
     Assert-FfmpegVendorLibraryProfile -Lock $Lock
     Assert-FfmpegVendorAbiProfile -Lock $Lock
     Assert-FfmpegVendorFileHash -Path $resolvedZip -Length $Lock.archive.length -Sha256 $Lock.archive.sha256 -Context 'Approved vendor ZIP'
+    if ([string]::IsNullOrWhiteSpace($RepositoryRoot))
+    {
+        $RepositoryRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+    }
+    [string[]] $expectedEntries = Read-FfmpegVendorArchiveEntryAllowlist -Lock $Lock -RepositoryRoot $RepositoryRoot
     foreach ($admitted in $Lock.archive.admittedFiles)
     {
         Assert-FfmpegVendorAdmittedFilePolicy -AdmittedFile $admitted
@@ -1501,6 +1727,8 @@ function Assert-FfmpegVendorZip
                 Assert-FfmpegVendorCondition ($unixMode -ne 0xA000) "ZIP member '$($entry.FullName)' is a symbolic link."
             }
         }
+        [string[]] $actualEntries = @($archive.Entries | ForEach-Object FullName)
+        Assert-FfmpegVendorArchiveEntries -Actual $actualEntries -Expected $expectedEntries
 
         $libraryBytes = @{}
         foreach ($admitted in $Lock.archive.admittedFiles)
@@ -1526,6 +1754,12 @@ function Assert-FfmpegVendorZip
                 $library = @($Lock.libraries | Where-Object { $_.fileName -ceq [IO.Path]::GetFileName($admitted.destination) })
                 Assert-FfmpegVendorCondition ($library.Count -eq 1) "Admitted library '$($admitted.destination)' is not uniquely defined."
                 $libraryBytes[$library[0].fileName] = $bytes
+            }
+            elseif ($admitted.kind -ceq 'license')
+            {
+                $licenseRecord = @($Lock.legal.files | Where-Object path -ceq $admitted.destination)
+                Assert-FfmpegVendorCondition ($licenseRecord.Count -eq 1) "Admitted license destination '$($admitted.destination)' is not uniquely represented in legal files."
+                Assert-FfmpegVendorLegalFileBytes -Bytes $bytes -FileLock $licenseRecord[0] -Lock $Lock -Context "Approved ZIP license '$($admitted.archivePath)'"
             }
         }
         Assert-FfmpegVendorLibrariesFromBytes -LibraryBytes $libraryBytes -Lock $Lock
@@ -1576,6 +1810,8 @@ function Invoke-FfmpegVendorExpectedFailure
         [Parameter(Mandatory = $true)]
         [string] $Name,
         [Parameter(Mandatory = $true)]
+        [string] $ExpectedMessage,
+        [Parameter(Mandatory = $true)]
         [scriptblock] $Action
     )
 
@@ -1585,6 +1821,11 @@ function Invoke-FfmpegVendorExpectedFailure
     }
     catch
     {
+        [string] $actualMessage = $_.Exception.Message
+        if ($actualMessage -cne $ExpectedMessage)
+        {
+            throw "FFmpeg vendor negative matrix failed: '$Name' failed with '$actualMessage', expected '$ExpectedMessage'."
+        }
         return
     }
     throw "FFmpeg vendor negative matrix failed: '$Name' did not fail."
@@ -1620,6 +1861,268 @@ function Copy-FfmpegVendorPeMetadataForTest
     }
 }
 
+function New-FfmpegVendorZipFixture
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [object] $Lock,
+        [Parameter(Mandatory = $true)]
+        [string] $RepositoryRoot,
+        [Parameter(Mandatory = $true)]
+        [string] $FixtureRoot,
+        [Parameter(Mandatory = $true)]
+        [string] $ZipPath
+    )
+
+    [string[]] $entries = Read-FfmpegVendorArchiveEntryAllowlist -Lock $Lock -RepositoryRoot $RepositoryRoot
+    $allowlistSource = Get-FfmpegVendorExactCasePath -Root $RepositoryRoot -RelativePath $Lock.archive.entryAllowlist.path
+    $allowlistRelative = $Lock.archive.entryAllowlist.path -replace '/', [IO.Path]::DirectorySeparatorChar
+    $allowlistTarget = Join-Path $FixtureRoot $allowlistRelative
+    $allowlistDirectory = [IO.Path]::GetDirectoryName($allowlistTarget)
+    [IO.Directory]::CreateDirectory($allowlistDirectory) | Out-Null
+    [IO.File]::Copy($allowlistSource, $allowlistTarget, $true)
+
+    $admittedByPath = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+    foreach ($admitted in $Lock.archive.admittedFiles)
+    {
+        $admittedByPath.Add($admitted.archivePath, $admitted)
+    }
+
+    $projectRoot = Join-Path $RepositoryRoot 'src/Maomi.LLM.Runtime.Vision.Video.FFmpeg'
+    [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($ZipPath)) | Out-Null
+    Add-Type -AssemblyName System.IO.Compression
+    $archive = [IO.Compression.ZipFile]::Open($ZipPath, [IO.Compression.ZipArchiveMode]::Create)
+    try
+    {
+        foreach ($entryPath in $entries)
+        {
+            $entry = $archive.CreateEntry($entryPath, [IO.Compression.CompressionLevel]::Optimal)
+            if ($entryPath.EndsWith('/'))
+            {
+                continue
+            }
+
+            [byte[]] $bytes = [byte[]]::new(0)
+            if ($admittedByPath.ContainsKey($entryPath))
+            {
+                $admitted = $admittedByPath[$entryPath]
+                $sourcePath = Get-FfmpegVendorExactCasePath -Root $projectRoot -RelativePath $admitted.destination
+                $bytes = [IO.File]::ReadAllBytes($sourcePath)
+            }
+
+            $stream = $entry.Open()
+            try
+            {
+                $stream.Write($bytes, 0, $bytes.Length)
+            }
+            finally
+            {
+                $stream.Dispose()
+            }
+        }
+    }
+    finally
+    {
+        $archive.Dispose()
+    }
+}
+
+function Read-FfmpegVendorZipFixtureEntry
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $ZipPath,
+        [Parameter(Mandatory = $true)]
+        [string] $EntryPath
+    )
+
+    Add-Type -AssemblyName System.IO.Compression
+    $archive = [IO.Compression.ZipFile]::OpenRead($ZipPath)
+    try
+    {
+        $matches = @($archive.Entries | Where-Object FullName -ceq $EntryPath)
+        Assert-FfmpegVendorCondition ($matches.Count -eq 1) "Fixture ZIP member '$EntryPath' is not unique."
+        $stream = $matches[0].Open()
+        $memory = [IO.MemoryStream]::new([int] $matches[0].Length)
+        try
+        {
+            $stream.CopyTo($memory)
+            return $memory.ToArray()
+        }
+        finally
+        {
+            $memory.Dispose()
+            $stream.Dispose()
+        }
+    }
+    finally
+    {
+        $archive.Dispose()
+    }
+}
+
+function Write-FfmpegVendorZipFixtureEntry
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $ZipPath,
+        [Parameter(Mandatory = $true)]
+        [string] $EntryPath,
+        [Parameter(Mandatory = $true)]
+        [byte[]] $Bytes
+    )
+
+    Add-Type -AssemblyName System.IO.Compression
+    $archive = [IO.Compression.ZipFile]::Open($ZipPath, [IO.Compression.ZipArchiveMode]::Update)
+    try
+    {
+        $matches = @($archive.Entries | Where-Object FullName -ceq $EntryPath)
+        Assert-FfmpegVendorCondition ($matches.Count -eq 1) "Fixture ZIP member '$EntryPath' is not unique."
+        $stream = $matches[0].Open()
+        try
+        {
+            $stream.SetLength(0)
+            $stream.Write($Bytes, 0, $Bytes.Length)
+            $stream.Flush()
+        }
+        finally
+        {
+            $stream.Dispose()
+        }
+    }
+    finally
+    {
+        $archive.Dispose()
+    }
+}
+
+function Add-FfmpegVendorZipFixtureEntry
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $ZipPath,
+        [Parameter(Mandatory = $true)]
+        [string] $EntryPath,
+        [byte[]] $Bytes = [byte[]]::new(0)
+    )
+
+    Add-Type -AssemblyName System.IO.Compression
+    $archive = [IO.Compression.ZipFile]::Open($ZipPath, [IO.Compression.ZipArchiveMode]::Update)
+    try
+    {
+        Assert-FfmpegVendorCondition (@($archive.Entries | Where-Object FullName -ceq $EntryPath).Count -eq 0) "Fixture ZIP member '$EntryPath' already exists."
+        $entry = $archive.CreateEntry($EntryPath, [IO.Compression.CompressionLevel]::Optimal)
+        $stream = $entry.Open()
+        try
+        {
+            $stream.Write($Bytes, 0, $Bytes.Length)
+        }
+        finally
+        {
+            $stream.Dispose()
+        }
+    }
+    finally
+    {
+        $archive.Dispose()
+    }
+}
+
+function Remove-FfmpegVendorZipFixtureEntry
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $ZipPath,
+        [Parameter(Mandatory = $true)]
+        [string] $EntryPath
+    )
+
+    Add-Type -AssemblyName System.IO.Compression
+    $archive = [IO.Compression.ZipFile]::Open($ZipPath, [IO.Compression.ZipArchiveMode]::Update)
+    try
+    {
+        $matches = @($archive.Entries | Where-Object FullName -ceq $EntryPath)
+        Assert-FfmpegVendorCondition ($matches.Count -eq 1) "Fixture ZIP member '$EntryPath' is not unique."
+        $matches[0].Delete()
+    }
+    finally
+    {
+        $archive.Dispose()
+    }
+}
+
+function Set-FfmpegVendorFixtureArchiveIdentity
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [object] $Lock,
+        [Parameter(Mandatory = $true)]
+        [string] $ZipPath
+    )
+
+    $Lock.archive.length = [long] (Get-Item -LiteralPath $ZipPath).Length
+    $Lock.archive.sha256 = Get-FfmpegVendorFileHash -Path $ZipPath
+}
+
+function Set-FfmpegVendorFixtureAdmittedIdentity
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [object] $Lock,
+        [Parameter(Mandatory = $true)]
+        [string] $ArchivePath,
+        [Parameter(Mandatory = $true)]
+        [byte[]] $Bytes
+    )
+
+    $matches = @($Lock.archive.admittedFiles | Where-Object archivePath -ceq $ArchivePath)
+    Assert-FfmpegVendorCondition ($matches.Count -eq 1) "Fixture admitted member '$ArchivePath' is not unique."
+    $matches[0].length = [long] $Bytes.LongLength
+    $matches[0].sha256 = Get-FfmpegVendorSha256 -Bytes $Bytes
+    if ($matches[0].kind -ceq 'license')
+    {
+        $legalMatches = @($Lock.legal.files | Where-Object path -ceq $matches[0].destination)
+        Assert-FfmpegVendorCondition ($legalMatches.Count -eq 1) "Fixture legal record '$($matches[0].destination)' is not unique."
+        $legalMatches[0].length = [long] $Bytes.LongLength
+        $legalMatches[0].sha256 = Get-FfmpegVendorSha256 -Bytes $Bytes
+    }
+}
+
+function Replace-FfmpegVendorAsciiBytes
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [byte[]] $Bytes,
+        [Parameter(Mandatory = $true)]
+        [string] $Original,
+        [Parameter(Mandatory = $true)]
+        [string] $Replacement
+    )
+
+    [byte[]] $originalBytes = [Text.Encoding]::ASCII.GetBytes($Original)
+    [byte[]] $replacementBytes = [Text.Encoding]::ASCII.GetBytes($Replacement)
+    Assert-FfmpegVendorCondition ($originalBytes.Length -eq $replacementBytes.Length) "Fixture replacement for '$Original' has a different byte length."
+    $offsets = [Collections.Generic.List[int]]::new()
+    for ($offset = 0; $offset -le $Bytes.Length - $originalBytes.Length; $offset++)
+    {
+        $matches = $true
+        for ($index = 0; $index -lt $originalBytes.Length; $index++)
+        {
+            if ($Bytes[$offset + $index] -ne $originalBytes[$index])
+            {
+                $matches = $false
+                break
+            }
+        }
+        if ($matches)
+        {
+            $offsets.Add($offset)
+        }
+    }
+    Assert-FfmpegVendorCondition ($offsets.Count -eq 1) "Fixture text '$Original' does not occur exactly once."
+    [Array]::Copy($replacementBytes, 0, $Bytes, $offsets[0], $replacementBytes.Length)
+}
+
 function Invoke-FfmpegVendorNegativeMatrix
 {
     param(
@@ -1629,7 +2132,7 @@ function Invoke-FfmpegVendorNegativeMatrix
         [string] $RepositoryRoot
     )
 
-    Invoke-FfmpegVendorExpectedFailure -Name 'ZIP hash' -Action {
+    Invoke-FfmpegVendorExpectedFailure -Name 'approved ZIP identity' -ExpectedMessage 'FFmpeg vendor verification failed: Unexpected approved ZIP SHA-256.' -Action {
         $bad = Copy-FfmpegVendorJsonObject -Value $Lock
         $bad.archive.sha256 = '0' * 64
         Assert-FfmpegVendorApprovedProfile -Lock $bad
@@ -1641,48 +2144,138 @@ function Invoke-FfmpegVendorNegativeMatrix
     $metadata = Read-FfmpegVendorPeMetadata -Bytes ([IO.File]::ReadAllBytes($firstPath)) -Context 'negative-matrix PE fixture'
     [string[]] $vendoredNames = @($Lock.libraries | ForEach-Object fileName)
 
-    Invoke-FfmpegVendorExpectedFailure -Name 'PE machine' -Action {
+    Invoke-FfmpegVendorExpectedFailure -Name 'PE machine' -ExpectedMessage "FFmpeg vendor verification failed: PE machine changed for '$($firstLibrary.fileName)'." -Action {
         $bad = Copy-FfmpegVendorPeMetadataForTest -Metadata $metadata
         $bad.Machine = 0x14C
         Assert-FfmpegVendorPeMatches -Library $firstLibrary -Metadata $bad -VendoredNames $vendoredNames
     }
-    Invoke-FfmpegVendorExpectedFailure -Name 'missing dependency' -Action {
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'missing dependency' -ExpectedMessage "FFmpeg vendor verification failed: vendored dependency graph for '$($firstLibrary.fileName)' has a different count." -Action {
         $bad = Copy-FfmpegVendorPeMetadataForTest -Metadata $metadata
+        $library = Copy-FfmpegVendorJsonObject -Value $firstLibrary
         $bad.Imports = @($bad.Imports | Where-Object { $_ -cne $firstLibrary.vendoredDependencies[0] })
-        Assert-FfmpegVendorPeMatches -Library $firstLibrary -Metadata $bad -VendoredNames $vendoredNames
+        $library.imports = @($library.imports | Where-Object { $_ -cne $firstLibrary.vendoredDependencies[0] })
+        Assert-FfmpegVendorPeMatches -Library $library -Metadata $bad -VendoredNames $vendoredNames
     }
-    Invoke-FfmpegVendorExpectedFailure -Name 'extra dependency' -Action {
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'extra dependency' -ExpectedMessage "FFmpeg vendor verification failed: vendored dependency graph for '$($firstLibrary.fileName)' differs at index 1." -Action {
         $bad = Copy-FfmpegVendorPeMetadataForTest -Metadata $metadata
-        $bad.Imports = @($bad.Imports) + 'network-bridge.dll'
-        Assert-FfmpegVendorPeMatches -Library $firstLibrary -Metadata $bad -VendoredNames $vendoredNames
+        $library = Copy-FfmpegVendorJsonObject -Value $firstLibrary
+        $bad.Imports = @($bad.Imports | ForEach-Object { if ($_ -ceq 'avutil-59.dll') { 'swscale-8.dll' } else { $_ } })
+        $library.imports = @($library.imports | ForEach-Object { if ($_ -ceq 'avutil-59.dll') { 'swscale-8.dll' } else { $_ } })
+        Assert-FfmpegVendorPeMatches -Library $library -Metadata $bad -VendoredNames $vendoredNames
     }
-    Invoke-FfmpegVendorExpectedFailure -Name 'missing export' -Action {
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'unapproved dependency' -ExpectedMessage "FFmpeg vendor verification failed: '$($firstLibrary.fileName)' imports unapproved dependency 'zzcodec-61.dll'." -Action {
         $bad = Copy-FfmpegVendorPeMetadataForTest -Metadata $metadata
-        $bad.Exports = @($bad.Exports | Where-Object { $_ -cne $firstLibrary.requiredExports[0] })
+        $library = Copy-FfmpegVendorJsonObject -Value $firstLibrary
+        $bad.Imports = @($bad.Imports | ForEach-Object { if ($_ -ceq 'avcodec-61.dll') { 'zzcodec-61.dll' } else { $_ } })
+        $library.imports = @($library.imports | ForEach-Object { if ($_ -ceq 'avcodec-61.dll') { 'zzcodec-61.dll' } else { $_ } })
+        $library.vendoredDependencies = @($library.vendoredDependencies | Where-Object { $_ -cne 'avcodec-61.dll' })
+        Assert-FfmpegVendorPeMatches -Library $library -Metadata $bad -VendoredNames $vendoredNames
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'missing export' -ExpectedMessage "FFmpeg vendor verification failed: '$($firstLibrary.fileName)' is missing required export '$($firstLibrary.requiredExports[0])'." -Action {
+        $bad = Copy-FfmpegVendorPeMetadataForTest -Metadata $metadata
+        $bad.Exports = @($bad.Exports | ForEach-Object { if ($_ -ceq $firstLibrary.requiredExports[0]) { 'av_find_best_strean' } else { $_ } })
         Assert-FfmpegVendorPeMatches -Library $firstLibrary -Metadata $bad -VendoredNames $vendoredNames
     }
-    Invoke-FfmpegVendorExpectedFailure -Name 'capability fingerprint' -Action {
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'forbidden export' -ExpectedMessage "FFmpeg vendor verification failed: '$($firstLibrary.fileName)' exposes forbidden export 'av_register_all'." -Action {
+        $bad = Copy-FfmpegVendorPeMetadataForTest -Metadata $metadata
+        $bad.Exports = @($bad.Exports | ForEach-Object { if ($_ -ceq 'av_codec_get_id') { 'av_register_all' } else { $_ } })
+        Assert-FfmpegVendorPeMatches -Library $firstLibrary -Metadata $bad -VendoredNames $vendoredNames
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'configuration exact text' -ExpectedMessage 'FFmpeg vendor verification failed: negative capability exact text does not match the locked exact text.' -Action {
+        $configuration = [pscustomobject] @{ Text = $Lock.capabilities.configuration.text + ' ' }
+        $configuration | Add-Member -NotePropertyName Sha256 -NotePropertyValue $Lock.capabilities.configuration.sha256
+        Assert-FfmpegVendorConfiguration -ConfigurationLock $Lock.capabilities.configuration -Configuration $configuration -Context 'negative capability exact text'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'configuration hash' -ExpectedMessage 'FFmpeg vendor verification failed: negative capability hash SHA-256 does not match the lock.' -Action {
         $configuration = [pscustomobject] @{
-            Text = '--prefix=/bad --enable-version3 --enable-shared --disable-static --enable-pthreads --enable-libaom --enable-libopenh264'
+            Text = $Lock.capabilities.configuration.text
             Sha256 = '0' * 64
         }
-        Assert-FfmpegVendorConfiguration -ConfigurationLock $Lock.capabilities.configuration -Configuration $configuration -Context 'negative capability fixture'
+        Assert-FfmpegVendorConfiguration -ConfigurationLock $Lock.capabilities.configuration -Configuration $configuration -Context 'negative capability hash'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'configuration required token' -ExpectedMessage "FFmpeg vendor verification failed: negative capability required token is missing marker '--enable-libaom'." -Action {
+        $configurationLock = Copy-FfmpegVendorJsonObject -Value $Lock.capabilities.configuration
+        $configurationLock.text = $configurationLock.text.Replace('--enable-libaom', '--enable-libaon')
+        $configurationLock.sha256 = Get-FfmpegVendorSha256 -Bytes ([Text.Encoding]::ASCII.GetBytes($configurationLock.text))
+        $configuration = [pscustomobject] @{
+            Text = $configurationLock.text
+            Sha256 = $configurationLock.sha256
+        }
+        Assert-FfmpegVendorConfiguration -ConfigurationLock $configurationLock -Configuration $configuration -Context 'negative capability required token'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'configuration forbidden token' -ExpectedMessage "FFmpeg vendor verification failed: negative capability forbidden token contains forbidden token '--enable-gpl'." -Action {
+        $configurationLock = Copy-FfmpegVendorJsonObject -Value $Lock.capabilities.configuration
+        $configurationLock.text += ' --enable-gpl'
+        $configurationLock.sha256 = Get-FfmpegVendorSha256 -Bytes ([Text.Encoding]::ASCII.GetBytes($configurationLock.text))
+        $configuration = [pscustomobject] @{
+            Text = $configurationLock.text
+            Sha256 = $configurationLock.sha256
+        }
+        Assert-FfmpegVendorConfiguration -ConfigurationLock $configurationLock -Configuration $configuration -Context 'negative capability forbidden token'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'duplicate configuration' -ExpectedMessage 'FFmpeg vendor verification failed: negative duplicate configuration does not contain exactly one FFmpeg configuration string.' -Action {
+        [byte[]] $configurationBytes = [Text.Encoding]::ASCII.GetBytes($Lock.capabilities.configuration.text)
+        [byte[]] $combined = [byte[]]::new($configurationBytes.Length * 2 + 2)
+        [Array]::Copy($configurationBytes, 0, $combined, 0, $configurationBytes.Length)
+        [Array]::Copy($configurationBytes, 0, $combined, $configurationBytes.Length + 1, $configurationBytes.Length)
+        [void] (Get-FfmpegVendorEmbeddedConfiguration -Bytes $combined -Context 'negative duplicate configuration')
     }
 
     foreach ($legalFile in $Lock.legal.files)
     {
-        $caseName = "legal $($legalFile.path)"
-        Invoke-FfmpegVendorExpectedFailure -Name $caseName -Action {
+        $caseName = "legal marker $($legalFile.path)"
+        $marker = switch ($legalFile.path)
+        {
+            'notices/FFMPEG-COPYRIGHT.txt' { $Lock.identity.sourceRevision }
+            'notices/FFMPEG-SOURCE-OFFER.md' { 'Corresponding Source' }
+            'notices/LGPL-3.0-or-later.txt' { 'GNU LESSER GENERAL PUBLIC LICENSE' }
+            'notices/GPL-3.0-or-later.txt' { 'GNU GENERAL PUBLIC LICENSE' }
+        }
+        $replacement = 'x' + $marker.Substring(1)
+        Invoke-FfmpegVendorExpectedFailure -Name $caseName -ExpectedMessage "FFmpeg vendor verification failed: $caseName is missing marker '$marker'." -Action {
             $legalPath = Get-FfmpegVendorExactCasePath -Root $projectRoot -RelativePath $legalFile.path
             [byte[]] $bytes = [IO.File]::ReadAllBytes($legalPath)
-            $bytes[$bytes.Length - 1] = if ($bytes[$bytes.Length - 1] -eq 0) { 1 } else { 0 }
-            Assert-FfmpegVendorLegalFileBytes -Bytes $bytes -FileLock $legalFile -Lock $Lock -Context $caseName
+            Replace-FfmpegVendorAsciiBytes -Bytes $bytes -Original $marker -Replacement $replacement
+            $fileLock = Copy-FfmpegVendorJsonObject -Value $legalFile
+            $fileLock.sha256 = Get-FfmpegVendorSha256 -Bytes $bytes
+            Assert-FfmpegVendorLegalFileBytes -Bytes $bytes -FileLock $fileLock -Lock $Lock -Context $caseName
         }
     }
 
-    foreach ($suffix in @('.exe', '.lib'))
+    Invoke-FfmpegVendorExpectedFailure -Name 'LGPL 2.1 marker injection' -ExpectedMessage 'FFmpeg vendor verification failed: negative LGPL marker still contains the LGPL 2.1 header.' -Action {
+        $legalFile = @($Lock.legal.files | Where-Object path -ceq 'notices/LGPL-3.0-or-later.txt')[0]
+        $legalPath = Get-FfmpegVendorExactCasePath -Root $projectRoot -RelativePath $legalFile.path
+        [byte[]] $originalBytes = [IO.File]::ReadAllBytes($legalPath)
+        [byte[]] $suffixBytes = [Text.Encoding]::ASCII.GetBytes("`nVersion 2.1, February 1999`n")
+        [byte[]] $bytes = [byte[]]::new($originalBytes.Length + $suffixBytes.Length)
+        [Array]::Copy($originalBytes, 0, $bytes, 0, $originalBytes.Length)
+        [Array]::Copy($suffixBytes, 0, $bytes, $originalBytes.Length, $suffixBytes.Length)
+        $fileLock = Copy-FfmpegVendorJsonObject -Value $legalFile
+        $fileLock.length = [long] $bytes.LongLength
+        $fileLock.sha256 = Get-FfmpegVendorSha256 -Bytes $bytes
+        Assert-FfmpegVendorLegalFileBytes -Bytes $bytes -FileLock $fileLock -Lock $Lock -Context 'negative LGPL marker'
+    }
+
+    foreach ($suffix in @('.exe', '.lib', '.a', '.o'))
     {
-        Invoke-FfmpegVendorExpectedFailure -Name "executable/static candidate $suffix" -Action {
+        $expected = switch ($suffix)
+        {
+            '.exe' { 'Executable archive members cannot be admitted.' }
+            '.lib' { 'Static-library archive members cannot be admitted.' }
+            '.a' { 'Static-library archive members cannot be admitted.' }
+            '.o' { 'Object-file archive members cannot be admitted.' }
+        }
+        Invoke-FfmpegVendorExpectedFailure -Name "executable/static candidate $suffix" -ExpectedMessage "FFmpeg vendor verification failed: $expected" -Action {
             $bad = [pscustomobject] @{
                 archivePath = 'root/bin/ffmpeg' + $suffix
                 destination = 'runtimes/win-x64/native/ffmpeg' + $suffix
@@ -1693,18 +2286,180 @@ function Invoke-FfmpegVendorNegativeMatrix
             Assert-FfmpegVendorAdmittedFilePolicy -AdmittedFile $bad
         }
     }
-    Invoke-FfmpegVendorExpectedFailure -Name 'wildcard' -Action {
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'wildcard' -ExpectedMessage 'FFmpeg vendor verification failed: negative wildcard cannot contain wildcard syntax.' -Action {
         Assert-FfmpegVendorSafeRelativePath -Path 'runtimes/win-x64/native/*.dll' -Context 'negative wildcard'
     }
-    Invoke-FfmpegVendorExpectedFailure -Name 'unlisted file' -Action {
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'unlisted file' -ExpectedMessage 'FFmpeg vendor verification failed: negative file list has missing or extra entries.' -Action {
         Assert-FfmpegVendorExactStringSet -Actual @('avformat-61.dll', 'unlisted.dll') -Expected @('avformat-61.dll') -Context 'negative file list'
     }
-    Invoke-FfmpegVendorExpectedFailure -Name 'URL input' -Action {
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'URL input' -ExpectedMessage 'FFmpeg vendor verification failed: Vendor ZIP input must be a local file path.' -Action {
         Resolve-FfmpegVendorLocalZipInput -ZipPath 'https://example.invalid/ffmpeg.zip'
     }
-    Invoke-FfmpegVendorExpectedFailure -Name 'manifest' -Action {
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'UNC input' -ExpectedMessage 'FFmpeg vendor verification failed: Vendor ZIP input cannot be UNC or network-rooted.' -Action {
+        Resolve-FfmpegVendorLocalZipInput -ZipPath '\\server\share\ffmpeg.zip'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'drive-relative input' -ExpectedMessage 'FFmpeg vendor verification failed: Vendor ZIP input cannot be drive-relative.' -Action {
+        Resolve-FfmpegVendorLocalZipInput -ZipPath 'C:ffmpeg.zip'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'file URI host' -ExpectedMessage 'FFmpeg vendor verification failed: Vendor ZIP input must be an absolute local file URI.' -Action {
+        Resolve-FfmpegVendorLocalZipInput -ZipPath 'file://server/share/ffmpeg.zip'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'manifest' -ExpectedMessage 'FFmpeg vendor verification failed: FFMPEG-VENDOR-MANIFEST.json does not match deterministic generated text.' -Action {
         [byte[]] $bad = [Text.UTF8Encoding]::new($false).GetBytes((New-FfmpegVendorManifestText -Lock $Lock) + " `n")
         Assert-FfmpegVendorManifestBytes -ActualBytes $bad -Lock $Lock
+    }
+
+    $temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ('maomi-ffmpeg-selftest-' + [guid]::NewGuid().ToString('N'))
+    $fixtureRoot = Join-Path $temporaryRoot 'repository'
+    $fixtureZip = Join-Path $temporaryRoot 'approved-fixture.zip'
+    $mutationZip = Join-Path $temporaryRoot 'mutation.zip'
+    try
+    {
+        [IO.Directory]::CreateDirectory($fixtureRoot) | Out-Null
+        New-FfmpegVendorZipFixture -Lock $Lock -RepositoryRoot $RepositoryRoot -FixtureRoot $fixtureRoot -ZipPath $fixtureZip
+        $fixtureLock = Copy-FfmpegVendorJsonObject -Value $Lock
+        Set-FfmpegVendorFixtureArchiveIdentity -Lock $fixtureLock -ZipPath $fixtureZip
+        Assert-FfmpegVendorZip -ZipPath $fixtureZip -Lock $fixtureLock -RepositoryRoot $fixtureRoot
+
+        foreach ($suffix in @('.exe', '.lib', '.a', '.o'))
+        {
+            [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+            $extraPath = $Lock.archive.rootEntry + '/bin/negative' + $suffix
+            Add-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $extraPath -Bytes ([byte[]] @(1))
+            $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
+            Set-FfmpegVendorFixtureArchiveIdentity -Lock $bad -ZipPath $mutationZip
+            Invoke-FfmpegVendorExpectedFailure -Name "ZIP extra $suffix" -ExpectedMessage 'FFmpeg vendor verification failed: ZIP entry list has 225 entries, expected 224.' -Action {
+                Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
+            }
+        }
+
+        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        $missingPath = $Lock.archive.rootEntry + '/bin/ffmpeg.exe'
+        Remove-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $missingPath
+        $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
+        Set-FfmpegVendorFixtureArchiveIdentity -Lock $bad -ZipPath $mutationZip
+        Invoke-FfmpegVendorExpectedFailure -Name 'ZIP missing member' -ExpectedMessage 'FFmpeg vendor verification failed: ZIP entry list has 223 entries, expected 224.' -Action {
+            Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
+        }
+
+        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath ($Lock.archive.rootEntry + '/bin/ffprobe.exe') -Bytes ([byte[]] @(77))
+        $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
+        $bad.archive.length = [long] (Get-Item -LiteralPath $mutationZip).Length
+        $actualArchiveHash = Get-FfmpegVendorFileHash -Path $mutationZip
+        Invoke-FfmpegVendorExpectedFailure -Name 'ZIP whole hash' -ExpectedMessage "FFmpeg vendor verification failed: Approved vendor ZIP has SHA-256 $actualArchiveHash, expected $($fixtureLock.archive.sha256)." -Action {
+            Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
+        }
+
+        $firstAdmitted = $Lock.archive.admittedFiles[0]
+        [byte[]] $firstMemberBytes = Read-FfmpegVendorZipFixtureEntry -ZipPath $fixtureZip -EntryPath $firstAdmitted.archivePath
+        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        [byte[]] $shortMemberBytes = [byte[]]::new($firstMemberBytes.Length - 1)
+        [Array]::Copy($firstMemberBytes, $shortMemberBytes, $shortMemberBytes.Length)
+        Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $shortMemberBytes
+        $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
+        Set-FfmpegVendorFixtureArchiveIdentity -Lock $bad -ZipPath $mutationZip
+        Invoke-FfmpegVendorExpectedFailure -Name 'ZIP member length' -ExpectedMessage "FFmpeg vendor verification failed: Approved ZIP member '$($firstAdmitted.archivePath)' has the wrong length." -Action {
+            Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
+        }
+
+        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        [byte[]] $wrongHashBytes = $firstMemberBytes.Clone()
+        $wrongHashBytes[0] = if ($wrongHashBytes[0] -eq 0) { 1 } else { 0 }
+        Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $wrongHashBytes
+        $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
+        Set-FfmpegVendorFixtureArchiveIdentity -Lock $bad -ZipPath $mutationZip
+        Invoke-FfmpegVendorExpectedFailure -Name 'ZIP member hash' -ExpectedMessage "FFmpeg vendor verification failed: Approved ZIP member '$($firstAdmitted.archivePath)' has the wrong SHA-256." -Action {
+            Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
+        }
+
+        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        [byte[]] $badMachineBytes = $firstMemberBytes.Clone()
+        $peOffset = [int] (Read-FfmpegVendorUInt32 -Bytes $badMachineBytes -Offset 0x3C -Context 'negative PE machine fixture DOS e_lfanew')
+        [Array]::Copy([BitConverter]::GetBytes([uint16] 0x14C), 0, $badMachineBytes, $peOffset + 4, 2)
+        Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $badMachineBytes
+        $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
+        Set-FfmpegVendorFixtureArchiveIdentity -Lock $bad -ZipPath $mutationZip
+        Set-FfmpegVendorFixtureAdmittedIdentity -Lock $bad -ArchivePath $firstAdmitted.archivePath -Bytes $badMachineBytes
+        Invoke-FfmpegVendorExpectedFailure -Name 'ZIP PE machine' -ExpectedMessage "FFmpeg vendor verification failed: PE machine changed for '$($firstLibrary.fileName)'." -Action {
+            Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
+        }
+
+        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        [byte[]] $badDependencyBytes = $firstMemberBytes.Clone()
+        Replace-FfmpegVendorAsciiBytes -Bytes $badDependencyBytes -Original 'avcodec-61.dll' -Replacement 'zzcodec-61.dll'
+        Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $badDependencyBytes
+        $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
+        Set-FfmpegVendorFixtureArchiveIdentity -Lock $bad -ZipPath $mutationZip
+        Set-FfmpegVendorFixtureAdmittedIdentity -Lock $bad -ArchivePath $firstAdmitted.archivePath -Bytes $badDependencyBytes
+        $bad.libraries[0].imports = @($bad.libraries[0].imports | ForEach-Object { if ($_ -ceq 'avcodec-61.dll') { 'zzcodec-61.dll' } else { $_ } })
+        Invoke-FfmpegVendorExpectedFailure -Name 'ZIP PE missing dependency' -ExpectedMessage "FFmpeg vendor verification failed: vendored dependency graph for '$($firstLibrary.fileName)' has a different count." -Action {
+            Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
+        }
+
+        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        [byte[]] $badExportBytes = $firstMemberBytes.Clone()
+        Replace-FfmpegVendorAsciiBytes -Bytes $badExportBytes -Original 'av_find_best_stream' -Replacement 'av_find_best_strean'
+        Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $firstAdmitted.archivePath -Bytes $badExportBytes
+        $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
+        Set-FfmpegVendorFixtureArchiveIdentity -Lock $bad -ZipPath $mutationZip
+        Set-FfmpegVendorFixtureAdmittedIdentity -Lock $bad -ArchivePath $firstAdmitted.archivePath -Bytes $badExportBytes
+        Invoke-FfmpegVendorExpectedFailure -Name 'ZIP PE required export' -ExpectedMessage "FFmpeg vendor verification failed: '$($firstLibrary.fileName)' is missing required export 'av_find_best_stream'." -Action {
+            Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
+        }
+
+        $configurationAdmitted = @($Lock.archive.admittedFiles | Where-Object destination -ceq 'runtimes/win-x64/native/avutil-59.dll')[0]
+        [byte[]] $configurationBytes = Read-FfmpegVendorZipFixtureEntry -ZipPath $fixtureZip -EntryPath $configurationAdmitted.archivePath
+        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        [byte[]] $badConfigurationBytes = $configurationBytes.Clone()
+        Replace-FfmpegVendorAsciiBytes -Bytes $badConfigurationBytes -Original '--enable-libaom' -Replacement '--enable-libaon'
+        Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $configurationAdmitted.archivePath -Bytes $badConfigurationBytes
+        $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
+        Set-FfmpegVendorFixtureArchiveIdentity -Lock $bad -ZipPath $mutationZip
+        Set-FfmpegVendorFixtureAdmittedIdentity -Lock $bad -ArchivePath $configurationAdmitted.archivePath -Bytes $badConfigurationBytes
+        Invoke-FfmpegVendorExpectedFailure -Name 'ZIP configuration exact text' -ExpectedMessage 'FFmpeg vendor verification failed: embedded FFmpeg configuration does not match the locked exact text.' -Action {
+            Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
+        }
+
+        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        [byte[]] $duplicateConfigurationText = [Text.Encoding]::ASCII.GetBytes($Lock.capabilities.configuration.text)
+        [byte[]] $duplicateConfigurationBytes = [byte[]]::new($configurationBytes.Length + $duplicateConfigurationText.Length + 1)
+        [Array]::Copy($configurationBytes, 0, $duplicateConfigurationBytes, 0, $configurationBytes.Length)
+        [Array]::Copy($duplicateConfigurationText, 0, $duplicateConfigurationBytes, $configurationBytes.Length + 1, $duplicateConfigurationText.Length)
+        Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $configurationAdmitted.archivePath -Bytes $duplicateConfigurationBytes
+        $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
+        Set-FfmpegVendorFixtureArchiveIdentity -Lock $bad -ZipPath $mutationZip
+        Set-FfmpegVendorFixtureAdmittedIdentity -Lock $bad -ArchivePath $configurationAdmitted.archivePath -Bytes $duplicateConfigurationBytes
+        Invoke-FfmpegVendorExpectedFailure -Name 'ZIP duplicate configuration' -ExpectedMessage 'FFmpeg vendor verification failed: embedded FFmpeg configuration does not contain exactly one FFmpeg configuration string.' -Action {
+            Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
+        }
+
+        $licenseAdmitted = @($Lock.archive.admittedFiles | Where-Object kind -ceq 'license')[0]
+        [byte[]] $licenseBytes = Read-FfmpegVendorZipFixtureEntry -ZipPath $fixtureZip -EntryPath $licenseAdmitted.archivePath
+        [IO.File]::Copy($fixtureZip, $mutationZip, $true)
+        [byte[]] $badLicenseBytes = $licenseBytes.Clone()
+        Replace-FfmpegVendorAsciiBytes -Bytes $badLicenseBytes -Original 'GNU LESSER GENERAL PUBLIC LICENSE' -Replacement 'GNU LESSER GENERAL PUBLIC LICENSx'
+        Write-FfmpegVendorZipFixtureEntry -ZipPath $mutationZip -EntryPath $licenseAdmitted.archivePath -Bytes $badLicenseBytes
+        $bad = Copy-FfmpegVendorJsonObject -Value $fixtureLock
+        Set-FfmpegVendorFixtureArchiveIdentity -Lock $bad -ZipPath $mutationZip
+        Set-FfmpegVendorFixtureAdmittedIdentity -Lock $bad -ArchivePath $licenseAdmitted.archivePath -Bytes $badLicenseBytes
+        Invoke-FfmpegVendorExpectedFailure -Name 'ZIP legal marker' -ExpectedMessage "FFmpeg vendor verification failed: Approved ZIP license '$($licenseAdmitted.archivePath)' is missing marker 'GNU LESSER GENERAL PUBLIC LICENSE'." -Action {
+            Assert-FfmpegVendorZip -ZipPath $mutationZip -Lock $bad -RepositoryRoot $fixtureRoot
+        }
+    }
+    finally
+    {
+        if ([IO.Directory]::Exists($temporaryRoot))
+        {
+            [IO.Directory]::Delete($temporaryRoot, $true)
+        }
     }
 }
 

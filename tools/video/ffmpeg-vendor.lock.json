@@ -1,11 +1,22 @@
 {
-  "schemaVersion": 1,
-  "profile": "maomi-ffmpeg-win-x64-lgpl-v1",
+  "schemaVersion": 2,
+  "profile": "maomi-ffmpeg-win-x64-lgpl-v2",
   "archive": {
     "fileName": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip",
     "length": 55500099,
     "sha256": "A5B24188A1A7C3D4A7A1295BD597F35AD5EF7757796E6A8DB1CC1B922FF84E16",
     "rootEntry": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1",
+    "origin": {
+      "publisher": "FFmpeg-Builds (BtbN)",
+      "releaseUrl": "https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2025-03-31-12-55",
+      "downloadUrl": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2025-03-31-12-55/ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip"
+    },
+    "entryAllowlist": {
+      "path": "tools/video/ffmpeg-vendor.archive-entries.txt",
+      "entryCount": 224,
+      "length": 17034,
+      "sha256": "11BB9624E951E2431683A746B8545F5188C7431B02DB4049DE48528493F19C63"
+    },
     "admittedFiles": [
       {
         "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1/bin/avformat-61.dll",
@@ -44,7 +55,7 @@
       },
       {
         "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1/LICENSE.txt",
-        "destination": "notices/LGPL-2.1-or-later.txt",
+        "destination": "notices/LGPL-3.0-or-later.txt",
         "kind": "license",
         "length": 7651,
         "sha256": "DA7EABB7BAFDF7D3AE5E9F223AA5BDC1EECE45AC569DC21B3B037520B4464768"
@@ -55,7 +66,8 @@
     "ffmpegVersion": "7.1.1",
     "buildIdentity": "n7.1.1-5-g276bd388f3-20250331",
     "tag": "n7.1.1",
-    "sourceRevision": "276bd388f3",
+    "sourceRevision": "276bd388f33b5071799691aee6e0cd99c7133d61",
+    "sourceRevisionShort": "276bd388f3",
     "commitsAfterTag": 5,
     "buildTimestamp": 1743424474,
     "buildDateUtc": "2025-03-31T12:34:34Z",
@@ -243,6 +255,7 @@
       "requiredExports": [
         "av_dict_free",
         "av_dict_set",
+        "av_display_rotation_get",
         "av_frame_alloc",
         "av_frame_free",
         "av_frame_unref",
@@ -358,6 +371,7 @@
     "configuration": {
       "library": "avutil-59.dll",
       "sha256": "59B7885BC436F304CF5DD14D0E67BEDCFECF6153E95566817E3659C9BBD22344",
+      "text": "--prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=x86_64-w64-mingw32- --arch=x86_64 --target-os=mingw32 --enable-version3 --disable-debug --enable-shared --disable-static --disable-w32threads --enable-pthreads --enable-iconv --enable-zlib --enable-libfreetype --enable-libfribidi --enable-gmp --enable-libxml2 --enable-lzma --enable-fontconfig --enable-libharfbuzz --enable-libvorbis --enable-opencl --disable-libpulse --enable-libvmaf --disable-libxcb --disable-xlib --enable-amf --enable-libaom --enable-libaribb24 --disable-avisynth --enable-chromaprint --enable-libdav1d --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribcaption --enable-libass --enable-libbluray --enable-libjxl --enable-libmp3lame --enable-libopus --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --enable-librav1e --disable-librubberband --enable-schannel --enable-sdl2 --enable-libsnappy --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --disable-libdrm --enable-vaapi --disable-libvidstab --enable-vulkan --enable-libshaderc --enable-libplacebo --enable-libvvenc --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg --enable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs=-lgomp --extra-ldflags=-pthread --extra-ldexeflags= --cc=x86_64-w64-mingw32-gcc --cxx=x86_64-w64-mingw32-g++ --ar=x86_64-w64-mingw32-gcc-ar --ranlib=x86_64-w64-mingw32-gcc-ranlib --nm=x86_64-w64-mingw32-gcc-nm --extra-version=20250331",
       "requiredTokens": [
         "--enable-version3",
         "--enable-shared",
@@ -409,8 +423,10 @@
         "size": 472,
         "alignment": 8,
         "fields": [
+          { "name": "nb_streams", "offset": 44 },
           { "name": "streams", "offset": 48 },
           { "name": "duration", "offset": 104 },
+          { "name": "flags", "offset": 128 },
           { "name": "interrupt_callback", "offset": 216 }
         ]
       },
@@ -419,11 +435,15 @@
         "size": 232,
         "alignment": 8,
         "fields": [
+          { "name": "index", "offset": 8 },
+          { "name": "id", "offset": 12 },
           { "name": "codecpar", "offset": 16 },
           { "name": "time_base", "offset": 32 },
           { "name": "duration", "offset": 48 },
+          { "name": "sample_aspect_ratio", "offset": 72 },
           { "name": "avg_frame_rate", "offset": 88 },
-          { "name": "sample_aspect_ratio", "offset": 72 }
+          { "name": "side_data", "offset": 200 },
+          { "name": "nb_side_data", "offset": 208 }
         ]
       },
       {
@@ -431,10 +451,19 @@
         "size": 176,
         "alignment": 8,
         "fields": [
+          { "name": "codec_type", "offset": 0 },
+          { "name": "codec_id", "offset": 4 },
+          { "name": "codec_tag", "offset": 8 },
+          { "name": "extradata", "offset": 16 },
+          { "name": "extradata_size", "offset": 24 },
+          { "name": "coded_side_data", "offset": 32 },
+          { "name": "nb_coded_side_data", "offset": 40 },
           { "name": "format", "offset": 44 },
+          { "name": "bit_rate", "offset": 48 },
           { "name": "width", "offset": 72 },
           { "name": "height", "offset": 76 },
-          { "name": "sample_aspect_ratio", "offset": 80 }
+          { "name": "sample_aspect_ratio", "offset": 80 },
+          { "name": "framerate", "offset": 88 }
         ]
       },
       {
@@ -443,8 +472,25 @@
         "alignment": 8,
         "fields": [
           { "name": "pts", "offset": 8 },
+          { "name": "dts", "offset": 16 },
+          { "name": "data", "offset": 24 },
+          { "name": "size", "offset": 32 },
           { "name": "stream_index", "offset": 36 },
-          { "name": "duration", "offset": 64 }
+          { "name": "flags", "offset": 40 },
+          { "name": "side_data", "offset": 48 },
+          { "name": "side_data_elems", "offset": 56 },
+          { "name": "duration", "offset": 64 },
+          { "name": "time_base", "offset": 96 }
+        ]
+      },
+      {
+        "name": "AVPacketSideData",
+        "size": 24,
+        "alignment": 8,
+        "fields": [
+          { "name": "data", "offset": 0 },
+          { "name": "size", "offset": 8 },
+          { "name": "type", "offset": 16 }
         ]
       },
       {
@@ -454,11 +500,15 @@
         "fields": [
           { "name": "data", "offset": 0 },
           { "name": "linesize", "offset": 64 },
+          { "name": "extended_data", "offset": 96 },
           { "name": "width", "offset": 104 },
           { "name": "height", "offset": 108 },
           { "name": "format", "offset": 116 },
+          { "name": "sample_aspect_ratio", "offset": 128 },
           { "name": "pts", "offset": 136 },
-          { "name": "best_effort_timestamp", "offset": 320 }
+          { "name": "flags", "offset": 292 },
+          { "name": "best_effort_timestamp", "offset": 320 },
+          { "name": "duration", "offset": 432 }
         ]
       },
       {
@@ -489,29 +539,53 @@
           { "name": "opaque", "offset": 8 }
         ]
       }
+    ],
+    "enums": [
+      {
+        "name": "AVPacketSideDataType",
+        "underlyingType": "int",
+        "members": [
+          { "name": "AV_PKT_DATA_DISPLAYMATRIX", "value": 5 }
+        ]
+      }
+    ],
+    "constants": [
+      { "name": "AV_PKT_FLAG_KEY", "type": "int", "value": 1 },
+      { "name": "AV_PKT_FLAG_CORRUPT", "type": "int", "value": 2 },
+      { "name": "AV_FRAME_FLAG_CORRUPT", "type": "int", "value": 1 },
+      { "name": "AV_FRAME_FLAG_KEY", "type": "int", "value": 2 },
+      { "name": "AV_FRAME_FLAG_DISCARD", "type": "int", "value": 4 },
+      { "name": "AV_FRAME_FLAG_INTERLACED", "type": "int", "value": 8 },
+      { "name": "AV_FRAME_FLAG_TOP_FIELD_FIRST", "type": "int", "value": 16 }
     ]
   },
   "legal": {
     "paths": [
       "notices/FFMPEG-COPYRIGHT.txt",
       "notices/FFMPEG-SOURCE-OFFER.md",
-      "notices/LGPL-2.1-or-later.txt"
+      "notices/LGPL-3.0-or-later.txt",
+      "notices/GPL-3.0-or-later.txt"
     ],
     "files": [
       {
         "path": "notices/FFMPEG-COPYRIGHT.txt",
-        "length": 1186,
-        "sha256": "4EE858191331BFB7D090F5870661A5BC961518A0B91E2BEE7385B9FDF8B7CD74"
+        "length": 1423,
+        "sha256": "2BF98A01C865C6E4FC35552BC527497B904F48225FBB3E61A96020D42C2EC93A"
       },
       {
         "path": "notices/FFMPEG-SOURCE-OFFER.md",
-        "length": 2505,
-        "sha256": "7D1F163E5DC6A9B6D0E86621A709FB28168F596E0E7A8083EF802E82D400BA51"
+        "length": 6207,
+        "sha256": "142A1ED1E46574AEFB1382404F26D076231068A0EB13AE996748AD7B815291F2"
       },
       {
-        "path": "notices/LGPL-2.1-or-later.txt",
+        "path": "notices/LGPL-3.0-or-later.txt",
         "length": 7651,
         "sha256": "DA7EABB7BAFDF7D3AE5E9F223AA5BDC1EECE45AC569DC21B3B037520B4464768"
+      },
+      {
+        "path": "notices/GPL-3.0-or-later.txt",
+        "length": 35147,
+        "sha256": "8CEB4B9EE5ADEDDE47B31E975C1D90C73AD27B6B165A1DCD80C7C545EB65B903"
       }
     ],
     "copyright": {
@@ -520,27 +594,36 @@
     },
     "source": {
       "repository": "https://git.ffmpeg.org/ffmpeg.git",
-      "revision": "276bd388f3",
+      "revision": "276bd388f33b5071799691aee6e0cd99c7133d61",
+      "revisionShort": "276bd388f3",
+      "commitUrl": "https://git.ffmpeg.org/gitweb/ffmpeg.git/commit/?id=276bd388f33b5071799691aee6e0cd99c7133d61",
+      "snapshotUrl": "https://git.ffmpeg.org/gitweb/ffmpeg.git/snapshot/276bd388f33b5071799691aee6e0cd99c7133d61.tar.gz",
       "buildIdentity": "n7.1.1-5-g276bd388f3-20250331",
-      "completeness": "corresponding-source-not-provided",
+      "completeness": "corresponding-source-offered-on-request",
       "sourceArchiveIncluded": false,
       "limitations": [
-        "The vendor archive identifies only a short revision fragment and contains no source tree.",
-        "The vendor archive contains no configure invocation, build scripts, toolchain manifest, SBOM, or third-party notices.",
-        "The release cannot claim complete LGPL source-offer compliance until exact corresponding source and distribution materials are independently supplied."
+        "The vendor archive contains no source tree or BtbN build scripts.",
+        "The embedded configure text identifies options but does not prove dependency revisions or toolchain versions.",
+        "Recipients can request the complete corresponding source and build information through the locked project issue URL."
       ]
+    },
+    "offer": {
+      "packageId": "Maomi.LLM.Runtime.Vision.Video.FFmpeg",
+      "packageVersion": "0.1.5",
+      "requestUrl": "https://github.com/whuanle/maomi_llm/issues",
+      "validityYears": 3
     }
   },
   "generated": {
     "abiConstants": {
       "path": "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegAbiConstants.g.cs",
-      "sha256": "66F5D4ED098121267C17ED38DD40B29B3C2C516514D8EC5AFB0B93E3546C6953",
+      "sha256": "324E0073DB709B092B02719273B7316AD0EE0788A579F4889C93A93141A5B7D4",
       "encoding": "UTF-8-no-BOM",
       "lineEndings": "LF"
     },
     "manifest": {
       "path": "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json",
-      "sha256": "15306C2CD8C4EDEEDA7DB275268B0BE9C23085075E021C4435FCF5EDFB0DE5D5",
+      "sha256": "6B2DAFBE88310EF36E81F1AD39185ED0A31AC48A732E757252085317C3E411D2",
       "encoding": "UTF-8-no-BOM",
       "lineEndings": "LF"
     }

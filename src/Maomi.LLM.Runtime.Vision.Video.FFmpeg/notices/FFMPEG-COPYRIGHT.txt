@@ -2,19 +2,24 @@ FFmpeg copyright and legal notice
 =================================
 
 FFmpeg 7.1.1 is Copyright (C) 2000-2025 the
-FFmpeg Project developers and contributors. The five shared libraries in this package report the exact build
-identity n7.1.1-5-g276bd388f3-20250331 and the short source revision fragment
-276bd388f3. The build is five commits after n7.1.1; the supplied vendor archive
-does not establish a full 40-character commit object.
+FFmpeg Project developers and contributors. The five shared libraries in this
+package report the build identity n7.1.1-5-g276bd388f3-20250331. The full
+corresponding upstream revision is
+276bd388f33b5071799691aee6e0cd99c7133d61, five commits after n7.1.1.
 
 The shared libraries are licensed under the GNU Lesser General Public License
 version 3 or later (LGPL-3.0-or-later). This matches the copyright resources
-embedded in each DLL and the archive's LICENSE.txt. The frozen repository file
-name LGPL-2.1-or-later.txt is retained for compatibility, but that file contains
-the archive's LGPL version 3 text rather than LGPL version 2.1.
+embedded in each DLL and the vendor archive's LICENSE.txt. The package includes
+the exact LGPL version 3 text as LGPL-3.0-or-later.txt and the GNU General
+Public License version 3 text as GPL-3.0-or-later.txt.
 
-The vendor archive contains no source tree, build scripts, separate GPL version 3
-text, per-file copyright inventory, SBOM, third-party notices, or written source
-offer. FFMPEG-SOURCE-OFFER.md therefore records the exact available identity and
-the remaining source-distribution limitations; it must not be read as a claim
-that complete corresponding source was supplied.
+FFMPEG-SOURCE-OFFER.md is the written three-year offer for corresponding source
+for package Maomi.LLM.Runtime.Vision.Video.FFmpeg 0.1.5. It identifies the vendor
+release, official source commit and snapshot, archive/configuration hashes, full
+configure command, request URL, and replacement boundary.
+
+The embedded configure command identifies build options and option-related
+fingerprints, but it does not by itself prove the revisions of every dependency
+or toolchain component. Requests for corresponding source must therefore preserve
+and verify the dependency and toolchain evidence supplied in the release's source
+fulfillment material rather than infer it from the command alone.

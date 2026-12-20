@@ -1,36 +1,72 @@
-# FFmpeg source and relink notice
+# FFmpeg written offer for corresponding source
 
-## Pinned binary identity
+## Covered distribution
 
-The Windows x64 shared libraries are from this vendor archive:
+This written offer applies to the FFmpeg 7.1.1 Windows x64 shared libraries in
+NuGet package `Maomi.LLM.Runtime.Vision.Video.FFmpeg`, version `0.1.5`.
 
-- package: `ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip`
-- archive SHA-256: `A5B24188A1A7C3D4A7A1295BD597F35AD5EF7757796E6A8DB1CC1B922FF84E16`
+The binary archive is:
+
+- vendor package: `ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip`
+- vendor release: https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2025-03-31-12-55
+- vendor download: https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2025-03-31-12-55/ffmpeg-n7.1.1-5-g276bd388f3-win64-lgpl-shared-7.1.zip
+- vendor package SHA-256: `A5B24188A1A7C3D4A7A1295BD597F35AD5EF7757796E6A8DB1CC1B922FF84E16`
 - embedded build identity: `n7.1.1-5-g276bd388f3-20250331`
+- full corresponding FFmpeg revision: `276bd388f33b5071799691aee6e0cd99c7133d61`
 - upstream tag relation: five commits after `n7.1.1`
-- reported source revision fragment: `276bd388f3`
 - PE timestamp: `2025-03-31T12:34:34Z`
 - license reported by the archive and DLLs: `LGPL-3.0-or-later`
+- configuration SHA-256: `59B7885BC436F304CF5DD14D0E67BEDCFECF6153E95566817E3659C9BBD22344`
 
-The public upstream repository is `https://git.ffmpeg.org/ffmpeg.git`. The
-archive reports only the abbreviated revision above; this notice does not claim
-that the fragment is an independently verified full commit identifier.
+Official upstream source locations for the exact revision are:
 
-## Corresponding-source status
+- repository: https://git.ffmpeg.org/ffmpeg.git
+- commit: https://git.ffmpeg.org/gitweb/ffmpeg.git/commit/?id=276bd388f33b5071799691aee6e0cd99c7133d61
+- snapshot: https://git.ffmpeg.org/gitweb/ffmpeg.git/snapshot/276bd388f33b5071799691aee6e0cd99c7133d61.tar.gz
 
-The approved binary archive supplies no source tree, build scripts, configure
-invocation, toolchain manifest, SBOM, per-file third-party notices, or separate
-source-offer archive. It consequently cannot by itself prove the complete
-corresponding source, optional dependencies, and build inputs used for the shared
-libraries. The archive also does not include a separate copy of the GNU GPL
-version 3 text referenced by LGPL version 3.
+## Exact configure command
 
-No maintainer should distribute this payload as a complete LGPL source-offer
-package until the exact 40-character corresponding revision, complete source and
-build inputs, configuration, dependency provenance, required license notices,
-and a valid source-delivery mechanism have been independently supplied and
-verified. The frozen `LGPL-2.1-or-later.txt` filename is historical; its contents
-are the LGPL version 3 document delivered by this archive.
+The 1,881-byte configure command embedded in the approved binary build is:
+
+```text
+--prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=x86_64-w64-mingw32- --arch=x86_64 --target-os=mingw32 --enable-version3 --disable-debug --enable-shared --disable-static --disable-w32threads --enable-pthreads --enable-iconv --enable-zlib --enable-libfreetype --enable-libfribidi --enable-gmp --enable-libxml2 --enable-lzma --enable-fontconfig --enable-libharfbuzz --enable-libvorbis --enable-opencl --disable-libpulse --enable-libvmaf --disable-libxcb --disable-xlib --enable-amf --enable-libaom --enable-libaribb24 --disable-avisynth --enable-chromaprint --enable-libdav1d --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribcaption --enable-libass --enable-libbluray --enable-libjxl --enable-libmp3lame --enable-libopus --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --enable-librav1e --disable-librubberband --enable-schannel --enable-sdl2 --enable-libsnappy --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --disable-libdrm --enable-vaapi --disable-libvidstab --enable-vulkan --enable-libshaderc --enable-libplacebo --enable-libvvenc --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg --enable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs=-lgomp --extra-ldflags=-pthread --extra-ldexeflags= --cc=x86_64-w64-mingw32-gcc --cxx=x86_64-w64-mingw32-g++ --ar=x86_64-w64-mingw32-gcc-ar --ranlib=x86_64-w64-mingw32-gcc-ranlib --nm=x86_64-w64-mingw32-gcc-nm --extra-version=20250331
+```
+
+The embedded configuration identifies the selected options and enables the
+configuration fingerprint above. It does not by itself prove the revisions of
+every dependency, cross-compiler, linker, assembler, script, patch, or other
+toolchain input used to produce the shared libraries. A source fulfillment must
+therefore identify and preserve the exact dependency and toolchain revisions and
+other complete build inputs; they must not be inferred from this command alone.
+
+## Written three-year offer
+
+For the covered non-source distributions, the distributor offers to provide to
+any person who possesses the corresponding object code, at no charge, the
+complete Corresponding Source needed to regenerate, install, and run the covered
+libraries under their applicable GPLv3/LGPLv3 terms. This offer remains valid for
+at least three years after each applicable distribution of
+`Maomi.LLM.Runtime.Vision.Video.FFmpeg` version `0.1.5` and remains valid for as
+long as spare parts or customer support are offered for an applicable product
+model distributed with that package.
+
+Submit a corresponding-source request at:
+
+https://github.com/whuanle/maomi_llm/issues
+
+The request should identify package `Maomi.LLM.Runtime.Vision.Video.FFmpeg`,
+version `0.1.5`, the build identity, and the full revision above. The source
+fulfillment must include the exact FFmpeg source, project and vendor build
+scripts, modifications and patches, complete configure/build instructions,
+verified dependency and toolchain revisions, generated build inputs, applicable
+license and copyright notices, and the installation information required to
+replace and use the libraries. Network source access is provided without charge.
+If physical transfer is required and permitted by the applicable license, the
+charge may be no more than the reasonable cost of physically performing that
+transfer.
+
+This offer covers the FFmpeg libraries distributed in this package. It does not
+assign LGPLv3 or GPLv3 to independently written Maomi C# code.
 
 ## Shared-library replacement boundary
 
