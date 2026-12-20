@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "name": "missing-pts",
+  "container": "h264",
+  "codec": "h264",
+  "profile": "Constrained Baseline",
+  "pixelFormat": "yuv420p",
+  "frameCount": 4,
+  "source": {
+    "bytes": 921600,
+    "frameSha256": [
+      "32f18b50860d30b438be9887eb1151d2bb59925eb8e719881bb4bf4758ecb0dc",
+      "2c7e2fb18ef293f524af784e9efe69bab354991ffe92fa06b3686d9443519f3c",
+      "1230afec5845e1f0314f4f0b02308406ac107a9fa6ac64dfe67f685ca01e9e18",
+      "62ad51a3f62ff656d8c6f909f675ce3ca151cdb60a5484ff0f96d290754309fb"
+    ]
+  },
+  "media": {
+    "file": "missing-pts.h264",
+    "bytes": 55084,
+    "sha256": "498651e1e441eca0bd94c2c6c5025c95f8037a0e10966398bcf398cf2359e19a"
+  },
+  "geometry": {
+    "encodedWidth": 320,
+    "encodedHeight": 240,
+    "displayWidth": 320,
+    "displayHeight": 240,
+    "decodedWidth": 320,
+    "decodedHeight": 240,
+    "strideBytes": 960,
+    "rotationDegrees": 0,
+    "sampleAspectRatioNumerator": 1,
+    "sampleAspectRatioDenominator": 1
+  },
+  "timing": {
+    "timeBaseNumerator": 1,
+    "timeBaseDenominator": 1,
+    "nominalFramesPerSecond": 25,
+    "durationTicks": null
+  },
+  "options": {
+    "maximumWidth": 1920,
+    "maximumHeight": 1080,
+    "maximumFrameBytes": 16777216,
+    "decoderThreads": 1
+  },
+  "frames": [
+    {
+      "number": 0,
+      "pts": null,
+      "epochPts": null,
+      "rgbLength": 230400,
+      "rgbSha256": "98c4d709bafc4d84948c17fc8d8751d4ffc8dd972f40120f21b657bac7d99221",
+      "keyFrame": true,
+      "boxes": []
+    },
+    {
+      "number": 1,
+      "pts": null,
+      "epochPts": null,
+      "rgbLength": 230400,
+      "rgbSha256": "19a1fde0e79eb32e16b20f13e2fc486a0e72eb7244e9dc9ec78d46713ab3e932",
+      "keyFrame": false,
+      "boxes": []
+    },
+    {
+      "number": 2,
+      "pts": null,
+      "epochPts": null,
+      "rgbLength": 230400,
+      "rgbSha256": "e00eae5e8d51f0f911f6e80d24c52397604a3d7b5f598fdfbeffcf00287ae554",
+      "keyFrame": false,
+      "boxes": []
+    },
+    {
+      "number": 3,
+      "pts": null,
+      "epochPts": null,
+      "rgbLength": 230400,
+      "rgbSha256": "fb5a1db3c0a17652104ca4fc6fea7c92985148e7df196853c33be32f8dd473a4",
+      "keyFrame": false,
+      "boxes": []
+    }
+  ],
+  "model": {
+    "bytes": 433,
+    "sha256": "ba40b6afa29b810f6d45308bbd301e22da0528a2b4632fb7f3ffa5936d81d7bf"
+  }
+}

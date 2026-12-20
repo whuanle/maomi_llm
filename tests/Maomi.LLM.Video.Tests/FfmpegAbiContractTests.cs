@@ -35,7 +35,7 @@ internal static class FfmpegAbiContractTests
 
         string manifestPath = Path.Combine(
             AppContext.BaseDirectory,
-            "runtimes", "win-x64", "native", "FFMPEG-VENDOR-MANIFEST.json");
+            "ffmpeg", "runtimes", "win-x64", "native", "FFMPEG-VENDOR-MANIFEST.json");
         byte[] bytes = File.ReadAllBytes(manifestPath);
         Check(bytes.Contains((byte)'\n') && !bytes.Contains((byte)'\r'),
             "The vendor manifest remains LF-only after checkout and copy.");

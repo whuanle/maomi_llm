@@ -9,6 +9,7 @@
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Video/Maomi.LLM.Runtime.Vision.Video.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Maomi.LLM.Runtime.Vision.Video.FFmpeg.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.StbImageSharp/Maomi.LLM.Runtime.Vision.StbImageSharp.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../../.gitattributes"
@@ -18,30 +19,33 @@
     <None Include="../Maomi.LLM.Yolo.Tests/fixtures/yolo_session_fixed.onnx"
           Link="fixtures/yolo_session_fixed.onnx"
           CopyToOutputDirectory="PreserveNewest" />
+    <None Include="fixtures/video/**/*"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/avformat-61.dll"
-          Link="runtimes/win-x64/native/avformat-61.dll"
+          Link="ffmpeg/runtimes/win-x64/native/avformat-61.dll"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/avcodec-61.dll"
-          Link="runtimes/win-x64/native/avcodec-61.dll"
+          Link="ffmpeg/runtimes/win-x64/native/avcodec-61.dll"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/avutil-59.dll"
-          Link="runtimes/win-x64/native/avutil-59.dll"
+          Link="ffmpeg/runtimes/win-x64/native/avutil-59.dll"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/swscale-8.dll"
-          Link="runtimes/win-x64/native/swscale-8.dll"
+          Link="ffmpeg/runtimes/win-x64/native/swscale-8.dll"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/swresample-5.dll"
-          Link="runtimes/win-x64/native/swresample-5.dll"
+          Link="ffmpeg/runtimes/win-x64/native/swresample-5.dll"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json"
-          Link="runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json"
+          Link="ffmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

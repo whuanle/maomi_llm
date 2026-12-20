@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "name": "unsupported",
+  "container": "avi",
+  "codec": "rawvideo",
+  "profile": "Raw",
+  "pixelFormat": "rgb24",
+  "frameCount": 0,
+  "source": {
+    "bytes": 460800,
+    "frameSha256": []
+  },
+  "media": {
+    "file": "unsupported.avi",
+    "bytes": 236210,
+    "sha256": "9c44b19662fed80d46f956b14d29b1c53d42c690fa49ee1c0bfbcb75589fa2ac"
+  },
+  "geometry": {
+    "encodedWidth": 320,
+    "encodedHeight": 240,
+    "displayWidth": 320,
+    "displayHeight": 240,
+    "decodedWidth": 320,
+    "decodedHeight": 240,
+    "strideBytes": 960,
+    "rotationDegrees": 0,
+    "sampleAspectRatioNumerator": 1,
+    "sampleAspectRatioDenominator": 1
+  },
+  "timing": {
+    "timeBaseNumerator": 1,
+    "timeBaseDenominator": 30,
+    "nominalFramesPerSecond": 30,
+    "durationTicks": 666666
+  },
+  "options": {
+    "maximumWidth": 1920,
+    "maximumHeight": 1080,
+    "maximumFrameBytes": 16777216,
+    "decoderThreads": 1
+  },
+  "frames": [],
+  "model": {
+    "bytes": 433,
+    "sha256": "ba40b6afa29b810f6d45308bbd301e22da0528a2b4632fb7f3ffa5936d81d7bf"
+  },
+  "failure": {
+    "nativeStatus": 0,
+    "error": "Unsupported",
+    "isRetryable": false
+  }
+}

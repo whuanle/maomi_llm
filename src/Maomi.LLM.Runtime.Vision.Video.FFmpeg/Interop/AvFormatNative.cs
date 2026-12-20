@@ -28,7 +28,7 @@ internal static unsafe partial class AvFormatNative
     [LibraryImport("avformat-61", EntryPoint = "avformat_open_input")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int OpenInput(
-        out AvFormatContextHandle context,
+        nint* context,
         byte* path,
         nint inputFormat,
         nint options);

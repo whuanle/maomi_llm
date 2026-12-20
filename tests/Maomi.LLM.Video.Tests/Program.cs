@@ -2,10 +2,11 @@ if (args is not ["--contracts"] and
     not ["--ownership-geometry"] and
     not ["--image-view"] and
     not ["--managed-session"] and
+    not ["--ffmpeg-file", _] and
     not ["--ffmpeg-abi"])
 {
     Console.Error.WriteLine(
-        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--image-view|--managed-session|--ffmpeg-abi");
+        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--image-view|--managed-session|--ffmpeg-file <model-directory>|--ffmpeg-abi");
     Environment.ExitCode = 2;
     return;
 }
@@ -28,6 +29,18 @@ else if (args is ["--managed-session"])
     using var fixture = new ManagedVideoFixture();
     await VideoQueueTests.RunAsync(fixture);
     await YoloVideoSessionTests.RunAsync(fixture);
+}
+else if (args is ["--ffmpeg-file", string modelDirectory])
+{
+    using Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLifetime
+        nativeLifetime =
+            Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLibrary.Initialize(
+                Path.Combine(AppContext.BaseDirectory, "ffmpeg"), "win-x64");
+    FfmpegFixtureSet fixtures = await FfmpegFixtureManifestTests.RunAsync(modelDirectory);
+    IReadOnlyList<FfmpegParityEvidence> evidence =
+        await FfmpegFileDecodeTests.RunAsync(fixtures, modelDirectory, CancellationToken.None);
+    await FfmpegFailureMappingTests.RunAsync(fixtures, CancellationToken.None);
+    FfmpegImageParityTests.Run(fixtures, evidence, modelDirectory);
 }
 else
 {

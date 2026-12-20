@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "generator": "direct-libav-csharp",
+  "nativeModules": [
+    "avutil-59.dll",
+    "swresample-5.dll",
+    "swscale-8.dll",
+    "avcodec-61.dll",
+    "avformat-61.dll"
+  ],
+  "nativeRoot": "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native",
+  "model": "artifacts/yolo-onnxruntime-package/review-verify/fixture/tiny.onnx",
+  "encoders": [
+    "libopenh264",
+    "hevc_nvenc",
+    "rawvideo"
+  ],
+  "forbiddenTools": [
+    "ffmpeg",
+    "ffprobe",
+    "C shim",
+    "CMake",
+    "AutoGen",
+    "system-path DLLs",
+    "alternate RID"
+  ],
+  "fixtures": [
+    {
+      "Name": "h264-1080p",
+      "file": "h264-1080p.mp4",
+      "Codec": "h264",
+      "Encoder": "libopenh264",
+      "Container": "mp4",
+      "Width": 1920,
+      "Height": 1080,
+      "FrameCount": 60,
+      "framesPerSecond": 30,
+      "sourceBytes": 373248000
+    },
+    {
+      "Name": "h265-1080p",
+      "file": "h265-1080p.mkv",
+      "Codec": "hevc",
+      "Encoder": "hevc_nvenc",
+      "Container": "matroska",
+      "Width": 1920,
+      "Height": 1080,
+      "FrameCount": 60,
+      "framesPerSecond": 30,
+      "sourceBytes": 373248000
+    },
+    {
+      "Name": "rotation",
+      "file": "rotation.mp4",
+      "Codec": "h264",
+      "Encoder": "libopenh264",
+      "Container": "mp4",
+      "Width": 320,
+      "Height": 240,
+      "FrameCount": 4,
+      "framesPerSecond": 30,
+      "sourceBytes": 921600
+    },
+    {
+      "Name": "sar",
+      "file": "sar.mp4",
+      "Codec": "h264",
+      "Encoder": "libopenh264",
+      "Container": "mp4",
+      "Width": 320,
+      "Height": 240,
+      "FrameCount": 4,
+      "framesPerSecond": 30,
+      "sourceBytes": 921600
+    },
+    {
+      "Name": "missing-pts",
+      "file": "missing-pts.h264",
+      "Codec": "h264",
+      "Encoder": "libopenh264",
+      "Container": "h264",
+      "Width": 320,
+      "Height": 240,
+      "FrameCount": 4,
+      "framesPerSecond": 30,
+      "sourceBytes": 921600
+    },
+    {
+      "Name": "vfr",
+      "file": "vfr.mp4",
+      "Codec": "h264",
+      "Encoder": "libopenh264",
+      "Container": "mp4",
+      "Width": 320,
+      "Height": 240,
+      "FrameCount": 6,
+      "framesPerSecond": 30,
+      "sourceBytes": 1382400
+    },
+    {
+      "Name": "stride",
+      "file": "stride.mp4",
+      "Codec": "h264",
+      "Encoder": "libopenh264",
+      "Container": "mp4",
+      "Width": 320,
+      "Height": 240,
+      "FrameCount": 4,
+      "framesPerSecond": 30,
+      "sourceBytes": 921600
+    },
+    {
+      "Name": "4k-downscale",
+      "file": "4k-downscale.mp4",
+      "Codec": "h264",
+      "Encoder": "libopenh264",
+      "Container": "mp4",
+      "Width": 3840,
+      "Height": 2160,
+      "FrameCount": 2,
+      "framesPerSecond": 30,
+      "sourceBytes": 49766400
+    },
+    {
+      "Name": "truncation",
+      "file": "truncation.mp4",
+      "Codec": "h264",
+      "Encoder": "libopenh264",
+      "Container": "mp4",
+      "Width": 320,
+      "Height": 240,
+      "FrameCount": 8,
+      "framesPerSecond": 30,
+      "sourceBytes": 1843200
+    },
+    {
+      "Name": "unsupported",
+      "file": "unsupported.avi",
+      "Codec": "rawvideo",
+      "Encoder": "rawvideo",
+      "Container": "avi",
+      "Width": 320,
+      "Height": 240,
+      "FrameCount": 2,
+      "framesPerSecond": 30,
+      "sourceBytes": 460800
+    },
+    {
+      "Name": "malformed",
+      "file": "malformed.bin",
+      "Codec": "unknown",
+      "Encoder": "none",
+      "Container": "none",
+      "Width": 1,
+      "Height": 1,
+      "FrameCount": 0,
+      "framesPerSecond": 30,
+      "sourceBytes": 93
+    }
+  ],
+  "pattern": "deterministic BT.601 RGB gradient with frame-dependent offset"
+}

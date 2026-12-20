@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "name": "truncation",
+  "container": "mp4",
+  "codec": "h264",
+  "profile": "Constrained Baseline",
+  "pixelFormat": "yuv420p",
+  "frameCount": 0,
+  "source": {
+    "bytes": 1843200,
+    "frameSha256": []
+  },
+  "media": {
+    "file": "truncation.mp4",
+    "bytes": 55931,
+    "sha256": "dbf693182429f87667f3c462466fee48bfc8968b5f4ba14d99cbd7214fac2a7f"
+  },
+  "geometry": {
+    "encodedWidth": 320,
+    "encodedHeight": 240,
+    "displayWidth": 320,
+    "displayHeight": 240,
+    "decodedWidth": 320,
+    "decodedHeight": 240,
+    "strideBytes": 960,
+    "rotationDegrees": 0,
+    "sampleAspectRatioNumerator": 1,
+    "sampleAspectRatioDenominator": 1
+  },
+  "timing": {
+    "timeBaseNumerator": 1,
+    "timeBaseDenominator": 30,
+    "nominalFramesPerSecond": 30,
+    "durationTicks": 2666666
+  },
+  "options": {
+    "maximumWidth": 1920,
+    "maximumHeight": 1080,
+    "maximumFrameBytes": 16777216,
+    "decoderThreads": 1
+  },
+  "frames": [],
+  "model": {
+    "bytes": 433,
+    "sha256": "ba40b6afa29b810f6d45308bbd301e22da0528a2b4632fb7f3ffa5936d81d7bf"
+  },
+  "failure": {
+    "nativeStatus": -541478725,
+    "error": "FormatError",
+    "isRetryable": false
+  }
+}

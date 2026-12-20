@@ -22,7 +22,7 @@ internal static class FfmpegNativeLibraryTests
     public static void Run()
     {
         string nativeSource = Path.Combine(
-            AppContext.BaseDirectory, "runtimes", "win-x64", "native");
+            AppContext.BaseDirectory, "ffmpeg", "runtimes", "win-x64", "native");
         Check(Directory.Exists(nativeSource), "RID-native test assets are present.");
 
         ExpectFfmpeg(CopyAndMutate(nativeSource, root => { }),

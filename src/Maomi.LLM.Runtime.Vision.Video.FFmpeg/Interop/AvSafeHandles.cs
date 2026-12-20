@@ -23,6 +23,15 @@ internal sealed unsafe partial class AvFormatContextHandle : SafeHandleZeroOrMin
         return handle;
     }
 
+    internal unsafe int OpenInput(byte* path, nint inputFormat, nint options)
+    {
+        nint pointer = handle;
+        int status = AvFormatNative.OpenInput(&pointer, path, inputFormat, options);
+        SetHandle(pointer);
+        allocated = false;
+        return status;
+    }
+
     internal static int SuccessfulReleaseCount =>
         Volatile.Read(ref successfulReleaseCount);
 

@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "name": "4k-downscale",
+  "container": "mp4",
+  "codec": "h264",
+  "profile": "High",
+  "pixelFormat": "yuv420p",
+  "frameCount": 2,
+  "source": {
+    "bytes": 49766400,
+    "frameSha256": [
+      "50f92ded85ce85e230b67a01ce098c25677571163f465874d56a541f923f3ea7",
+      "bc9ee5b02166aaf8f953c594fa3d8e973508bb422efc09babf7cd56420f01594"
+    ]
+  },
+  "media": {
+    "file": "4k-downscale.mp4",
+    "bytes": 1193504,
+    "sha256": "94487b88408a4b3d570e45f503bcf54e50e59339af70ccc8a0577ab99b0e4e49"
+  },
+  "geometry": {
+    "encodedWidth": 3840,
+    "encodedHeight": 2160,
+    "displayWidth": 3840,
+    "displayHeight": 2160,
+    "decodedWidth": 1920,
+    "decodedHeight": 1080,
+    "strideBytes": 5760,
+    "rotationDegrees": 0,
+    "sampleAspectRatioNumerator": 1,
+    "sampleAspectRatioDenominator": 1
+  },
+  "timing": {
+    "timeBaseNumerator": 1,
+    "timeBaseDenominator": 15360,
+    "nominalFramesPerSecond": 30,
+    "durationTicks": 666667
+  },
+  "options": {
+    "maximumWidth": 1920,
+    "maximumHeight": 1080,
+    "maximumFrameBytes": 16777216,
+    "decoderThreads": 1
+  },
+  "frames": [
+    {
+      "number": 0,
+      "pts": 0,
+      "epochPts": 0,
+      "rgbLength": 6220800,
+      "rgbSha256": "98eb147af87347cb71ead61a5b74766b2a9a7952b0647ce2be4b8c363761182f",
+      "keyFrame": true,
+      "boxes": []
+    },
+    {
+      "number": 1,
+      "pts": 512,
+      "epochPts": 512,
+      "rgbLength": 6220800,
+      "rgbSha256": "d520836785bb043a32b9f24509052f0d0ddbb9e143ccf02acb1e2d473d548b69",
+      "keyFrame": false,
+      "boxes": []
+    }
+  ],
+  "model": {
+    "bytes": 433,
+    "sha256": "ba40b6afa29b810f6d45308bbd301e22da0528a2b4632fb7f3ffa5936d81d7bf"
+  }
+}

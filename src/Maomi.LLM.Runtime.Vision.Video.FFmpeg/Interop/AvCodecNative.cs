@@ -50,7 +50,7 @@ internal static unsafe partial class AvCodecNative
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int SendPacket(
         AvCodecContextHandle context,
-        AvPacketHandle? packet);
+        nint packet);
 
     [LibraryImport("avcodec-61", EntryPoint = "avcodec_receive_frame")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

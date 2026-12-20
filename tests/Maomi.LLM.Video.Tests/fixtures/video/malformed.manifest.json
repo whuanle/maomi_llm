@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "name": "malformed",
+  "container": "none",
+  "codec": "unknown",
+  "profile": "Unknown",
+  "pixelFormat": "yuv420p",
+  "frameCount": 0,
+  "source": {
+    "bytes": 93,
+    "frameSha256": []
+  },
+  "media": {
+    "file": "malformed.bin",
+    "bytes": 32,
+    "sha256": "396ff313f5edeb8eb7c22bae8be698c1dc6827b1a23c39ee991099235e39d568"
+  },
+  "geometry": {
+    "encodedWidth": 1,
+    "encodedHeight": 1,
+    "displayWidth": 1,
+    "displayHeight": 1,
+    "decodedWidth": 1,
+    "decodedHeight": 1,
+    "strideBytes": 3,
+    "rotationDegrees": 0,
+    "sampleAspectRatioNumerator": 1,
+    "sampleAspectRatioDenominator": 1
+  },
+  "timing": {
+    "timeBaseNumerator": 1,
+    "timeBaseDenominator": 30,
+    "nominalFramesPerSecond": 30,
+    "durationTicks": 0
+  },
+  "options": {
+    "maximumWidth": 1920,
+    "maximumHeight": 1080,
+    "maximumFrameBytes": 16777216,
+    "decoderThreads": 1
+  },
+  "frames": [],
+  "model": {
+    "bytes": 433,
+    "sha256": "ba40b6afa29b810f6d45308bbd301e22da0528a2b4632fb7f3ffa5936d81d7bf"
+  },
+  "failure": {
+    "nativeStatus": -1094995529,
+    "error": "FormatError",
+    "isRetryable": false
+  }
+}
