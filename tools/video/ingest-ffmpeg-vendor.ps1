@@ -109,9 +109,13 @@ try
 
     Assert-FfmpegVendorPayload -Lock $lock -RepositoryRoot $stagingRepositoryRoot
     Install-FfmpegVendorStagedPayload -Lock $lock -RepositoryRoot $repositoryRoot -StagingRepositoryRoot $stagingRepositoryRoot -TransactionRoot $transactionRoot
-    Write-Host 'PASS FFmpeg vendor ingest.'
 }
-finally
+catch
 {
-    Remove-FfmpegVendorSafePath -Path $transactionRoot
+    $ingestFailure = $_
+    Complete-FfmpegVendorTransactionCleanup -TransactionRoot $transactionRoot -Failure $ingestFailure
+    throw
 }
+
+Complete-FfmpegVendorTransactionCleanup -TransactionRoot $transactionRoot
+Write-Host 'PASS FFmpeg vendor ingest.'

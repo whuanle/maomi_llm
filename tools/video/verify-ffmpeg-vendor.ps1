@@ -1687,6 +1687,62 @@ function Remove-FfmpegVendorSafePath
     Assert-FfmpegVendorNoReparseDestination -Path $fullPath
 }
 
+function Test-FfmpegVendorIncompleteRollback
+{
+    param(
+        [AllowNull()]
+        [object] $Failure
+    )
+
+    if ($null -eq $Failure)
+    {
+        return $false
+    }
+
+    [Exception] $exception = if ($Failure -is [System.Management.Automation.ErrorRecord])
+    {
+        $Failure.Exception
+    }
+    elseif ($Failure -is [Exception])
+    {
+        $Failure
+    }
+    else
+    {
+        $null
+    }
+
+    while ($null -ne $exception)
+    {
+        if ([bool] $exception.Data['FfmpegVendorRollbackIncomplete'])
+        {
+            return $true
+        }
+        $exception = $exception.InnerException
+    }
+    return $false
+}
+
+function Complete-FfmpegVendorTransactionCleanup
+{
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $TransactionRoot,
+        [AllowNull()]
+        [object] $Failure = $null
+    )
+
+    $transactionPath = [IO.Path]::GetFullPath($TransactionRoot)
+    if (Test-FfmpegVendorIncompleteRollback -Failure $Failure)
+    {
+        Write-Warning "FFmpeg vendor rollback was incomplete; recovery evidence retained at '$transactionPath'."
+        return
+    }
+
+    Remove-FfmpegVendorSafePath -Path $transactionPath
+}
+
 function Invoke-FfmpegVendorAtomicReplace
 {
     param(
@@ -1782,9 +1838,28 @@ function Invoke-FfmpegVendorAtomicReplace
                 $rollbackErrors += $_.Exception.Message
             }
         }
+        foreach ($state in $states)
+        {
+            try
+            {
+                $destinationExists = $null -ne (Get-Item -LiteralPath $state.DestinationPath -Force -ErrorAction SilentlyContinue)
+                $backupExists = $null -ne (Get-Item -LiteralPath $state.BackupPath -Force -ErrorAction SilentlyContinue)
+                Assert-FfmpegVendorCondition ($destinationExists -eq $state.HadOriginal) "Vendor rollback did not restore the expected destination state for '$($state.DestinationPath)'."
+                Assert-FfmpegVendorCondition (-not $backupExists) "Vendor rollback did not consume backup '$($state.BackupPath)'."
+            }
+            catch
+            {
+                $rollbackErrors += $_.Exception.Message
+            }
+        }
         if ($rollbackErrors.Count -gt 0)
         {
-            throw "FFmpeg vendor transaction failed and rollback was incomplete: $($transactionFailure.Exception.Message) Rollback errors: $($rollbackErrors -join ' | ')"
+            $rollbackException = [InvalidOperationException]::new(
+                "FFmpeg vendor transaction failed and rollback was incomplete: $($transactionFailure.Exception.Message) Rollback errors: $($rollbackErrors -join ' | ') Recovery root retained at '$transactionPath'.",
+                $transactionFailure.Exception)
+            $rollbackException.Data['FfmpegVendorRollbackIncomplete'] = $true
+            $rollbackException.Data['FfmpegVendorRecoveryRoot'] = $transactionPath
+            throw $rollbackException
         }
         throw
     }
@@ -2796,6 +2871,55 @@ function Invoke-FfmpegVendorNegativeMatrix
         }
         Assert-FfmpegVendorCondition ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($transactionLive)) -ceq 'original') 'Vendor transaction rollback did not restore the original file.'
         Assert-FfmpegVendorCondition (-not [IO.File]::Exists($transactionStaged)) 'Vendor transaction rollback unexpectedly restored the staging file.'
+        Complete-FfmpegVendorTransactionCleanup -TransactionRoot $transactionWork
+        Assert-FfmpegVendorCondition (-not [IO.Directory]::Exists($transactionWork)) 'Complete vendor rollback transaction root was not removed.'
+
+        $incompleteLive = Join-Path $temporaryRoot 'incomplete-live.txt'
+        $incompleteStaged = Join-Path $temporaryRoot 'incomplete-staged.txt'
+        $incompleteWork = Join-Path $temporaryRoot 'incomplete-transaction'
+        $incompleteBackup = Join-Path $incompleteWork 'backups/000'
+        $rollbackLock = [pscustomobject] @{ Stream = $null }
+        Write-FfmpegVendorBytes -Path $incompleteLive -Bytes ([Text.Encoding]::ASCII.GetBytes('original'))
+        Write-FfmpegVendorBytes -Path $incompleteStaged -Bytes ([Text.Encoding]::ASCII.GetBytes('replacement'))
+        $incompleteFailure = $null
+        try
+        {
+            try
+            {
+                Invoke-FfmpegVendorAtomicReplace -Replacements @(
+                    [pscustomobject] @{
+                        SourcePath = $incompleteStaged
+                        DestinationPath = $incompleteLive
+                    }
+                ) -TransactionRoot $incompleteWork -PostInstall {
+                    $rollbackLock.Stream = [IO.File]::Open($incompleteBackup, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+                    throw 'negative incomplete rollback verification'
+                }
+                throw 'FFmpeg vendor negative matrix failed: incomplete rollback did not fail.'
+            }
+            catch
+            {
+                $incompleteFailure = $_
+            }
+
+            Assert-FfmpegVendorCondition (Test-FfmpegVendorIncompleteRollback -Failure $incompleteFailure) 'Incomplete vendor rollback was not marked for recovery retention.'
+            Assert-FfmpegVendorCondition ($incompleteFailure.Exception.Message.Contains($incompleteWork)) 'Incomplete vendor rollback did not emit its recovery root.'
+            $recoveryWarnings = @()
+            Complete-FfmpegVendorTransactionCleanup -TransactionRoot $incompleteWork -Failure $incompleteFailure -WarningVariable recoveryWarnings
+            Assert-FfmpegVendorCondition ([IO.Directory]::Exists($incompleteWork)) 'Incomplete vendor rollback transaction root was removed.'
+            Assert-FfmpegVendorCondition ([IO.File]::Exists($incompleteBackup)) 'Incomplete vendor rollback backup was removed.'
+            Assert-FfmpegVendorCondition (@($recoveryWarnings | Where-Object { [string] $_ -clike ('*' + $incompleteWork + '*') }).Count -eq 1) 'Incomplete vendor rollback recovery warning did not identify the retained root.'
+            $rollbackLock.Stream.Dispose()
+            $rollbackLock.Stream = $null
+            Assert-FfmpegVendorCondition ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($incompleteBackup)) -ceq 'original') 'Incomplete vendor rollback backup contents changed.'
+        }
+        finally
+        {
+            if ($null -ne $rollbackLock.Stream)
+            {
+                $rollbackLock.Stream.Dispose()
+            }
+        }
 
         New-FfmpegVendorZipFixture -Lock $Lock -RepositoryRoot $RepositoryRoot -FixtureRoot $fixtureRoot -ZipPath $fixtureZip
         $fixtureLock = Copy-FfmpegVendorJsonObject -Value $Lock
