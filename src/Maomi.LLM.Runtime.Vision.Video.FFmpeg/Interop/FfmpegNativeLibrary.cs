@@ -9,10 +9,12 @@ using Maomi.LLM.Runtime.Models.Vision.Video.FFmpeg;
 
 namespace Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop;
 
-internal static unsafe class FfmpegNativeLibrary
+internal static unsafe partial class FfmpegNativeLibrary
 {
     private const string RequiredRid = "win-x64";
     private const string ManifestFileName = "FFMPEG-VENDOR-MANIFEST.json";
+    private const uint LoadLibrarySearchDllLoadDir = 0x00000100;
+    private const uint LoadLibrarySearchSystem32 = 0x00000800;
     private const string ExpectedManifestSha256 =
         "9B43300C24A9F3A528D5CBD7B083E72BF859920625937EC254499980350A19DE";
 
@@ -58,15 +60,16 @@ internal static unsafe class FfmpegNativeLibrary
     ];
 
     private static IReadOnlyList<string> loadedPaths = Array.Empty<string>();
-    private static IReadOnlyList<string> unloadedPaths = Array.Empty<string>();
     private static string? loadedRoot;
     private static bool resolverInstalled;
-    private static bool resolverUsed;
     private static bool networkInitialized;
     private static bool shutdown;
     private static int activeLifetimeCount;
     private static int networkInitializationCount;
     private static int networkDeinitializationCount;
+    private static Action<IReadOnlyDictionary<string, string>>? preLoadTestHook;
+    private static Action<string, IReadOnlyDictionary<string, string>>? moduleLoadedTestHook;
+    private static Action<IReadOnlyDictionary<string, string>>? nativeProbesTestHook;
 
     internal static IReadOnlyList<string> LoadedPaths
     {
@@ -74,15 +77,6 @@ internal static unsafe class FfmpegNativeLibrary
         {
             lock (Sync)
                 return loadedPaths;
-        }
-    }
-
-    internal static IReadOnlyList<string> UnloadedPaths
-    {
-        get
-        {
-            lock (Sync)
-                return unloadedPaths;
         }
     }
 
@@ -174,50 +168,65 @@ internal static unsafe class FfmpegNativeLibrary
                 }
             }
 
+            bool exactModuleLoaded = false;
             try
             {
                 Require(rid == RequiredRid, "rid");
                 Require(OperatingSystem.IsWindows() &&
                     RuntimeInformation.OSArchitecture == Architecture.X64, "host");
                 PackageLocation location = LocatePackage(packageRoot);
-
-                QualifiedPackage package = QualifyPackage(location);
-                var loadedModulePaths = new Dictionary<string, string>(
-                    StringComparer.Ordinal);
-                foreach (string fileName in LoadOrder)
+                var fileLocks = new List<FileStream>(Profiles.Length);
+                try
                 {
-                    string path = package.Paths[fileName];
-                    nint handle = NativeLibrary.Load(path);
-                    Require(handle != 0, "load");
-                    RetainedModules.Add(new RetainedModule(handle, path));
-                    ActiveHandles[fileName] = handle;
-                    ActiveHandles[Path.GetFileNameWithoutExtension(fileName)] = handle;
-                    string actualPath = GetLoadedModulePath(handle);
-                    Require(IsContainedBy(actualPath, package.RidRoot) &&
-                        StringEquals(actualPath, path), "loaded path");
-                    loadedModulePaths.Add(fileName, actualPath);
+                    QualifiedPackage package = QualifyPackage(location, fileLocks);
+                    RequireAdmittedModulesAtRoot(package.RidRoot);
+                    var loadedModulePaths = new Dictionary<string, string>(
+                        StringComparer.Ordinal);
+                    foreach (string fileName in LoadOrder)
+                    {
+                        string path = package.Paths[fileName];
+                        nint handle = LoadLibraryEx(
+                            path, 0, LoadLibrarySearchDllLoadDir | LoadLibrarySearchSystem32);
+                        Require(handle != 0, "load");
+                        exactModuleLoaded = true;
+                        RetainedModules.Add(new RetainedModule(handle, path));
+                        ActiveHandles[fileName] = handle;
+                        ActiveHandles[Path.GetFileNameWithoutExtension(fileName)] = handle;
+                        string actualPath = GetLoadedModulePath(handle);
+                        Require(IsContainedBy(actualPath, package.RidRoot) &&
+                            StringEquals(actualPath, path), "loaded path");
+                        moduleLoadedTestHook?.Invoke(fileName, package.Paths);
+                        RequireAdmittedModulesAtRoot(package.RidRoot);
+                        loadedModulePaths.Add(fileName, actualPath);
+                    }
+
+                    InstallResolver();
+                    ProbeNativeIdentity(package);
+                    nativeProbesTestHook?.Invoke(package.Paths);
+                    RequireAdmittedModulesAtRoot(package.RidRoot);
+                    networkInitializationCount++;
+                    Require(AvFormatNative.NetworkInit() == 0, "network initialization");
+                    networkInitialized = true;
+                    nativeProbesTestHook?.Invoke(package.Paths);
+                    RequireAdmittedModulesAtRoot(package.RidRoot);
+
+                    loadedPaths = Array.AsReadOnly(Profiles
+                        .Select(profile => loadedModulePaths[profile.FileName])
+                        .OrderBy(Path.GetFileName, StringComparer.Ordinal)
+                        .ToArray());
+                    loadedRoot = package.RidRoot;
+                    activeLifetimeCount = 1;
+                    return FfmpegNativeLifetime.Create();
                 }
-
-                InstallResolver();
-                ProbeNativeIdentity(package);
-                networkInitializationCount++;
-                Require(AvFormatNative.NetworkInit() == 0, "network initialization");
-                networkInitialized = true;
-
-                loadedPaths = Array.AsReadOnly(Profiles
-                    .Select(profile => loadedModulePaths[profile.FileName])
-                    .OrderBy(Path.GetFileName, StringComparer.Ordinal)
-                    .ToArray());
-                loadedRoot = package.RidRoot;
-                activeLifetimeCount = 1;
-                return FfmpegNativeLifetime.Create();
+                finally
+                {
+                    DisposeLocks(fileLocks);
+                }
             }
             catch
             {
-                if (resolverUsed)
+                if (exactModuleLoaded || RetainedModules.Count != 0)
                     ShutdownCore();
-                else
-                    UnloadRetainedModules();
                 throw FfmpegErrors.AbiMismatch();
             }
         }
@@ -249,6 +258,27 @@ internal static unsafe class FfmpegNativeLibrary
     }
 
     internal static void Shutdown() => Reset();
+
+    internal static void SetPreLoadTestHook(
+        Action<IReadOnlyDictionary<string, string>>? hook)
+    {
+        lock (Sync)
+            preLoadTestHook = hook;
+    }
+
+    internal static void SetModuleLoadedTestHook(
+        Action<string, IReadOnlyDictionary<string, string>>? hook)
+    {
+        lock (Sync)
+            moduleLoadedTestHook = hook;
+    }
+
+    internal static void SetNativeProbesTestHook(
+        Action<IReadOnlyDictionary<string, string>>? hook)
+    {
+        lock (Sync)
+            nativeProbesTestHook = hook;
+    }
 
     private static void ValidateOptions(
         FfmpegVideoOptions options,
@@ -283,30 +313,9 @@ internal static unsafe class FfmpegNativeLibrary
             networkInitialized = false;
         }
 
-        UnloadRetainedModules();
-    }
-
-    private static void UnloadRetainedModules()
-    {
-        var unloaded = new List<string>(RetainedModules.Count);
-        for (int index = RetainedModules.Count - 1; index >= 0; index--)
-        {
-            RetainedModule module = RetainedModules[index];
-            unloaded.Add(module.Path);
-            try
-            {
-                NativeLibrary.Free(module.Handle);
-            }
-            catch
-            {
-            }
-        }
-
-        unloadedPaths = Array.AsReadOnly(unloaded.ToArray());
-        RetainedModules.Clear();
-        ActiveHandles.Clear();
         loadedPaths = Array.Empty<string>();
         loadedRoot = null;
+        activeLifetimeCount = 0;
     }
 
     internal static void ValidateManagedAbi()
@@ -418,7 +427,9 @@ internal static unsafe class FfmpegNativeLibrary
         return new PackageLocation(fullPackageRoot, ridRoot);
     }
 
-    private static QualifiedPackage QualifyPackage(PackageLocation location)
+    private static QualifiedPackage QualifyPackage(
+        PackageLocation location,
+        ICollection<FileStream> openedLocks)
     {
         RejectReparse(location.PackageRoot);
         RejectReparse(Path.Combine(location.PackageRoot, "runtimes"));
@@ -429,11 +440,29 @@ internal static unsafe class FfmpegNativeLibrary
 
         ValidateManagedAbi();
         Dictionary<string, string> paths = ValidateExactRidContents(ridRoot);
+        Dictionary<string, FileStream> moduleLocks = OpenModuleLocks(paths, openedLocks);
+        preLoadTestHook?.Invoke(paths);
         byte[] manifestBytes = File.ReadAllBytes(paths[ManifestFileName]);
         Require(Sha256(manifestBytes) == ExpectedManifestSha256, "manifest hash");
-        ManifestContract manifest = ValidateManifest(manifestBytes, paths);
-        ValidatePeGraph(paths);
+        ManifestContract manifest = ValidateManifest(manifestBytes, moduleLocks);
+        ValidatePeGraph(moduleLocks);
         return new QualifiedPackage(ridRoot, paths, manifest);
+    }
+
+    private static Dictionary<string, FileStream> OpenModuleLocks(
+        IReadOnlyDictionary<string, string> paths,
+        ICollection<FileStream> openedLocks)
+    {
+        var locks = new Dictionary<string, FileStream>(StringComparer.Ordinal);
+        foreach (string fileName in LoadOrder)
+        {
+            var stream = new FileStream(
+                paths[fileName], FileMode.Open, FileAccess.Read, FileShare.Read);
+            openedLocks.Add(stream);
+            locks.Add(fileName, stream);
+        }
+
+        return locks;
     }
 
     private static Dictionary<string, string> ValidateExactRidContents(string ridRoot)
@@ -463,7 +492,7 @@ internal static unsafe class FfmpegNativeLibrary
 
     private static ManifestContract ValidateManifest(
         ReadOnlyMemory<byte> manifestBytes,
-        IReadOnlyDictionary<string, string> paths)
+        IReadOnlyDictionary<string, FileStream> moduleLocks)
     {
         using JsonDocument document = JsonDocument.Parse(manifestBytes, new JsonDocumentOptions
         {
@@ -505,8 +534,7 @@ internal static unsafe class FfmpegNativeLibrary
             RequireLong(file, "length", profile.Length);
             string hash = RequireString(file, "sha256");
             RequireString(file, "sha256", profile.Sha256);
-            string path = paths[profile.FileName];
-            byte[] bytes = File.ReadAllBytes(path);
+            byte[] bytes = ReadAllBytes(moduleLocks[profile.FileName]);
             Require(bytes.LongLength == profile.Length, "length");
             Require(Sha256(bytes) == profile.Sha256 && hash == profile.Sha256, "file hash");
         }
@@ -528,12 +556,12 @@ internal static unsafe class FfmpegNativeLibrary
         return new ManifestContract(configuration);
     }
 
-    private static void ValidatePeGraph(IReadOnlyDictionary<string, string> paths)
+    private static void ValidatePeGraph(IReadOnlyDictionary<string, FileStream> moduleLocks)
     {
         var images = new Dictionary<string, PeImage>(StringComparer.Ordinal);
         foreach (NativeProfile profile in Profiles)
         {
-            PeImage image = ParsePe(paths[profile.FileName]);
+            PeImage image = ParsePe(moduleLocks[profile.FileName]);
             Require(image.Machine == 34404 && image.OptionalMagic == 523 &&
                 image.ImageBase == 6442450944 && image.Subsystem == 3 &&
                 image.Characteristics == 8750 && image.DllCharacteristics == 352 &&
@@ -584,9 +612,9 @@ internal static unsafe class FfmpegNativeLibrary
         visited.Add(fileName);
     }
 
-    private static PeImage ParsePe(string path)
+    private static PeImage ParsePe(FileStream stream)
     {
-        byte[] bytes = File.ReadAllBytes(path);
+        byte[] bytes = ReadAllBytes(stream);
         Require(bytes.Length >= 64 && ReadUInt16(bytes, 0) == 0x5a4d, "pe header");
         int pe = ReadInt32(bytes, 0x3c);
         Require(pe > 0 && pe <= bytes.Length - 24 && ReadUInt32(bytes, pe) == 0x00004550, "pe signature");
@@ -687,7 +715,6 @@ internal static unsafe class FfmpegNativeLibrary
     {
         lock (Sync)
         {
-            resolverUsed = true;
             if (ActiveHandles.TryGetValue(libraryName, out nint handle) && handle != 0)
                 return handle;
             throw FfmpegErrors.AbiMismatch();
@@ -747,6 +774,28 @@ internal static unsafe class FfmpegNativeLibrary
         return bytes.AsSpan().IndexOf(needle) >= 0;
     }
 
+    private static byte[] ReadAllBytes(FileStream stream)
+    {
+        stream.Position = 0;
+        using var buffer = new MemoryStream(checked((int)stream.Length));
+        stream.CopyTo(buffer);
+        return buffer.ToArray();
+    }
+
+    private static void DisposeLocks(IEnumerable<FileStream> locks)
+    {
+        foreach (FileStream stream in locks.Reverse())
+        {
+            try
+            {
+                stream.Dispose();
+            }
+            catch
+            {
+            }
+        }
+    }
+
     private static int RvaToOffset(byte[] bytes, IReadOnlyList<PeSection> sections, uint rva)
     {
         foreach (PeSection section in sections)
@@ -803,6 +852,30 @@ internal static unsafe class FfmpegNativeLibrary
             fullDirectory + Path.DirectorySeparatorChar,
             StringComparison.OrdinalIgnoreCase);
     }
+
+    private static void RequireAdmittedModulesAtRoot(string ridRoot)
+    {
+        foreach (ProcessModule module in Process.GetCurrentProcess().Modules)
+        {
+            string? moduleName = module.ModuleName;
+            string baseName = Path.GetFileNameWithoutExtension(moduleName);
+            if (!LoadOrder.Any(fileName => StringEquals(
+                    Path.GetFileNameWithoutExtension(fileName), baseName)))
+                continue;
+
+            string actualPath = module.FileName;
+            Require(!string.IsNullOrWhiteSpace(actualPath), "foreign module");
+            actualPath = Path.GetFullPath(actualPath);
+            string expectedPath = Path.GetFullPath(Path.Combine(ridRoot, baseName + ".dll"));
+            Require(IsContainedBy(actualPath, ridRoot) &&
+                StringEquals(actualPath, expectedPath), "foreign module");
+        }
+    }
+
+    [LibraryImport("kernel32.dll", EntryPoint = "LoadLibraryExW", SetLastError = true,
+        StringMarshalling = StringMarshalling.Utf16)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    private static partial nint LoadLibraryEx(string path, nint reserved, uint flags);
 
     private static bool StringEquals(string left, string right) =>
         string.Equals(left, right, StringComparison.OrdinalIgnoreCase);

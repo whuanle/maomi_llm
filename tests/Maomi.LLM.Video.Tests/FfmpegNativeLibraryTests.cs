@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Maomi.LLM.Runtime.Models.Vision.Video;
@@ -53,14 +55,38 @@ internal static class FfmpegNativeLibraryTests
                 "win-x64", "hash " + fileName);
         }
 
+        ExpectForeignModuleRejection(nativeSource);
+        ExpectLockedModuleFailure(nativeSource);
         Check(!FfmpegNativeLibrary.IsShutdown &&
             FfmpegNativeLibrary.ActiveLifetimeCount == 0 &&
             FfmpegNativeLibrary.RetainedModuleCount == 0,
             "Pre-resolver failures remain retryable.");
 
         string validRoot = CopyAndMutate(nativeSource, _ => { });
-        FfmpegNativeLifetime lifetime = FfmpegNativeLibrary.Initialize(
-            validRoot, "win-x64");
+        int moduleLoadedHookCount = 0;
+        int nativeProbesHookCount = 0;
+        FfmpegNativeLifetime lifetime;
+        FfmpegNativeLibrary.SetModuleLoadedTestHook((_, paths) =>
+        {
+            moduleLoadedHookCount++;
+            CheckModuleLocksHeld(paths);
+        });
+        FfmpegNativeLibrary.SetNativeProbesTestHook(paths =>
+        {
+            nativeProbesHookCount++;
+            CheckModuleLocksHeld(paths);
+        });
+        try
+        {
+            lifetime = FfmpegNativeLibrary.Initialize(validRoot, "win-x64");
+        }
+        finally
+        {
+            FfmpegNativeLibrary.SetModuleLoadedTestHook(null);
+            FfmpegNativeLibrary.SetNativeProbesTestHook(null);
+        }
+        Check(moduleLoadedHookCount == 5 && nativeProbesHookCount == 2,
+            "All exact loads and native probe phases run while locks are observable.");
         string validRidRoot = RidRoot(validRoot);
         Check(FfmpegNativeLibrary.LoadedPaths.Count == 5,
             "Exactly five modules load.");
@@ -98,13 +124,18 @@ internal static class FfmpegNativeLibraryTests
 
         ExpectActiveResetRejection();
 
-        using (var context = AvFormatContextHandle.Allocate())
         using (var packet = AvPacketHandle.Allocate())
         using (var frame = AvFrameHandle.Allocate())
         {
-            Check(!context.IsInvalid && !packet.IsInvalid && !frame.IsInvalid,
+            Check(!packet.IsInvalid && !frame.IsInvalid,
                 "Native SafeHandles allocate while the lifetime is active.");
         }
+
+        int formatReleaseCount = AvFormatContextHandle.SuccessfulReleaseCount;
+        int packetReleaseCount = AvPacketHandle.SuccessfulReleaseCount;
+        WeakReference<AvFormatContextHandle> abandonedFormatContext =
+            CreateAbandonedFormatContext();
+        WeakReference<AvPacketHandle> abandonedPacket = CreateAbandonedPacket();
 
         secondLifetime.Dispose();
         secondLifetime.Dispose();
@@ -116,36 +147,165 @@ internal static class FfmpegNativeLibraryTests
 
         lifetime.Dispose();
         Check(FfmpegNativeLibrary.ActiveLifetimeCount == 0 &&
-            FfmpegNativeLibrary.RetainedModuleCount == 0 &&
+            FfmpegNativeLibrary.RetainedModuleCount == 5 &&
             FfmpegNativeLibrary.LoadedPaths.Count == 0 &&
             !FfmpegNativeLibrary.IsNetworkInitialized &&
             FfmpegNativeLibrary.NetworkInitializationCount == 1 &&
             FfmpegNativeLibrary.NetworkDeinitializationCount == 1 &&
             FfmpegNativeLibrary.IsShutdown,
-            "Last lease disposal deinitializes networking and unloads terminal state.");
-
-        string[] unloadOrder = FfmpegNativeLibrary.UnloadedPaths
-            .Select(Path.GetFileName)
-            .Select(name => name ?? string.Empty)
-            .ToArray();
-        Check(unloadOrder.SequenceEqual([
-                "avformat-61.dll",
-                "avcodec-61.dll",
-                "swscale-8.dll",
-                "swresample-5.dll",
-                "avutil-59.dll",
-            ], StringComparer.Ordinal),
-            "Retained modules unload in strict reverse load order.");
-        Check(FfmpegNativeLibrary.UnloadedPaths.All(path =>
-                IsContainedBy(path, validRidRoot)),
-            "Unloaded paths remain attributable to the qualified RID root.");
+            "Last lease disposal deinitializes networking and retains terminal modules.");
 
         FfmpegNativeLibrary.Shutdown();
         FfmpegNativeLibrary.Reset();
         Check(FfmpegNativeLibrary.IsShutdown &&
+            FfmpegNativeLibrary.RetainedModuleCount == 5 &&
             FfmpegNativeLibrary.NetworkDeinitializationCount == 1,
-            "Reset and shutdown are idempotent.");
+            "Reset and shutdown remain idempotent without releasing modules.");
+
+        ForceFinalizers();
+        Check(!abandonedFormatContext.TryGetTarget(out _) &&
+            !abandonedPacket.TryGetTarget(out _),
+            "Abandoned SafeHandle reaches finalization after reset.");
+        Check(AvFormatContextHandle.SuccessfulReleaseCount == formatReleaseCount + 1,
+            "Uncached format-context cleanup resolves and succeeds after reset.");
+        Check(AvPacketHandle.SuccessfulReleaseCount == packetReleaseCount + 1,
+            "SafeHandle finalizer releases the native packet successfully.");
+        Check(FfmpegNativeLibrary.RetainedModuleCount == 5,
+            "Native modules remain retained after finalizer release.");
         ExpectFfmpeg(validRoot, "win-x64", "initialization after terminal shutdown");
+    }
+
+    private static void ExpectForeignModuleRejection(string nativeSource)
+    {
+        string foreignRoot = Path.Combine(
+            Path.GetTempPath(), "maomi-foreign-ffmpeg-" + Guid.NewGuid().ToString("N"));
+        string foreignPath = Path.Combine(foreignRoot, "avutil-59.dll");
+        Directory.CreateDirectory(foreignRoot);
+        File.Copy(Path.Combine(nativeSource, "avutil-59.dll"), foreignPath);
+        nint foreignHandle = 0;
+        try
+        {
+            foreignHandle = NativeLibrary.Load(foreignPath);
+            Check(foreignHandle != 0, "Foreign test module preloads.");
+            ExpectFfmpeg(CopyAndMutate(nativeSource, _ => { }),
+                "win-x64", "foreign admitted module");
+            Check(FfmpegNativeLibrary.RetainedModuleCount == 0 &&
+                FfmpegNativeLibrary.LoadedPaths.Count == 0 &&
+                !FfmpegNativeLibrary.IsShutdown,
+                "Foreign-module rejection happens before exact loading.");
+        }
+        finally
+        {
+            if (foreignHandle != 0)
+                NativeLibrary.Free(foreignHandle);
+            TryDelete(foreignRoot);
+        }
+    }
+
+    private static void ExpectLockedModuleFailure(string nativeSource)
+    {
+        bool hookCalled = false;
+        bool writesBlocked = true;
+        bool replacementsBlocked = true;
+        FfmpegNativeLibrary.SetPreLoadTestHook(paths =>
+        {
+            hookCalled = true;
+            foreach (string fileName in NativeFiles.Take(5))
+            {
+                string path = paths[fileName];
+                writesBlocked &= IsWriteBlocked(path);
+                replacementsBlocked &= IsReplacementBlocked(path);
+            }
+
+            throw new InvalidOperationException("stop after lock contract probe");
+        });
+        try
+        {
+            ExpectFfmpeg(CopyAndMutate(nativeSource, _ => { }),
+                "win-x64", "locked pre-load failure");
+        }
+        finally
+        {
+            FfmpegNativeLibrary.SetPreLoadTestHook(null);
+        }
+
+        Check(hookCalled && writesBlocked && replacementsBlocked,
+            "Read-only file shares block writes and replacement for every admitted module.");
+        Check(FfmpegNativeLibrary.RetainedModuleCount == 0 &&
+            FfmpegNativeLibrary.LoadedPaths.Count == 0 &&
+            !FfmpegNativeLibrary.IsShutdown,
+            "Locked pre-load failure remains retryable without native loads.");
+    }
+
+    private static bool IsWriteBlocked(string path)
+    {
+        try
+        {
+            using FileStream stream = new(
+                path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsReplacementBlocked(string path)
+    {
+        string movedPath = path + ".replacement";
+        try
+        {
+            File.Move(path, movedPath);
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return true;
+        }
+        finally
+        {
+            if (File.Exists(movedPath) && !File.Exists(path))
+                File.Move(movedPath, path);
+        }
+    }
+
+    private static void CheckModuleLocksHeld(
+        IReadOnlyDictionary<string, string> paths)
+    {
+        foreach (string fileName in NativeFiles.Take(5))
+            Check(IsWriteBlocked(paths[fileName]) && IsReplacementBlocked(paths[fileName]),
+                "Module lock remains held for " + fileName + ".");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference<AvFormatContextHandle> CreateAbandonedFormatContext()
+    {
+        var context = AvFormatContextHandle.Allocate();
+        return new WeakReference<AvFormatContextHandle>(context);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference<AvPacketHandle> CreateAbandonedPacket()
+    {
+        var packet = AvPacketHandle.Allocate();
+        return new WeakReference<AvPacketHandle>(packet);
+    }
+
+    private static void ForceFinalizers()
+    {
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+        GC.WaitForPendingFinalizers();
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
     }
 
     private static void ExpectActiveResetRejection()

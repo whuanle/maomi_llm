@@ -6,6 +6,7 @@ namespace Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop;
 
 internal sealed unsafe partial class AvFormatContextHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
+    private static int successfulReleaseCount;
     private bool allocated;
 
     public AvFormatContextHandle()
@@ -22,6 +23,9 @@ internal sealed unsafe partial class AvFormatContextHandle : SafeHandleZeroOrMin
         return handle;
     }
 
+    internal static int SuccessfulReleaseCount =>
+        Volatile.Read(ref successfulReleaseCount);
+
     protected override bool ReleaseHandle()
     {
         try
@@ -34,6 +38,7 @@ internal sealed unsafe partial class AvFormatContextHandle : SafeHandleZeroOrMin
                 else
                     AvFormatNative.CloseInput(&pointer);
             }
+            Interlocked.Increment(ref successfulReleaseCount);
             return true;
         }
         catch
@@ -83,6 +88,8 @@ internal sealed class AvCodecContextHandle : SafeHandleZeroOrMinusOneIsInvalid
 
 internal sealed class AvPacketHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
+    private static int successfulReleaseCount;
+
     public AvPacketHandle()
         : base(ownsHandle: true)
     {
@@ -101,6 +108,9 @@ internal sealed class AvPacketHandle : SafeHandleZeroOrMinusOneIsInvalid
         return FromOwned(pointer);
     }
 
+    internal static int SuccessfulReleaseCount =>
+        Volatile.Read(ref successfulReleaseCount);
+
     protected override unsafe bool ReleaseHandle()
     {
         try
@@ -108,6 +118,7 @@ internal sealed class AvPacketHandle : SafeHandleZeroOrMinusOneIsInvalid
             nint pointer = handle;
             if (pointer != 0)
                 AvCodecNative.FreePacket(&pointer);
+            Interlocked.Increment(ref successfulReleaseCount);
             return true;
         }
         catch
