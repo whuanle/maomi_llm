@@ -1,6 +1,6 @@
 # Maomi.LLM.Runtime.Vision.Yolo
 
-纯 C# CPU YOLO 目标检测运行时。它只读取已经转换好的 ONNX 包；不下载权重，也不直接读取 Ultralytics `.pt`、PyTorch 或 ONNX Runtime 依赖。默认 CPU 策略使用 AVX2/FMA 的 FP32 accumulation 和图内并行，在当前 Windows x64 环境约 `10–11 ops/s`；这不是 CUDA/TensorRT 速度。
+纯 C# CPU YOLO 目标检测运行时。它只读取已经转换好的 ONNX 包；不下载权重，也不直接读取 Ultralytics `.pt`、PyTorch 或 ONNX Runtime 依赖。核心包保持 Native AOT 兼容；需要更快的 CPU-only JIT 图执行器时，可显式选择隔离包 [`Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime`](../Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime/README.md)。
 
 ## 使用
 
@@ -48,10 +48,15 @@ YoloBox[] boxes = session.Detect(in image, new YoloOptions
 - RGB24 图片宽高为 1–4096，有效数据上限 16 MiB；单次候选和 NMS 工作量均有上限。
 - 预处理使用 Ultralytics 风格 ties-to-even letterbox、uint8 bilinear 和 `114/255` padding；坐标按理论 gain 还原并裁剪到原图。
 - `YoloSession` 不允许重入。并发请求必须各自创建会话；模型关闭后，已有会话可继续运行到释放。
-- 支持的 x64 CPU 上默认启用 FP32 accumulation、FMA/AVX2 和最多 4 个图内执行许可。CPU/GPU/会话并发仍受共享预算控制。
+- 支持的 x64 CPU 上默认启用 FP32 accumulation、FMA/AVX2 和最多 4 个图内执行许可。CPU 与会话并发仍受共享预算控制。
+- 核心包没有 CUDA、DirectML 或 TensorRT 后端。可选 ONNX Runtime 包也只提供 CPUExecutionProvider，且不兼容 Native AOT。
 
 ## 验证范围
 
-包面向 .NET 8–11，已验证 Windows x64 JIT、四框架纯 PackageReference consumer 和 win-x64 Native AOT consumer。真实 YOLOv8n static 640 FP32 opset-17 图已用 Ultralytics `bus.png`、`zidane.png` 完成重复结果与 Python ONNX 输出对比。Intel i5-13600KF 上，修复前 strict path ONNX 单张约 `662–665 ms`；当前完整 managed fast-path 基准在 4 CPU 许可时 ONNX 约 `90 ms`，单 session 串行约 `10.6 ops/s`，2 个独立 session 约 `18 ops/s`。独立 ONNX Runtime CPU 可比基线为 4/8 线程约 `23/20 ms`，仅说明执行器差距，不代表本包依赖 ONNX Runtime。稳定 25–30 FPS 需要使用独立高速后端或 GPU/TensorRT；YOLO11n、Linux、macOS 和其它模型变体不作未实测承诺。
+包面向 .NET 8–11，已验证 Windows x64 JIT、四框架纯 PackageReference consumer 和 win-x64 Native AOT consumer。真实 YOLOv8n static 640 FP32 opset-17 图已用 Ultralytics `bus.png`、`zidane.png` 完成重复结果与 Python ONNX 输出对比。旧约 `600–670 ms/image` 是 managed strict FP32 路径；`AllowFp32Accumulation=false` 关闭了现有 FP32 FMA/AVX2 partitions，而预处理和 NMS 仅为毫秒级。当前 managed fast path 在 `MaxCpuConcurrency=4` 时的 ONNX 约 `90 ms`、完整 `Detect` 约 `90–100 ms`、2 个独立 session 约 `18 ops/s` aggregate，仍达不到稳定 25–30 FPS 640×640 视频吞吐。
 
-转换契约见 [YOLO 设计文档](../../../docs/models/yolo-detection-support.md)，工具参数见 [model-export README](../../../tools/model-export/README.md)。
+可选 JIT 包 `Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime` 使用 `Microsoft.ML.OnnxRuntime` 1.23.2 和 `CPUExecutionProvider`，共享本包的契约、预处理与后处理。最终同机报告中 bus/zidane 的 `Detect` mean 为 `25.0491` / `24.783795 ms`，serial 为约 `39.88` / `40.55 ops/s`，2 workers 为约 `55.44` / `57.47 ops/s`；所有 98 次检查逐次对照冻结 manifest。该结果仅是 CPU baseline：本机 PyTorch 为 `2.6.0+cpu`，RTX 4060 Ti 未使用，不能据此声称 CPU/GPU 等价，也不代表 CUDA、DirectML 或 TensorRT support。
+
+YOLO11n 训练权重、Linux、macOS、FP16、INT8、动态 shape、YOLOv10 end-to-end、segmentation、pose、OBB、classification 不作未实测承诺。
+
+转换契约见 [YOLO 设计文档](../../docs/models/yolo-detection-support.md)，工具参数见 [model-export README](../../tools/model-export/README.md)。

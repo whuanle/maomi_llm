@@ -10,13 +10,15 @@ internal sealed class YoloMeta
     internal const long MaximumOnnxBytes = 512L * 1024 * 1024;
 
     private YoloMeta(string onnxName, long onnxBytes, string onnxSha256, int opset, string[] names,
-        int[] inputShape, int[] outputShape)
+        string inputName, int[] inputShape, string outputName, int[] outputShape)
     {
         OnnxName = onnxName;
         OnnxBytes = onnxBytes;
         OnnxSha256 = onnxSha256;
         Opset = opset;
         Names = names;
+        InputName = inputName;
+        OutputName = outputName;
         _inputShape = inputShape;
         _outputShape = outputShape;
     }
@@ -29,6 +31,8 @@ internal sealed class YoloMeta
     internal string OnnxSha256 { get; }
     internal int Opset { get; }
     internal string[] Names { get; }
+    internal string InputName { get; }
+    internal string OutputName { get; }
     internal ReadOnlySpan<int> InputShape => _inputShape;
     internal ReadOnlySpan<int> OutputShape => _outputShape;
 
@@ -65,11 +69,11 @@ internal sealed class YoloMeta
             string onnxSha256 = RequiredString(onnx, "sha256");
             if (onnxSha256.Length != 64 || ContainsNonHex(onnxSha256.AsSpan()))
                 throw Invalid("ONNX SHA-256 must contain exactly 64 hexadecimal digits.");
-            int[] inputShape = ReadTensorShape(onnx, "inputs", 4, cancellationToken);
-            int[] outputShape = ReadTensorShape(onnx, "outputs", 3, cancellationToken);
-            if (!inputShape.AsSpan().SequenceEqual([1, 3, 640, 640]))
+            (string Name, int[] Shape) input = ReadTensor(onnx, "inputs", 4, cancellationToken);
+            (string Name, int[] Shape) output = ReadTensor(onnx, "outputs", 3, cancellationToken);
+            if (!input.Shape.AsSpan().SequenceEqual([1, 3, 640, 640]))
                 throw new NotSupportedException(
-                    $"YOLO ONNX metadata input shape must be [1,3,640,640], got {FormatShape(inputShape)}.");
+                    $"YOLO ONNX metadata input shape must be [1,3,640,640], got {FormatShape(input.Shape)}.");
             int opset = ReadOpset(onnx, cancellationToken);
 
             JsonElement export = RequiredObject(root, "export");
@@ -90,7 +94,8 @@ internal sealed class YoloMeta
             ValidateImageSize(export, cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
-            return new(onnxName, onnxBytes, onnxSha256, opset, names, inputShape, outputShape);
+            return new(onnxName, onnxBytes, onnxSha256, opset, names,
+                input.Name, input.Shape, output.Name, output.Shape);
         }
         catch (JsonException error)
         {
@@ -142,7 +147,7 @@ internal sealed class YoloMeta
                 $"YOLO export image size [{dimensions[0]},{dimensions[1]}] is not supported; expected [640,640].");
     }
 
-    private static int[] ReadTensorShape(JsonElement onnx, string property, int rank,
+    private static (string Name, int[] Shape) ReadTensor(JsonElement onnx, string property, int rank,
         CancellationToken cancellationToken)
     {
         JsonElement tensors = Required(onnx, property);
@@ -151,7 +156,8 @@ internal sealed class YoloMeta
 
         JsonElement tensor = tensors[0];
         ValidateObject(tensor, $"'{property}[0]'");
-        if (string.IsNullOrWhiteSpace(RequiredString(tensor, "name")))
+        string name = RequiredString(tensor, "name");
+        if (string.IsNullOrWhiteSpace(name))
             throw Invalid($"ONNX {property} tensor name must be nonblank.");
         if (RequiredInt32(tensor, "elem_type") != 1 ||
             !RequiredString(tensor, "data_type").Equals("FLOAT", StringComparison.Ordinal))
@@ -170,7 +176,7 @@ internal sealed class YoloMeta
                 throw Invalid($"ONNX {property} tensor shape must contain only positive static integers.");
             dimensions[index++] = dimension;
         }
-        return dimensions;
+        return (name, dimensions);
     }
 
     private static int ReadOpset(JsonElement onnx, CancellationToken cancellationToken)

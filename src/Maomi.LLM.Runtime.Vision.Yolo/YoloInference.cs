@@ -3,7 +3,10 @@ using Maomi.LLM.Runtime.Onnx;
 
 namespace Maomi.LLM.Runtime.Models.Vision.Yolo;
 
-internal sealed record YoloValidatedPackage(byte[] OnnxBytes, YoloMeta Metadata);
+internal sealed record YoloValidatedPackage(
+    byte[] OnnxBytes,
+    YoloMeta Metadata,
+    byte[] MetadataBytes);
 
 internal interface IYoloInferenceModel : IDisposable
 {

@@ -1,7 +1,11 @@
 # Build, test, package and benchmark output
 bin/
 obj/
-artifacts/
+# Keep generated artifacts local except for the reviewed YOLO ONNX Runtime report.
+/artifacts/*
+!/artifacts/yolo-benchmark/
+/artifacts/yolo-benchmark/*
+!/artifacts/yolo-benchmark/onnxruntime-v1.json
 TestResults/
 BenchmarkDotNet.Artifacts/
 *.nupkg

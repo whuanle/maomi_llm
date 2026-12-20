@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.StbImageSharp/Maomi.LLM.Runtime.Vision.StbImageSharp.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime/Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="fixtures/*.onnx" CopyToOutputDirectory="PreserveNewest" />

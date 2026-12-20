@@ -24,8 +24,11 @@ internal static class YoloRealModelAcceptance
         int maxDetections = ParseInt(args, "--max-detections", 300, 1, YoloOptions.MaximumDetections);
         string? manifestPath = Value(args, "--manifest");
         string? tensorDumpDirectory = Value(args, "--tensor-dump");
+        YoloBackend backend = YoloBackendParser.Parse(Value(args, "--backend"));
 
         ValidateArguments(args);
+        if (backend == YoloBackend.OnnxRuntime && tensorDumpDirectory is not null)
+            throw new ArgumentException("Argument --tensor-dump is supported only by the managed backend.");
 
         AcceptanceManifest? manifest = manifestPath is null ? null : LoadManifest(manifestPath);
         if (manifest is not null)
@@ -42,7 +45,7 @@ internal static class YoloRealModelAcceptance
         };
         options.Validate();
 
-        using var model = YoloRuntime.Load(modelDirectory);
+        using YoloModel model = LoadModel(modelDirectory, backend);
         if (manifest is not null)
             VerifyModelGraph(model, manifest);
         using var session = model.CreateSession();
@@ -72,7 +75,7 @@ internal static class YoloRealModelAcceptance
             VerifyBoxes(manifest, acceptanceCase, expected);
 
         Console.WriteLine(FormattableString.Invariant(
-            $"image={decoded.Width}x{decoded.Height} repeats={repeats} boxes={expected.Length} confidence={confidence:F2} iou={iou:F2} maxDetections={maxDetections}"));
+            $"backend={YoloBackendParser.GetName(backend)} image={decoded.Width}x{decoded.Height} repeats={repeats} boxes={expected.Length} confidence={confidence:F2} iou={iou:F2} maxDetections={maxDetections}"));
         if (manifest is not null && acceptanceCase is not null)
         {
             Console.WriteLine(FormattableString.Invariant(
@@ -165,7 +168,7 @@ internal static class YoloRealModelAcceptance
         var allowed = new HashSet<string>(StringComparer.Ordinal)
         {
             "--model", "--image", "--repeat", "--confidence", "--iou", "--max-detections",
-            "--tensor-dump", "--manifest",
+            "--tensor-dump", "--manifest", "--backend",
         };
         for (int index = 0; index < args.Length; index += 2)
         {
@@ -174,11 +177,22 @@ internal static class YoloRealModelAcceptance
         }
     }
 
-    private static AcceptanceManifest LoadManifest(string path)
+    private static YoloModel LoadModel(string modelDirectory, YoloBackend backend) =>
+        backend switch
+        {
+            YoloBackend.Managed => YoloRuntime.Load(modelDirectory),
+            YoloBackend.OnnxRuntime => YoloOnnxRuntime.Load(modelDirectory),
+            _ => throw new ArgumentOutOfRangeException(nameof(backend)),
+        };
+
+    internal static AcceptanceManifest LoadManifest(string path) => LoadManifestDocument(path).Manifest;
+
+    internal static AcceptanceManifestDocument LoadManifestDocument(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
             throw new ArgumentException("Argument --manifest cannot be blank.");
-        return ParseManifest(ReadBoundedFile(path, MaximumManifestBytes, "manifest"));
+        byte[] bytes = ReadBoundedFile(path, MaximumManifestBytes, "manifest");
+        return new(ParseManifest(bytes), Convert.ToHexStringLower(SHA256.HashData(bytes)));
     }
 
     private static AcceptanceManifest ParseManifest(byte[] bytes) =>
@@ -280,7 +294,7 @@ internal static class YoloRealModelAcceptance
         }
     }
 
-    private static void VerifyOptions(AcceptanceManifest manifest, float confidence,
+    internal static void VerifyOptions(AcceptanceManifest manifest, float confidence,
         float iou, int maxDetections)
     {
         if (confidence != manifest.Options.ConfidenceThreshold ||
@@ -288,13 +302,13 @@ internal static class YoloRealModelAcceptance
             throw Invalid("Acceptance options do not match the frozen manifest.");
     }
 
-    private static void VerifyModelGraph(YoloModel model, AcceptanceManifest manifest)
+    internal static void VerifyModelGraph(YoloModel model, AcceptanceManifest manifest)
     {
         VerifyShape(model.InputShape, manifest.InputShape, "compiled input");
         VerifyShape(model.OutputShape, manifest.OutputShape, "compiled output");
     }
 
-    private static void VerifyModelMetadata(string modelDirectory, AcceptanceManifest manifest)
+    internal static void VerifyModelMetadata(string modelDirectory, AcceptanceManifest manifest)
     {
         byte[] metadataBytes = ReadBoundedFile(Path.Combine(modelDirectory, "meta.json"),
             MaximumMetadataBytes, "meta.json");
@@ -319,7 +333,7 @@ internal static class YoloRealModelAcceptance
         VerifyShape(RequiredShape(output, "shape", 3), manifest.OutputShape, "output");
     }
 
-    private static AcceptanceCase SelectCase(AcceptanceManifest manifest, string imageHash,
+    internal static AcceptanceCase SelectCase(AcceptanceManifest manifest, string imageHash,
         int width, int height)
     {
         AcceptanceCase? selected = manifest.Cases.FirstOrDefault(testCase =>
@@ -331,7 +345,7 @@ internal static class YoloRealModelAcceptance
         return selected;
     }
 
-    private static void VerifyBoxes(AcceptanceManifest manifest, AcceptanceCase expected,
+    internal static void VerifyBoxes(AcceptanceManifest manifest, AcceptanceCase expected,
         IReadOnlyList<YoloBox> actual)
     {
         if (expected.Boxes.Length != actual.Count)
@@ -567,7 +581,11 @@ internal static class YoloRealModelAcceptance
             writer.Write(values[index]);
     }
 
-    private sealed record AcceptanceManifest(
+    internal sealed record AcceptanceManifestDocument(
+        AcceptanceManifest Manifest,
+        string Sha256);
+
+    internal sealed record AcceptanceManifest(
         string Schema,
         string SourceSha256,
         string OnnxSha256,
@@ -577,25 +595,25 @@ internal static class YoloRealModelAcceptance
         AcceptanceTolerances Tolerances,
         AcceptanceCase[] Cases);
 
-    private sealed record AcceptanceOptions(
+    internal sealed record AcceptanceOptions(
         float ConfidenceThreshold,
         float IouThreshold,
         int MaxDetections);
 
-    private sealed record AcceptanceTolerances(
+    internal sealed record AcceptanceTolerances(
         float Coordinate,
         float Confidence,
         double InputMaxAbs,
         double OutputMaxAbs);
 
-    private sealed record AcceptanceCase(
+    internal sealed record AcceptanceCase(
         string ImageSha256,
         int Width,
         int Height,
         AcceptanceParity TensorParity,
         YoloBox[] Boxes);
 
-    private sealed record AcceptanceParity(
+    internal sealed record AcceptanceParity(
         double InputMaxAbs,
         int InputMismatchCount,
         double OutputMaxAbs);

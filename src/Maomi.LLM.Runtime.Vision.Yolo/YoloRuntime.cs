@@ -83,9 +83,17 @@ public static class YoloRuntime
     internal static YoloModel LoadWithFactory(string directory, string? expectedModelSha256,
         Func<YoloValidatedPackage, IYoloInferenceModel> factory,
         CancellationToken cancellationToken = default)
+        => LoadWithFactory(
+            ReadValidatedPackage(directory, expectedModelSha256, cancellationToken),
+            factory,
+            cancellationToken);
+
+    internal static YoloModel LoadWithFactory(YoloValidatedPackage package,
+        Func<YoloValidatedPackage, IYoloInferenceModel> factory,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(factory);
-        YoloValidatedPackage package = ValidatePackage(directory, expectedModelSha256, cancellationToken);
+        ArgumentNullException.ThrowIfNull(package);
         IYoloInferenceModel? inference = null;
         try
         {
@@ -103,6 +111,10 @@ public static class YoloRuntime
             throw;
         }
     }
+
+    internal static YoloValidatedPackage ReadValidatedPackage(string directory,
+        string? expectedModelSha256, CancellationToken cancellationToken = default) =>
+        ValidatePackage(directory, expectedModelSha256, cancellationToken);
 
     private static YoloValidatedPackage ValidatePackage(string directory,
         string? expectedModelSha256, CancellationToken cancellationToken) =>
@@ -131,7 +143,7 @@ public static class YoloRuntime
         using FileStream stream = OpenOnnx(onnxPath, metadata, cancellationToken);
         beforeRead?.Invoke(stream.Length);
         byte[] onnxBytes = ReadVerifiedOnnx(stream, metadata, cancellationToken);
-        return new(onnxBytes, metadata);
+        return new(onnxBytes, metadata, metadataBytes);
     }
 
     private static string GetDirectoryPath(string directory)

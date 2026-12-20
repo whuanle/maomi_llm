@@ -10,6 +10,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PpOcrV6" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Vision.Yolo" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime" />
     <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
     <Compile Include="../ModelKernels/RowMean.cs" Link="Shared/RowMean.cs" />
     <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />

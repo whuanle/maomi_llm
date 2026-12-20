@@ -24,6 +24,8 @@ if (args is ["--onnx-probe", var graphPath, ..])
 
 var defaults = new YoloOptions();
 YoloBenchmark.RunStatisticsTests();
+YoloBenchmark.RunOptionParsingTests();
+YoloBenchmark.RunReportPathTests();
 YoloRealModelAcceptance.RunManifestTests();
 Check(defaults.ConfidenceThreshold == 0.25f, "Default confidence threshold.");
 Check(defaults.IouThreshold == 0.45f, "Default IoU threshold.");
@@ -111,6 +113,8 @@ Console.WriteLine("PASS YOLO postprocessing.");
 YoloOnnxGraphTests.RunFixtures();
 
 RunSessionTests();
+
+YoloOnnxRuntimeTests.Run();
 
 Console.WriteLine("PASS YOLO metadata.");
 

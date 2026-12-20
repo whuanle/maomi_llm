@@ -65,7 +65,7 @@ internal sealed partial class Compiler(int opset)
         if (!condition) throw new InvalidDataException(reason);
     }
 
-    private static (Proto Graph, int Version) Parse(byte[] image)
+    internal static (Proto Graph, int Version) Parse(byte[] image)
     {
         var model = new Proto(image);
         model.Only(1, 2, 3, 4, 5, 6, 7, 8, 14);

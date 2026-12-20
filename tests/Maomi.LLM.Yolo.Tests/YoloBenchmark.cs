@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Win32;
 using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Models.Vision.Yolo;
 using Maomi.LLM.Runtime.Onnx;
@@ -15,6 +16,7 @@ internal static class YoloBenchmark
     private const int MaximumWarmups = 50;
     private const int MaximumIterations = 1_000;
     private const int MaximumWorkers = 4;
+    private const int MaximumImageBytes = 4 * 1024 * 1024;
     private const long ControlledBytes = 512L << 20;
     private const string OutputSchema = "maomi-yolo-benchmark-v1";
 
@@ -27,81 +29,165 @@ internal static class YoloBenchmark
         }
 
         BenchmarkOptions options = ParseOptions(args);
-        ModelDescription modelDescription = DescribeModel(options.ModelDirectory);
-        InputImage[] images = DescribeImages(options.ImagePaths);
-        var engineOptions = new EngineOptions
+        YoloRealModelAcceptance.AcceptanceManifestDocument acceptanceDocument =
+            YoloRealModelAcceptance.LoadManifestDocument(options.ManifestPath);
+        YoloRealModelAcceptance.AcceptanceManifest acceptance = acceptanceDocument.Manifest;
+        YoloRealModelAcceptance.VerifyOptions(
+            acceptance,
+            options.DetectionOptions.ConfidenceThreshold,
+            options.DetectionOptions.IouThreshold,
+            options.DetectionOptions.MaxDetections);
+        YoloRealModelAcceptance.VerifyModelMetadata(options.ModelDirectory, acceptance);
+        YoloValidatedPackage package = YoloRuntime.ReadValidatedPackage(
+            options.ModelDirectory, acceptance.OnnxSha256, CancellationToken.None);
+        ModelDescription modelDescription = DescribeModel(options.ModelDirectory, package);
+        InputImage[] images = DescribeImages(options.ImagePaths, acceptance);
+        using YoloModel model = LoadModel(modelDescription, package, options);
+        YoloRealModelAcceptance.VerifyModelGraph(model, acceptance);
+        List<ImageBenchmarkResult> imageResults;
+        int[] inputShape;
+        int[] outputShape;
+        string? onnxRuntimePackageVersion = null;
+        string? onnxRuntimeVersion = null;
+        if (options.Backend == YoloBackend.Managed)
         {
-            MaxControlledBytes = ControlledBytes,
-            MaxSessions = Math.Max(4, options.WorkerCounts.Max()),
-            MaxCpuConcurrency = options.CpuConcurrency,
-            ExpectedModelSha256 = modelDescription.Metadata.OnnxSha256,
-            CpuKernels = new() { AllowFp32Accumulation = true },
-        };
-
-        using YoloModel model = YoloRuntime.LoadWithOptions(
-            modelDescription.DirectoryPath, engineOptions);
-        var loader = new ModelLoader(new EngineOptions
-        {
-            MaxControlledBytes = ControlledBytes,
-            MaxSessions = 1,
-            MaxCpuConcurrency = options.CpuConcurrency,
-            ExpectedModelSha256 = modelDescription.Metadata.OnnxSha256,
-            CpuKernels = new() { AllowFp32Accumulation = true },
-        });
-        try
-        {
-            using OnnxModel graph = loader.LoadOnnx(
-                modelDescription.OnnxPath, [1, 3, 640, 640]);
-            var imageResults = new List<ImageBenchmarkResult>(images.Length);
-            foreach (InputImage input in images)
+            var loader = new ModelLoader(new EngineOptions
             {
-                EndToEndMeasurement endToEnd = MeasureEndToEnd(
-                    model, input, options, out YoloBox[] expectedBoxes);
-                PipelineMeasurement pipeline = MeasurePipeline(
-                    graph, input, expectedBoxes, modelDescription.Metadata.Names, options);
-                ConcurrencyMeasurement serial = MeasureSerial(
-                    model, input, expectedBoxes, options);
-                var independentSessions = new List<ConcurrencyMeasurement>(
-                    options.WorkerCounts.Length);
-                foreach (int workerCount in options.WorkerCounts)
-                {
-                    independentSessions.Add(MeasureIndependentSessions(
-                        model, input, expectedBoxes, options, workerCount));
-                }
-
-                int correctnessChecks = endToEnd.CorrectnessChecks +
-                    pipeline.CorrectnessChecks + serial.CorrectnessChecks +
-                    independentSessions.Sum(result => result.CorrectnessChecks);
-                imageResults.Add(new ImageBenchmarkResult(
-                    input, pipeline, endToEnd, serial, independentSessions,
-                    expectedBoxes, correctnessChecks));
-            }
-
-            var report = new BenchmarkReport(
-                options, modelDescription, EnvironmentDescription.Capture(), imageResults,
-                graph.Input.Shape.ToArray(), graph.Output.Shape.ToArray());
-            JsonObject json = BuildJson(report);
-            string jsonText = json.ToJsonString(new JsonSerializerOptions
-            {
-                WriteIndented = true,
+                MaxControlledBytes = ControlledBytes,
+                MaxSessions = 1,
+                MaxCpuConcurrency = options.CpuConcurrency,
+                ExpectedModelSha256 = modelDescription.Metadata.OnnxSha256,
+                CpuKernels = new() { AllowFp32Accumulation = true },
             });
-            string? outputPath = options.OutputPath is null
-                ? null
-                : Path.GetFullPath(options.OutputPath);
-            if (outputPath is not null)
+            try
             {
-                string? parent = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(parent))
-                    Directory.CreateDirectory(parent);
-                File.WriteAllText(outputPath, jsonText + Environment.NewLine,
-                    new UTF8Encoding(false));
+                using OnnxModel graph = loader.LoadOnnx(
+                    modelDescription.OnnxPath, [1, 3, 640, 640]);
+                imageResults = MeasureImages(model, graph, null, images,
+                    modelDescription.Metadata.Names, acceptance, options);
+                inputShape = graph.Input.Shape.ToArray();
+                outputShape = graph.Output.Shape.ToArray();
             }
-            PrintSummary(report, outputPath);
+            finally
+            {
+                loader.CpuScheduler.Dispose();
+            }
         }
-        finally
+        else if (options.Backend == YoloBackend.OnnxRuntime)
         {
-            loader.CpuScheduler.Dispose();
+            YoloOnnxRuntimeOptions runtimeOptions = CreateOnnxRuntimeOptions(
+                modelDescription, options);
+            using var inference = new OnnxRuntimeYoloInferenceModel(
+                package, runtimeOptions, CancellationToken.None);
+            imageResults = MeasureImages(model, null, inference, images,
+                modelDescription.Metadata.Names, acceptance, options);
+            inputShape = inference.InputShape.ToArray();
+            outputShape = inference.OutputShape.ToArray();
+            onnxRuntimePackageVersion = OnnxRuntimeYoloInferenceModel.PackageVersion;
+            onnxRuntimeVersion = OnnxRuntimeYoloInferenceModel.RuntimeVersion;
         }
+        else
+        {
+            throw new ArgumentOutOfRangeException(nameof(options.Backend));
+        }
+
+        var report = new BenchmarkReport(
+            options, acceptanceDocument, modelDescription, EnvironmentDescription.Capture(),
+            imageResults, inputShape, outputShape,
+            onnxRuntimePackageVersion, onnxRuntimeVersion);
+        JsonObject json = BuildJson(report);
+        string jsonText = json.ToJsonString(new JsonSerializerOptions
+        {
+            WriteIndented = true,
+        });
+        string? outputPath = options.OutputPath is null
+            ? null
+            : Path.GetFullPath(options.OutputPath);
+        if (outputPath is not null)
+        {
+            string? parent = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(parent))
+                Directory.CreateDirectory(parent);
+            File.WriteAllText(outputPath, jsonText + Environment.NewLine,
+                new UTF8Encoding(false));
+        }
+        PrintSummary(report, outputPath);
+    }
+
+    private static YoloModel LoadModel(ModelDescription model, YoloValidatedPackage package,
+        BenchmarkOptions options)
+    {
+        if (options.Backend == YoloBackend.Managed)
+        {
+            var engineOptions = new EngineOptions
+            {
+                MaxControlledBytes = ControlledBytes,
+                MaxSessions = Math.Max(4, options.WorkerCounts.Max()),
+                MaxCpuConcurrency = options.CpuConcurrency,
+                ExpectedModelSha256 = model.Metadata.OnnxSha256,
+                CpuKernels = new() { AllowFp32Accumulation = true },
+            };
+            return YoloRuntime.LoadWithOptions(model.DirectoryPath, engineOptions);
+        }
+        if (options.Backend == YoloBackend.OnnxRuntime)
+        {
+            YoloOnnxRuntimeOptions runtimeOptions = CreateOnnxRuntimeOptions(model, options);
+            runtimeOptions.Validate();
+            return YoloRuntime.LoadWithFactory(
+                package,
+                verified => new OnnxRuntimeYoloInferenceModel(
+                    verified, runtimeOptions, CancellationToken.None),
+                CancellationToken.None);
+        }
+        throw new ArgumentOutOfRangeException(nameof(options.Backend));
+    }
+
+    private static YoloOnnxRuntimeOptions CreateOnnxRuntimeOptions(
+        ModelDescription model, BenchmarkOptions options) => new()
+    {
+        ExpectedModelSha256 = model.Metadata.OnnxSha256,
+        IntraOpNumThreads = options.CpuConcurrency,
+        InterOpNumThreads = 1,
+        MaxSessions = Math.Max(4, options.WorkerCounts.Max()),
+    };
+
+    private static List<ImageBenchmarkResult> MeasureImages(
+        YoloModel model, OnnxModel? graph, OnnxRuntimeYoloInferenceModel? onnxRuntime,
+        InputImage[] images, IReadOnlyList<string> names,
+        YoloRealModelAcceptance.AcceptanceManifest acceptance, BenchmarkOptions options)
+    {
+        var imageResults = new List<ImageBenchmarkResult>(images.Length);
+        foreach (InputImage input in images)
+        {
+            EndToEndMeasurement endToEnd = MeasureEndToEnd(
+                model, input, acceptance, options, out YoloBox[] expectedBoxes);
+            PipelineMeasurement pipeline;
+            if (graph is not null)
+                pipeline = MeasurePipeline(graph, input, expectedBoxes, names, options);
+            else if (onnxRuntime is not null)
+                pipeline = MeasureOnnxRuntimePipeline(
+                    onnxRuntime, input, expectedBoxes, names, options);
+            else
+                throw new InvalidOperationException("A benchmark inference pipeline was not selected.");
+
+            ConcurrencyMeasurement serial = MeasureSerial(
+                model, input, expectedBoxes, options);
+            var independentSessions = new List<ConcurrencyMeasurement>(
+                options.WorkerCounts.Length);
+            foreach (int workerCount in options.WorkerCounts)
+            {
+                independentSessions.Add(MeasureIndependentSessions(
+                    model, input, expectedBoxes, options, workerCount));
+            }
+
+            int correctnessChecks = endToEnd.CorrectnessChecks +
+                pipeline.CorrectnessChecks + serial.CorrectnessChecks +
+                independentSessions.Sum(result => result.CorrectnessChecks);
+            imageResults.Add(new ImageBenchmarkResult(
+                input, pipeline, endToEnd, serial, independentSessions,
+                expectedBoxes, correctnessChecks));
+        }
+        return imageResults;
     }
 
     internal static void RunStatisticsTests()
@@ -124,8 +210,127 @@ internal static class YoloBenchmark
         CheckClose(one.P95Milliseconds, 7, "One-sample p95.");
     }
 
+    internal static void RunOptionParsingTests()
+    {
+        string[] required =
+            ["--model", "model", "--image", "image", "--manifest", "manifest"];
+        Check(ParseOptions(required).Backend == YoloBackend.Managed,
+            "Benchmark backend defaults to managed.");
+        Check(ParseOptions([.. required, "--backend", "managed"]).Backend == YoloBackend.Managed,
+            "Benchmark accepts managed backend.");
+        Check(ParseOptions([.. required, "--backend", "onnxruntime"]).Backend == YoloBackend.OnnxRuntime,
+            "Benchmark accepts ONNX Runtime backend.");
+        try
+        {
+            ParseOptions([.. required, "--backend", "onnx-runtime"]);
+        }
+        catch (ArgumentException)
+        {
+            return;
+        }
+        throw new InvalidOperationException("Invalid benchmark backend spelling was accepted.");
+    }
+
+    internal static void RunReportPathTests()
+    {
+        Check(ReportPathIdentifier(@"F:\workspace\private\yolov8n") == "yolov8n",
+            "Windows model directories are serialized as basenames.");
+        Check(ReportPathIdentifier("/home/private/artifacts/bus.png") == "bus.png",
+            "Unix image paths are serialized as basenames.");
+        Check(ReportPathIdentifier(@"C:\private\yolov8n\meta.json") == "meta.json",
+            "Windows metadata paths are serialized as basenames.");
+        Check(ReportPathIdentifier("relative/models/yolov8n.onnx") == "yolov8n.onnx",
+            "Relative ONNX paths are serialized as basenames.");
+
+        var malicious = new JsonObject
+        {
+            ["schema"] = "maomi-yolo-onnx-export-v1",
+            ["task"] = "detect",
+            ["source"] = new JsonObject
+            {
+                ["name"] = @"C:\private\checkpoint.pt",
+                ["bytes"] = 1,
+                ["sha256"] = new string('a', 64),
+                ["localPath"] = @"C:\secret\checkpoint.pt",
+            },
+            ["unexpected"] = "private-unexpected-value",
+            ["export"] = new JsonObject
+            {
+                ["format"] = "onnx",
+                ["device"] = @"D:\private\cuda-device",
+                ["localPath"] = @"D:\secret\export",
+            },
+            ["versions"] = new JsonObject
+            {
+                ["ultralytics"] = @"E:\private\ultralytics",
+                ["torch"] = "https://user@example.invalid/torch",
+                ["onnx"] = "1.17.0",
+                ["secretVersionPath"] = @"E:\secret",
+            },
+        };
+        string publicMetadata = BuildPublicMetadata(malicious).ToJsonString();
+        Check(!publicMetadata.Contains("private-unexpected-value", StringComparison.Ordinal) &&
+            !publicMetadata.Contains("secret", StringComparison.OrdinalIgnoreCase) &&
+            !publicMetadata.Contains("unexpected", StringComparison.Ordinal) &&
+            !publicMetadata.Contains("private", StringComparison.OrdinalIgnoreCase) &&
+            !publicMetadata.Contains("user@example.invalid", StringComparison.OrdinalIgnoreCase),
+            "Public metadata redacts unsafe strings and excludes unexpected fields.");
+        Check(publicMetadata.Contains("checkpoint.pt", StringComparison.Ordinal),
+            "Public metadata retains the safe source basename.");
+        JsonObject export = BuildPublicMetadata(malicious)["export"]!.AsObject();
+        JsonObject versions = BuildPublicMetadata(malicious)["versions"]!.AsObject();
+        Check(export["device"]!.GetValue<string>() == "[redacted]" &&
+            versions["ultralytics"]!.GetValue<string>() == "[redacted]" &&
+            versions["torch"]!.GetValue<string>() == "[redacted]",
+            "Unsafe device and version strings are explicitly redacted.");
+        Check(IsSafeEvidenceString("cpu") &&
+            IsSafeEvidenceString("8.3.85") &&
+            IsSafeEvidenceString("2.6.0+cpu") &&
+            IsSafeEvidenceString("1.17.0") &&
+            IsSafeEvidenceString("traffic light"),
+            "Normal evidence tokens and class labels remain public.");
+
+        using var temporary = new TemporaryDirectory();
+        string exactLimitImage = Path.Combine(temporary.Path, "exact-limit.png");
+        using (var stream = new FileStream(exactLimitImage, FileMode.Create, FileAccess.Write))
+            stream.SetLength(MaximumImageBytes);
+        Check(ReadBoundedImage(exactLimitImage, MaximumImageBytes).Length == MaximumImageBytes,
+            "Exact image allocation bound is accepted.");
+
+        string oversizedImage = Path.Combine(temporary.Path, "oversized.png");
+        using (var stream = new FileStream(oversizedImage, FileMode.Create, FileAccess.Write))
+            stream.SetLength(MaximumImageBytes + 1L);
+        ExpectReadFailure<ArgumentException>(
+            () => ReadBoundedImage(oversizedImage, MaximumImageBytes),
+            "Oversized image allocation bound was not enforced.");
+
+        using (var postOpenOversized = new BoundedReadTestStream(
+            [], MaximumImageBytes + 1L))
+        {
+            ExpectReadFailure<ArgumentException>(
+                () => ReadBoundedImageStream(postOpenOversized, MaximumImageBytes, "test"),
+                "Post-open oversized image bound was not enforced.");
+        }
+
+        using (var shortRead = new BoundedReadTestStream([1], 2))
+        {
+            ExpectReadFailure<InvalidDataException>(
+                () => ReadBoundedImageStream(shortRead, MaximumImageBytes, "test"),
+                "Short actual read was not rejected.");
+        }
+
+        using (var changedLength = new BoundedReadTestStream([1, 2], 2, 3))
+        {
+            ExpectReadFailure<InvalidDataException>(
+                () => ReadBoundedImageStream(changedLength, MaximumImageBytes, "test"),
+                "Changed post-open image length was not rejected.");
+        }
+    }
+
     private static EndToEndMeasurement MeasureEndToEnd(
-        YoloModel model, InputImage input, BenchmarkOptions options, out YoloBox[] expectedBoxes)
+        YoloModel model, InputImage input,
+        YoloRealModelAcceptance.AcceptanceManifest acceptance,
+        BenchmarkOptions options, out YoloBox[] expectedBoxes)
     {
         using YoloSession session = model.CreateSession();
         YoloBox[]? expected = null;
@@ -134,6 +339,7 @@ internal static class YoloBenchmark
             YoloImage image = input.Decoded.AsImage();
             YoloBox[] boxes = session.Detect(in image, options.DetectionOptions);
             expected ??= boxes;
+            YoloRealModelAcceptance.VerifyBoxes(acceptance, input.AcceptanceCase, boxes);
             AssertExact(expected, boxes, $"{input.Path} public Detect warmup {iteration + 1}");
         }
 
@@ -149,6 +355,7 @@ internal static class YoloBenchmark
             long timestampEnd = Stopwatch.GetTimestamp();
             long allocationEnd = GC.GetAllocatedBytesForCurrentThread();
             expected ??= boxes;
+            YoloRealModelAcceptance.VerifyBoxes(acceptance, input.AcceptanceCase, boxes);
             AssertExact(expected, boxes, $"{input.Path} public Detect iteration {iteration + 1}");
             samples[iteration] = Milliseconds(timestampStart, timestampEnd);
             allocations[iteration] = allocationEnd - allocationStart;
@@ -243,6 +450,98 @@ internal static class YoloBenchmark
         return new PipelineMeasurement(
             Summarize(preprocessing, preprocessingAllocations),
             Summarize(inference, inferenceAllocations),
+            Summarize(postprocessing, postprocessingAllocations),
+            Summarize(restoration, restorationAllocations),
+            workCounter.DecodeCalls,
+            workCounter.NmsCalls,
+            YoloPostProcessor.MaximumNmsComparisons,
+            instrumentedBoxes.Length,
+            options.WarmupIterations + options.MeasuredIterations + 1);
+    }
+
+    private static PipelineMeasurement MeasureOnnxRuntimePipeline(
+        OnnxRuntimeYoloInferenceModel inference, InputImage input, YoloBox[] expectedBoxes,
+        IReadOnlyList<string> names, BenchmarkOptions options)
+    {
+        using IYoloInferenceSession session = inference.CreateSession();
+        var preprocessor = new YoloPreprocessor();
+        var postprocessor = new YoloPostProcessor();
+        Memory<float> modelInput = session.Input;
+        Memory<float> modelOutput = session.Output;
+        int[] outputShape = inference.OutputShape;
+        YoloImage image = input.Decoded.AsImage();
+
+        for (int iteration = 0; iteration < options.WarmupIterations; iteration++)
+        {
+            YoloLetterbox letterbox = preprocessor.Prepare(
+                in image, 640, modelInput.Span, CancellationToken.None);
+            session.Run(CancellationToken.None);
+            YoloBox[] boxes = postprocessor.Process(
+                modelOutput.Span, outputShape, names, options.DetectionOptions);
+            Restore(preprocessor, boxes, in letterbox);
+            AssertExact(expectedBoxes, boxes,
+                $"{input.Path} ORT component pipeline warmup {iteration + 1}");
+        }
+
+        double[] preprocessing = new double[options.MeasuredIterations];
+        double[] rawInference = new double[options.MeasuredIterations];
+        double[] postprocessing = new double[options.MeasuredIterations];
+        double[] restoration = new double[options.MeasuredIterations];
+        long[] preprocessingAllocations = new long[options.MeasuredIterations];
+        long[] rawInferenceAllocations = new long[options.MeasuredIterations];
+        long[] postprocessingAllocations = new long[options.MeasuredIterations];
+        long[] restorationAllocations = new long[options.MeasuredIterations];
+        YoloLetterbox lastLetterbox = default;
+        for (int iteration = 0; iteration < options.MeasuredIterations; iteration++)
+        {
+            long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+            long timestampStart = Stopwatch.GetTimestamp();
+            lastLetterbox = preprocessor.Prepare(
+                in image, 640, modelInput.Span, CancellationToken.None);
+            long timestampEnd = Stopwatch.GetTimestamp();
+            long allocatedAfter = GC.GetAllocatedBytesForCurrentThread();
+            preprocessing[iteration] = Milliseconds(timestampStart, timestampEnd);
+            preprocessingAllocations[iteration] = allocatedAfter - allocatedBefore;
+
+            allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+            timestampStart = Stopwatch.GetTimestamp();
+            session.Run(CancellationToken.None);
+            timestampEnd = Stopwatch.GetTimestamp();
+            allocatedAfter = GC.GetAllocatedBytesForCurrentThread();
+            rawInference[iteration] = Milliseconds(timestampStart, timestampEnd);
+            rawInferenceAllocations[iteration] = allocatedAfter - allocatedBefore;
+
+            allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+            timestampStart = Stopwatch.GetTimestamp();
+            YoloBox[] boxes = postprocessor.Process(
+                modelOutput.Span, outputShape, names, options.DetectionOptions);
+            timestampEnd = Stopwatch.GetTimestamp();
+            allocatedAfter = GC.GetAllocatedBytesForCurrentThread();
+            postprocessing[iteration] = Milliseconds(timestampStart, timestampEnd);
+            postprocessingAllocations[iteration] = allocatedAfter - allocatedBefore;
+
+            allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+            timestampStart = Stopwatch.GetTimestamp();
+            Restore(preprocessor, boxes, in lastLetterbox);
+            timestampEnd = Stopwatch.GetTimestamp();
+            allocatedAfter = GC.GetAllocatedBytesForCurrentThread();
+            restoration[iteration] = Milliseconds(timestampStart, timestampEnd);
+            restorationAllocations[iteration] = allocatedAfter - allocatedBefore;
+            AssertExact(expectedBoxes, boxes,
+                $"{input.Path} ORT component pipeline iteration {iteration + 1}");
+        }
+
+        var workCounter = new PostprocessWorkCounter();
+        var instrumentedPostprocessor = new YoloPostProcessor(workCounter);
+        YoloBox[] instrumentedBoxes = instrumentedPostprocessor.Process(
+            modelOutput.Span, outputShape, names, options.DetectionOptions);
+        Restore(preprocessor, instrumentedBoxes, in lastLetterbox);
+        AssertExact(expectedBoxes, instrumentedBoxes,
+            $"{input.Path} instrumented ORT component pipeline");
+
+        return new PipelineMeasurement(
+            Summarize(preprocessing, preprocessingAllocations),
+            Summarize(rawInference, rawInferenceAllocations),
             Summarize(postprocessing, postprocessingAllocations),
             Summarize(restoration, restorationAllocations),
             workCounter.DecodeCalls,
@@ -412,7 +711,8 @@ internal static class YoloBenchmark
         {
             "--model", "--image", "--warmup", "--iterations",
             "--concurrency-iterations", "--concurrency", "--cpu-cap",
-            "--confidence", "--iou", "--max-detections", "--output",
+            "--confidence", "--iou", "--max-detections", "--output", "--backend",
+            "--manifest",
         };
         var values = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         for (int index = 0; index < args.Length; index += 2)
@@ -434,6 +734,7 @@ internal static class YoloBenchmark
         }
 
         string model = Required(values, "--model");
+        string manifest = Required(values, "--manifest");
         string[] imagePaths = MultipleRequired(values, "--image");
         if (imagePaths.Length > MaximumImages)
             throw new ArgumentException($"Argument --image is limited to {MaximumImages} occurrences.");
@@ -451,6 +752,7 @@ internal static class YoloBenchmark
         int maxDetections = ParseInteger(
             values, "--max-detections", 300, 1, YoloOptions.MaximumDetections);
         string? output = Optional(values, "--output");
+        YoloBackend backend = YoloBackendParser.Parse(Optional(values, "--backend"));
         var detectionOptions = new YoloOptions
         {
             ConfidenceThreshold = confidence,
@@ -459,7 +761,7 @@ internal static class YoloBenchmark
         };
         detectionOptions.Validate();
         return new BenchmarkOptions(
-            model, imagePaths, warmup, iterations, concurrencyIterations,
+            backend, model, manifest, imagePaths, warmup, iterations, concurrencyIterations,
             workerCounts, cpuConcurrency, detectionOptions, output);
     }
 
@@ -530,7 +832,7 @@ internal static class YoloBenchmark
         return workerCounts.ToArray();
     }
 
-    private static ModelDescription DescribeModel(string directory)
+    private static ModelDescription DescribeModel(string directory, YoloValidatedPackage package)
     {
         string fullDirectory = Path.GetFullPath(directory);
         if (!Directory.Exists(fullDirectory))
@@ -540,12 +842,9 @@ internal static class YoloBenchmark
         string labelsPath = Path.Combine(fullDirectory, "labels.txt");
         if (!File.Exists(metadataPath))
             throw new InvalidDataException("The model directory must contain meta.json.");
-        long metadataLength = new FileInfo(metadataPath).Length;
-        if (metadataLength > YoloMeta.MaximumMetadataBytes)
-            throw new InvalidDataException("meta.json exceeds the supported size limit.");
-        string metadataText = File.ReadAllText(metadataPath);
-        byte[] metadataBytes = Encoding.UTF8.GetBytes(metadataText);
-        YoloMeta metadata = YoloMeta.Parse(metadataBytes, CancellationToken.None);
+        byte[] metadataBytes = package.MetadataBytes;
+        string metadataText = new UTF8Encoding(false, true).GetString(metadataBytes);
+        YoloMeta metadata = package.Metadata;
         string onnxPath = Path.Combine(fullDirectory, metadata.OnnxName);
         if (!File.Exists(onnxPath))
             throw new InvalidDataException(
@@ -560,15 +859,16 @@ internal static class YoloBenchmark
             onnxPath,
             labelsPath,
             metadata,
-            metadataNode,
-            Sha256(metadataPath),
-            Sha256(onnxPath),
+            metadataNode.AsObject(),
+            Sha256(metadataBytes),
+            Sha256(package.OnnxBytes),
             Sha256(labelsPath),
-            new FileInfo(onnxPath).Length,
+            package.OnnxBytes.LongLength,
             metadata.Names.Length);
     }
 
-    private static InputImage[] DescribeImages(string[] paths)
+    private static InputImage[] DescribeImages(
+        string[] paths, YoloRealModelAcceptance.AcceptanceManifest acceptance)
     {
         var images = new InputImage[paths.Length];
         for (int index = 0; index < paths.Length; index++)
@@ -576,16 +876,65 @@ internal static class YoloBenchmark
             string fullPath = Path.GetFullPath(paths[index]);
             if (!File.Exists(fullPath))
                 throw new ArgumentException($"YOLO image does not exist: {paths[index]}");
-            YoloDecodedImage decoded = YoloImageDecoder.Load(fullPath, CancellationToken.None);
+            byte[] encoded = ReadBoundedImage(fullPath, MaximumImageBytes);
+            string hash = Sha256(encoded);
+            YoloDecodedImage decoded = YoloImageDecoder.Load(encoded, CancellationToken.None);
+            YoloRealModelAcceptance.AcceptanceCase acceptanceCase =
+                YoloRealModelAcceptance.SelectCase(
+                    acceptance, hash, decoded.Width, decoded.Height);
             images[index] = new InputImage(
                 fullPath,
-                Sha256(fullPath),
-                new FileInfo(fullPath).Length,
+                hash,
+                encoded.LongLength,
                 decoded.Width,
                 decoded.Height,
-                decoded);
+                decoded,
+                acceptanceCase);
         }
         return images;
+    }
+
+    private static byte[] ReadBoundedImage(string path, int maximumBytes)
+    {
+        var file = new FileInfo(path);
+        if (file.Length > maximumBytes)
+            throw new ArgumentException($"YOLO image exceeds the {maximumBytes}-byte limit: {path}");
+
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+            64 * 1024, FileOptions.SequentialScan);
+        return ReadBoundedImageStream(stream, maximumBytes, path);
+    }
+
+    private static byte[] ReadBoundedImageStream(
+        Stream stream, int maximumBytes, string path)
+    {
+        long originalLength = stream.Length;
+        if (originalLength > maximumBytes)
+            throw new ArgumentException($"YOLO image exceeds the {maximumBytes}-byte limit: {path}");
+        byte[] bytes = new byte[checked((int)originalLength)];
+        int offset = 0;
+        while (offset < bytes.Length)
+        {
+            int read = stream.Read(bytes.AsSpan(offset, bytes.Length - offset));
+            if (read == 0)
+                throw new InvalidDataException("YOLO image changed while it was being read.");
+            offset += read;
+        }
+        if (stream.ReadByte() != -1 || stream.Length != originalLength)
+            throw new InvalidDataException("YOLO image changed while it was being read.");
+        return bytes;
+    }
+
+    private static void ExpectReadFailure<T>(Action action, string message) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        catch (Exception error)
+        {
+            throw new InvalidOperationException(
+                $"Expected {typeof(T).Name}: {message}", error);
+        }
+        throw new InvalidOperationException(message);
     }
 
     private static JsonObject BuildJson(BenchmarkReport report)
@@ -600,49 +949,223 @@ internal static class YoloBenchmark
 
         JsonObject model = new()
         {
-            ["directory"] = report.Model.DirectoryPath,
-            ["metadataPath"] = report.Model.MetadataPath,
+            ["directory"] = ReportPathIdentifier(report.Model.DirectoryPath),
+            ["metadataPath"] = ReportPathIdentifier(report.Model.MetadataPath),
             ["metadataSha256"] = report.Model.MetadataSha256,
-            ["onnxPath"] = report.Model.OnnxPath,
+            ["onnxPath"] = ReportPathIdentifier(report.Model.OnnxPath),
             ["onnxName"] = report.Model.Metadata.OnnxName,
             ["onnxBytes"] = report.Model.OnnxBytes,
             ["onnxSha256"] = report.Model.OnnxSha256,
             ["onnxSha256MatchesMetadata"] = report.Model.OnnxSha256.Equals(
                 report.Model.Metadata.OnnxSha256, StringComparison.OrdinalIgnoreCase),
-            ["labelsPath"] = report.Model.LabelsPath,
+            ["labelsPath"] = ReportPathIdentifier(report.Model.LabelsPath),
             ["labelsSha256"] = report.Model.LabelsSha256,
             ["classCount"] = report.Model.ClassCount,
             ["inputShape"] = IntArrayJson(report.InputShape),
             ["outputShape"] = IntArrayJson(report.OutputShape),
-            ["metadata"] = report.Model.MetadataNode,
+            ["metadata"] = BuildPublicMetadata(report.Model.MetadataNode),
         };
+
+        JsonObject benchmark = new()
+        {
+            ["warmupIterations"] = report.Options.WarmupIterations,
+            ["measuredIterations"] = report.Options.MeasuredIterations,
+            ["concurrencyIterationsPerWorker"] = report.Options.ConcurrencyIterations,
+            ["independentSessionWorkerCounts"] = workerCounts,
+            ["cpuConcurrencyCap"] = report.Options.CpuConcurrency,
+            ["backend"] = YoloBackendParser.GetName(report.Options.Backend),
+            ["confidenceThreshold"] = report.Options.DetectionOptions.ConfidenceThreshold,
+            ["iouThreshold"] = report.Options.DetectionOptions.IouThreshold,
+            ["maxDetections"] = report.Options.DetectionOptions.MaxDetections,
+            ["timingSource"] = "Stopwatch.GetTimestamp wall-clock timestamps",
+            ["timingScope"] = "Model load, image decode, session setup, and warmup are excluded.",
+            ["allocationScope"] = "GC allocations on each operation's managed thread.",
+            ["percentileMethod"] = "nearest-rank, sorted ascending",
+        };
+        if (report.Options.Backend == YoloBackend.Managed)
+        {
+            benchmark["cpuKernelMode"] = "auto";
+            benchmark["allowFp32Accumulation"] = true;
+            benchmark["fmaMode"] = "auto";
+        }
+        else if (report.Options.Backend == YoloBackend.OnnxRuntime)
+        {
+            benchmark["onnxRuntimePackage"] = "Microsoft.ML.OnnxRuntime";
+            benchmark["onnxRuntimePackageVersion"] = report.OnnxRuntimePackageVersion;
+            benchmark["onnxRuntimeNativeVersion"] = report.OnnxRuntimeVersion;
+            benchmark["executionProvider"] = "CPUExecutionProvider";
+            benchmark["executionMode"] = "sequential";
+            benchmark["graphOptimizationLevel"] = "all";
+            benchmark["intraOpNumThreads"] = report.Options.CpuConcurrency;
+            benchmark["interOpNumThreads"] = 1;
+            benchmark["maxSessions"] = Math.Max(4, report.Options.WorkerCounts.Max());
+        }
+        else
+        {
+            throw new ArgumentOutOfRangeException(nameof(report.Options.Backend));
+        }
 
         return new JsonObject
         {
             ["schema"] = OutputSchema,
-            ["benchmark"] = new JsonObject
+            ["benchmark"] = benchmark,
+            ["acceptance"] = new JsonObject
             {
-                ["warmupIterations"] = report.Options.WarmupIterations,
-                ["measuredIterations"] = report.Options.MeasuredIterations,
-                ["concurrencyIterationsPerWorker"] = report.Options.ConcurrencyIterations,
-                ["independentSessionWorkerCounts"] = workerCounts,
-                ["cpuConcurrencyCap"] = report.Options.CpuConcurrency,
-                ["backend"] = "managed",
-                ["cpuKernelMode"] = "auto",
-                ["allowFp32Accumulation"] = true,
-                ["fmaMode"] = "auto",
-                ["confidenceThreshold"] = report.Options.DetectionOptions.ConfidenceThreshold,
-                ["iouThreshold"] = report.Options.DetectionOptions.IouThreshold,
-                ["maxDetections"] = report.Options.DetectionOptions.MaxDetections,
-                ["timingSource"] = "Stopwatch.GetTimestamp wall-clock timestamps",
-                ["timingScope"] = "Model load, image decode, session setup, and warmup are excluded.",
-                ["allocationScope"] = "GC allocations on each operation's managed thread.",
-                ["percentileMethod"] = "nearest-rank, sorted ascending",
+                ["manifestPath"] = ReportPathIdentifier(report.Options.ManifestPath),
+                ["manifestSha256"] = report.Acceptance.Sha256,
+                ["schema"] = report.Acceptance.Manifest.Schema,
+                ["sourceSha256"] = report.Acceptance.Manifest.SourceSha256,
+                ["onnxSha256"] = report.Acceptance.Manifest.OnnxSha256,
             },
             ["environment"] = report.Environment.ToJson(),
             ["model"] = model,
             ["images"] = imageResults,
         };
+    }
+
+    private static JsonObject BuildPublicMetadata(JsonObject metadata)
+    {
+        var result = new JsonObject();
+        CopyEvidencePrimitive(metadata, result, "schema");
+        CopyEvidencePrimitive(metadata, result, "task");
+        CopyEvidenceArray(metadata, result, "names");
+        result["source"] = BuildFileMetadata(metadata["source"] as JsonObject);
+        result["onnx"] = BuildOnnxMetadata(metadata["onnx"] as JsonObject);
+        result["export"] = BuildSelectedObject(metadata["export"] as JsonObject,
+            "format", "imgsz", "opset", "dynamic", "simplify", "half", "end2end",
+            "device", "nms", "precision");
+        result["versions"] = BuildSelectedObject(metadata["versions"] as JsonObject,
+            "ultralytics", "torch", "onnx");
+        return result;
+    }
+
+    private static JsonObject BuildFileMetadata(JsonObject? source)
+    {
+        var result = new JsonObject();
+        if (TryString(source, "name", out string? name))
+            result["name"] = SafeEvidencePathIdentifier(name!);
+        CopyEvidencePrimitive(source, result, "bytes");
+        CopyEvidencePrimitive(source, result, "sha256");
+        return result;
+    }
+
+    private static JsonObject BuildOnnxMetadata(JsonObject? source)
+    {
+        var result = BuildFileMetadata(source);
+        result["inputs"] = BuildTensorMetadata(source?["inputs"] as JsonArray);
+        result["outputs"] = BuildTensorMetadata(source?["outputs"] as JsonArray);
+        result["opsets"] = BuildOpsetMetadata(source?["opsets"] as JsonArray);
+        return result;
+    }
+
+    private static JsonArray BuildTensorMetadata(JsonArray? source)
+    {
+        var result = new JsonArray();
+        if (source is null)
+            return result;
+        foreach (JsonNode? node in source)
+        {
+            if (node is not JsonObject tensor)
+                continue;
+            var item = new JsonObject();
+            if (TryString(tensor, "name", out string? name))
+                item["name"] = SafeEvidencePathIdentifier(name!);
+            CopyEvidenceArray(tensor, item, "shape");
+            CopyEvidencePrimitive(tensor, item, "elem_type");
+            CopyEvidencePrimitive(tensor, item, "data_type");
+            result.Add((JsonNode?)item);
+        }
+        return result;
+    }
+
+    private static JsonArray BuildOpsetMetadata(JsonArray? source)
+    {
+        var result = new JsonArray();
+        if (source is null)
+            return result;
+        foreach (JsonNode? node in source)
+        {
+            if (node is not JsonObject opset)
+                continue;
+            var item = new JsonObject();
+            CopyEvidencePrimitive(opset, item, "domain");
+            CopyEvidencePrimitive(opset, item, "version");
+            result.Add((JsonNode?)item);
+        }
+        return result;
+    }
+
+    private static JsonObject BuildSelectedObject(JsonObject? source, params string[] properties)
+    {
+        var result = new JsonObject();
+        foreach (string property in properties)
+        {
+            if (source?[property] is JsonArray)
+                CopyEvidenceArray(source, result, property);
+            else
+                CopyEvidencePrimitive(source, result, property);
+        }
+        return result;
+    }
+
+    private static void CopyEvidencePrimitive(
+        JsonObject? source, JsonObject destination, string property)
+    {
+        if (source?[property] is JsonValue value)
+        {
+            if (value.TryGetValue(out string? text))
+                destination[property] = IsSafeEvidenceString(text) ? text : "[redacted]";
+            else
+                destination[property] = value.DeepClone();
+        }
+    }
+
+    private static void CopyEvidenceArray(
+        JsonObject? source, JsonObject destination, string property)
+    {
+        if (source?[property] is not JsonArray array)
+            return;
+        var copy = new JsonArray();
+        foreach (JsonNode? node in array)
+        {
+            if (node is not JsonValue value)
+                continue;
+            if (value.TryGetValue(out string? text))
+                copy.Add((JsonNode?)JsonValue.Create(IsSafeEvidenceString(text) ? text : "[redacted]"));
+            else
+                copy.Add(value.DeepClone());
+        }
+        destination[property] = copy;
+    }
+
+    private static bool IsSafeEvidenceString(string value)
+    {
+        if (value.Any(character => char.IsControl(character) || character is '/' or '\\' or '@'))
+            return false;
+        if (value.Length >= 2 && char.IsAsciiLetter(value[0]) && value[1] == ':')
+            return false;
+        int schemeColon = value.IndexOf(':');
+        if (schemeColon <= 0 || !char.IsAsciiLetter(value[0]))
+            return true;
+        for (int index = 1; index < schemeColon; index++)
+        {
+            char character = value[index];
+            if (!char.IsAsciiLetterOrDigit(character) && character is not '+' and not '-' and not '.')
+                return true;
+        }
+        return false;
+    }
+
+    private static string SafeEvidencePathIdentifier(string path)
+    {
+        string identifier = ReportPathIdentifier(path);
+        return IsSafeEvidenceString(identifier) ? identifier : "[redacted]";
+    }
+
+    private static bool TryString(JsonObject? source, string property, out string? value)
+    {
+        value = null;
+        return source?[property] is JsonValue node && node.TryGetValue(out value);
     }
 
     private static JsonObject ImageJson(ImageBenchmarkResult result)
@@ -653,7 +1176,7 @@ internal static class YoloBenchmark
 
         return new JsonObject
         {
-            ["path"] = result.Input.Path,
+            ["path"] = ReportPathIdentifier(result.Input.Path),
             ["sha256"] = result.Input.Sha256,
             ["encodedBytes"] = result.Input.EncodedBytes,
             ["width"] = result.Input.Width,
@@ -682,6 +1205,7 @@ internal static class YoloBenchmark
             {
                 ["passed"] = true,
                 ["comparison"] = "Exact YoloBox sequence equality after every repeated detect.",
+                ["frozenReference"] = "Passed acceptance-manifest tolerances for every public Detect result.",
                 ["checkedRuns"] = result.CorrectnessChecks,
                 ["boxCount"] = result.ExpectedBoxes.Length,
                 ["boxes"] = BoxesJson(result.ExpectedBoxes),
@@ -746,8 +1270,20 @@ internal static class YoloBenchmark
 
     private static void PrintSummary(BenchmarkReport report, string? outputPath)
     {
-        Console.WriteLine(FormattableString.Invariant(
-            $"YOLO benchmark schema={OutputSchema} model={report.Model.DirectoryPath} cpuCap={report.Options.CpuConcurrency} backend=managed fp32Accumulation=true fma=auto"));
+        if (report.Options.Backend == YoloBackend.Managed)
+        {
+            Console.WriteLine(FormattableString.Invariant(
+                $"YOLO benchmark schema={OutputSchema} model={report.Model.DirectoryPath} cpuCap={report.Options.CpuConcurrency} backend=managed fp32Accumulation=true fma=auto"));
+        }
+        else if (report.Options.Backend == YoloBackend.OnnxRuntime)
+        {
+            Console.WriteLine(FormattableString.Invariant(
+                $"YOLO benchmark schema={OutputSchema} model={report.Model.DirectoryPath} backend=onnxruntime package=Microsoft.ML.OnnxRuntime/{report.OnnxRuntimePackageVersion} native={report.OnnxRuntimeVersion} provider=CPUExecutionProvider execution=sequential optimization=all intra={report.Options.CpuConcurrency} inter=1 cpuCap={report.Options.CpuConcurrency} maxSessions={Math.Max(4, report.Options.WorkerCounts.Max())}"));
+        }
+        else
+        {
+            throw new ArgumentOutOfRangeException(nameof(report.Options.Backend));
+        }
         Console.WriteLine(FormattableString.Invariant(
             $"environment os={report.Environment.OsDescription} rid={report.Environment.RuntimeIdentifier} logicalProcessors={report.Environment.LogicalProcessorCount} runtime={report.Environment.FrameworkDescription}"));
         foreach (ImageBenchmarkResult result in report.Images)
@@ -830,6 +1366,16 @@ internal static class YoloBenchmark
         return Convert.ToHexStringLower(SHA256.HashData(stream));
     }
 
+    private static string Sha256(byte[] bytes) =>
+        Convert.ToHexStringLower(SHA256.HashData(bytes));
+
+    private static string ReportPathIdentifier(string path)
+    {
+        string normalized = path.Replace('\\', '/').TrimEnd('/');
+        int separator = normalized.LastIndexOf('/');
+        return separator < 0 ? normalized : normalized[(separator + 1)..];
+    }
+
     private static void AssertExact(
         YoloBox[] expected, YoloBox[] actual, string description)
     {
@@ -850,8 +1396,8 @@ internal static class YoloBenchmark
 
     private static void PrintUsage()
     {
-        Console.WriteLine("Usage: dotnet run -c Release --project tests/Maomi.LLM.Yolo.Tests -- --benchmark --model <directory> --image <path> [--image <path> ...] [options]");
-        Console.WriteLine("Options: --warmup N --iterations N --concurrency-iterations N --concurrency 1,2 --cpu-cap N --confidence F --iou F --max-detections N --output path");
+        Console.WriteLine("Usage: dotnet run -c Release --project tests/Maomi.LLM.Yolo.Tests -- --benchmark --model <directory> --manifest <path> --image <path> [--image <path> ...] [options]");
+        Console.WriteLine("Options: --backend managed|onnxruntime --warmup N --iterations N --concurrency-iterations N --concurrency 1,2 --cpu-cap N --confidence F --iou F --max-detections N --output path");
     }
 
     private static void Check(bool condition, string message)
@@ -877,8 +1423,60 @@ internal static class YoloBenchmark
         public void Result(int index) { }
     }
 
+    private sealed class BoundedReadTestStream : Stream
+    {
+        private readonly MemoryStream _content;
+        private readonly long[] _lengths;
+        private int _lengthIndex;
+
+        internal BoundedReadTestStream(byte[] content, params long[] lengths)
+        {
+            if (lengths.Length == 0)
+                throw new ArgumentException("At least one observed length is required.");
+            _content = new MemoryStream(content, writable: false);
+            _lengths = lengths;
+        }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => true;
+        public override bool CanWrite => false;
+        public override long Length => _lengths[Math.Min(_lengthIndex++, _lengths.Length - 1)];
+        public override long Position
+        {
+            get => _content.Position;
+            set => _content.Position = value;
+        }
+
+        public override void Flush() { }
+
+        public override int Read(byte[] buffer, int offset, int count) =>
+            _content.Read(buffer, offset, count);
+
+        public override int Read(Span<byte> buffer) => _content.Read(buffer);
+
+        public override int ReadByte() => _content.ReadByte();
+
+        public override long Seek(long offset, SeekOrigin origin) =>
+            _content.Seek(offset, origin);
+
+        public override void SetLength(long value) =>
+            throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) =>
+            throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                _content.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
     private sealed record BenchmarkOptions(
+        YoloBackend Backend,
         string ModelDirectory,
+        string ManifestPath,
         string[] ImagePaths,
         int WarmupIterations,
         int MeasuredIterations,
@@ -894,7 +1492,7 @@ internal static class YoloBenchmark
         string OnnxPath,
         string LabelsPath,
         YoloMeta Metadata,
-        JsonNode MetadataNode,
+        JsonObject MetadataNode,
         string MetadataSha256,
         string OnnxSha256,
         string LabelsSha256,
@@ -907,15 +1505,19 @@ internal static class YoloBenchmark
         long EncodedBytes,
         int Width,
         int Height,
-        YoloDecodedImage Decoded);
+        YoloDecodedImage Decoded,
+        YoloRealModelAcceptance.AcceptanceCase AcceptanceCase);
 
     private sealed record BenchmarkReport(
         BenchmarkOptions Options,
+        YoloRealModelAcceptance.AcceptanceManifestDocument Acceptance,
         ModelDescription Model,
         EnvironmentDescription Environment,
         IReadOnlyList<ImageBenchmarkResult> Images,
         int[] InputShape,
-        int[] OutputShape);
+        int[] OutputShape,
+        string? OnnxRuntimePackageVersion,
+        string? OnnxRuntimeVersion);
 
     private sealed record ImageBenchmarkResult(
         InputImage Input,
@@ -1015,8 +1617,7 @@ internal static class YoloBenchmark
         bool ServerGc,
         string GcLatencyMode,
         long StopwatchFrequency,
-        bool StopwatchHighResolution,
-        int ProcessId)
+        bool StopwatchHighResolution)
     {
         internal static EnvironmentDescription Capture() => new(
             RuntimeInformation.OSDescription,
@@ -1030,8 +1631,7 @@ internal static class YoloBenchmark
             System.Runtime.GCSettings.IsServerGC,
             System.Runtime.GCSettings.LatencyMode.ToString(),
             Stopwatch.Frequency,
-            Stopwatch.IsHighResolution,
-            Environment.ProcessId);
+            Stopwatch.IsHighResolution);
 
         internal JsonObject ToJson() => new()
         {
@@ -1047,7 +1647,6 @@ internal static class YoloBenchmark
             ["gcLatencyMode"] = GcLatencyMode,
             ["stopwatchFrequency"] = StopwatchFrequency,
             ["stopwatchHighResolution"] = StopwatchHighResolution,
-            ["processId"] = ProcessId,
         };
 
         private static string ReadCpuDescription()
@@ -1055,6 +1654,20 @@ internal static class YoloBenchmark
             string? identifier = Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER");
             if (!string.IsNullOrWhiteSpace(identifier))
                 return identifier.Trim();
+            if (OperatingSystem.IsWindows())
+            {
+                try
+                {
+                    using RegistryKey? processor = Registry.LocalMachine.OpenSubKey(
+                        @"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+                    if (processor?.GetValue("ProcessorNameString") is string processorName &&
+                        !string.IsNullOrWhiteSpace(processorName))
+                        return processorName.Trim();
+                }
+                catch (System.Security.SecurityException)
+                {
+                }
+            }
             if (OperatingSystem.IsLinux() && File.Exists("/proc/cpuinfo"))
             {
                 foreach (string line in File.ReadLines("/proc/cpuinfo"))
@@ -1066,7 +1679,7 @@ internal static class YoloBenchmark
                         return pair[1];
                 }
             }
-            return "unknown";
+            return RuntimeInformation.ProcessArchitecture.ToString();
         }
     }
 }

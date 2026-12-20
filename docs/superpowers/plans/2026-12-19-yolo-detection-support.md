@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add local Ultralytics YOLO detection support for exported ONNX models and provide a complete C# CPU inference path without model downloads or runtime Python dependencies.
+**Goal:** Add local Ultralytics YOLO detection support for exported ONNX models, retaining a complete pure C#/Native AOT CPU path and adding an optional isolated ONNX Runtime CPU JIT backend without model downloads or runtime Python dependencies.
 
-**Architecture:** Reuse `ModelLoader`, `CpuScheduler`, `Runtime.Onnx`, `YoloSession`, raw RGB image contracts, and existing bounded lifecycle conventions. Convert `.pt` only in the existing Python model-export tool; keep `.onnx`, labels and metadata in a standalone package directory and execute postprocessing in C#.
+**Architecture:** Reuse `ModelLoader`, `CpuScheduler`, `Runtime.Onnx`, `YoloSession`, raw RGB image contracts, and existing bounded lifecycle conventions. Convert `.pt` only in the existing Python model-export tool; keep `.onnx`, labels and metadata in a standalone package directory and execute preprocessing/postprocessing in C#. The core remains pure C#/AOT compatible; the separate `Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime` package replaces only graph execution with `Microsoft.ML.OnnxRuntime` 1.23.2 `CPUExecutionProvider` and explicitly remains non-AOT.
 
-**Tech Stack:** C# / .NET 8–11, existing pure-C# ONNX compiler, StbImageSharp, Python Ultralytics exporter, ONNX checker, unittest.
+**Tech Stack:** C# / .NET 8–11, existing pure-C# ONNX compiler, optional Microsoft.ML.OnnxRuntime 1.23.2 CPU package, StbImageSharp, Python Ultralytics exporter, ONNX checker, unittest.
 
-**Completion:** Tasks 1–10 are implemented and accepted within the documented scope. Windows x64 JIT, multi-target packaging, package-consumer win-x64 Native AOT, Web win-x64 Native AOT, complete Web integration, real-model tensor parity and the reproduced local performance baseline are complete; YOLO11n trained-model quality remains unverified because no trained weights were available.
+**Completion:** Tasks 1–11 are implemented and accepted within the documented scope. Windows x64 JIT, core multi-target packaging, package-consumer win-x64 Native AOT, Web win-x64 Native AOT, complete Web integration, real-model tensor parity, the managed fast-path baseline, the isolated optional ORT package consumer and final same-machine ORT 1.23.2 benchmark are complete. The optional backend is CPU-only JIT, not AOT, and no CUDA/DirectML/TensorRT support is added. YOLO11n trained-model quality remains unverified because no trained weights were available.
 
 ---
 
@@ -331,9 +331,9 @@ Expected: session lifecycle behavior is not implemented.
 
 - [x] **Step 3: Implement model/session wrappers**
 
-- `YoloModel.Load` loads metadata and ONNX graph once
+- `YoloRuntime.Load` loads metadata and the ONNX graph once into a `YoloModel`
 - `YoloModel.CreateSession` reserves one independent OnnxSession
-- `YoloSession.Detect` validates options, reserves preprocessor scratch, runs OnnxSession, decodes and NMSes
+- `YoloSession.Detect` returns `YoloBox[]`, validates options, reserves preprocessor scratch, runs OnnxSession, decodes and NMSes
 - cancellation is checked before preprocess, during image conversion, after graph execution and before postprocess commits
 - model close retains existing sessions and frees only after the final session release
 
@@ -363,6 +363,8 @@ public static IReadOnlyList<YoloBox> Detect(this YoloSession session,
     byte[] encodedImage, YoloOptions? options = null,
     CancellationToken cancellationToken = default);
 ```
+
+These encoded-image overloads intentionally use `IReadOnlyList<YoloBox>` as the `StbImageSharp` extension abstraction. The underlying raw-RGB core method is `YoloSession.Detect(in YoloImage, ...)` and returns `YoloBox[]`.
 
 - [x] **Step 3: Run decode tests**
 
@@ -445,6 +447,7 @@ Verify every requirement in `docs/models/yolo-detection-support.md` has a corres
 - image decode: Task 7
 - Web API: Task 8
 - real-model/package acceptance: Task 9
+- optional ONNX Runtime CPU backend and isolated package/benchmark acceptance: Task 11
 
 ### Task 10: Real-model performance acceptance
 
@@ -464,10 +467,44 @@ Pin YOLOv8n source SHA-256 `31e20dde3def09e2cf938c7be6fe23d9150bbbe503982af13345
 
 - [x] **Step 3: Preserve the measured Release baseline**
 
-Reproduce `artifacts/yolo-benchmark/yolo-benchmark.json` from the current acceptance package without downloading weights. The accepted run used Microsoft Windows 10.0.26300, X64, .NET 11.0.0, 20 logical processors, CPU cap 2, 3 warmups, 20 measured `Detect`/pipeline iterations and 10 measured iterations per concurrency worker. Its report SHA-256 is `cd83dcc97c1db4acd2baea0b1bffb3acebcd91fa1c30a7de1d7239311900f01f`.
+Reproduce the historical `artifacts/yolo-benchmark/yolo-benchmark.json` from the strict acceptance package without downloading weights. The accepted run used Microsoft Windows 10.0.26300, X64, .NET 11.0.0, 20 logical processors, managed `MaxCpuConcurrency=2`, 3 warmups, 20 measured `Detect`/pipeline iterations and 10 measured iterations per concurrency worker. Its report SHA-256 is `cd83dcc97c1db4acd2baea0b1bffb3acebcd91fa1c30a7de1d7239311900f01f`. It is the managed strict FP32 baseline: `AllowFp32Accumulation=false` disabled the existing `UsesFp32Fma` FP32 FMA/AVX2 partitions, causing the approximately `600–670 ms/image` result. Preprocessing and NMS were not the cause.
 
 - [x] **Step 4: Record exact latency, allocation and throughput results**
 
 Bus has preprocess/ONNX/NMS means `1.84008` / `665.36648` / `0.84818` ms, `Detect` mean/p50/p95 `670.32483` / `669.6646` / `673.7927` ms, 184 B/op, serial `1.4966571638415593`, 1-worker `1.4942071679986728`, and 2-worker `2.9849121941811942` ops/s. Zidane has preprocess/ONNX/NMS means `1.434645` / `661.841035` / `0.71592` ms, `Detect` mean/p50/p95 `663.00613` / `662.25` / `667.4416` ms, 120 B/op, serial `1.5092368844032156`, 1-worker `1.5093023738790714`, and 2-worker `3.0096573282417154` ops/s. Each image has 98 exact repeated-detect checks.
 
 Result: the frozen real-model manifest, parity evidence and benchmark table are complete. Results are descriptive for this Windows/.NET 11 machine and do not expand Linux/macOS or other-model claims; Windows x64 Web and PackageReference Native AOT are explicitly covered by the new verification evidence.
+
+### Task 11: Add optional ONNX Runtime CPU backend and final acceptance
+
+**Files:**
+- Create: `src/Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime/`
+- Modify: `src/Maomi.LLM.Runtime.Onnx/OnnxGraphInspector.cs`
+- Modify: `src/Maomi.LLM.Runtime.Vision.Yolo/`, `tests/Maomi.LLM.Yolo.Tests/`, `tools/pack-runtime-modules.ps1` and `tools/test-yolo-onnxruntime-package.ps1`
+- Modify: `.gitignore`, the YOLO design/support/package READMEs and fixture documentation
+
+- [x] **Step 1: Isolate the optional native CPU backend**
+
+Create `Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime` as a separate package with `Microsoft.ML.OnnxRuntime` `1.23.2`, `IsAotCompatible=false` and a dependency on the core YOLO package while keeping the public core contract unchanged. The backend abstraction may require internal implementation changes, but callers continue to use the same `YoloRuntime`/`YoloOnnxRuntime`, `YoloModel`, `YoloSession`, `YoloOptions` and `YoloBox[]` contracts. Reuse `Yolo` metadata validation, session lifecycle, preprocessing, decoding, class-aware NMS and coordinate restoration. Configure `CPUExecutionProvider`, sequential execution and all graph optimization, with up to 4 ORT intra-op threads by default (`Math.Min(4, Environment.ProcessorCount)`), 1 inter-op thread and a bounded session count. Cancellation is checked before and after the synchronous native `Run`; it cannot interrupt an in-progress native call. Do not add CUDA, DirectML, TensorRT or other GPU execution providers.
+
+Result: the core package remains pure C#, has no ONNX Runtime dependency and retains Native AOT compatibility. The optional package owns all native ORT bindings, graph/session resources and non-AOT status.
+
+- [x] **Step 2: Verify backend behavior and isolated package consumption**
+
+Run ORT parity, repeated-detection, cancellation-edge, graph metadata, hash rejection, session-cap, model-close/live-session and final release tests. Pack the minimal internal closure, consume `Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime` from a fresh isolated net11 JIT PackageReference consumer, run a tracked synthetic fixture and verify the final process release boundary.
+
+Result: managed and ORT results match for the synthetic fixture; invalid metadata/opset/shape/hash paths fail; admission rollback and lifecycle counters stay consistent; the isolated package consumer detects and exits after releasing the final session. No Native AOT claim is made for the optional package.
+
+- [x] **Step 3: Produce the frozen-manifest ONNX Runtime benchmark**
+
+Run the Release benchmark with backend `onnxruntime`, 4 ORT intra-op threads, 1 inter-op thread, 3 warmups, 20 measured calls, 10 operations per concurrency worker and worker counts 1/2. `IntraOpNumThreads=4` configures ORT only; it is not process affinity or an OS-level 4-core cap. The final report is `artifacts/yolo-benchmark/onnxruntime-v1.json`, SHA-256 `41FC378B60C777E6B9BA81F9AB05F3C96D1858FBDB1E6889D44C07D2AC00F95D`, for Microsoft Windows `10.0.26300`, X64, Intel i5-13600KF, 20 logical processors and .NET `11.0.0`.
+
+Bus has raw ORT mean `22.81381 ms`, `Detect` mean/p50/p95 `25.0491` / `24.8179` / `26.0414 ms`, serial `39.87759174438145 ops/s`, 2-worker `55.440178384318 ops/s`, 5 boxes and 98 manifest-checked runs. Zidane has raw ORT mean `22.801895 ms`, `Detect` mean/p50/p95 `24.783795` / `24.7527` / `25.0806 ms`, serial `40.54725823494541 ops/s`, 2-worker `57.4651380556843 ops/s`, 3 boxes and 98 manifest-checked runs.
+
+Every detection is checked against `yolo-real-model-acceptance.json`, SHA-256 `76c66686792c8cb1de1cf1ba82b2c90882fb33fe49b0eb6414b9b6b8f4ca9ed9`, not only against another repeated call. The report has sanitized basenames and allowlisted metadata. All other benchmark artifacts remain ignored, with only `onnxruntime-v1.json` narrowly unignored; no weights, images or models are committed.
+
+- [x] **Step 4: Complete two-stage review and record the final result**
+
+Review stage 1 covers package isolation, graph and metadata contracts, ORT session/budget lifecycle, cancellation semantics, package closure and consumer release. Review stage 2 covers frozen-manifest enforcement, report sanitization, exact benchmark fields, narrow ignore handling and public support claims. Both stages pass after corrections, and Tasks 1–11 are complete for the documented scope.
+
+Final result: the pure C#/Native AOT core remains the default. Its corrected managed fast path with `MaxCpuConcurrency=4` is about `90 ms` ONNX, `90–100 ms Detect` and `18 ops/s` aggregate for 2 sessions, so it does not reach stable 25–30 FPS 640×640 video. The optional CPU-only ORT 1.23.2 JIT backend provides the separate approximately `25 ms Detect` baseline above. Local PyTorch is `2.6.0+cpu` and the RTX 4060 Ti was unused, so PyTorch/Ultralytics GPU or TensorRT “real-time” figures are not CPU/GPU-equivalent evidence. Dynamic shape, FP16/INT8, YOLOv10 end-to-end, segmentation, pose, OBB, GPU providers, Linux/macOS and trained YOLO11 quality remain unclaimed.
