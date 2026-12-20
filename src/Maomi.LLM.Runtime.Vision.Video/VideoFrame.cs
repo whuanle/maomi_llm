@@ -1,4 +1,5 @@
 using System.Buffers;
+using Maomi.LLM.Image;
 using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 namespace Maomi.LLM.Runtime.Models.Vision.Video;
@@ -31,6 +32,19 @@ public sealed class YoloVideoFrame : IDisposable
 
     public long Length { get; }
 
+    public ImageView GetImageView()
+    {
+        IMemoryOwner<byte> owner = Volatile.Read(ref _owner)
+            ?? throw new ObjectDisposedException(nameof(YoloVideoFrame));
+        YoloVideoGeometry geometry = Info.Geometry;
+        return new ImageView(
+            owner.Memory.Span,
+            geometry.DecodedWidth,
+            geometry.DecodedHeight,
+            geometry.StrideBytes,
+            ImagePixelFormat.Rgb24);
+    }
+
     public static YoloVideoFrame CreateOwned(
         YoloVideoFrameInfo info,
         IMemoryOwner<byte> owner,
@@ -60,17 +74,6 @@ public sealed class YoloVideoFrame : IDisposable
     }
 
     public void Dispose() => Interlocked.Exchange(ref _owner, null)?.Dispose();
-
-    internal YoloImage ToYoloImage()
-    {
-        ReadOnlyMemory<byte> pixels = Pixels;
-        YoloVideoGeometry geometry = Info.Geometry;
-        return new YoloImage(
-            pixels.Span,
-            geometry.DecodedWidth,
-            geometry.DecodedHeight,
-            geometry.StrideBytes);
-    }
 
     private static long ValidateInfo(YoloVideoFrameInfo info)
     {

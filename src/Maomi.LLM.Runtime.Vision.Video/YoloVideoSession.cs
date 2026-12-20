@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
+using Maomi.LLM.Image;
 using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 namespace Maomi.LLM.Runtime.Models.Vision.Video;
@@ -362,7 +363,12 @@ public sealed class YoloVideoSession : IAsyncDisposable
                     return null;
                 }
             }
-            YoloImage image = frame.ToYoloImage();
+            ImageView view = frame.GetImageView();
+            var image = new YoloImage(
+                view.Pixels,
+                view.Width,
+                view.Height,
+                view.StrideBytes);
             Stopwatch detect = Stopwatch.StartNew();
             YoloBox[] boxes = _detectionSession?.Detect(
                 in image,

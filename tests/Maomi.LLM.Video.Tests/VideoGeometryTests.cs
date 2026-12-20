@@ -1,3 +1,4 @@
+using Maomi.LLM.Image;
 using Maomi.LLM.Runtime.Models.Vision.Video;
 using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
@@ -27,7 +28,12 @@ internal static class VideoGeometryTests
         var owner = new CountingMemoryOwner(checked((int)padded.PixelExtentBytes));
         YoloVideoFrame frame = YoloVideoFrame.CreateOwned(
             Info(padded), owner, checked((int)padded.PixelExtentBytes));
-        YoloImage image = frame.ToYoloImage();
+        ImageView view = frame.GetImageView();
+        var image = new YoloImage(
+            view.Pixels,
+            view.Width,
+            view.Height,
+            view.StrideBytes);
         Check(image.Width == 2 && image.Height == 2 && image.StrideBytes == 8 &&
             image.Pixels.Length == 14,
             "Synchronous conversion preserves padded geometry and extent.");

@@ -1,9 +1,10 @@
 if (args is not ["--contracts"] and
     not ["--ownership-geometry"] and
+    not ["--image-view"] and
     not ["--managed-session"])
 {
     Console.Error.WriteLine(
-        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--managed-session");
+        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--image-view|--managed-session");
     Environment.ExitCode = 2;
     return;
 }
@@ -16,6 +17,10 @@ else if (args is ["--ownership-geometry"])
 {
     VideoOwnershipTests.Run();
     VideoGeometryTests.Run();
+}
+else if (args is ["--image-view"])
+{
+    VideoImageViewTests.Run();
 }
 else
 {
