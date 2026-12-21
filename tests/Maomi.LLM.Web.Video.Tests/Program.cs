@@ -1,9 +1,13 @@
 if (args is not ["--contracts"] and
     not ["--upload", _] and
-    not ["--live-coordinator", _])
+    not ["--live-coordinator", _] and
+    not ["--sse-stop", _] and
+    not ["--retention"] and
+    not ["--retention", _] and
+    not ["--shutdown", _])
 {
     Console.Error.WriteLine(
-        "Usage: Maomi.LLM.Web.Video.Tests --contracts|--upload <model-directory>|--live-coordinator <model-directory>");
+        "Usage: Maomi.LLM.Web.Video.Tests --contracts|--upload <model-directory>|--live-coordinator <model-directory>|--sse-stop <model-directory>|--retention [model-directory]|--shutdown <model-directory>");
     Environment.ExitCode = 2;
     return;
 }
@@ -18,8 +22,24 @@ else if (args is ["--upload", _])
     await YoloVideoUploadFailureTests.RunAsync(args[1]);
     Console.WriteLine("PASS Web video upload and cleanup.");
 }
-else
+else if (args is ["--live-coordinator", _])
 {
     await YoloVideoSourceConfigurationTests.RunAsync();
     await YoloVideoLiveCoordinatorTests.RunAsync(args[1]);
+}
+else if (args is ["--sse-stop", _])
+{
+    await YoloVideoSseReplayTests.RunAsync(args[1]);
+    await YoloVideoDeleteTests.RunAsync(args[1]);
+    Console.WriteLine("PASS SSE replay/cooperative stop.");
+}
+else if (args is ["--retention"] or ["--retention", _])
+{
+    await YoloVideoRetentionTests.RunAsync(args.Length == 2 ? args[1] : null);
+    Console.WriteLine("PASS terminal retention and eviction.");
+}
+else
+{
+    await YoloVideoShutdownTests.RunAsync(args[1]);
+    Console.WriteLine("PASS video-first host shutdown.");
 }

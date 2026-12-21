@@ -94,6 +94,7 @@ internal sealed class WebVideoTestHost : IAsyncDisposable
         });
         RouteGroupBuilder api = app.MapGroup("/v1").WithMetadata(new Access(AdminOnly: false));
         api.MapYoloVideoUpload();
+        api.MapYoloVideoLiveEvents();
         RouteGroupBuilder admin = app.MapGroup("/admin").WithMetadata(new Access(AdminOnly: true));
         admin.MapYoloVideoLive();
         app.Urls.Add("http://127.0.0.1:0");
@@ -139,6 +140,8 @@ internal sealed class WebVideoTestHost : IAsyncDisposable
         context.Response.Body = new MemoryStream();
         return context;
     }
+
+    internal Task StopAsync() => _application.StopAsync();
 
     public async ValueTask DisposeAsync()
     {

@@ -18,6 +18,17 @@ internal readonly record struct YoloVideoLiveStartResult(
     YoloVideoLiveStartStatus Status,
     YoloVideoStreamJob? Job);
 
+internal enum YoloVideoLiveStopStatus
+{
+    Completed,
+    Accepted,
+    NotFound,
+}
+
+internal readonly record struct YoloVideoLiveStopResult(
+    YoloVideoLiveStopStatus Status,
+    YoloVideoStreamJob? Job);
+
 internal enum YoloVideoLiveTrigger
 {
     None,
@@ -38,13 +49,30 @@ internal readonly record struct YoloVideoLiveLimits(
         TimeSpan.FromHours(1));
 }
 
+internal readonly record struct YoloVideoLiveLifecycleOptions(
+    TimeSpan StopDeadline,
+    TimeSpan TerminalRetention,
+    int MaximumTerminalJobs,
+    int MaximumSubscribersPerJob,
+    int MaximumSubscribers,
+    TimeSpan SseKeepaliveInterval)
+{
+    internal static YoloVideoLiveLifecycleOptions Production { get; } = new(
+        TimeSpan.FromSeconds(15),
+        TimeSpan.FromMinutes(15),
+        1_000,
+        8,
+        16,
+        TimeSpan.FromSeconds(15));
+}
+
 internal readonly record struct YoloVideoLiveStateObservation(
     YoloVideoJobState State,
     long ConnectionEpoch,
     int ReconnectAttempt,
     DateTimeOffset ObservedAt);
 
-internal sealed class YoloVideoLiveCoordinator : IHostedService
+internal sealed class YoloVideoLiveCoordinator : IHostedService, IDisposable
 {
     private readonly YoloModelService _models;
     private readonly YoloVideoSourceConfigurationLoader _loader;
@@ -52,21 +80,33 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
     private readonly IHostApplicationLifetime _lifetime;
     private readonly TimeProvider _timeProvider;
     private readonly YoloVideoLiveLimits _limits;
+    private readonly YoloVideoLiveLifecycleOptions _lifecycle;
     private readonly object _gate = new();
     private readonly Dictionary<string, YoloVideoSourceConfiguration> _sources =
         new(StringComparer.Ordinal);
     private readonly Dictionary<string, Job> _jobs = new(StringComparer.Ordinal);
     private readonly List<string> _jobOrder = [];
+    private readonly Queue<string> _terminalOrder = new();
     private bool _accepting;
     private int _activeJobs;
     private int _pendingAdmissions;
+    private int _subscribers;
+    private ITimer? _retentionTimer;
+    private bool _disposed;
 
     public YoloVideoLiveCoordinator(
         YoloModelService models,
         YoloVideoSourceConfigurationLoader loader,
         IYoloVideoLiveRunner runner,
         IHostApplicationLifetime lifetime)
-        : this(models, loader, runner, lifetime, TimeProvider.System, YoloVideoLiveLimits.Production)
+        : this(
+            models,
+            loader,
+            runner,
+            lifetime,
+            TimeProvider.System,
+            YoloVideoLiveLimits.Production,
+            YoloVideoLiveLifecycleOptions.Production)
     {
     }
 
@@ -77,6 +117,25 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
         IHostApplicationLifetime lifetime,
         TimeProvider timeProvider,
         YoloVideoLiveLimits limits)
+        : this(
+            models,
+            loader,
+            runner,
+            lifetime,
+            timeProvider,
+            limits,
+            YoloVideoLiveLifecycleOptions.Production)
+    {
+    }
+
+    internal YoloVideoLiveCoordinator(
+        YoloModelService models,
+        YoloVideoSourceConfigurationLoader loader,
+        IYoloVideoLiveRunner runner,
+        IHostApplicationLifetime lifetime,
+        TimeProvider timeProvider,
+        YoloVideoLiveLimits limits,
+        YoloVideoLiveLifecycleOptions lifecycle)
     {
         ArgumentNullException.ThrowIfNull(models);
         ArgumentNullException.ThrowIfNull(loader);
@@ -86,6 +145,13 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
         if (limits.MaximumActiveJobs <= 0 || limits.MaximumProcessedFrames <= 0 ||
             limits.MaximumDuration <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(limits));
+        if (lifecycle.StopDeadline < TimeSpan.Zero ||
+            lifecycle.TerminalRetention <= TimeSpan.Zero ||
+            lifecycle.MaximumTerminalJobs <= 0 ||
+            lifecycle.MaximumSubscribersPerJob <= 0 ||
+            lifecycle.MaximumSubscribers <= 0 ||
+            lifecycle.SseKeepaliveInterval <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(lifecycle));
 
         _models = models;
         _loader = loader;
@@ -93,6 +159,7 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
         _lifetime = lifetime;
         _timeProvider = timeProvider;
         _limits = limits;
+        _lifecycle = lifecycle;
     }
 
     internal int ActiveJobCount
@@ -105,6 +172,16 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
     }
 
     internal int MaximumActiveJobs => _limits.MaximumActiveJobs;
+    internal int SubscriberCount
+    {
+        get
+        {
+            lock (_gate)
+                return _subscribers;
+        }
+    }
+    internal TimeProvider TimeProvider => _timeProvider;
+    internal TimeSpan SseKeepaliveInterval => _lifecycle.SseKeepaliveInterval;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -148,7 +225,15 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
         }
 
         foreach (CancellationTokenSource cancellation in cancellations)
-            cancellation.Cancel();
+        {
+            try
+            {
+                cancellation.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
         if (workers.Length != 0)
             await Task.WhenAll(workers).ConfigureAwait(false);
     }
@@ -202,7 +287,13 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
 
                 string jobId = CreateJobId();
                 DateTimeOffset queuedAt = _timeProvider.GetUtcNow();
-                var job = new Job(jobId, source, lease, queuedAt, _limits.MaximumDuration);
+                var job = new Job(
+                    jobId,
+                    source,
+                    lease,
+                    queuedAt,
+                    _limits.MaximumDuration,
+                    _timeProvider);
                 job.LimitExpired = () => ExpireLimit(job);
                 lease = null;
                 _jobs.Add(jobId, job);
@@ -247,6 +338,148 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
             return _jobs.TryGetValue(jobId, out Job? job)
                 ? [.. job.StateHistory]
                 : [];
+    }
+
+    internal async ValueTask<YoloVideoLiveStopResult> StopJobAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        Task completion;
+        CancellationTokenSource? cancellation = null;
+        lock (_gate)
+        {
+            if (!_jobs.TryGetValue(jobId, out Job? job))
+                return new(YoloVideoLiveStopStatus.NotFound, null);
+            if (job.TerminalAt is not null)
+                return new(YoloVideoLiveStopStatus.Completed, SnapshotCore(job));
+            if (job.State == YoloVideoJobState.StopDeadlineExceeded)
+                return new(YoloVideoLiveStopStatus.Accepted, SnapshotCore(job));
+
+            if (TrySetTriggerCore(job, YoloVideoLiveTrigger.Stop))
+                cancellation = job.Cancellation;
+            completion = job.Completion.Task;
+        }
+
+        try
+        {
+            cancellation?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+
+        try
+        {
+            await completion.WaitAsync(
+                _lifecycle.StopDeadline,
+                _timeProvider,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            lock (_gate)
+            {
+                if (!_jobs.TryGetValue(jobId, out Job? job))
+                    return new(YoloVideoLiveStopStatus.NotFound, null);
+                if (job.TerminalAt is not null)
+                    return new(YoloVideoLiveStopStatus.Completed, SnapshotCore(job));
+                if (job.Trigger == YoloVideoLiveTrigger.Stop &&
+                    job.State != YoloVideoJobState.StopDeadlineExceeded)
+                {
+                    job.State = YoloVideoJobState.StopDeadlineExceeded;
+                    RecordStateCore(job);
+                }
+                return new(YoloVideoLiveStopStatus.Accepted, SnapshotCore(job));
+            }
+        }
+
+        lock (_gate)
+        {
+            return _jobs.TryGetValue(jobId, out Job? job) && job.TerminalAt is not null
+                ? new(YoloVideoLiveStopStatus.Completed, SnapshotCore(job))
+                : new(YoloVideoLiveStopStatus.NotFound, null);
+        }
+    }
+
+    internal YoloVideoSseAdmission OpenSseSubscription(
+        string jobId,
+        bool hasCursor,
+        string[] cursorValues)
+    {
+        lock (_gate)
+        {
+            long? cursor = null;
+            if (hasCursor)
+            {
+                if (cursorValues.Length != 1 ||
+                    !TryParseSseCursor(cursorValues[0], out long parsedCursor))
+                    return new(YoloVideoSseAdmissionStatus.InvalidCursor, null);
+                cursor = parsedCursor;
+            }
+
+            if (!_jobs.TryGetValue(jobId, out Job? job))
+                return new(YoloVideoSseAdmissionStatus.NotFound, null);
+            bool terminal = job.TerminalAt is not null;
+            if (cursor is long replayCursor && !job.Sse.IsReplayCursorCurrent(replayCursor))
+                return new(YoloVideoSseAdmissionStatus.Gone, null);
+            if (!_accepting)
+                return new(YoloVideoSseAdmissionStatus.Unavailable, null);
+
+            if (_subscribers >= _lifecycle.MaximumSubscribers)
+                return new(YoloVideoSseAdmissionStatus.CapacityExceeded, null);
+            _subscribers++;
+            if (job.Subscribers.Count >= _lifecycle.MaximumSubscribersPerJob)
+            {
+                _subscribers--;
+                return new(YoloVideoSseAdmissionStatus.CapacityExceeded, null);
+            }
+
+            byte[][] initialBytes;
+            if (hasCursor)
+            {
+                initialBytes = job.Sse.ReplayAfter(cursor!.Value);
+            }
+            else if (terminal)
+            {
+                byte[] snapshot = job.Sse.TerminalSnapshot ??
+                    throw new InvalidOperationException("A terminal live job has no SSE snapshot.");
+                initialBytes = [snapshot];
+            }
+            else
+            {
+                initialBytes = [StateSnapshotCore(job)];
+            }
+
+            var subscription = new YoloVideoSseSubscription(
+                job.Id,
+                initialBytes,
+                terminal);
+            job.Subscribers.Add(subscription);
+            return new(YoloVideoSseAdmissionStatus.Admitted, subscription);
+        }
+    }
+
+    internal YoloVideoSseWireEvent[] BeginSseHandoff(
+        YoloVideoSseSubscription subscription)
+    {
+        lock (_gate)
+        {
+            if (subscription.CapacityReleased ||
+                !_jobs.TryGetValue(subscription.JobId, out Job? job) ||
+                !job.Subscribers.Contains(subscription))
+            {
+                subscription.Abort();
+                return [];
+            }
+            return subscription.BeginLive();
+        }
+    }
+
+    internal void ReleaseSseSubscription(YoloVideoSseSubscription subscription)
+    {
+        lock (_gate)
+            ReleaseSseSubscriptionCore(subscription);
+        subscription.Dispose();
     }
 
     private async Task RunWorkerAsync(Job job)
@@ -310,6 +543,7 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
             job.PeakOwnedBytes = Math.Max(
                 job.PeakOwnedBytes,
                 frame.Frame.Geometry.PixelExtentBytes);
+            PublishFrameCore(job, frame);
 
             if (job.FramesProcessed >= _limits.MaximumProcessedFrames)
             {
@@ -344,7 +578,10 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
                 default:
                     throw new InvalidOperationException("A live worker published an invalid source transition.");
             }
-            RecordStateCore(job);
+            int? retryDelayMilliseconds = transition.Kind == YoloVideoReadKind.Reconnecting
+                ? checked((int)Math.Ceiling(transition.RetryDelay.TotalMilliseconds))
+                : null;
+            RecordStateCore(job, transition.Reason, retryDelayMilliseconds);
         }
     }
 
@@ -367,9 +604,6 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
 
     private Task FinalizeAsync(Job job, Exception? failure)
     {
-        YoloModelLease? lease;
-        CancellationTokenSource? cancellation;
-        Timer? timer;
         lock (_gate)
         {
             if (job.TerminalAt is not null)
@@ -402,17 +636,20 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
             job.State = terminal;
             job.Error = error;
             job.TerminalAt = _timeProvider.GetUtcNow();
-            RecordStateCore(job);
+            RecordStateHistoryCore(job);
             _activeJobs--;
-            lease = job.ReleaseLease();
-            cancellation = job.ReleaseCancellation();
-            timer = job.ReleaseTimer();
+            YoloModelLease? lease = job.ReleaseLease();
+            CancellationTokenSource? cancellation = job.ReleaseCancellation();
+            ITimer? timer = job.ReleaseTimer();
             job.Worker = null;
+            timer?.Dispose();
+            cancellation?.Dispose();
+            lease?.Dispose();
+            PublishTerminalCore(job);
+            _terminalOrder.Enqueue(job.Id);
+            PruneTerminalJobsCore(_timeProvider.GetUtcNow());
+            job.Completion.TrySetResult();
         }
-
-        timer?.Dispose();
-        cancellation?.Dispose();
-        lease?.Dispose();
         return Task.CompletedTask;
     }
 
@@ -422,8 +659,10 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
             return false;
         job.Trigger = trigger;
         if (trigger == YoloVideoLiveTrigger.Stop)
+        {
             job.State = YoloVideoJobState.Stopping;
-        RecordStateCore(job);
+            RecordStateCore(job);
+        }
         return true;
     }
 
@@ -469,11 +708,214 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
         job.PeakOwnedFrames,
         job.PeakOwnedBytes);
 
-    private void RecordStateCore(Job job) => job.StateHistory.Add(new(
+    private void RecordStateCore(
+        Job job,
+        YoloVideoReconnectReason? reason = null,
+        int? retryDelayMilliseconds = null)
+    {
+        job.StateReason = reason;
+        job.StateRetryDelayMilliseconds = retryDelayMilliseconds;
+        RecordStateHistoryCore(job);
+        PublishWireCore(
+            job,
+            job.Sse.Append(
+                "state",
+                new YoloVideoSseStateData(
+                    job.State,
+                    job.ConnectionEpoch,
+                    job.ReconnectAttempt,
+                    reason,
+                    retryDelayMilliseconds),
+                WebJson.Default.YoloVideoSseStateData));
+    }
+
+    private byte[] StateSnapshotCore(Job job) => YoloVideoSseWriter.Snapshot(
+        "state",
+        new YoloVideoSseStateData(
+            job.State,
+            job.ConnectionEpoch,
+            job.ReconnectAttempt,
+            job.StateReason,
+            job.StateRetryDelayMilliseconds),
+        WebJson.Default.YoloVideoSseStateData);
+
+    private void RecordStateHistoryCore(Job job) => job.StateHistory.Add(new(
         job.State,
         job.ConnectionEpoch,
         job.ReconnectAttempt,
         _timeProvider.GetUtcNow()));
+
+    private void PublishFrameCore(Job job, YoloVideoFrameResult frame)
+    {
+        var data = new YoloVideoSseFrameData(
+            frame.Frame.SequenceNumber,
+            frame.Frame.ConnectionEpoch,
+            frame.Frame.PresentationTimestamp?.SecondsFromEpoch,
+            frame.Boxes);
+        PublishWireCore(
+            job,
+            job.Sse.Append("frame", data, WebJson.Default.YoloVideoSseFrameData));
+    }
+
+    private void PublishTerminalCore(Job job)
+    {
+        YoloVideoSseWireEvent terminal;
+        if (job.Error is null)
+        {
+            terminal = job.Sse.Append(
+                "complete",
+                new YoloVideoSseCompleteData(job.State, Statistics(job)),
+                WebJson.Default.YoloVideoSseCompleteData,
+                terminal: true);
+        }
+        else
+        {
+            terminal = job.Sse.Append(
+                "error",
+                new YoloVideoSseErrorData(job.State, job.Error),
+                WebJson.Default.YoloVideoSseErrorData,
+                terminal: true);
+        }
+
+        PublishWireCore(job, terminal, terminal: true);
+    }
+
+    private void PublishWireCore(
+        Job job,
+        YoloVideoSseWireEvent wireEvent,
+        bool terminal = false)
+    {
+        if (job.Subscribers.Count == 0)
+            return;
+        foreach (YoloVideoSseSubscription subscription in job.Subscribers.ToArray())
+        {
+            if (!subscription.TryPublish(wireEvent))
+            {
+                ReleaseSseSubscriptionCore(subscription, abort: false);
+                continue;
+            }
+            if (terminal)
+                subscription.Complete();
+        }
+    }
+
+    private void ReleaseSseSubscriptionCore(
+        YoloVideoSseSubscription subscription,
+        bool abort = true)
+    {
+        if (subscription.CapacityReleased)
+            return;
+        subscription.CapacityReleased = true;
+        if (_jobs.TryGetValue(subscription.JobId, out Job? job))
+            job.Subscribers.Remove(subscription);
+        _subscribers--;
+        if (abort)
+            subscription.Abort();
+    }
+
+    private void PruneTerminalJobsCore(DateTimeOffset now)
+    {
+        while (_terminalOrder.TryPeek(out string? oldestId))
+        {
+            if (!_jobs.TryGetValue(oldestId, out Job? oldest) || oldest.TerminalAt is null)
+            {
+                _terminalOrder.Dequeue();
+                continue;
+            }
+
+            bool overCapacity = _terminalOrder.Count > _lifecycle.MaximumTerminalJobs;
+            bool expired = now - oldest.TerminalAt.Value >= _lifecycle.TerminalRetention;
+            if (!overCapacity && !expired)
+                break;
+
+            _terminalOrder.Dequeue();
+            EvictTerminalJobCore(oldest);
+        }
+        ScheduleRetentionTimerCore(now);
+    }
+
+    private void EvictTerminalJobCore(Job job)
+    {
+        if (job.TerminalAt is null ||
+            !_jobs.TryGetValue(job.Id, out Job? current) ||
+            !ReferenceEquals(job, current))
+            return;
+        foreach (YoloVideoSseSubscription subscription in job.Subscribers.ToArray())
+            ReleaseSseSubscriptionCore(subscription);
+        _jobs.Remove(job.Id);
+        _jobOrder.Remove(job.Id);
+    }
+
+    private void ScheduleRetentionTimerCore(DateTimeOffset now)
+    {
+        if (_disposed)
+            return;
+        if (!_terminalOrder.TryPeek(out string? oldestId) ||
+            !_jobs.TryGetValue(oldestId, out Job? oldest) ||
+            oldest.TerminalAt is null)
+        {
+            _retentionTimer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            return;
+        }
+
+        TimeSpan due = oldest.TerminalAt.Value + _lifecycle.TerminalRetention - now;
+        if (due < TimeSpan.Zero)
+            due = TimeSpan.Zero;
+        if (_retentionTimer is null)
+        {
+            _retentionTimer = _timeProvider.CreateTimer(
+                static state => ((YoloVideoLiveCoordinator)state!).ExpireRetention(),
+                this,
+                due,
+                Timeout.InfiniteTimeSpan);
+        }
+        else
+        {
+            _retentionTimer.Change(due, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private void ExpireRetention()
+    {
+        lock (_gate)
+            PruneTerminalJobsCore(_timeProvider.GetUtcNow());
+    }
+
+    private static bool TryParseSseCursor(string value, out long cursor)
+    {
+        cursor = 0;
+        if (value.Length == 0)
+            return false;
+        foreach (char character in value)
+        {
+            if (character is < '0' or > '9')
+                return false;
+            int digit = character - '0';
+            if (cursor > (long.MaxValue - digit) / 10)
+                return false;
+            cursor = cursor * 10 + digit;
+        }
+        return true;
+    }
+
+    public void Dispose()
+    {
+        ITimer? timer;
+        lock (_gate)
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            timer = _retentionTimer;
+            _retentionTimer = null;
+            foreach (Job job in _jobs.Values)
+            {
+                foreach (YoloVideoSseSubscription subscription in job.Subscribers.ToArray())
+                    ReleaseSseSubscriptionCore(subscription);
+            }
+        }
+        timer?.Dispose();
+    }
 
     private static YoloVideoWebError ToWebError(Exception error) => error switch
     {
@@ -487,14 +929,15 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
     {
         private YoloModelLease? _lease;
         private CancellationTokenSource? _cancellation;
-        private Timer? _timer;
+        private ITimer? _timer;
 
         internal Job(
             string id,
             YoloVideoSourceConfiguration source,
             YoloModelLease lease,
             DateTimeOffset queuedAt,
-            TimeSpan maximumDuration)
+            TimeSpan maximumDuration,
+            TimeProvider timeProvider)
         {
             Id = id;
             Source = source;
@@ -502,7 +945,7 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
             _cancellation = new CancellationTokenSource();
             QueuedAt = queuedAt;
             State = YoloVideoJobState.Queued;
-            _timer = new Timer(
+            _timer = timeProvider.CreateTimer(
                 static state => ((Job)state!).ExpireLimit(),
                 this,
                 maximumDuration,
@@ -521,6 +964,8 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
         internal YoloVideoLiveTrigger Trigger { get; set; }
         internal long ConnectionEpoch { get; set; }
         internal int ReconnectAttempt { get; set; }
+        internal YoloVideoReconnectReason? StateReason { get; set; }
+        internal int? StateRetryDelayMilliseconds { get; set; }
         internal long FramesRead { get; set; }
         internal long FramesSelected { get; set; }
         internal long FramesProcessed { get; set; }
@@ -536,12 +981,16 @@ internal sealed class YoloVideoLiveCoordinator : IHostedService
         internal long PeakOwnedBytes { get; set; }
         internal YoloVideoWebError? Error { get; set; }
         internal Task? Worker { get; set; }
+        internal TaskCompletionSource Completion { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal YoloVideoSseWriter Sse { get; } = new();
+        internal HashSet<YoloVideoSseSubscription> Subscribers { get; } = [];
         internal List<YoloVideoLiveStateObservation> StateHistory { get; } = [];
         internal Action? LimitExpired { get; set; }
 
         internal YoloModelLease? ReleaseLease() => Interlocked.Exchange(ref _lease, null);
         internal CancellationTokenSource? ReleaseCancellation() => Interlocked.Exchange(ref _cancellation, null);
-        internal Timer? ReleaseTimer() => Interlocked.Exchange(ref _timer, null);
+        internal ITimer? ReleaseTimer() => Interlocked.Exchange(ref _timer, null);
 
         private void ExpireLimit() => LimitExpired?.Invoke();
     }

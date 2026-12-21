@@ -24,6 +24,8 @@ builder.Services.AddSingleton<YoloVideoSourceConfigurationLoader>();
 builder.Services.AddSingleton<IYoloVideoLiveRunner, YoloVideoLiveRunner>();
 builder.Services.AddSingleton<YoloVideoLiveCoordinator>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<YoloVideoLiveCoordinator>());
+builder.Services.Configure<HostOptions>(options =>
+    options.ShutdownTimeout = Timeout.InfiniteTimeSpan);
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, WebJson.Default));
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((doc, _, _) =>
@@ -80,6 +82,7 @@ admin.MapYoloVideoLive();
 api.MapGet("/models", (ModelService models) => models.List(true)).WithSummary("列出已启用的模型");
 api.MapInference();
 api.MapYoloVideoUpload();
+api.MapYoloVideoLiveEvents();
 app.Run();
 
 internal sealed record Access(bool AdminOnly);
