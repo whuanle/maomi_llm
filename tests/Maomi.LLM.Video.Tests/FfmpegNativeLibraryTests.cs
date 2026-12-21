@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Maomi.LLM.Runtime.Models.Vision.Video;
 using Maomi.LLM.Runtime.Models.Vision.Video.FFmpeg;
@@ -24,6 +25,8 @@ internal static class FfmpegNativeLibraryTests
         string nativeSource = Path.Combine(
             AppContext.BaseDirectory, "ffmpeg", "runtimes", "win-x64", "native");
         Check(Directory.Exists(nativeSource), "RID-native test assets are present.");
+
+        CheckManifestVerification(nativeSource);
 
         ExpectFfmpeg(CopyAndMutate(nativeSource, root => { }),
             "linux-x64", "unsupported RID");
@@ -200,6 +203,88 @@ internal static class FfmpegNativeLibraryTests
         Check(FfmpegNativeLibrary.RetainedModuleCount == 5,
             "Native modules remain retained after finalizer release.");
         ExpectFfmpeg(validRoot, "win-x64", "initialization after terminal shutdown");
+    }
+
+    private static void CheckManifestVerification(string nativeSource)
+    {
+        string manifestPath = Path.Combine(nativeSource, "FFMPEG-VENDOR-MANIFEST.json");
+        string lfText = Encoding.UTF8.GetString(
+            FfmpegNativeLibrary.CanonicalizeManifestLineEndings(
+                File.ReadAllBytes(manifestPath)));
+        int firstLf = lfText.IndexOf('\n');
+        Check(firstLf >= 0 && lfText.EndsWith("\n", StringComparison.Ordinal),
+            "Vendor manifest has canonical LF text.");
+
+        CheckManifestVerificationCase(
+            nativeSource, Encoding.UTF8.GetBytes(lfText), true, "LF manifest");
+        CheckManifestVerificationCase(
+            nativeSource,
+            Encoding.UTF8.GetBytes(lfText.Replace("\n", "\r\n", StringComparison.Ordinal)),
+            true,
+            "CRLF manifest");
+        CheckManifestVerificationCase(
+            nativeSource,
+            Encoding.UTF8.GetBytes(lfText.Insert(firstLf, "\r")),
+            false,
+            "mixed-line-ending manifest");
+        CheckManifestVerificationCase(
+            nativeSource,
+            Encoding.UTF8.GetBytes(lfText.Remove(firstLf, 1).Insert(firstLf, "\r")),
+            false,
+            "bare-CR manifest");
+        CheckManifestVerificationCase(
+            nativeSource,
+            Encoding.UTF8.GetBytes(lfText[..firstLf]),
+            false,
+            "malformed manifest");
+
+        string tampered = lfText.Replace(
+            "\"schemaVersion\": 4", "\"schemaVersion\": 5", StringComparison.Ordinal);
+        Check(tampered != lfText, "Vendor manifest tamper target is present.");
+        CheckManifestVerificationCase(
+            nativeSource,
+            Encoding.UTF8.GetBytes(tampered),
+            false,
+            "tampered manifest");
+    }
+
+    private static void CheckManifestVerificationCase(
+        string nativeSource,
+        byte[] manifestBytes,
+        bool expectedToValidate,
+        string description)
+    {
+        bool manifestValidated = false;
+        FfmpegNativeLibrary.SetManifestValidatedTestHook(_ =>
+        {
+            manifestValidated = true;
+            throw new InvalidOperationException("stop after manifest validation");
+        });
+        FfmpegNativeLibrary.SetModuleLoadingTestHook((_, _) =>
+            throw new InvalidOperationException("manifest validation seam was not reached"));
+        try
+        {
+            ExpectFfmpeg(
+                CopyAndMutate(nativeSource, root => File.WriteAllBytes(
+                    Path.Combine(RidRoot(root), "FFMPEG-VENDOR-MANIFEST.json"),
+                    manifestBytes)),
+                "win-x64",
+                description);
+        }
+        finally
+        {
+            FfmpegNativeLibrary.SetManifestValidatedTestHook(null);
+            FfmpegNativeLibrary.SetModuleLoadingTestHook(null);
+        }
+
+        Check(manifestValidated == expectedToValidate,
+            description + (expectedToValidate
+                ? " reaches production manifest validation."
+                : " is rejected before production manifest validation completes."));
+        Check(!FfmpegNativeLibrary.IsShutdown &&
+            FfmpegNativeLibrary.ActiveLifetimeCount == 0 &&
+            FfmpegNativeLibrary.RetainedModuleCount == 0,
+            description + " leaves the loader retryable.");
     }
 
     private static void ExpectForeignModuleRejection(string nativeSource)

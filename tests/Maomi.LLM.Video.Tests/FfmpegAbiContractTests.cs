@@ -36,11 +36,12 @@ internal static class FfmpegAbiContractTests
         string manifestPath = Path.Combine(
             AppContext.BaseDirectory,
             "ffmpeg", "runtimes", "win-x64", "native", "FFMPEG-VENDOR-MANIFEST.json");
-        byte[] bytes = File.ReadAllBytes(manifestPath);
-        Check(bytes.Contains((byte)'\n') && !bytes.Contains((byte)'\r'),
-            "The vendor manifest remains LF-only after checkout and copy.");
+        byte[] bytes = FfmpegNativeLibrary.CanonicalizeManifestLineEndings(
+            File.ReadAllBytes(manifestPath));
+        Check(bytes.Contains((byte)'\n'),
+            "The vendor manifest retains line endings after checkout and copy.");
         Check(Convert.ToHexString(SHA256.HashData(bytes)) == expectedHash,
-            "The LF vendor manifest retains its locked SHA-256 bytes.");
+            "The vendor manifest retains its locked canonical SHA-256 bytes.");
     }
 
     private static void CheckManagedLayouts()

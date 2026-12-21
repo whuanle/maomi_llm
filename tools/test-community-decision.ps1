@@ -16,6 +16,9 @@ try {
     if ($Lane -eq 'basic') {
         Checked { dotnet build tests/Maomi.LLM.CoreOnly.Tests -c Release --artifacts-path (Join-Path $root 'core-build') }
         Checked { dotnet (Join-Path $root 'core-build/bin/Maomi.LLM.CoreOnly.Tests/release/Maomi.LLM.CoreOnly.Tests.dll') --fixtures tests/fixtures }
+        Checked { dotnet build tests/Maomi.LLM.Video.Tests -c Release --artifacts-path (Join-Path $root 'video-build') }
+        Checked { dotnet (Join-Path $root 'video-build/bin/Maomi.LLM.Video.Tests/release/Maomi.LLM.Video.Tests.dll') --ffmpeg-abi }
+        Checked { dotnet (Join-Path $root 'video-build/bin/Maomi.LLM.Video.Tests/release/Maomi.LLM.Video.Tests.dll') --ffmpeg-fixtures }
         Checked { dotnet build tests/Maomi.LLM.CommunityDecision.Tests -c Release --artifacts-path (Join-Path $root 'models-build') }
         Checked { dotnet build src/Maomi.LLM.Cli -c Release --artifacts-path (Join-Path $root 'cli-build') }
         Write-Output 'SKIP real-model lane: basic lane intentionally uses no model assets; no model numeric qualification claimed.'

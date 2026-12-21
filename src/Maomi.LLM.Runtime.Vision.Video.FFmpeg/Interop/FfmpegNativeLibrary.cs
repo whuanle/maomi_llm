@@ -75,6 +75,7 @@ internal static unsafe partial class FfmpegNativeLibrary
     private static int networkDeinitializationCount;
     private static Action<string>? directoryLockedTestHook;
     private static Action<IReadOnlyDictionary<string, string>>? preLoadTestHook;
+    private static Action<IReadOnlyDictionary<string, string>>? manifestValidatedTestHook;
     private static Action<string, IReadOnlyDictionary<string, string>>? moduleLoadingTestHook;
     private static Action<string, IReadOnlyDictionary<string, string>>? moduleLoadedTestHook;
     private static Action<IReadOnlyDictionary<string, string>>? nativeProbesTestHook;
@@ -275,6 +276,13 @@ internal static unsafe partial class FfmpegNativeLibrary
             preLoadTestHook = hook;
     }
 
+    internal static void SetManifestValidatedTestHook(
+        Action<IReadOnlyDictionary<string, string>>? hook)
+    {
+        lock (Sync)
+            manifestValidatedTestHook = hook;
+    }
+
     internal static void SetModuleLoadingTestHook(
         Action<string, IReadOnlyDictionary<string, string>>? hook)
     {
@@ -461,9 +469,11 @@ internal static unsafe partial class FfmpegNativeLibrary
         directoryLockedTestHook?.Invoke(ridRoot);
         ValidateExactRidContents(ridRoot, paths);
         preLoadTestHook?.Invoke(paths);
-        byte[] manifestBytes = ReadAllBytes(fileLocks[ManifestFileName]);
+        byte[] manifestBytes = CanonicalizeManifestLineEndings(
+            ReadAllBytes(fileLocks[ManifestFileName]));
         Require(Sha256(manifestBytes) == ExpectedManifestSha256, "manifest hash");
         ManifestContract manifest = ValidateManifest(manifestBytes, fileLocks);
+        manifestValidatedTestHook?.Invoke(paths);
         ValidatePeGraph(fileLocks);
         return new QualifiedPackage(ridRoot, paths, manifest);
     }
@@ -936,6 +946,41 @@ internal static unsafe partial class FfmpegNativeLibrary
 
     private static string Sha256(ReadOnlySpan<byte> bytes) =>
         Convert.ToHexString(SHA256.HashData(bytes));
+
+    internal static byte[] CanonicalizeManifestLineEndings(byte[] bytes)
+    {
+        bool sawLf = false;
+        bool sawCrLf = false;
+        int crLfCount = 0;
+        for (int index = 0; index < bytes.Length; index++)
+        {
+            if (bytes[index] == (byte)'\r')
+            {
+                Require(index + 1 < bytes.Length && bytes[index + 1] == (byte)'\n',
+                    "manifest line ending");
+                sawCrLf = true;
+                crLfCount++;
+                index++;
+            }
+            else if (bytes[index] == (byte)'\n')
+            {
+                sawLf = true;
+            }
+        }
+
+        Require(!(sawLf && sawCrLf), "manifest line endings");
+        if (crLfCount == 0)
+            return bytes;
+
+        byte[] canonical = new byte[bytes.Length - crLfCount];
+        int destination = 0;
+        for (int source = 0; source < bytes.Length; source++)
+        {
+            if (bytes[source] != (byte)'\r')
+                canonical[destination++] = bytes[source];
+        }
+        return canonical;
+    }
 
     private static bool IsContainedBy(string path, string directory)
     {
