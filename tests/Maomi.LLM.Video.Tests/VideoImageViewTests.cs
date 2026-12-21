@@ -1,10 +1,13 @@
+using System.Buffers;
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Maomi.LLM.Image;
+using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Models.Vision.Video;
 using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
@@ -49,7 +52,7 @@ internal static class VideoImageViewTests
                 reference.Contains("Skia", StringComparison.OrdinalIgnoreCase)),
             "YoloVideoSession has no Skia dependency.");
         AssertNoForbiddenImageReferences(videoAssembly);
-        AssertDirectZeroCopyBridge();
+        _ = AssertDirectZeroCopyBridge();
 
         frame.Dispose();
         Expect<ObjectDisposedException>(() => frame.GetImageView());
@@ -328,7 +331,7 @@ internal static class VideoImageViewTests
         Justification = "The hot-path guard intentionally inspects ProcessOne IL.")]
     [UnconditionalSuppressMessage("Trimming", "IL2070",
         Justification = "The hot-path guard intentionally resolves private ProcessOne metadata.")]
-    private static void AssertDirectZeroCopyBridge()
+    internal static DirectZeroCopyBridgeAudit AssertDirectZeroCopyBridge()
     {
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static |
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
@@ -366,17 +369,56 @@ internal static class VideoImageViewTests
             ],
             modifiers: null) ??
             throw new InvalidOperationException("Could not resolve YoloSession.Detect.");
+        MethodInfo borrowedImageViewMethod = typeof(IYoloVideoSessionProbe).GetMethod(
+            nameof(IYoloVideoSessionProbe.BorrowedImageView),
+            BindingFlags.Instance | BindingFlags.Public,
+            binder: null,
+            types:
+            [
+                typeof(long),
+                typeof(int),
+                typeof(int),
+                typeof(int),
+            ],
+            modifiers: null) ??
+            throw new InvalidOperationException(
+                "Could not resolve IYoloVideoSessionProbe.BorrowedImageView.");
+        MethodInfo beforeDetectMethod = typeof(IYoloVideoSessionProbe).GetMethod(
+            nameof(IYoloVideoSessionProbe.BeforeDetect),
+            BindingFlags.Instance | BindingFlags.Public,
+            binder: null,
+            types: [typeof(long)],
+            modifiers: null) ??
+            throw new InvalidOperationException(
+                "Could not resolve IYoloVideoSessionProbe.BeforeDetect.");
+        MethodInfo afterDetectMethod = typeof(IYoloVideoSessionProbe).GetMethod(
+            nameof(IYoloVideoSessionProbe.AfterDetect),
+            BindingFlags.Instance | BindingFlags.Public,
+            binder: null,
+            types: [typeof(long)],
+            modifiers: null) ??
+            throw new InvalidOperationException(
+                "Could not resolve IYoloVideoSessionProbe.AfterDetect.");
         var trace = new List<IlTraceEntry>();
         TraceMethodCalls(
             processOne,
             typeof(YoloVideoSession).Assembly,
             trace,
-            new HashSet<int> { processOne.MetadataToken });
+            new HashSet<MethodIdentity> { new(processOne) },
+            trustedDependencyAssembly: null);
 
         int getImageView = SingleTraceCall(
             trace,
             target => IsSameMember(target, getImageViewMethod),
             nameof(YoloVideoFrame.GetImageView));
+        int borrowedImageView = SingleTraceCall(
+            trace,
+            target => IsSameMember(target, borrowedImageViewMethod),
+            nameof(IYoloVideoSessionProbe.BorrowedImageView));
+        int beforeDetect = SingleTraceCall(
+            trace,
+            target => IsSameMember(target, beforeDetectMethod),
+            nameof(IYoloVideoSessionProbe.BeforeDetect));
         int yoloImage = SingleTraceCall(
             trace,
             target => IsSameMember(target, yoloImageConstructor),
@@ -385,34 +427,58 @@ internal static class VideoImageViewTests
             trace,
             target => IsSameMember(target, detectMethod),
             nameof(YoloSession.Detect));
+        int afterDetect = SingleTraceCall(
+            trace,
+            target => IsSameMember(target, afterDetectMethod),
+            nameof(IYoloVideoSessionProbe.AfterDetect));
 
-        Check(getImageView < yoloImage && yoloImage < detect,
-            "ProcessOne calls GetImageView, constructs YoloImage, then calls Detect.");
+        Check(IsSameMember(trace[getImageView].Source, processOne),
+            "ProcessOne calls the real YoloVideoFrame.GetImageView directly.");
+        Check(IsSameMember(trace[borrowedImageView].Source, processOne) &&
+            IsSameMember(trace[beforeDetect].Source, processOne) &&
+            IsSameMember(trace[afterDetect].Source, processOne),
+            "ProcessOne owns the complete borrowed-image probe sequence.");
+        Check(getImageView < borrowedImageView &&
+            borrowedImageView < beforeDetect &&
+            beforeDetect < yoloImage &&
+            yoloImage < detect &&
+            detect < afterDetect,
+            "ProcessOne orders GetImageView, probe callbacks, YoloImage, and Detect.");
 
         for (int index = 0; index < detect; index++)
         {
             IlTraceEntry entry = trace[index];
-            Check(entry.Operation != OpCodes.Cpblk &&
-                entry.Operation != OpCodes.Cpobj &&
-                entry.Operation != OpCodes.Calli,
-                $"The ProcessOne hot path contains {entry.Operation.Name} at " +
-                $"{FormatTraceEntry(entry)}.");
+            Check(!IsMemoryWriteOperation(entry.Operation),
+                $"The ProcessOne pre-detect path writes memory through " +
+                $"{entry.Operation.Name} at {FormatTraceEntry(entry)}.");
             if (entry.Target is MethodBase method)
             {
                 Check(!IsMemoryCopyMethod(method),
-                    $"The ProcessOne hot path copies memory through " +
+                    $"The ProcessOne pre-detect path copies memory through " +
+                    $"{FormatMember(method)} at {FormatTraceEntry(entry)}.");
+                Check(entry.Inspected || IsTrustedExternalCallee(method),
+                    $"The ProcessOne pre-detect path calls untrusted external method " +
                     $"{FormatMember(method)} at {FormatTraceEntry(entry)}.");
             }
         }
+
+        return new DirectZeroCopyBridgeAudit(
+            GetImageViewCalls: 1,
+            BorrowedImageViewCalls: 1,
+            BeforeDetectCalls: 1,
+            YoloImageConstructorCalls: 1,
+            DetectCalls: 1,
+            AfterDetectCalls: 1);
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2026",
         Justification = "The hot-path guard intentionally inspects traced method IL.")]
     private static void TraceMethodCalls(
         MethodBase method,
-        Assembly tracedAssembly,
+        Assembly videoAssembly,
         List<IlTraceEntry> trace,
-        HashSet<int> activeMethods)
+        HashSet<MethodIdentity> activeMethods,
+        Assembly? trustedDependencyAssembly)
     {
         byte[]? il = method.GetMethodBody()?.GetILAsByteArray();
         if (il is null || il.Length == 0)
@@ -420,15 +486,14 @@ internal static class VideoImageViewTests
 
         foreach (IlInstruction instruction in ReadInstructions(method, il))
         {
-            if (instruction.Operation == OpCodes.Cpblk ||
-                instruction.Operation == OpCodes.Cpobj ||
-                instruction.Operation == OpCodes.Calli)
+            if (IsMemoryWriteOperation(instruction.Operation))
             {
                 trace.Add(new IlTraceEntry(
                     method,
                     instruction.Offset,
                     instruction.Operation,
-                    null));
+                    null,
+                    Inspected: false));
                 continue;
             }
 
@@ -437,29 +502,62 @@ internal static class VideoImageViewTests
             MemberInfo target = ResolveMember(
                 method,
                 instruction.MetadataToken!.Value);
+            bool inspect = target is MethodBase candidateMethod &&
+                ShouldTraceMethod(
+                    candidateMethod,
+                    videoAssembly,
+                    trustedDependencyAssembly);
             trace.Add(new IlTraceEntry(
                 method,
                 instruction.Offset,
                 instruction.Operation,
-                target));
+                target,
+                Inspected: inspect && ((MethodBase)target).GetMethodBody() is not null));
 
             if (target is not MethodBase targetMethod ||
-                targetMethod.Module.Assembly != tracedAssembly)
+                !inspect)
             {
                 continue;
             }
-            Check(activeMethods.Add(targetMethod.MetadataToken),
+
+            Assembly? nextDependency = targetMethod.Module.Assembly == videoAssembly
+                ? trustedDependencyAssembly
+                : targetMethod.Module.Assembly;
+            if (targetMethod.GetMethodBody() is null)
+                continue;
+
+            var identity = new MethodIdentity(targetMethod);
+            Check(activeMethods.Add(identity),
                 $"The ProcessOne trace is recursive through {FormatMethod(targetMethod)}.");
 
             try
             {
-                TraceMethodCalls(targetMethod, tracedAssembly, trace, activeMethods);
+                TraceMethodCalls(
+                    targetMethod,
+                    videoAssembly,
+                    trace,
+                    activeMethods,
+                    nextDependency);
             }
             finally
             {
-                activeMethods.Remove(targetMethod.MetadataToken);
+                activeMethods.Remove(identity);
             }
         }
+    }
+
+    private static bool ShouldTraceMethod(
+        MethodBase method,
+        Assembly videoAssembly,
+        Assembly? trustedDependencyAssembly)
+    {
+        Assembly assembly = method.Module.Assembly;
+        if (assembly == videoAssembly)
+            return true;
+        if (method.DeclaringType == typeof(ImageView) ||
+            method.DeclaringType == typeof(YoloImage))
+            return true;
+        return assembly == trustedDependencyAssembly;
     }
 
     private static int SingleTraceCall(
@@ -490,15 +588,117 @@ internal static class VideoImageViewTests
 
     private static bool IsMemoryCopyMethod(MethodBase method)
     {
-        string methodName = method.Name;
-        if (methodName.EndsWith("ToArray", StringComparison.OrdinalIgnoreCase) ||
-            methodName.EndsWith("ToList", StringComparison.OrdinalIgnoreCase) ||
-            methodName.Contains("Copy", StringComparison.OrdinalIgnoreCase) ||
-            methodName == "Clone")
+        Type? declaringType = method.DeclaringType;
+        if (declaringType is null)
+            return false;
+        Type declaringDefinition = declaringType.IsGenericType
+            ? declaringType.GetGenericTypeDefinition()
+            : declaringType;
+
+        if ((declaringDefinition == typeof(Span<>) ||
+            declaringDefinition == typeof(ReadOnlySpan<>) ||
+            declaringDefinition == typeof(Memory<>) ||
+            declaringDefinition == typeof(ReadOnlyMemory<>)) &&
+            method.Name is "CopyTo" or "ToArray")
             return true;
-        return methodName.Contains("memmove", StringComparison.OrdinalIgnoreCase) ||
-            methodName.Contains("memcpy", StringComparison.OrdinalIgnoreCase);
+        if (declaringType == typeof(MemoryExtensions) && method.Name == "CopyTo")
+            return true;
+        if (declaringType == typeof(Array) &&
+            method.Name is "Copy" or "CopyTo" or "Clone")
+            return true;
+        if (declaringType == typeof(Buffer) &&
+            method.Name is "BlockCopy" or "MemoryCopy")
+            return true;
+        if (declaringType == typeof(Unsafe) &&
+            method.Name is "Copy" or "CopyBlock" or "CopyBlockUnaligned")
+            return true;
+        if (declaringType == typeof(Enumerable) &&
+            method.Name is "ToArray" or "ToList")
+            return true;
+        if (declaringType == typeof(Marshal) && method.Name == "Copy")
+            return true;
+        if (declaringType == typeof(NativeMemory) && method.Name is "Copy" or "Clear" or "Fill")
+            return true;
+        if (declaringType == typeof(System.IO.Stream) &&
+            method.Name is "CopyTo" or "CopyToAsync")
+            return true;
+        return false;
     }
+
+    private static bool IsTrustedExternalCallee(MethodBase method)
+    {
+        Type? declaringType = method.DeclaringType;
+        if (declaringType is null)
+            return false;
+        Type declaringDefinition = declaringType.IsGenericType
+            ? declaringType.GetGenericTypeDefinition()
+            : declaringType;
+
+        if (declaringType == typeof(IYoloVideoSessionProbe) &&
+            method.Name is nameof(IYoloVideoSessionProbe.BorrowedImageView) or
+                nameof(IYoloVideoSessionProbe.BeforeDetect) or
+                nameof(IYoloVideoSessionProbe.AfterDetect) or
+                nameof(IYoloVideoSessionProbe.BeforeActiveFrameDispose))
+            return true;
+        if (declaringDefinition == typeof(IMemoryOwner<>) &&
+            method.Name == "get_Memory")
+            return true;
+        if (declaringDefinition == typeof(Memory<>) && method.Name == "get_Span")
+            return true;
+        if (declaringDefinition == typeof(Span<>) && method.Name == "op_Implicit")
+            return true;
+        if (declaringDefinition == typeof(ReadOnlySpan<>) && method.Name == "get_Length")
+            return true;
+        if (declaringType == typeof(Volatile) && method.Name == "Read")
+            return true;
+        if (declaringType == typeof(Interlocked) &&
+            method.Name is "Increment" or "Add" or "CompareExchange")
+            return true;
+        if (declaringType == typeof(Monitor) && method.Name is "Enter" or "Exit")
+            return true;
+        if (declaringType == typeof(CancellationToken) &&
+            method.Name == nameof(CancellationToken.ThrowIfCancellationRequested))
+            return true;
+        if (declaringType == typeof(Stopwatch) &&
+            method.Name is nameof(Stopwatch.StartNew) or
+                nameof(Stopwatch.GetTimestamp) or
+                nameof(Stopwatch.GetElapsedTime))
+            return true;
+        if (declaringType == typeof(TimeSpan) && method.Name == "op_GreaterThanOrEqual")
+            return true;
+        if (declaringType == typeof(ArgumentOutOfRangeException) &&
+            (method.IsConstructor || method.Name == "ThrowIfNegativeOrZero"))
+            return true;
+        if (declaringType == typeof(ArgumentException) ||
+            declaringType == typeof(ObjectDisposedException) ||
+            declaringType == typeof(EngineException))
+            return method.IsConstructor;
+        return false;
+    }
+
+    private static bool IsMemoryWriteOperation(OpCode operation) =>
+        operation == OpCodes.Cpblk ||
+        operation == OpCodes.Cpobj ||
+        operation == OpCodes.Calli ||
+        operation == OpCodes.Initblk ||
+        operation == OpCodes.Stobj ||
+        operation == OpCodes.Stelem ||
+        operation == OpCodes.Stelem_I ||
+        operation == OpCodes.Stelem_I1 ||
+        operation == OpCodes.Stelem_I2 ||
+        operation == OpCodes.Stelem_I4 ||
+        operation == OpCodes.Stelem_I8 ||
+        operation == OpCodes.Stelem_R4 ||
+        operation == OpCodes.Stelem_R8 ||
+        operation == OpCodes.Stelem_Ref ||
+        operation == OpCodes.Stind_I ||
+        operation == OpCodes.Stind_I1 ||
+        operation == OpCodes.Stind_I2 ||
+        operation == OpCodes.Stind_I4 ||
+        operation == OpCodes.Stind_I8 ||
+        operation == OpCodes.Stind_R4 ||
+        operation == OpCodes.Stind_R8 ||
+        operation == OpCodes.Stind_Ref;
 
     private static bool IsSameMember(MemberInfo actual, MemberInfo expected) =>
         actual.Module == expected.Module && actual.MetadataToken == expected.MetadataToken;
@@ -613,7 +813,24 @@ internal static class VideoImageViewTests
         MethodBase Source,
         int Offset,
         OpCode Operation,
-        MemberInfo? Target);
+        MemberInfo? Target,
+        bool Inspected);
+
+    private readonly record struct MethodIdentity(Module Module, int MetadataToken)
+    {
+        internal MethodIdentity(MethodBase method)
+            : this(method.Module, method.MetadataToken)
+        {
+        }
+    }
+
+    internal readonly record struct DirectZeroCopyBridgeAudit(
+        int GetImageViewCalls,
+        int BorrowedImageViewCalls,
+        int BeforeDetectCalls,
+        int YoloImageConstructorCalls,
+        int DetectCalls,
+        int AfterDetectCalls);
 
     private static readonly IReadOnlyDictionary<ushort, OpCode> OperationCodes =
         typeof(OpCodes)

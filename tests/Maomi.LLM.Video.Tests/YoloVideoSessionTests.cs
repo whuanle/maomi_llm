@@ -36,6 +36,8 @@ internal static class YoloVideoSessionTests
         await session.DisposeAsync();
 
         var probe = new BlockingVideoProbe();
+        VideoImageViewTests.DirectZeroCopyBridgeAudit bridgeAudit =
+            VideoImageViewTests.AssertDirectZeroCopyBridge();
         SyntheticVideoSource probedSource = SyntheticVideoSource.Script([
             SyntheticVideoSource.Connected(),
             SyntheticVideoSource.Frame(1),
@@ -47,8 +49,22 @@ internal static class YoloVideoSessionTests
         Check(probedEvents.Single(item => item.Kind == YoloVideoEventKind.Frame)
                 .Frame!.Boxes.Length == 2,
             "The borrowed one-frame image is processed successfully.");
-        Check(probe.BorrowedImageViews.Count == 1,
-            "The managed session reports one borrowed view for one frame.");
+        Check(probe.BorrowedImageViews.Count == bridgeAudit.GetImageViewCalls &&
+            bridgeAudit.GetImageViewCalls == 1,
+            "The runtime borrowed callback count equals the single real GetImageView IL call.");
+        Check(probe.CallbackEvents
+                .Select(item => item.Kind)
+                .SequenceEqual([
+                    VideoProbeCallbackKind.BorrowedImageView,
+                    VideoProbeCallbackKind.BeforeDetect,
+                    VideoProbeCallbackKind.AfterDetect,
+                ]) &&
+            probe.CallbackEvents.All(item => item.SequenceNumber == 1) &&
+            bridgeAudit.BorrowedImageViewCalls == 1 &&
+            bridgeAudit.BeforeDetectCalls == 1 &&
+            bridgeAudit.DetectCalls == 1 &&
+            bridgeAudit.AfterDetectCalls == 1,
+            "The runtime source hook observes borrow before the statically required Detect call.");
         BorrowedVideoImageView borrowed = probe.BorrowedImageViews.Single();
         Check(borrowed.SequenceNumber == 1 &&
             borrowed.Width == 1 && borrowed.Height == 1 && borrowed.StrideBytes == 3,
@@ -524,6 +540,7 @@ internal sealed class BlockingVideoProbe : IYoloVideoSessionProbe
     private readonly TaskCompletionSource ActiveFrameDisposeReleaseSource =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly List<BorrowedVideoImageView> _borrowedImageViews = [];
+    private readonly List<VideoProbeCallbackEvent> _callbackEvents = [];
 
     internal BlockingVideoProbe(
         long? blockBeforeSequence = null,
@@ -540,6 +557,8 @@ internal sealed class BlockingVideoProbe : IYoloVideoSessionProbe
     internal Task ActiveFrameDisposeEntered => ActiveFrameDisposeSource.Task;
     internal IReadOnlyList<BorrowedVideoImageView> BorrowedImageViews =>
         _borrowedImageViews;
+    internal IReadOnlyList<VideoProbeCallbackEvent> CallbackEvents =>
+        _callbackEvents;
 
     internal void Release() => BeforeReleaseSource.TrySetResult();
     internal void ReleaseAfter() => AfterReleaseSource.TrySetResult();
@@ -550,8 +569,13 @@ internal sealed class BlockingVideoProbe : IYoloVideoSessionProbe
         long sequenceNumber,
         int width,
         int height,
-        int strideBytes) =>
+        int strideBytes)
+    {
         _borrowedImageViews.Add(new(sequenceNumber, width, height, strideBytes));
+        _callbackEvents.Add(new(
+            sequenceNumber,
+            VideoProbeCallbackKind.BorrowedImageView));
+    }
 
     public void BeforeDetect(long sequenceNumber)
     {
@@ -563,6 +587,7 @@ internal sealed class BlockingVideoProbe : IYoloVideoSessionProbe
                 $"Test assertion failed: BeforeDetect for sequence {sequenceNumber} " +
                 $"requires exactly one borrowed image view, but found {borrowedCount}.");
         }
+        _callbackEvents.Add(new(sequenceNumber, VideoProbeCallbackKind.BeforeDetect));
 
         if (sequenceNumber != _blockBeforeSequence)
             return;
@@ -572,6 +597,7 @@ internal sealed class BlockingVideoProbe : IYoloVideoSessionProbe
 
     public void AfterDetect(long sequenceNumber)
     {
+        _callbackEvents.Add(new(sequenceNumber, VideoProbeCallbackKind.AfterDetect));
         if (sequenceNumber != _blockAfterSequence)
             return;
         AfterSource.TrySetResult();
@@ -592,6 +618,17 @@ internal readonly record struct BorrowedVideoImageView(
     int Width,
     int Height,
     int StrideBytes);
+
+internal enum VideoProbeCallbackKind
+{
+    BorrowedImageView,
+    BeforeDetect,
+    AfterDetect,
+}
+
+internal readonly record struct VideoProbeCallbackEvent(
+    long SequenceNumber,
+    VideoProbeCallbackKind Kind);
 
 internal sealed class ManagedVideoFixture : IDisposable
 {
