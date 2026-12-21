@@ -12,11 +12,16 @@ New-Item -ItemType Directory -Path $output -Force | Out-Null
 if (Get-ChildItem -LiteralPath $output -File | Where-Object Extension -in '.nupkg', '.snupkg') { throw 'Package output already contains packages; choose a fresh directory.' }
 $modules = @(
     @{ Id = 'Maomi.LLM.Models'; Dependencies = @() }
+    @{ Id = 'Maomi.LLM.Image'; Dependencies = @() }
+    @{ Id = 'Maomi.LLM.Image.SkiaSharp'; Dependencies = @('Maomi.LLM.Image'); External = @{ SkiaSharp = '4.159.0'; 'SkiaSharp.NativeAssets.Win32' = '4.159.0'; 'SkiaSharp.NativeAssets.Linux.NoDependencies' = '4.159.0' } }
     @{ Id = 'Maomi.LLM.Runtime'; Dependencies = @() }
     @{ Id = 'Maomi.LLM.Runtime.Onnx'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Vision.Yolo'; Dependencies = @('Maomi.LLM.Runtime.Onnx') }
     @{ Id = 'Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime'; Dependencies = @('Maomi.LLM.Runtime.Vision.Yolo'); External = @{ 'Microsoft.ML.OnnxRuntime' = '1.23.2' } }
-    @{ Id = 'Maomi.LLM.Runtime.Vision.StbImageSharp'; Dependencies = @('Maomi.LLM.Runtime.Vision.Yolo'); External = @{ StbImageSharp = '2.30.15' } }
+    @{ Id = 'Maomi.LLM.Runtime.Vision.Video'; Dependencies = @('Maomi.LLM.Image', 'Maomi.LLM.Runtime.Vision.Yolo') }
+    @{ Id = 'Maomi.LLM.Runtime.Vision.Video.FFmpeg'; Dependencies = @('Maomi.LLM.Runtime.Vision.Video') }
+    @{ Id = 'Maomi.LLM.Runtime.Vision.StbImageSharp'; Dependencies = @('Maomi.LLM.Image.SkiaSharp', 'Maomi.LLM.Runtime.Vision.Yolo') }
+    @{ Id = 'Maomi.LLM.Runtime.Vision.Yolo.Media'; Dependencies = @('Maomi.LLM.Runtime.Vision.Video.FFmpeg', 'Maomi.LLM.Runtime.Vision.StbImageSharp') }
     @{ Id = 'Maomi.LLM.Runtime.Decision.Common'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Jev.JevOS.V5'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Decision.VerdictSmall'; Dependencies = @('Maomi.LLM.Runtime.Decision.Common') }
@@ -107,8 +112,40 @@ try {
             }
             $dlls = @($zip.Entries | Where-Object FullName -like '*.dll' | ForEach-Object FullName)
             $expectedDlls = @($frameworks | ForEach-Object { "lib/$_/$id.dll" })
+            if ($id -eq 'Maomi.LLM.Runtime.Vision.Video.FFmpeg') {
+                $expectedDlls += @(
+                    'runtimes/win-x64/native/avformat-61.dll',
+                    'runtimes/win-x64/native/avcodec-61.dll',
+                    'runtimes/win-x64/native/avutil-59.dll',
+                    'runtimes/win-x64/native/swscale-8.dll',
+                    'runtimes/win-x64/native/swresample-5.dll'
+                )
+            }
             if ($dlls.Count -ne $expectedDlls.Count -or (Compare-Object $expectedDlls $dlls)) {
                 throw "Invalid library payload for $id"
+            }
+            if ($id -eq 'Maomi.LLM.Runtime.Vision.Video.FFmpeg') {
+                $expectedPayload = @(
+                    'buildTransitive/Maomi.LLM.Runtime.Vision.Video.FFmpeg.targets',
+                    'notices/FFMPEG-COPYRIGHT.txt',
+                    'notices/FFMPEG-SOURCE-OFFER.md',
+                    'notices/GPL-3.0-or-later.txt',
+                    'notices/LGPL-3.0-or-later.txt',
+                    'runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json'
+                )
+                $actualPayload = @($zip.Entries | Where-Object {
+                    $_.FullName -like 'buildTransitive/*' -or
+                    $_.FullName -like 'notices/*' -or
+                    $_.FullName -like 'runtimes/*'
+                } | Where-Object FullName -notlike '*.dll' | ForEach-Object FullName)
+                if ($actualPayload.Count -ne $expectedPayload.Count -or
+                    (Compare-Object ($expectedPayload | Sort-Object) ($actualPayload | Sort-Object))) {
+                    throw 'Invalid FFmpeg package target, manifest, or legal payload.'
+                }
+            }
+            if ($id -eq 'Maomi.LLM.Runtime.Vision.Yolo.Media') {
+                $mediaNative = @($zip.Entries | Where-Object FullName -like 'runtimes/*')
+                if ($mediaNative.Count -ne 0) { throw 'Yolo.Media must not own native binaries.' }
             }
             foreach ($group in $groups) {
                 $dependencies = @($group.SelectNodes("./*[local-name()='dependency']"))

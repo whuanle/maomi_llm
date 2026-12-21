@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
     <PackageId>Maomi.LLM.Runtime.Vision.Video.FFmpeg</PackageId>
+    <Description>Verified precompiled FFmpeg 7.1.1 win-x64 backend for Maomi.LLM video inference.</Description>
     <IsPackable>true</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -9,5 +10,24 @@
     <ProjectReference Include="../Maomi.LLM.Runtime.Vision.Video/Maomi.LLM.Runtime.Vision.Video.csproj" />
     <InternalsVisibleTo Include="Maomi.LLM.Video.Tests" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Vision.Yolo.Media" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Remove="runtimes/win-x64/native/avformat-61.dll" />
+    <None Remove="runtimes/win-x64/native/avcodec-61.dll" />
+    <None Remove="runtimes/win-x64/native/avutil-59.dll" />
+    <None Remove="runtimes/win-x64/native/swscale-8.dll" />
+    <None Remove="runtimes/win-x64/native/swresample-5.dll" />
+    <None Remove="runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json" />
+    <None Include="runtimes/win-x64/native/avformat-61.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="runtimes/win-x64/native/avcodec-61.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="runtimes/win-x64/native/avutil-59.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="runtimes/win-x64/native/swscale-8.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="runtimes/win-x64/native/swresample-5.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="notices/FFMPEG-COPYRIGHT.txt" Pack="true" PackagePath="notices/" />
+    <None Include="notices/FFMPEG-SOURCE-OFFER.md" Pack="true" PackagePath="notices/" />
+    <None Include="notices/LGPL-3.0-or-later.txt" Pack="true" PackagePath="notices/" />
+    <None Include="notices/GPL-3.0-or-later.txt" Pack="true" PackagePath="notices/" />
+    <None Include="buildTransitive/Maomi.LLM.Runtime.Vision.Video.FFmpeg.targets" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>
 </Project>

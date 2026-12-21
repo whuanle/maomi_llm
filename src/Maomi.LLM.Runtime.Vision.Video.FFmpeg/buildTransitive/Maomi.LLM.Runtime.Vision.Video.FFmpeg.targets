@@ -1,0 +1,62 @@
+<Project>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\win-x64\native\avformat-61.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/win-x64/native/avformat-61.dll" />
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\win-x64\native\avcodec-61.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/win-x64/native/avcodec-61.dll" />
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\win-x64\native\avutil-59.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/win-x64/native/avutil-59.dll" />
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\win-x64\native\swscale-8.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/win-x64/native/swscale-8.dll" />
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\win-x64\native\swresample-5.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/win-x64/native/swresample-5.dll" />
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\win-x64\native\FFMPEG-VENDOR-MANIFEST.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\notices\FFMPEG-COPYRIGHT.txt"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="THIRD-PARTY-NOTICES/FFMPEG-COPYRIGHT.txt" />
+    <None Include="$(MSBuildThisFileDirectory)..\notices\FFMPEG-SOURCE-OFFER.md"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="THIRD-PARTY-NOTICES/FFMPEG-SOURCE-OFFER.md" />
+    <None Include="$(MSBuildThisFileDirectory)..\notices\LGPL-3.0-or-later.txt"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="THIRD-PARTY-NOTICES/LGPL-3.0-or-later.txt" />
+    <None Include="$(MSBuildThisFileDirectory)..\notices\GPL-3.0-or-later.txt"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="THIRD-PARTY-NOTICES/GPL-3.0-or-later.txt" />
+  </ItemGroup>
+  <Target Name="MaomiSuppressFfmpegNativeRootCopy"
+          AfterTargets="ResolvePackageAssets"
+          Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <ItemGroup>
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)"
+                            Condition="'%(NativeCopyLocalItems.NuGetPackageId)' == 'Maomi.LLM.Runtime.Vision.Video.FFmpeg'" />
+    </ItemGroup>
+  </Target>
+  <Target Name="MaomiSuppressFfmpegNativePublishRootCopy"
+          AfterTargets="ComputeFilesToPublish"
+          Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(ResolvedFileToPublish.NuGetPackageId)' == 'Maomi.LLM.Runtime.Vision.Video.FFmpeg' And ('%(ResolvedFileToPublish.RelativePath)' == 'avformat-61.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'avcodec-61.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'avutil-59.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'swscale-8.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'swresample-5.dll')" />
+    </ItemGroup>
+  </Target>
+</Project>

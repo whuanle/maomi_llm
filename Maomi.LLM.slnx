@@ -59,6 +59,8 @@
     <Project Path="tests/Maomi.LLM.Onnx.Tests/Maomi.LLM.Onnx.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Yolo.Tests/Maomi.LLM.Yolo.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Video.Tests/Maomi.LLM.Video.Tests.csproj" />
+    <Project Path="tests/Maomi.LLM.Yolo.Video.PackageConsumer/Maomi.LLM.Yolo.Video.PackageConsumer.csproj" />
+    <Project Path="tests/Maomi.LLM.Yolo.Video.AotConsumer/Maomi.LLM.Yolo.Video.AotConsumer.csproj" />
     <Project Path="tests/Maomi.LLM.Plamo.PublicConsumer/Maomi.LLM.Plamo.PublicConsumer.csproj" />
     <Project Path="tests/Maomi.LLM.Plamo.Tests/Maomi.LLM.Plamo.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Indra.Tests/Maomi.LLM.Indra.Tests.csproj" />
@@ -78,6 +80,9 @@
     <Project Path="tests/Maomi.LLM.JevOS.Tests/Maomi.LLM.JevOS.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Ocr.PublicConsumer/Maomi.LLM.Ocr.PublicConsumer.csproj" />
     <Project Path="tests/Maomi.LLM.RealModel.Tests/Maomi.LLM.RealModel.Tests.csproj" />
+  </Folder>
+  <Folder Name="/examples/">
+    <Project Path="examples/Maomi.LLM.Yolo.Video.QuickStart/Maomi.LLM.Yolo.Video.QuickStart.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Maomi.LLM.ModelDownload/Maomi.LLM.ModelDownload.csproj" />
