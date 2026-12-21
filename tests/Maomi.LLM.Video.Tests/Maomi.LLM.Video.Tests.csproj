@@ -9,6 +9,7 @@
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Video/Maomi.LLM.Runtime.Vision.Video.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Maomi.LLM.Runtime.Vision.Video.FFmpeg.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Yolo.Media/Maomi.LLM.Runtime.Vision.Yolo.Media.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.StbImageSharp/Maomi.LLM.Runtime.Vision.StbImageSharp.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -6,10 +6,11 @@ if (args is not ["--contracts"] and
     not ["--ffmpeg-generate-rtsp-fixture"] and
     not ["--ffmpeg-rtsp", _] and
     not ["--ffmpeg-file", _] and
+    not ["--media-convenience", _] and
     not ["--ffmpeg-abi"])
 {
     Console.Error.WriteLine(
-        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--image-view|--managed-session|--ffmpeg-fixtures|--ffmpeg-generate-rtsp-fixture|--ffmpeg-rtsp <model-directory>|--ffmpeg-file <model-directory>|--ffmpeg-abi");
+        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--image-view|--managed-session|--ffmpeg-fixtures|--ffmpeg-generate-rtsp-fixture|--ffmpeg-rtsp <model-directory>|--ffmpeg-file <model-directory>|--media-convenience <model-directory>|--ffmpeg-abi");
     Environment.ExitCode = 2;
     return;
 }
@@ -68,6 +69,10 @@ else if (args is ["--ffmpeg-file", string modelDirectory])
         await FfmpegFileDecodeTests.RunAsync(fixtures, modelDirectory, CancellationToken.None);
     await FfmpegFailureMappingTests.RunAsync(fixtures, CancellationToken.None);
     FfmpegImageParityTests.Run(fixtures, evidence, modelDirectory);
+}
+else if (args is ["--media-convenience", string mediaModelDirectory])
+{
+    await YoloMediaConvenienceTests.RunAsync(mediaModelDirectory);
 }
 else
 {
