@@ -1,0 +1,321 @@
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
+
+namespace Maomi.LLM.Image;
+
+/// <summary>Converts interleaved 8-bit model pixel formats without changing image geometry.</summary>
+public static class ImageConverter
+{
+    public static int PackedByteCount(int width, int height, ImagePixelFormat format)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        return checked(width * height * format.BytesPerPixel());
+    }
+
+    public static int RequiredStride(int width, ImagePixelFormat format)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        return checked(width * format.BytesPerPixel());
+    }
+
+    public static int RequiredExtent(int width, int height, int strideBytes,
+        ImagePixelFormat format)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        int rowBytes = checked(width * format.BytesPerPixel());
+        if (strideBytes < rowBytes)
+            throw new ArgumentOutOfRangeException(nameof(strideBytes));
+        return checked((height - 1) * strideBytes + rowBytes);
+    }
+
+    public static ImageBuffer Convert(in ImageView source, ImagePixelFormat destinationFormat,
+        ImageConversionOptions options = default, CancellationToken cancellationToken = default)
+    {
+        source.Validate();
+        cancellationToken.ThrowIfCancellationRequested();
+        byte[] pixels = new byte[PackedByteCount(source.Width, source.Height, destinationFormat)];
+        Convert(in source, pixels, checked(source.Width * destinationFormat.BytesPerPixel()),
+            destinationFormat, options, cancellationToken);
+        return ImageBuffer.Create(pixels, source.Width, source.Height, destinationFormat);
+    }
+
+    public static void Convert(in ImageView source, Span<byte> destination, int destinationStride,
+        ImagePixelFormat destinationFormat, ImageConversionOptions options = default,
+        CancellationToken cancellationToken = default)
+    {
+        source.Validate();
+        int destinationRowBytes = checked(source.Width * destinationFormat.BytesPerPixel());
+        if (destinationStride < destinationRowBytes)
+            throw new ArgumentOutOfRangeException(nameof(destinationStride));
+        int required = RequiredExtent(source.Width, source.Height, destinationStride, destinationFormat);
+        if (destination.Length < required)
+            throw new ArgumentException("Destination buffer is shorter than the image extent.", nameof(destination));
+        if (source.Pixels.Overlaps(destination))
+            throw new ArgumentException("Source and destination buffers must not overlap.", nameof(destination));
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (source.Format == destinationFormat)
+        {
+            CopyRows(in source, destination, destinationStride, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            return;
+        }
+
+        if (TryPermuteAlphaFormats(in source, destination, destinationStride, destinationFormat,
+            cancellationToken))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return;
+        }
+
+        if (TryDiscardAlpha(in source, destination, destinationStride, destinationFormat,
+            cancellationToken))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return;
+        }
+
+        for (int y = 0; y < source.Height; y++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ReadOnlySpan<byte> input = source.Pixels.Slice(y * source.StrideBytes);
+            Span<byte> output = destination[(y * destinationStride)..];
+            ConvertRow(input, output, source.Width, source.Format, destinationFormat, options);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+    }
+
+    private static void CopyRows(in ImageView source, Span<byte> destination, int destinationStride,
+        CancellationToken cancellationToken)
+    {
+        int rowBytes = checked(source.Width * source.BytesPerPixel);
+        for (int y = 0; y < source.Height; y++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            source.Pixels.Slice(y * source.StrideBytes, rowBytes)
+                .CopyTo(destination.Slice(y * destinationStride, rowBytes));
+        }
+    }
+
+    private static void ConvertRow(ReadOnlySpan<byte> source, Span<byte> destination, int width,
+        ImagePixelFormat sourceFormat, ImagePixelFormat destinationFormat,
+        ImageConversionOptions options)
+    {
+        int sourceStep = sourceFormat.BytesPerPixel();
+        int destinationStep = destinationFormat.BytesPerPixel();
+        bool sourceAlpha = sourceFormat is ImagePixelFormat.Rgba32 or ImagePixelFormat.Bgra32 or
+            ImagePixelFormat.Argb32 or ImagePixelFormat.Abgr32;
+        bool destinationAlpha = destinationFormat is ImagePixelFormat.Rgba32 or ImagePixelFormat.Bgra32 or
+            ImagePixelFormat.Argb32 or ImagePixelFormat.Abgr32;
+
+        int sourceOffset = 0;
+        int destinationOffset = 0;
+        for (int x = 0; x < width; x++, sourceOffset += sourceStep,
+            destinationOffset += destinationStep)
+        {
+            ReadPixel(source.Slice(sourceOffset, sourceStep), sourceFormat,
+                out byte red, out byte green, out byte blue, out byte alpha);
+            if (sourceAlpha && !destinationAlpha)
+            {
+                red = Composite(red, options.BackgroundRed, alpha);
+                green = Composite(green, options.BackgroundGreen, alpha);
+                blue = Composite(blue, options.BackgroundBlue, alpha);
+            }
+
+            Span<byte> target = destination.Slice(destinationOffset, destinationStep);
+            if (destinationFormat == ImagePixelFormat.Gray8)
+            {
+                target[0] = (byte)((red * 77 + green * 150 + blue * 29 + 128) >> 8);
+                continue;
+            }
+
+            WriteRgb(target, destinationFormat, red, green, blue,
+                destinationAlpha ? alpha : (byte)255);
+        }
+    }
+
+    private static bool TryPermuteAlphaFormats(in ImageView source, Span<byte> destination,
+        int destinationStride, ImagePixelFormat destinationFormat,
+        CancellationToken cancellationToken)
+    {
+        if (!IsFourChannel(source.Format) || !IsFourChannel(destinationFormat) ||
+            !Avx2.IsSupported || source.Width < 8)
+            return false;
+
+        Span<byte> maskBytes = stackalloc byte[32];
+        Span<int> sourceChannels = stackalloc int[4];
+        ChannelOffsets(source.Format, sourceChannels);
+        Span<byte> destinationChannels = stackalloc byte[4];
+        ChannelOrder(destinationFormat, destinationChannels);
+        for (int byteIndex = 0; byteIndex < maskBytes.Length; byteIndex++)
+        {
+            int laneByte = byteIndex % 16;
+            int pixel = laneByte / 4;
+            int channel = destinationChannels[laneByte % 4];
+            maskBytes[byteIndex] = (byte)(pixel * 4 + sourceChannels[channel]);
+        }
+
+        Vector256<byte> mask = Vector256.Create(maskBytes);
+        int completeBytes = checked(source.Width / 8 * 32);
+        for (int y = 0; y < source.Height; y++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ReadOnlySpan<byte> inputRow = source.Pixels.Slice(y * source.StrideBytes, source.Width * 4);
+            Span<byte> outputRow = destination.Slice(y * destinationStride, source.Width * 4);
+            ReadOnlySpan<Vector256<byte>> inputVectors =
+                MemoryMarshal.Cast<byte, Vector256<byte>>(inputRow[..completeBytes]);
+            Span<Vector256<byte>> outputVectors =
+                MemoryMarshal.Cast<byte, Vector256<byte>>(outputRow[..completeBytes]);
+            for (int index = 0; index < inputVectors.Length; index++)
+                outputVectors[index] = Avx2.Shuffle(inputVectors[index], mask);
+
+            if (completeBytes != inputRow.Length)
+            {
+                ConvertRow(inputRow[completeBytes..], outputRow[completeBytes..],
+                    (inputRow.Length - completeBytes) / 4, source.Format, destinationFormat, default);
+            }
+        }
+        return true;
+    }
+
+    private static bool TryDiscardAlpha(in ImageView source, Span<byte> destination,
+        int destinationStride, ImagePixelFormat destinationFormat,
+        CancellationToken cancellationToken)
+    {
+        if (!IsFourChannel(source.Format) || destinationFormat is not
+                (ImagePixelFormat.Rgb24 or ImagePixelFormat.Bgr24) || source.Width < 4 ||
+            !Ssse3.IsSupported)
+            return false;
+
+        Span<int> sourceChannels = stackalloc int[4];
+        ChannelOffsets(source.Format, sourceChannels);
+        byte alphaOffset = (byte)sourceChannels[3];
+        Span<byte> x86Mask = stackalloc byte[16];
+        x86Mask.Fill(0xff);
+        int firstChannel = destinationFormat == ImagePixelFormat.Rgb24 ? 0 : 2;
+        int channelStep = destinationFormat == ImagePixelFormat.Rgb24 ? 1 : -1;
+        for (int pixel = 0; pixel < 4; pixel++)
+        {
+            int destinationPixel = pixel * 3;
+            for (int channel = 0; channel < 3; channel++)
+                x86Mask[destinationPixel + channel] =
+                    (byte)(pixel * 4 + sourceChannels[firstChannel + channel * channelStep]);
+        }
+
+        for (int y = 0; y < source.Height; y++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ReadOnlySpan<byte> inputRow = source.Pixels.Slice(y * source.StrideBytes, source.Width * 4);
+            for (int offset = alphaOffset; offset < inputRow.Length; offset += 4)
+            {
+                if (inputRow[offset] != 255)
+                    return false;
+            }
+
+            Span<byte> outputRow = destination.Slice(y * destinationStride, source.Width * 3);
+            Vector128<byte> mask = Vector128.Create(x86Mask);
+            int simdPixels = (source.Width - 4) / 4 * 4;
+            for (int pixel = 0; pixel < simdPixels; pixel += 4)
+            {
+                Vector128<byte> input = MemoryMarshal.Read<Vector128<byte>>(
+                    inputRow.Slice(pixel * 4));
+                Vector128<byte> output = Ssse3.Shuffle(input, mask);
+                MemoryMarshal.Write(outputRow.Slice(pixel * 3), output);
+            }
+            ConvertRow(inputRow.Slice(simdPixels * 4), outputRow.Slice(simdPixels * 3),
+                source.Width - simdPixels, source.Format, destinationFormat, default);
+        }
+        return true;
+    }
+
+    private static void ReadPixel(ReadOnlySpan<byte> pixel, ImagePixelFormat format,
+        out byte red, out byte green, out byte blue, out byte alpha)
+    {
+        if (format == ImagePixelFormat.Gray8)
+        {
+            red = green = blue = pixel[0];
+            alpha = 255;
+            return;
+        }
+
+        switch (format)
+        {
+            case ImagePixelFormat.Rgb24:
+                red = pixel[0]; green = pixel[1]; blue = pixel[2]; alpha = 255; return;
+            case ImagePixelFormat.Bgr24:
+                blue = pixel[0]; green = pixel[1]; red = pixel[2]; alpha = 255; return;
+            case ImagePixelFormat.Rgba32:
+                red = pixel[0]; green = pixel[1]; blue = pixel[2]; alpha = pixel[3]; return;
+            case ImagePixelFormat.Bgra32:
+                blue = pixel[0]; green = pixel[1]; red = pixel[2]; alpha = pixel[3]; return;
+            case ImagePixelFormat.Argb32:
+                alpha = pixel[0]; red = pixel[1]; green = pixel[2]; blue = pixel[3]; return;
+            case ImagePixelFormat.Abgr32:
+                alpha = pixel[0]; blue = pixel[1]; green = pixel[2]; red = pixel[3]; return;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(format));
+        }
+    }
+
+    private static void WriteRgb(Span<byte> pixel, ImagePixelFormat format, byte red, byte green,
+        byte blue, byte alpha)
+    {
+        switch (format)
+        {
+            case ImagePixelFormat.Rgb24:
+                pixel[0] = red; pixel[1] = green; pixel[2] = blue; return;
+            case ImagePixelFormat.Bgr24:
+                pixel[0] = blue; pixel[1] = green; pixel[2] = red; return;
+            case ImagePixelFormat.Rgba32:
+                pixel[0] = red; pixel[1] = green; pixel[2] = blue; pixel[3] = alpha; return;
+            case ImagePixelFormat.Bgra32:
+                pixel[0] = blue; pixel[1] = green; pixel[2] = red; pixel[3] = alpha; return;
+            case ImagePixelFormat.Argb32:
+                pixel[0] = alpha; pixel[1] = red; pixel[2] = green; pixel[3] = blue; return;
+            case ImagePixelFormat.Abgr32:
+                pixel[0] = alpha; pixel[1] = blue; pixel[2] = green; pixel[3] = red; return;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(format));
+        }
+    }
+
+    private static byte Composite(byte color, byte background, byte alpha) =>
+        (byte)((color * alpha + background * (255 - alpha) + 127) / 255);
+
+    private static bool IsFourChannel(ImagePixelFormat format) => format is
+        ImagePixelFormat.Rgba32 or ImagePixelFormat.Bgra32 or
+        ImagePixelFormat.Argb32 or ImagePixelFormat.Abgr32;
+
+    private static void ChannelOffsets(ImagePixelFormat format, Span<int> offsets)
+    {
+        switch (format)
+        {
+            case ImagePixelFormat.Rgba32:
+                offsets[0] = 0; offsets[1] = 1; offsets[2] = 2; offsets[3] = 3; return;
+            case ImagePixelFormat.Bgra32:
+                offsets[0] = 2; offsets[1] = 1; offsets[2] = 0; offsets[3] = 3; return;
+            case ImagePixelFormat.Argb32:
+                offsets[0] = 1; offsets[1] = 2; offsets[2] = 3; offsets[3] = 0; return;
+            case ImagePixelFormat.Abgr32:
+                offsets[0] = 3; offsets[1] = 2; offsets[2] = 1; offsets[3] = 0; return;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(format));
+        }
+    }
+
+    private static void ChannelOrder(ImagePixelFormat format, Span<byte> channels)
+    {
+        Span<int> values = stackalloc int[4];
+        ChannelOffsets(format, values);
+        for (int offset = 0; offset < 4; offset++)
+            for (int channel = 0; channel < 4; channel++)
+                if (values[channel] == offset)
+                {
+                    channels[offset] = (byte)channel;
+                    break;
+                }
+    }
+}

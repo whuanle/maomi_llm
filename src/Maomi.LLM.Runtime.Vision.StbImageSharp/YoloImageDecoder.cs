@@ -1,18 +1,17 @@
-using System.Buffers;
-using StbImageSharp;
+using Maomi.LLM.Image;
 
 namespace Maomi.LLM.Runtime.Models.Vision.Yolo;
 
-internal sealed class YoloDecodedImage(byte[] pixels, int width, int height)
+internal sealed class YoloDecodedImage(ImageBuffer image)
 {
-    private readonly byte[] _pixels = pixels;
+    private readonly ImageBuffer _image = image;
 
-    public int Width { get; } = width;
-    public int Height { get; } = height;
+    public int Width => _image.Width;
+    public int Height => _image.Height;
     public int StrideBytes => Width * 3;
-    public ReadOnlySpan<byte> Pixels => _pixels;
+    public ReadOnlySpan<byte> Pixels => _image.Pixels.Span;
 
-    public YoloImage AsImage() => new(_pixels, Width, Height, StrideBytes);
+    public YoloImage AsImage() => new(Pixels, Width, Height, StrideBytes);
 }
 
 internal static class YoloImageDecoder
@@ -33,8 +32,7 @@ internal static class YoloImageDecoder
     {
         ArgumentNullException.ThrowIfNull(encodedImage);
         RejectEncodedLength(encodedImage.LongLength);
-        using var stream = new MemoryStream(encodedImage, writable: false);
-        return Decode(stream, cancellationToken);
+        return Decode(encodedImage, cancellationToken);
     }
 
     public static YoloDecodedImage Load(ReadOnlyMemory<byte> encodedImage,
@@ -42,8 +40,7 @@ internal static class YoloImageDecoder
     {
         RejectEncodedLength(encodedImage.Length);
         cancellationToken.ThrowIfCancellationRequested();
-        using var stream = new MemoryStream(encodedImage.ToArray(), writable: false);
-        return Decode(stream, cancellationToken);
+        return Decode(encodedImage.Span, cancellationToken);
     }
 
     public static YoloDecodedImage Load(Stream stream, CancellationToken cancellationToken)
@@ -54,85 +51,43 @@ internal static class YoloImageDecoder
         cancellationToken.ThrowIfCancellationRequested();
         if (stream.CanSeek && stream.Length - stream.Position > MaximumEncodedBytes)
             throw new InvalidDataException("Encoded image stream exceeds 4 MiB.");
+        return Decode(stream, cancellationToken);
+    }
 
-        byte[] buffer = ArrayPool<byte>.Shared.Rent(81920);
+    private static YoloDecodedImage Decode(ReadOnlySpan<byte> encoded,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            using var copy = new MemoryStream();
-            int read;
-            do
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                read = stream.Read(buffer, 0, buffer.Length);
-                if (read == 0)
-                    break;
-                if (copy.Length + read > MaximumEncodedBytes)
-                    throw new InvalidDataException("Encoded image stream exceeds 4 MiB.");
-                copy.Write(buffer, 0, read);
-            }
-            while (true);
-
-            copy.Position = 0;
-            return Decode(copy, cancellationToken);
+            return new(ImageDecoder.Decode(encoded, ImagePixelFormat.Rgb24, DecodeOptions,
+                cancellationToken));
         }
-        finally
+        catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)
         {
-            ArrayPool<byte>.Shared.Return(buffer);
+            throw new InvalidDataException("Invalid, unsupported or oversized raster image.", error);
         }
     }
 
     private static YoloDecodedImage Decode(Stream stream, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        RejectImageType(stream);
-        stream.Position = 0;
-
-        ImageInfo info;
         try
         {
-            info = ImageInfo.FromStream(stream)
-                ?? throw new InvalidDataException("Invalid or unsupported PNG/JPEG image.");
+            return new(ImageDecoder.Decode(stream, ImagePixelFormat.Rgb24, DecodeOptions,
+                cancellationToken));
         }
         catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)
         {
-            throw new InvalidDataException("Invalid or unsupported PNG/JPEG image.", error);
+            throw new InvalidDataException("Invalid, unsupported or oversized raster image.", error);
         }
-
-        if (info.Width is <= 0 or > MaximumDimension || info.Height is <= 0 or > MaximumDimension ||
-            (long)info.Width * info.Height * 3 > MaximumDecodedBytes)
-            throw new InvalidDataException("Decoded image exceeds the 4096 by 4096 / 16 MiB limit.");
-
-        cancellationToken.ThrowIfCancellationRequested();
-        stream.Position = 0;
-        ImageResult image;
-        try
-        {
-            image = ImageResult.FromStream(stream, ColorComponents.RedGreenBlue);
-        }
-        catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)
-        {
-            throw new InvalidDataException("Invalid or unsupported PNG/JPEG image.", error);
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-        long expectedBytes = (long)image.Width * image.Height * 3;
-        if (image.Width != info.Width || image.Height != info.Height ||
-            expectedBytes != image.Data.Length)
-            throw new InvalidDataException("Decoded image metadata and RGB24 payload disagree.");
-
-        return new(image.Data, image.Width, image.Height);
     }
 
-    private static void RejectImageType(Stream stream)
+    private static ImageDecodeOptions DecodeOptions { get; } = new()
     {
-        int first = stream.ReadByte();
-        int second = stream.ReadByte();
-        int third = stream.ReadByte();
-        bool isPng = first == 0x89 && second == 0x50 && third == 0x4e;
-        bool isJpeg = first == 0xff && second == 0xd8 && third == 0xff;
-        if (!isPng && !isJpeg)
-            throw new InvalidDataException("Only PNG and JPEG image payloads are supported.");
-    }
+        MaximumEncodedBytes = MaximumEncodedBytes,
+        MaximumWidth = MaximumDimension,
+        MaximumHeight = MaximumDimension,
+        MaximumDecodedBytes = MaximumDecodedBytes,
+    };
 
     private static void RejectEncodedLength(long length)
     {
