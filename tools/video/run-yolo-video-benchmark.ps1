@@ -13,7 +13,10 @@ param(
     [string] $Mode = 'Qualification',
 
     [ValidateRange(1, 180)]
-    [int] $ProbeTimeoutSeconds = 180
+    [int] $ProbeTimeoutSeconds = 180,
+
+    [ValidateRange(1, 300)]
+    [int] $PairedTimeoutSeconds = 300
 )
 
 $ErrorActionPreference = 'Stop'
@@ -139,6 +142,203 @@ function Invoke-BoundedFirstFrameProcess {
     }
 }
 
+function Resolve-ExactRealModelIdentity {
+    param([string] $ModelDirectory)
+
+    $metadataPath = Join-Path $ModelDirectory 'meta.json'
+    if (-not (Test-Path -LiteralPath $metadataPath -PathType Leaf)) {
+        throw "The real-model directory is missing meta.json: $ModelDirectory"
+    }
+    $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
+    $modelName = [string] $metadata.onnx.name
+    if ([string]::IsNullOrWhiteSpace($modelName) -or
+        [IO.Path]::GetFileName($modelName) -ne $modelName) {
+        throw 'The real-model meta.json ONNX name is not a simple filename.'
+    }
+    $modelPath = [IO.Path]::GetFullPath((Join-Path $ModelDirectory $modelName))
+    if (-not (Test-Path -LiteralPath $modelPath -PathType Leaf)) {
+        throw "The real-model ONNX file is missing: $modelPath"
+    }
+    $modelLength = [long] (Get-Item -LiteralPath $modelPath).Length
+    $modelSha256 = (Get-FileHash -LiteralPath $modelPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($modelLength -ne 12836451 -or
+        $modelSha256 -ne 'a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d') {
+        throw 'The real-model diagnostic requires the exact yolov8n model.'
+    }
+    return [ordered]@{
+        Path = $modelPath
+        Length = $modelLength
+        Sha256 = $modelSha256
+    }
+}
+
+function Resolve-PairedTimeoutReportPath {
+    param([string] $Report)
+
+    $directory = Split-Path -LiteralPath $Report -Parent
+    $baseName = [IO.Path]::GetFileNameWithoutExtension($Report)
+    return Join-Path $directory ($baseName + '.timeout.json')
+}
+
+function Write-PairedTimeoutReport {
+    param(
+        [string] $Path,
+        [object] $Report
+    )
+
+    $directory = Split-Path -LiteralPath $Path -Parent
+    if (-not (Test-Path -LiteralPath $directory -PathType Container)) {
+        New-Item -ItemType Directory -Force -Path $directory | Out-Null
+    }
+    $temporary = $Path + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
+    try {
+        $Report | ConvertTo-Json -Depth 16 | Set-Content `
+            -LiteralPath $temporary -Encoding utf8
+        Move-Item -LiteralPath $temporary -Destination $Path -Force
+    }
+    finally {
+        if (Test-Path -LiteralPath $temporary) {
+            Remove-Item -LiteralPath $temporary -Force
+        }
+    }
+}
+
+function Invoke-BoundedPairedProcess {
+    param(
+        [string] $Executable,
+        [string[]] $Arguments,
+        [string] $ModelDirectory,
+        [string] $Report,
+        [int] $TimeoutSeconds
+    )
+
+    $modelIdentity = Resolve-ExactRealModelIdentity -ModelDirectory $ModelDirectory
+    $timeoutReport = Resolve-PairedTimeoutReportPath -Report $Report
+    if (Test-Path -LiteralPath $Report) {
+        Remove-Item -LiteralPath $Report -Force
+    }
+    if (Test-Path -LiteralPath $timeoutReport) {
+        Remove-Item -LiteralPath $timeoutReport -Force
+    }
+
+    $startInfo = [Diagnostics.ProcessStartInfo]::new($Executable)
+    $startInfo.UseShellExecute = $false
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    foreach ($argument in $Arguments) {
+        $startInfo.ArgumentList.Add($argument)
+    }
+    $commandParts = @($Executable) + @($Arguments)
+    $command = ($commandParts | ForEach-Object {
+        if ($_ -match '\s') { '"' + $_ + '"' } else { $_ }
+    }) -join ' '
+    $process = [Diagnostics.Process]::new()
+    $process.StartInfo = $startInfo
+    try {
+        $startedAtLocal = [DateTimeOffset]::Now
+        if (-not $process.Start()) {
+            throw 'The Native AOT real-model paired benchmark did not start.'
+        }
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        $stopwatch = [Diagnostics.Stopwatch]::StartNew()
+        $completed = $process.WaitForExit($TimeoutSeconds * 1000)
+        $lastAliveObservation = $null
+        $terminatedByCutoff = $false
+        if (-not $completed) {
+            $observationAtLocal = [DateTimeOffset]::Now
+            $cpuSeconds = 0.0
+            $threads = 1
+            try {
+                $process.Refresh()
+                $cpuSeconds = $process.TotalProcessorTime.TotalSeconds
+                $threads = $process.Threads.Count
+            }
+            catch {
+            }
+            $lastAliveObservation = [ordered]@{
+                atLocal = $observationAtLocal.ToString('o')
+                elapsedSeconds = $stopwatch.Elapsed.TotalSeconds
+                cpuSeconds = $cpuSeconds
+                threads = $threads
+            }
+            try {
+                if (-not $process.HasExited) {
+                    $process.Kill($true)
+                    $terminatedByCutoff = $true
+                }
+            }
+            catch {
+                if (-not $process.HasExited) {
+                    throw
+                }
+            }
+            $process.WaitForExit()
+        }
+        $stopwatch.Stop()
+        $standardOutput = $stdout.GetAwaiter().GetResult()
+        $standardError = $stderr.GetAwaiter().GetResult()
+        if ($standardOutput.Length -ne 0) {
+            [Console]::Out.Write($standardOutput)
+        }
+        if ($standardError.Length -ne 0) {
+            [Console]::Error.Write($standardError)
+        }
+        $exitCode = $process.ExitCode
+        if (-not $completed) {
+            $lastCompletedCodec = $null
+            $codecMatches = [regex]::Matches(
+                $standardOutput, '(?m)^Measured (?<codec>H264|H265):')
+            foreach ($codecMatch in $codecMatches) {
+                $lastCompletedCodec = $codecMatch.Groups['codec'].Value
+            }
+            $confirmedAbsentAtLocal = [DateTimeOffset]::Now
+            $status = if ($terminatedByCutoff) {
+                'terminated-by-external-hard-cutoff'
+            }
+            else {
+                'exited-after-external-hard-cutoff'
+            }
+            $timeoutEvidence = [ordered]@{
+                schemaVersion = 1
+                mode = 'real-model-paired-overhead'
+                evidenceKind = 'real-model-diagnostic-timeout'
+                runtimeKind = 'ManagedAot'
+                passed = $false
+                status = $status
+                command = $command
+                modelPath = $modelIdentity.Path
+                modelLength = $modelIdentity.Length
+                modelSha256 = $modelIdentity.Sha256
+                processId = $process.Id
+                startedAtLocal = $startedAtLocal.ToString('o')
+                lastAliveObservation = $lastAliveObservation
+                confirmedAbsentAtLocal = $confirmedAbsentAtLocal.ToString('o')
+                exitCode = $exitCode
+                lastCompletedCodec = $lastCompletedCodec
+                reportPath = $Report
+                reportCreated = [bool] (Test-Path -LiteralPath $Report -PathType Leaf)
+                reason = 'The Native AOT real-model paired benchmark exceeded the external ' +
+                    "${TimeoutSeconds}-second hard deadline. No performance conclusion is inferred."
+                timestampUtc = [DateTimeOffset]::UtcNow.ToString('o')
+                elapsedSeconds = $stopwatch.Elapsed.TotalSeconds
+                maximumSeconds = $TimeoutSeconds
+            }
+            Write-PairedTimeoutReport -Path $timeoutReport -Report $timeoutEvidence
+            throw "The Native AOT real-model paired benchmark hit the ${TimeoutSeconds}-second hard deadline."
+        }
+        if ($exitCode -ne 0) {
+            throw "Native AOT paired benchmark failed with exit code $exitCode."
+        }
+        if (-not (Test-Path -LiteralPath $Report -PathType Leaf)) {
+            throw "Native AOT paired report is missing: $Report"
+        }
+    }
+    finally {
+        $process.Dispose()
+    }
+}
+
 if (-not (Test-Path -LiteralPath $model -PathType Container)) {
     throw "Model directory does not exist: $model"
 }
@@ -226,6 +426,28 @@ try {
             $result.runtimeKind -ne 'ManagedAot' -or
             $result.runtime.instructionSet -ne 'native') {
             throw "The bounded first-frame report did not meet the Native AOT gate: $report"
+        }
+        return
+    }
+    if ($Mode -eq 'RealModelDiagnostic') {
+        Invoke-BoundedPairedProcess `
+            -Executable $exe -Arguments $benchmarkArguments -ModelDirectory $model `
+            -Report $report -TimeoutSeconds $PairedTimeoutSeconds
+        $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+        $runtimeProperties = @($result.runtime.PSObject.Properties.Name)
+        $requiredRuntimeProperties = @(
+            'instructionSet', 'avx2Supported', 'fmaSupported', 'vectorFloatCount')
+        if (-not $result.passed -or
+            $result.mode -ne 'real-model-paired-overhead' -or
+            $result.runtimeKind -ne 'ManagedAot' -or
+            $result.model.length -ne 12836451 -or
+            $result.model.sha256 -ne 'a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d' -or
+            $result.runtime.instructionSet -ne 'native' -or
+            $result.runtime.vectorFloatCount -le 0 -or
+            @($requiredRuntimeProperties | Where-Object {
+                $runtimeProperties -notcontains $_
+            }).Count -ne 0) {
+            throw "The bounded paired report did not meet the Native AOT gate: $report"
         }
         return
     }

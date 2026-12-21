@@ -182,6 +182,10 @@ internal sealed class YoloVideoSourceEvidence
 
 internal sealed class YoloVideoModelEvidence
 {
+    internal const long RealYolov8nLength = 12_836_451;
+    internal const string RealYolov8nSha256 =
+        "a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d";
+
     public required string Path { get; set; }
     public required long Length { get; set; }
     public required string Sha256 { get; set; }
@@ -192,6 +196,9 @@ internal sealed class YoloVideoModelEvidence
             throw new InvalidOperationException("The model length and path are present.");
         YoloVideoBenchmarkReport.RequireHash(Sha256, "The model hash");
     }
+
+    internal bool IsRealYolov8n() => Length == RealYolov8nLength &&
+        Sha256.Equals(RealYolov8nSha256, StringComparison.OrdinalIgnoreCase);
 }
 
 internal sealed class YoloVideoRuntimeEvidence
@@ -202,10 +209,10 @@ internal sealed class YoloVideoRuntimeEvidence
     public required string Rid { get; init; }
     public required string SdkVersion { get; init; }
     public required string IlcVersion { get; init; }
-    public required string InstructionSet { get; init; }
-    public required bool Avx2Supported { get; init; }
-    public required bool FmaSupported { get; init; }
-    public required int VectorFloatCount { get; init; }
+    public string? InstructionSet { get; init; }
+    public bool? Avx2Supported { get; init; }
+    public bool? FmaSupported { get; init; }
+    public int? VectorFloatCount { get; init; }
     public required string Cpu { get; init; }
     public required int LogicalProcessors { get; init; }
     public required bool DynamicCodeSupported { get; init; }
@@ -216,14 +223,26 @@ internal sealed class YoloVideoRuntimeEvidence
     {
         if (Framework.Length == 0 || OperatingSystem.Length == 0 || Architecture.Length == 0 ||
             Rid != "win-x64" || SdkVersion.Length == 0 || IlcVersion.Length == 0 ||
-            InstructionSet.Length == 0 || VectorFloatCount <= 0 ||
             Cpu.Length == 0 || LogicalProcessors <= 0 || GcConfiguration.Length == 0)
         {
             throw new InvalidOperationException("The runtime environment evidence is incomplete.");
         }
+        if (runtimeKind is not ("ManagedJit" or "ManagedAot"))
+            throw new InvalidOperationException("The report runtime kind is unsupported.");
         bool expectedDynamicCode = runtimeKind == "ManagedJit";
         if (DynamicCodeSupported != expectedDynamicCode)
             throw new InvalidOperationException("The report mixes JIT and AOT runtime metadata.");
+        bool hasAnyInstructionSetEvidence = InstructionSet is not null ||
+            Avx2Supported.HasValue || FmaSupported.HasValue || VectorFloatCount.HasValue;
+        bool hasCompleteInstructionSetEvidence = !string.IsNullOrEmpty(InstructionSet) &&
+            Avx2Supported.HasValue && FmaSupported.HasValue &&
+            VectorFloatCount is > 0;
+        if (hasAnyInstructionSetEvidence && !hasCompleteInstructionSetEvidence)
+            throw new InvalidOperationException("The instruction-set evidence group is partial.");
+        if (runtimeKind == "ManagedAot" && !hasCompleteInstructionSetEvidence)
+            throw new InvalidOperationException("The AOT instruction-set evidence group is missing.");
+        if (!hasAnyInstructionSetEvidence)
+            return;
         string expectedInstructionSet = expectedDynamicCode
             ? "not-applicable-managed-jit"
             : "native";
@@ -433,6 +452,102 @@ internal sealed class YoloVideoContentionReport
     }
 }
 
+internal sealed record YoloVideoTimeoutReport
+{
+    internal const int CurrentSchemaVersion = 1;
+
+    public required int SchemaVersion { get; init; }
+    public required string Mode { get; init; }
+    public required string EvidenceKind { get; init; }
+    public required string RuntimeKind { get; init; }
+    public required bool Passed { get; init; }
+    public required string Status { get; init; }
+    public required string Command { get; init; }
+    public required string ModelPath { get; init; }
+    public required long ModelLength { get; init; }
+    public required string ModelSha256 { get; init; }
+    public required int ProcessId { get; init; }
+    public required string StartedAtLocal { get; init; }
+    public required YoloVideoTimeoutObservation LastAliveObservation { get; init; }
+    public required string ConfirmedAbsentAtLocal { get; init; }
+    public required int ExitCode { get; init; }
+    public required string? LastCompletedCodec { get; init; }
+    public required string ReportPath { get; init; }
+    public required bool ReportCreated { get; init; }
+    public required string Reason { get; init; }
+    public string? TimestampUtc { get; init; }
+    public double? ElapsedSeconds { get; init; }
+    public int? MaximumSeconds { get; init; }
+
+    internal void Validate()
+    {
+        Require(SchemaVersion == CurrentSchemaVersion &&
+            Mode == "real-model-paired-overhead" &&
+            EvidenceKind == "real-model-diagnostic-timeout" &&
+            RuntimeKind == "ManagedAot" && !Passed,
+            "The timeout schema, mode, runtime, evidence kind, and pass flag are exact.");
+        Require(Status is "terminated-by-external-hard-cutoff" or
+            "exited-after-external-hard-cutoff",
+            "The timeout status identifies an external hard cutoff.");
+        Require(Command.Length != 0 && ModelPath.Length != 0 && ReportPath.Length != 0 &&
+            Reason.Length != 0 && ProcessId > 0,
+            "The timeout process and report identity are present.");
+        Require(ModelLength == YoloVideoModelEvidence.RealYolov8nLength &&
+            ModelSha256.Equals(YoloVideoModelEvidence.RealYolov8nSha256,
+                StringComparison.OrdinalIgnoreCase),
+            "The timeout binds the exact real yolov8n model.");
+        Require(DateTimeOffset.TryParse(StartedAtLocal, out DateTimeOffset startedAt) &&
+            DateTimeOffset.TryParse(ConfirmedAbsentAtLocal, out DateTimeOffset confirmedAt) &&
+            confirmedAt >= startedAt,
+            "The timeout process observation timestamps are valid.");
+        LastAliveObservation.Validate();
+        Require(LastCompletedCodec is null or "H264" or "H265",
+            "The timeout codec checkpoint is explicit.");
+
+        bool hasCurrentDeadlineFields = TimestampUtc is not null ||
+            ElapsedSeconds.HasValue || MaximumSeconds.HasValue;
+        bool hasAllCurrentDeadlineFields = !string.IsNullOrEmpty(TimestampUtc) &&
+            ElapsedSeconds.HasValue && MaximumSeconds.HasValue;
+        if (hasCurrentDeadlineFields && !hasAllCurrentDeadlineFields)
+            throw new InvalidOperationException("The timeout deadline evidence is partial.");
+        if (hasAllCurrentDeadlineFields)
+        {
+            Require(DateTimeOffset.TryParse(TimestampUtc, out _),
+                "The timeout UTC timestamp is valid.");
+            Require(MaximumSeconds is > 0 and <= 300 &&
+                ElapsedSeconds >= MaximumSeconds,
+                "The timeout elapsed evidence meets the 300-second cap.");
+            Require(string.Equals(Path.GetExtension(ModelPath), ".onnx",
+                StringComparison.OrdinalIgnoreCase),
+                "The watchdog model path identifies the exact ONNX file.");
+        }
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition)
+            throw new InvalidOperationException(message);
+    }
+}
+
+internal sealed record YoloVideoTimeoutObservation
+{
+    public required string AtLocal { get; init; }
+    public required double ElapsedSeconds { get; init; }
+    public required double CpuSeconds { get; init; }
+    public required int Threads { get; init; }
+
+    internal void Validate()
+    {
+        if (!DateTimeOffset.TryParse(AtLocal, out _) || ElapsedSeconds <= 0 ||
+            CpuSeconds < 0 || Threads <= 0)
+        {
+            throw new InvalidOperationException(
+                "The last alive process observation is incomplete.");
+        }
+    }
+}
+
 internal static class YoloVideoBenchmarkReportTests
 {
     internal static void Run()
@@ -516,6 +631,39 @@ internal static class YoloVideoBenchmarkReportTests
         YoloVideoSoakReport shortSoak = CreateValidSoakReport();
         shortSoak = shortSoak with { DurationSeconds = 599 };
         ExpectSoakFailure(shortSoak, "soak duration");
+        ExpectSoakFailure(CreateValidSoakReport() with
+        {
+            RequestedDurationSeconds = 601,
+            DurationSeconds = 601.25,
+        }, "soak approved duration");
+        (CreateValidSoakReport() with
+        {
+            RequestedDurationSeconds = 3600,
+            DurationSeconds = 3600.25,
+        }).Validate();
+        ExpectSoakFailure(CreateValidSoakReport() with
+        {
+            Model = new YoloVideoModelEvidence
+            {
+                Path = "wrong.onnx",
+                Length = YoloVideoModelEvidence.RealYolov8nLength - 1,
+                Sha256 = YoloVideoModelEvidence.RealYolov8nSha256,
+            },
+        }, "soak model length");
+        ExpectSoakFailure(CreateValidSoakReport() with
+        {
+            Model = new YoloVideoModelEvidence
+            {
+                Path = "wrong.onnx",
+                Length = YoloVideoModelEvidence.RealYolov8nLength,
+                Sha256 = new string('0', 64),
+            },
+        }, "soak model hash");
+        YoloVideoSoakReport legacySoak = CreateValidSoakReport() with
+        {
+            Runtime = RuntimeEvidence(includeInstructionSetEvidence: false),
+        };
+        legacySoak.Validate();
         YoloVideoSoakReport staleSoak = CreateValidSoakReport() with
         {
             StaleDetectFrames = 1,
@@ -530,6 +678,21 @@ internal static class YoloVideoBenchmarkReportTests
             firstFrame, YoloVideoBenchmarkJson.Default.YoloVideoFirstFrameReport);
         Require(json.Contains("\"instructionSet\": \"native\"",
             StringComparison.Ordinal), "AOT-safe first-frame runtime JSON");
+        ExpectFirstFrameFailure(CreateValidFirstFrameReport() with
+        {
+            Runtime = RuntimeEvidence(nativeAot: true,
+                includeInstructionSetEvidence: false),
+        }, "missing AOT instruction set evidence");
+        ExpectFirstFrameFailure(CreateValidFirstFrameReport() with
+        {
+            Runtime = RuntimeEvidence(nativeAot: true,
+                partialInstructionSetEvidence: true),
+        }, "partial AOT instruction set evidence");
+        ExpectFirstFrameFailure(CreateValidFirstFrameReport() with
+        {
+            Runtime = RuntimeEvidence(nativeAot: true,
+                instructionSetOverride: "avx2"),
+        }, "wrong AOT instruction set evidence");
         YoloVideoFirstFrameReport partial = CreateValidFirstFrameReport() with
         {
             SourceOpenTicks = null,
@@ -561,7 +724,17 @@ internal static class YoloVideoBenchmarkReportTests
         };
         slowFirstFrame.Validate();
         ExpectFirstFrameFailure(slowFirstFrame with { Passed = true }, "phase threshold");
-        Console.WriteLine("PASS paired/contention/soak/first-frame schema, pair-order, percentile, AOT JSON, and failure sentinels.");
+        YoloVideoTimeoutReport timeout = CreateValidTimeoutReport();
+        timeout.Validate();
+        json = JsonSerializer.Serialize(
+            timeout, YoloVideoBenchmarkJson.Default.YoloVideoTimeoutReport);
+        Require(json.Length > 0, "AOT-safe timeout report JSON");
+        ExpectTimeoutFailure(timeout with { ModelLength = 1 }, "timeout model length");
+        ExpectTimeoutFailure(timeout with { MaximumSeconds = 301 }, "timeout maximum");
+        ExpectTimeoutFailure(timeout with { ElapsedSeconds = 299 }, "timeout elapsed");
+        ExpectTimeoutFailure(timeout with { Passed = true }, "timeout pass flag");
+        ValidateCommittedReports();
+        Console.WriteLine("PASS paired/contention/soak/first-frame/timeout schema, committed evidence, and failure sentinels.");
     }
 
     private static YoloVideoBenchmarkReport CreateValidPairedReport() => CreateInvalidPairedReport(_ => { });
@@ -580,7 +753,7 @@ internal static class YoloVideoBenchmarkReportTests
         DurationSeconds = 600.25,
         Source = SourceEvidence(),
         Runtime = RuntimeEvidence(),
-        Model = ModelEvidence(),
+        Model = RealModelEvidence(),
         Fixtures = [Fixture("H264")],
         ReferencePasses = 1,
         CompletedPasses = 2,
@@ -634,6 +807,38 @@ internal static class YoloVideoBenchmarkReportTests
         TerminatedByDeadline = false,
         Passed = true,
         PassFailReason = "passed",
+    };
+
+    private static YoloVideoTimeoutReport CreateValidTimeoutReport() => new()
+    {
+        SchemaVersion = YoloVideoTimeoutReport.CurrentSchemaVersion,
+        Mode = "real-model-paired-overhead",
+        EvidenceKind = "real-model-diagnostic-timeout",
+        RuntimeKind = "ManagedAot",
+        Passed = false,
+        Status = "terminated-by-external-hard-cutoff",
+        Command = "benchmark.exe --real-model-paired-overhead",
+        ModelPath = "yolov8n.onnx",
+        ModelLength = YoloVideoModelEvidence.RealYolov8nLength,
+        ModelSha256 = YoloVideoModelEvidence.RealYolov8nSha256,
+        ProcessId = 1234,
+        StartedAtLocal = "2026-01-01T00:00:00+00:00",
+        LastAliveObservation = new()
+        {
+            AtLocal = "2026-01-01T00:05:00+00:00",
+            ElapsedSeconds = 300.1,
+            CpuSeconds = 299.9,
+            Threads = 5,
+        },
+        ConfirmedAbsentAtLocal = "2026-01-01T00:05:01+00:00",
+        ExitCode = -1,
+        LastCompletedCodec = null,
+        ReportPath = "artifacts/yolo-video/real-yolov8n-aot-paired.json",
+        ReportCreated = false,
+        Reason = "The external hard deadline terminated the process tree.",
+        TimestampUtc = "2026-01-01T00:05:01Z",
+        ElapsedSeconds = 300.1,
+        MaximumSeconds = 300,
     };
 
     private static YoloVideoBenchmarkReport CreateInvalidPairedReport(
@@ -820,7 +1025,18 @@ internal static class YoloVideoBenchmarkReportTests
         Sha256 = new string('7', 64),
     };
 
-    private static YoloVideoRuntimeEvidence RuntimeEvidence(bool nativeAot = false) => new()
+    private static YoloVideoModelEvidence RealModelEvidence() => new()
+    {
+        Path = "yolov8n.onnx",
+        Length = YoloVideoModelEvidence.RealYolov8nLength,
+        Sha256 = YoloVideoModelEvidence.RealYolov8nSha256,
+    };
+
+    private static YoloVideoRuntimeEvidence RuntimeEvidence(
+        bool nativeAot = false,
+        bool includeInstructionSetEvidence = true,
+        bool partialInstructionSetEvidence = false,
+        string? instructionSetOverride = null) => new()
     {
         Framework = "test",
         OperatingSystem = "test",
@@ -828,10 +1044,21 @@ internal static class YoloVideoBenchmarkReportTests
         Rid = "win-x64",
         SdkVersion = "test",
         IlcVersion = nativeAot ? "11.0.0" : "not-applicable-managed-jit",
-        InstructionSet = nativeAot ? "native" : "not-applicable-managed-jit",
-        Avx2Supported = nativeAot,
-        FmaSupported = nativeAot,
-        VectorFloatCount = nativeAot ? 8 : 4,
+        InstructionSet = partialInstructionSetEvidence
+            ? "native"
+            : includeInstructionSetEvidence
+                ? instructionSetOverride ??
+                    (nativeAot ? "native" : "not-applicable-managed-jit")
+                : null,
+        Avx2Supported = includeInstructionSetEvidence && !partialInstructionSetEvidence
+            ? nativeAot
+            : null,
+        FmaSupported = includeInstructionSetEvidence && !partialInstructionSetEvidence
+            ? nativeAot
+            : null,
+        VectorFloatCount = includeInstructionSetEvidence && !partialInstructionSetEvidence
+            ? nativeAot ? 8 : 4
+            : null,
         Cpu = "test",
         LogicalProcessors = 1,
         DynamicCodeSupported = !nativeAot,
@@ -875,6 +1102,42 @@ internal static class YoloVideoBenchmarkReportTests
         CurrentOwnedBytes = 0,
     };
 
+    private static void ValidateCommittedReports()
+    {
+        string evidenceRoot = Path.Combine(AppContext.BaseDirectory, "evidence", "reports");
+        YoloVideoSoakReport soak = JsonSerializer.Deserialize(
+            File.ReadAllText(Path.Combine(evidenceRoot, "soak-10m.json")),
+            YoloVideoBenchmarkJson.Default.YoloVideoSoakReport) ??
+            throw new InvalidOperationException("The committed soak report did not deserialize.");
+        soak.Validate();
+        Require(soak.Runtime.InstructionSet is null &&
+            soak.Runtime.Avx2Supported is null && soak.Runtime.FmaSupported is null &&
+            soak.Runtime.VectorFloatCount is null,
+            "committed legacy soak runtime evidence remains absent");
+
+        YoloVideoFirstFrameReport firstFrame = JsonSerializer.Deserialize(
+            File.ReadAllText(Path.Combine(
+                evidenceRoot, "real-yolov8n-aot-first-frame.json")),
+            YoloVideoBenchmarkJson.Default.YoloVideoFirstFrameReport) ??
+            throw new InvalidOperationException(
+                "The committed AOT first-frame report did not deserialize.");
+        firstFrame.Validate();
+
+        YoloVideoBenchmarkReport paired = JsonSerializer.Deserialize(
+            File.ReadAllText(Path.Combine(evidenceRoot, "real-yolov8n-aot-paired.json")),
+            YoloVideoBenchmarkJson.Default.YoloVideoBenchmarkReport) ??
+            throw new InvalidOperationException(
+                "The committed AOT paired report did not deserialize.");
+        paired.Validate();
+
+        YoloVideoTimeoutReport timeout = JsonSerializer.Deserialize(
+            File.ReadAllText(Path.Combine(evidenceRoot, "real-yolov8n-aot-timeout.json")),
+            YoloVideoBenchmarkJson.Default.YoloVideoTimeoutReport) ??
+            throw new InvalidOperationException(
+                "The committed AOT timeout report did not deserialize.");
+        timeout.Validate();
+    }
+
     private static void ExpectFailure(YoloVideoBenchmarkReport report, string sentinel)
     {
         try
@@ -917,6 +1180,22 @@ internal static class YoloVideoBenchmarkReportTests
             "The first-frame report accepted failure sentinel: " + sentinel);
     }
 
+    private static void ExpectTimeoutFailure(
+        YoloVideoTimeoutReport report,
+        string sentinel)
+    {
+        try
+        {
+            report.Validate();
+        }
+        catch (InvalidOperationException)
+        {
+            return;
+        }
+        throw new InvalidOperationException(
+            "The timeout report accepted failure sentinel: " + sentinel);
+    }
+
     private static void Require(bool condition, string description)
     {
         if (!condition)
@@ -927,6 +1206,7 @@ internal static class YoloVideoBenchmarkReportTests
 [JsonSerializable(typeof(YoloVideoBenchmarkReport))]
 [JsonSerializable(typeof(YoloVideoSoakReport))]
 [JsonSerializable(typeof(YoloVideoFirstFrameReport))]
+[JsonSerializable(typeof(YoloVideoTimeoutReport))]
 [JsonSourceGenerationOptions(WriteIndented = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]

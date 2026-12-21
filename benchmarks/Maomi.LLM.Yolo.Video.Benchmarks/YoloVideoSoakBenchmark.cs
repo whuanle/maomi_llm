@@ -7,9 +7,6 @@ using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 internal static class YoloVideoSoakBenchmark
 {
-    private const long RealModelLength = 12_836_451;
-    private const string RealModelSha256 =
-        "a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d";
     private const int FramesPerPass = 60;
     private const int ReferencePasses = 1;
     private const int AttemptHandleCount = 5;
@@ -19,14 +16,13 @@ internal static class YoloVideoSoakBenchmark
         int durationSeconds,
         string reportPath)
     {
-        if (durationSeconds <= 0)
+        if (durationSeconds is not (600 or 3600))
             throw new ArgumentOutOfRangeException(nameof(durationSeconds));
 
         long baselineWorkingSet = YoloVideoBenchmarkSupport.CurrentWorkingSet();
         using var support = YoloVideoBenchmarkSupport.Open(
             modelDirectory, requireFixtureModelBinding: false);
-        Require(support.Model.Length == RealModelLength &&
-            support.Model.Sha256 == RealModelSha256,
+        Require(support.Model.IsRealYolov8n(),
             "The soak requires the exact real yolov8n model.");
         Require(support.Runtime.DynamicCodeSupported,
             "The soak is a managed JIT qualification run.");
@@ -419,12 +415,14 @@ internal sealed record YoloVideoSoakReport
         Runtime.Validate(RuntimeKind);
         Source.Validate();
         Model.Validate();
+        Require(Model.IsRealYolov8n(),
+            "The soak binds the exact real yolov8n model.");
         Require(Fixtures.Length == 1 && Fixtures[0].Codec == "H264",
             "The soak contains one fresh H.264 fixture.");
         Fixtures[0].Validate();
-        Require(RequestedDurationSeconds > 0 && DurationSeconds > 0 &&
+        Require(RequestedDurationSeconds is 600 or 3600 && DurationSeconds > 0 &&
             DurationSeconds >= RequestedDurationSeconds,
-            "The measured soak duration meets the requested elapsed duration.");
+            "The soak uses an approved duration and meets its elapsed gate.");
         Require(ReferencePasses == 1 && CompletedPasses > 0 &&
             FreshSourceOpens == ReferencePasses + CompletedPasses &&
             FreshSessionOpens == ReferencePasses + CompletedPasses,

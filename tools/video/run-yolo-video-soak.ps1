@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string] $ModelDirectory,
 
-    [ValidateRange(1, 86400)]
+    [ValidateSet(600, 3600)]
     [int] $DurationSeconds = 600,
 
     [string] $ReportPath = 'artifacts/yolo-video/soak-10m.json'

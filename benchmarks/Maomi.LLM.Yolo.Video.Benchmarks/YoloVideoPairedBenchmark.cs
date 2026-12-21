@@ -5,10 +5,6 @@ using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 internal static class YoloVideoPairedBenchmark
 {
-    private const long RealModelLength = 12_836_451;
-    private const string RealModelSha256 =
-        "a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d";
-
     internal static Task RunAsync(string modelDirectory, string reportPath) =>
         RunCoreAsync(modelDirectory, reportPath, diagnostic: false);
 
@@ -27,8 +23,7 @@ internal static class YoloVideoPairedBenchmark
             modelDirectory, requireFixtureModelBinding: !diagnostic);
         if (diagnostic)
         {
-            Require(support.Model.Length == RealModelLength &&
-                support.Model.Sha256 == RealModelSha256,
+            Require(support.Model.IsRealYolov8n(),
                 "The real-model diagnostic requires the exact yolov8n model.");
         }
         using YoloModel model = YoloRuntime.Load(modelDirectory);

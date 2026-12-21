@@ -27,7 +27,7 @@ try
                         value,
                         System.Globalization.NumberStyles.Integer,
                         System.Globalization.CultureInfo.InvariantCulture,
-                        out int duration) && duration > 0:
+                        out int duration) && duration is 600 or 3600:
                     durationSeconds = duration;
                     break;
                 default:

@@ -12,6 +12,22 @@
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="../../artifacts/yolo-video/soak-10m.json"
+          Link="evidence/reports/soak-10m.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../artifacts/yolo-video/real-yolov8n-aot-first-frame.json"
+          Link="evidence/reports/real-yolov8n-aot-first-frame.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../artifacts/yolo-video/real-yolov8n-aot-paired.json"
+          Link="evidence/reports/real-yolov8n-aot-paired.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../artifacts/yolo-video/real-yolov8n-aot-timeout.json"
+          Link="evidence/reports/real-yolov8n-aot-timeout.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../tests/Maomi.LLM.Video.Tests/fixtures/video/**/*"
           Link="fixtures/video/%(RecursiveDir)%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest"
