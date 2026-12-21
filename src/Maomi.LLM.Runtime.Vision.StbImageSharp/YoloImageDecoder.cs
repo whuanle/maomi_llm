@@ -59,7 +59,7 @@ internal static class YoloImageDecoder
     {
         try
         {
-            return new(ImageDecoder.Decode(encoded, ImagePixelFormat.Rgb24, DecodeOptions,
+            return new(SkiaImageDecoder.Decode(encoded, ImagePixelFormat.Rgb24, DecodeOptions,
                 cancellationToken));
         }
         catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)
@@ -72,7 +72,7 @@ internal static class YoloImageDecoder
     {
         try
         {
-            return new(ImageDecoder.Decode(stream, ImagePixelFormat.Rgb24, DecodeOptions,
+            return new(SkiaImageDecoder.Decode(stream, ImagePixelFormat.Rgb24, DecodeOptions,
                 cancellationToken));
         }
         catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)

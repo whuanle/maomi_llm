@@ -34,6 +34,26 @@ internal static class YoloVideoSessionTests
         Check(FrameSequences(events).SequenceEqual(new long[] { 1 }),
             "The model extension creates a working video session.");
         await session.DisposeAsync();
+
+        var probe = new BlockingVideoProbe();
+        SyntheticVideoSource probedSource = SyntheticVideoSource.Script([
+            SyntheticVideoSource.Connected(),
+            SyntheticVideoSource.Frame(1),
+            SyntheticVideoSource.EndOfStream(),
+        ]);
+        await using YoloVideoSession probedSession = YoloVideoSession.Create(fixture.Model, probe);
+        List<YoloVideoEvent> probedEvents = await CollectAsync(
+            probedSession.ProcessAsync(probedSource));
+        Check(probedEvents.Single(item => item.Kind == YoloVideoEventKind.Frame)
+                .Frame!.Boxes.Length == 2,
+            "The borrowed one-frame image is processed successfully.");
+        Check(probe.BorrowedImageViews.Count == 1,
+            "The managed session reports one borrowed view for one frame.");
+        BorrowedVideoImageView borrowed = probe.BorrowedImageViews.Single();
+        Check(borrowed.SequenceNumber == 1 &&
+            borrowed.Width == 1 && borrowed.Height == 1 && borrowed.StrideBytes == 3,
+            "The borrowed event reports the exact frame shape.");
+
         await ExpectExactAsync<InvalidOperationException>(async () =>
             await ConsumeAsync(session.ProcessAsync(SyntheticVideoSource.Script([
                 SyntheticVideoSource.EndOfStream(),
@@ -503,6 +523,7 @@ internal sealed class BlockingVideoProbe : IYoloVideoSessionProbe
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource ActiveFrameDisposeReleaseSource =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly List<BorrowedVideoImageView> _borrowedImageViews = [];
 
     internal BlockingVideoProbe(
         long? blockBeforeSequence = null,
@@ -517,11 +538,20 @@ internal sealed class BlockingVideoProbe : IYoloVideoSessionProbe
     internal Task Entered => BeforeSource.Task;
     internal Task AfterEntered => AfterSource.Task;
     internal Task ActiveFrameDisposeEntered => ActiveFrameDisposeSource.Task;
+    internal IReadOnlyList<BorrowedVideoImageView> BorrowedImageViews =>
+        _borrowedImageViews;
 
     internal void Release() => BeforeReleaseSource.TrySetResult();
     internal void ReleaseAfter() => AfterReleaseSource.TrySetResult();
     internal void ReleaseActiveFrameDispose() =>
         ActiveFrameDisposeReleaseSource.TrySetResult();
+
+    public void BorrowedImageView(
+        long sequenceNumber,
+        int width,
+        int height,
+        int strideBytes) =>
+        _borrowedImageViews.Add(new(sequenceNumber, width, height, strideBytes));
 
     public void BeforeDetect(long sequenceNumber)
     {
@@ -547,6 +577,12 @@ internal sealed class BlockingVideoProbe : IYoloVideoSessionProbe
         ActiveFrameDisposeReleaseSource.Task.GetAwaiter().GetResult();
     }
 }
+
+internal readonly record struct BorrowedVideoImageView(
+    long SequenceNumber,
+    int Width,
+    int Height,
+    int StrideBytes);
 
 internal sealed class ManagedVideoFixture : IDisposable
 {

@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Maomi.LLM.Yolo.Tests" />
-    <ProjectReference Include="../Maomi.LLM.Image/Maomi.LLM.Image.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Image.SkiaSharp/Maomi.LLM.Image.SkiaSharp.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
     <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>

@@ -364,6 +364,8 @@ public sealed class YoloVideoSession : IAsyncDisposable
                 }
             }
             ImageView view = frame.GetImageView();
+            _probe.BorrowedImageView(
+                sequenceNumber, view.Width, view.Height, view.StrideBytes);
             var image = new YoloImage(
                 view.Pixels,
                 view.Width,
@@ -882,6 +884,7 @@ public static class YoloVideoModelExtensions
 
 internal interface IYoloVideoSessionProbe
 {
+    void BorrowedImageView(long sequenceNumber, int width, int height, int strideBytes);
     void BeforeDetect(long sequenceNumber);
     void AfterDetect(long sequenceNumber);
     void BeforeActiveFrameDispose(long sequenceNumber);
@@ -890,6 +893,14 @@ internal interface IYoloVideoSessionProbe
 internal sealed class NoOpYoloVideoSessionProbe : IYoloVideoSessionProbe
 {
     internal static NoOpYoloVideoSessionProbe Instance { get; } = new();
+
+    public void BorrowedImageView(
+        long sequenceNumber,
+        int width,
+        int height,
+        int strideBytes)
+    {
+    }
 
     public void BeforeDetect(long sequenceNumber)
     {

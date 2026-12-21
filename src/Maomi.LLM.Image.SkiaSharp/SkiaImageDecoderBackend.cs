@@ -2,17 +2,17 @@ using SkiaSharp;
 
 namespace Maomi.LLM.Image;
 
-internal static class SkiaImageDecoderBackend
+internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
 {
     internal const string Name = "SkiaSharp";
 
-    internal static ImageBuffer Decode(ReadOnlySpan<byte> encoded,
+    public ImageBuffer Decode(ReadOnlySpan<byte> encodedImage,
         ImagePixelFormat destinationFormat, ImageDecodeOptions options,
         CancellationToken cancellationToken)
     {
         try
         {
-            using SKData data = SKData.CreateCopy(encoded);
+            using SKData data = SKData.CreateCopy(encodedImage);
             using SKCodec? codec = SKCodec.Create(data);
             return Decode(codec, destinationFormat, options, cancellationToken);
         }

@@ -1,14 +1,19 @@
 # Maomi.LLM.Image
 
-Bounded raster decoding and raw pixel conversion for model preprocessing on Windows and Linux
-x86/x64. The Skia native backend decodes JPEG, PNG, WebP, GIF, BMP and other Skia-supported raster
-formats into `Gray8`, `Rgb24`, `Bgr24`, `Rgba32`, `Bgra32`, `Argb32` or `Abgr32`. ARM is outside
-the verified support target.
+Pure-managed, backend-agnostic raster decode coordination and raw pixel conversion for model
+preprocessing. `Maomi.LLM.Image` has no codec or native package dependency. Supply an
+`IImageDecoderBackend` explicitly, or reference the opt-in `Maomi.LLM.Image.SkiaSharp` package and
+use `SkiaImageDecoder`. `Maomi.LLM.Runtime.Vision.Video` references this managed core only; it does
+not reference SkiaSharp or the SkiaSharp backend package.
 
 ```csharp
 using Maomi.LLM.Image;
 
-ImageBuffer image = ImageDecoder.Decode("document.png", ImagePixelFormat.Rgb24,
+static ImageBuffer DecodeWith(
+    IImageDecoderBackend backend,
+    string path,
+    CancellationToken cancellationToken) => ImageDecoder.Decode(
+    backend, path, ImagePixelFormat.Rgb24,
     new ImageDecodeOptions
     {
         MaximumEncodedBytes = 16 * 1024 * 1024,
@@ -16,15 +21,25 @@ ImageBuffer image = ImageDecoder.Decode("document.png", ImagePixelFormat.Rgb24,
         MaximumHeight = 8192,
         MaximumDecodedBytes = 96L * 1024 * 1024,
         MaximumDecodeWorkingBytes = 224L * 1024 * 1024,
-    });
+    }, cancellationToken);
 ```
 
-Byte arrays, `ReadOnlyMemory<byte>` and readable streams are also accepted. Stream overloads read
-from the current position and never dispose the caller's stream. Cancellation is checked before and
-after native decode; the native codec call itself is synchronous and cannot be interrupted.
+The SkiaSharp convenience facade selects the Skia backend without introducing global registration:
+
+```csharp
+using Maomi.LLM.Image;
+
+ImageBuffer image = SkiaImageDecoder.Decode("document.png", ImagePixelFormat.Rgb24);
+string backend = SkiaImageDecoder.BackendName;
+```
+
+Paths, byte arrays, `ReadOnlyMemory<byte>`, `ReadOnlySpan<byte>` and readable streams are accepted.
+Stream overloads read from the current position and never dispose the caller's stream. Core validation
+and stream-copy limits apply before the selected backend runs. Cancellation is checked before and
+after backend decode; a backend's native codec call remains synchronous and cannot be interrupted.
 `MaximumDecodedBytes` bounds the owned destination pixels. `MaximumDecodeWorkingBytes` separately
-bounds the known pixel working set: Skia's RGBA intermediate, an optional orientation intermediate,
-and the owned destination buffer. Encoded EXIF orientation is applied by default; set
+bounds the known pixel working set: the backend's RGBA intermediate, an optional orientation
+intermediate, and the owned destination buffer. The Skia backend applies encoded EXIF orientation by default; set
 `ApplyOrientation` to `false` for raw encoded pixels. Animated images decode `FrameIndex` (zero by
 default), including the required prior-frame composition performed by SkiaSharp.
 
@@ -65,7 +80,7 @@ inference paths to reuse destination buffers. The library does not depend on Tor
 Runtime. Four-channel
 reorderings use AVX2 and opaque four-to-three conversions use SSSE3 when available; unsupported CPUs
 retain a scalar path. Public consumers do not expose native pointers or require `unsafe` code. Each
-concurrent request uses its own native codec instance, so parallel throughput is caller-controlled.
+concurrent request uses its own native Skia codec instance, so parallel throughput is caller-controlled.
 
 `ImageProcessor` contains common model-input geometry operations. Crop and pad preserve row stride;
 contain resize preserves aspect ratio without canvas padding; letterbox returns the canvas placement
