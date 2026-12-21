@@ -232,6 +232,18 @@ static void VerifyNativeModules()
 {
     string ridRoot = Path.Combine(AppContext.BaseDirectory, "runtimes", "win-x64", "native");
     string manifestPath = Path.Combine(ridRoot, "FFMPEG-VENDOR-MANIFEST.json");
+    string[] admittedNames =
+    [
+        "avformat-61.dll", "avcodec-61.dll", "avutil-59.dll",
+        "swscale-8.dll", "swresample-5.dll",
+    ];
+    Require(Directory.Exists(ridRoot), "Published FFmpeg RID root is missing.");
+    Require(!Directory.EnumerateDirectories(ridRoot, "*", SearchOption.AllDirectories).Any(),
+        "Published FFmpeg RID root contains an unadmitted subdirectory.");
+    RequireExactPaths(
+        admittedNames.Select(name => Path.Combine(ridRoot, name)).Append(manifestPath),
+        Directory.EnumerateFiles(ridRoot, "*", SearchOption.AllDirectories),
+        "Published FFmpeg RID files changed.");
     Require(Sha256(manifestPath).Equals(NativeManifestHash, StringComparison.OrdinalIgnoreCase),
         "Published FFmpeg manifest hash changed.");
     using JsonDocument manifest = JsonDocument.Parse(File.ReadAllBytes(manifestPath));
@@ -262,10 +274,34 @@ static void VerifyNativeModules()
         Require(loaded == 1, $"Expected exactly one loaded {name}, found {loaded}.");
     }
 
-    Require(expectedNames.SetEquals([
-            "avformat-61.dll", "avcodec-61.dll", "avutil-59.dll",
-            "swscale-8.dll", "swresample-5.dll"]),
+    Require(expectedNames.SetEquals(admittedNames),
         "Published FFmpeg module names changed.");
+
+    var loadedFromRidRoot = new List<string>();
+    foreach (ProcessModule module in Process.GetCurrentProcess().Modules)
+    {
+        if (string.IsNullOrWhiteSpace(module.FileName))
+            continue;
+        string loadedPath = Path.GetFullPath(module.FileName);
+        if (IsContainedBy(loadedPath, ridRoot))
+            loadedFromRidRoot.Add(loadedPath);
+    }
+    RequireExactPaths(
+        admittedNames.Select(name => Path.Combine(ridRoot, name)),
+        loadedFromRidRoot,
+        "Loaded FFmpeg RID modules changed.");
+}
+
+static void RequireExactPaths(
+    IEnumerable<string> expectedPaths,
+    IEnumerable<string> actualPaths,
+    string message)
+{
+    string[] expected = expectedPaths.Select(path => Path.GetFullPath(path)).ToArray();
+    string[] actual = actualPaths.Select(path => Path.GetFullPath(path)).ToArray();
+    Require(expected.Length == actual.Length &&
+        new HashSet<string>(expected, StringComparer.OrdinalIgnoreCase).SetEquals(actual),
+        message);
 }
 
 static void VerifyFile(string path, long? expectedLength, string expectedHash, string description)

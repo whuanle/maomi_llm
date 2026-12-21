@@ -80,6 +80,66 @@ function Assert-ExactSet(
     }
 }
 
+function Assert-PackagePayloadBoundary(
+    [IO.Compression.ZipArchive]$Archive,
+    [string]$PackageId,
+    [string[]]$Frameworks
+) {
+    $managed = @($Archive.Entries | Where-Object FullName -like 'lib/*/*.dll' |
+        ForEach-Object FullName)
+    $expectedManaged = @($Frameworks | ForEach-Object {
+        "lib/$_/$PackageId.dll"
+    })
+    Assert-ExactSet $expectedManaged $managed "Managed dependency assemblies for $PackageId"
+
+    $expectedRuntime = if ($PackageId -eq 'Maomi.LLM.Runtime.Vision.Video.FFmpeg') {
+        @($ridEntries)
+    }
+    else {
+        @()
+    }
+    Assert-ExactSet $expectedRuntime @($Archive.Entries |
+        Where-Object FullName -like 'runtimes/*' | ForEach-Object FullName) `
+        "Runtime payload for $PackageId"
+
+    $expectedLegal = if ($PackageId -eq 'Maomi.LLM.Runtime.Vision.Video.FFmpeg') {
+        @($noticeEntries)
+    }
+    else {
+        @()
+    }
+    $legal = @($Archive.Entries | Where-Object {
+        $_.FullName -like 'notices/*' -or
+            [IO.Path]::GetFileName($_.FullName) -match
+                '^(?i:LICENSE|LICENCE|COPYING|COPYRIGHT|NOTICE|THIRD-PARTY-NOTICES)(?:[.-].*)?$'
+    } | ForEach-Object FullName)
+    Assert-ExactSet $expectedLegal $legal "Legal payload for $PackageId"
+
+    $expectedBuild = if ($PackageId -eq 'Maomi.LLM.Runtime.Vision.Video.FFmpeg') {
+        @('buildTransitive/Maomi.LLM.Runtime.Vision.Video.FFmpeg.targets')
+    }
+    else {
+        @()
+    }
+    $build = @($Archive.Entries | Where-Object {
+        $_.FullName -match '^(build|buildTransitive|buildMultiTargeting)/'
+    } | ForEach-Object FullName)
+    Assert-ExactSet $expectedBuild $build "Build payload for $PackageId"
+
+    $expectedNative = if ($PackageId -eq 'Maomi.LLM.Runtime.Vision.Video.FFmpeg') {
+        @($ffmpegFiles | ForEach-Object { "runtimes/win-x64/native/$_" })
+    }
+    else {
+        @()
+    }
+    $nativeExtensions = @('.dll', '.so', '.dylib', '.a', '.lib', '.node', '.exe')
+    $native = @($Archive.Entries | Where-Object {
+        $_.FullName -notlike 'lib/*' -and
+            [IO.Path]::GetExtension($_.FullName).ToLowerInvariant() -in $nativeExtensions
+    } | ForEach-Object FullName)
+    Assert-ExactSet $expectedNative $native "Native dependency binaries for $PackageId"
+}
+
 function Get-ZipEntryHash(
     [IO.Compression.ZipArchive]$Archive,
     [string]$EntryName
@@ -104,6 +164,69 @@ function Get-ZipEntryText(
     $reader = [IO.StreamReader]::new($entry.Open())
     try { return $reader.ReadToEnd() }
     finally { $reader.Dispose() }
+}
+
+function Assert-ExpectedFailure(
+    [scriptblock]$Action,
+    [string]$ExpectedMessage,
+    [string]$Description
+) {
+    $failure = $null
+    try {
+        & $Action | Out-Null
+    }
+    catch {
+        $failure = $_
+    }
+    if (!$failure) {
+        throw "$Description was unexpectedly accepted."
+    }
+    if ($failure.Exception.Message -notlike "*$ExpectedMessage*") {
+        throw "$Description failed for the wrong reason: $($failure.Exception.Message)"
+    }
+}
+
+function Add-ZipMutation([string]$Path, [string]$EntryName) {
+    $archive = [IO.Compression.ZipFile]::Open($Path, [IO.Compression.ZipArchiveMode]::Update)
+    try {
+        $entry = $archive.CreateEntry($EntryName)
+        $stream = $entry.Open()
+        try {
+            $bytes = [Text.Encoding]::UTF8.GetBytes('payload-boundary-negative-test')
+            $stream.Write($bytes, 0, $bytes.Length)
+        }
+        finally {
+            $stream.Dispose()
+        }
+    }
+    finally {
+        $archive.Dispose()
+    }
+}
+
+function Assert-PackagePayloadMutationRejected(
+    [string]$SourcePackage,
+    [string]$PackageId,
+    [string]$EntryName,
+    [string]$ExpectedMessage,
+    [string]$MutationRoot,
+    [string[]]$Frameworks
+) {
+    $mutation = Join-Path $MutationRoot `
+        ($PackageId + '-' + [guid]::NewGuid().ToString('N') + '.nupkg')
+    Copy-Item -LiteralPath $SourcePackage -Destination $mutation
+    Add-ZipMutation -Path $mutation -EntryName $EntryName
+    $archive = [IO.Compression.ZipFile]::OpenRead($mutation)
+    try {
+        Assert-ExpectedFailure -Description "Package mutation $EntryName" `
+            -ExpectedMessage $ExpectedMessage -Action {
+                Assert-PackagePayloadBoundary -Archive $archive `
+                    -PackageId $PackageId -Frameworks $Frameworks
+            }
+    }
+    finally {
+        $archive.Dispose()
+    }
 }
 
 function Assert-EntryMatchesFile(
@@ -167,6 +290,15 @@ function Assert-PublishGraph(
     if ($rids.Count -ne 0) {
         throw "Publish leaked another RID: $($rids.Name -join ', ')"
     }
+    $ridDirectories = @(Get-ChildItem -LiteralPath $ridRoot -Recurse -Directory)
+    if ($ridDirectories.Count -ne 0) {
+        throw "Publish RID root leaked a native subdirectory: $($ridDirectories.Name -join ', ')"
+    }
+    $expectedRidFiles = @($ridEntries | ForEach-Object {
+        Join-Path $Publish $_.Replace('/', [IO.Path]::DirectorySeparatorChar)
+    })
+    Assert-ExactSet $expectedRidFiles @(Get-ChildItem -LiteralPath $ridRoot -File |
+        Select-Object -ExpandProperty FullName) 'Published FFmpeg RID contents'
     $ffmpegFilesAtOutput = @(Get-ChildItem -LiteralPath $Publish -Recurse -File |
         Where-Object Name -match '^(avformat-|avcodec-|avutil-|swscale-|swresample-)')
     Assert-ExactSet @($ffmpegFiles | ForEach-Object { "$(Join-Path $ridRoot $_)" }) `
@@ -191,6 +323,25 @@ function Assert-PublishGraph(
         'Published FFmpeg notices'
 }
 
+function Assert-PublishPayloadMutationRejected(
+    [string]$Publish,
+    [hashtable]$NativeHashes,
+    [hashtable]$NativeLengths
+) {
+    $unexpected = Join-Path $Publish 'runtimes/win-x64/native/unexpected-native.dll'
+    [IO.File]::WriteAllBytes($unexpected, [byte[]](1, 2, 3, 4))
+    try {
+        Assert-ExpectedFailure -Description 'Published unexpected native module' `
+            -ExpectedMessage 'Published FFmpeg RID contents changed' -Action {
+                Assert-PublishGraph -Publish $Publish -NativeHashes $NativeHashes `
+                    -NativeLengths $NativeLengths
+            }
+    }
+    finally {
+        Remove-Item -LiteralPath $unexpected -Force -ErrorAction SilentlyContinue
+    }
+}
+
 Invoke-Checked {
     & (Join-Path $workspace 'tools/pack-runtime-modules.ps1') `
         -OutputPath $feed -Version $PackageVersion -ModuleIds $packageReference
@@ -213,16 +364,7 @@ foreach ($package in $packages) {
         if ($nuspecEntry.Count -ne 1) { throw "Invalid nuspec count in $($package.Name)." }
         [xml]$nuspec = Get-ZipEntryText $zip $nuspecEntry[0].FullName
         $id = [string]$nuspec.package.metadata.id
-        $managed = @($zip.Entries | Where-Object FullName -like 'lib/*/*.dll' |
-            ForEach-Object FullName)
-        $expectedManaged = @($frameworks | ForEach-Object { "lib/$_/$id.dll" })
-        Assert-ExactSet $expectedManaged $managed "Managed dependency assemblies for $id"
-
-        if ($id -eq 'Maomi.LLM.Runtime.Vision.Yolo.Media') {
-            $native = @($zip.Entries | Where-Object FullName -like 'runtimes/*' |
-                ForEach-Object FullName)
-            if ($native.Count -ne 0) { throw 'Yolo.Media must not own a native RID payload.' }
-        }
+        Assert-PackagePayloadBoundary -Archive $zip -PackageId $id -Frameworks $frameworks
         if ($id -ne 'Maomi.LLM.Runtime.Vision.Video.FFmpeg') { continue }
 
         Assert-ExactSet $ridEntries @($zip.Entries | Where-Object FullName -like 'runtimes/*' |
@@ -279,6 +421,27 @@ foreach ($package in $packages) {
 if ($nativeHashes.Count -ne 5 -or $nativeLengths.Count -ne 5) {
     throw 'FFmpeg package graph did not yield exactly five hashed modules.'
 }
+
+$mutationRoot = Join-Path $root 'payload-guard-negative'
+New-Item -ItemType Directory -Path $mutationRoot | Out-Null
+$imagePackage = Join-Path $feed "Maomi.LLM.Image.$PackageVersion.nupkg"
+$ffmpegPackage = Join-Path $feed `
+    "Maomi.LLM.Runtime.Vision.Video.FFmpeg.$PackageVersion.nupkg"
+Assert-PackagePayloadMutationRejected -SourcePackage $imagePackage `
+    -PackageId 'Maomi.LLM.Image' `
+    -EntryName 'runtimes/win-x64/native/unexpected-native.dll' `
+    -ExpectedMessage 'Runtime payload for Maomi.LLM.Image changed' `
+    -MutationRoot $mutationRoot -Frameworks $frameworks
+Assert-PackagePayloadMutationRejected -SourcePackage $imagePackage `
+    -PackageId 'Maomi.LLM.Image' `
+    -EntryName 'notices/UNAPPROVED-LEGAL.txt' `
+    -ExpectedMessage 'Legal payload for Maomi.LLM.Image changed' `
+    -MutationRoot $mutationRoot -Frameworks $frameworks
+Assert-PackagePayloadMutationRejected -SourcePackage $ffmpegPackage `
+    -PackageId 'Maomi.LLM.Runtime.Vision.Video.FFmpeg' `
+    -EntryName 'runtimes/win-x64/native/msvcp140.dll' `
+    -ExpectedMessage 'Runtime payload for Maomi.LLM.Runtime.Vision.Video.FFmpeg changed' `
+    -MutationRoot $mutationRoot -Frameworks $frameworks
 
 $consumerTemplates = @(
     [pscustomobject]@{
@@ -371,6 +534,8 @@ try {
                 -p:PublishAot=$aotValue
         } "$($template.Name) consumer publish"
         Assert-PublishGraph $publish $nativeHashes $nativeLengths
+        Assert-PublishPayloadMutationRejected -Publish $publish `
+            -NativeHashes $nativeHashes -NativeLengths $nativeLengths
 
         if ($template.Aot) {
             $executable = Join-Path $publish 'Maomi.LLM.Yolo.Video.AotConsumer.exe'
