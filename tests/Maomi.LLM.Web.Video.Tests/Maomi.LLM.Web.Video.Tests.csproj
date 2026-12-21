@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/Maomi.LLM.Web/Maomi.LLM.Web.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../Maomi.LLM.Video.Tests/fixtures/video/h264-1080p.mp4"
+          Link="fixtures/video/h264-1080p.mp4"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Maomi.LLM.Video.Tests/fixtures/video/malformed.bin"
+          Link="fixtures/video/malformed.bin"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/avformat-61.dll"
+          Link="ffmpeg/runtimes/win-x64/native/avformat-61.dll"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/avcodec-61.dll"
+          Link="ffmpeg/runtimes/win-x64/native/avcodec-61.dll"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/avutil-59.dll"
+          Link="ffmpeg/runtimes/win-x64/native/avutil-59.dll"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/swscale-8.dll"
+          Link="ffmpeg/runtimes/win-x64/native/swscale-8.dll"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/swresample-5.dll"
+          Link="ffmpeg/runtimes/win-x64/native/swresample-5.dll"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json"
+          Link="ffmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

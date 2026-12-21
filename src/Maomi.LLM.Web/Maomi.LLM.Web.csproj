@@ -38,8 +38,8 @@
     <ProjectReference Include="../Maomi.LLM.Runtime.Translation.M2M100/Maomi.LLM.Runtime.Translation.M2M100.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Translation.Plamo/Maomi.LLM.Runtime.Translation.Plamo.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Translation.QingYi/Maomi.LLM.Runtime.Translation.QingYi.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Vision.StbImageSharp/Maomi.LLM.Runtime.Vision.StbImageSharp.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Vision.Yolo.Media/Maomi.LLM.Runtime.Vision.Yolo.Media.csproj" />
+    <InternalsVisibleTo Include="Maomi.LLM.Web.Video.Tests" />
   </ItemGroup>
   <!-- Publish separately so the server RID and Native AOT flags never reach the browser SDK. -->
   <Target Name="PublishConsole" AfterTargets="Publish">

@@ -4,6 +4,40 @@ using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 namespace Maomi.LLM.Web;
 
+internal enum YoloModelAvailability
+{
+    Available,
+    NotFound,
+    Unavailable,
+}
+
+internal enum YoloModelLeaseStatus
+{
+    Acquired,
+    NotFound,
+    Unavailable,
+    Busy,
+}
+
+internal readonly record struct YoloModelLeaseResult(
+    YoloModelLeaseStatus Status,
+    YoloModelLease? Lease);
+
+internal sealed class YoloModelLease : IDisposable
+{
+    private SemaphoreSlim? _gate;
+
+    internal YoloModelLease(YoloModel model, SemaphoreSlim gate)
+    {
+        Model = model;
+        _gate = gate;
+    }
+
+    internal YoloModel Model { get; }
+
+    public void Dispose() => Interlocked.Exchange(ref _gate, null)?.Release();
+}
+
 internal sealed class YoloModelService : IHostedService, IDisposable
 {
     private const long MaximumEncodedImageBytes = 4 * 1024 * 1024;
@@ -24,7 +58,7 @@ internal sealed class YoloModelService : IHostedService, IDisposable
         Math.Min(4, Environment.ProcessorCount));
     private readonly string? _configuredDirectory;
     private readonly ILogger<YoloModelService> _log;
-    private bool _stopping;
+    private volatile bool _stopping;
     private bool _disposed;
 
     public YoloModelService(IConfiguration configuration, ILogger<YoloModelService> log)
@@ -79,16 +113,25 @@ internal sealed class YoloModelService : IHostedService, IDisposable
         ArgumentNullException.ThrowIfNull(request);
         if (string.IsNullOrWhiteSpace(request.Model))
             return Results.BadRequest(new ApiError("模型 ID 不能为空。"));
-        if (!_slots.TryGetValue(request.Model, out Slot? slot))
-            return Results.NotFound();
-        if (slot.Model is null || _stopping)
+        YoloModelAvailability availability = GetAvailability(request.Model);
+        if (availability != YoloModelAvailability.Available)
+            return availability == YoloModelAvailability.NotFound
+                ? Results.NotFound()
+                : Results.Conflict(new ApiError("本地 YOLO 模型尚未可用。"));
+        YoloModelLeaseResult leaseResult = await TryAcquireAsync(request.Model, cancellationToken);
+        if (leaseResult.Lease is null)
+        {
+            if (leaseResult.Status == YoloModelLeaseStatus.NotFound)
+                return Results.NotFound();
+            if (leaseResult.Status == YoloModelLeaseStatus.Busy)
+                return Results.StatusCode(StatusCodes.Status429TooManyRequests);
             return Results.Conflict(new ApiError("本地 YOLO 模型尚未可用。"));
-        if (!await slot.Gate.WaitAsync(0, cancellationToken))
-            return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+        }
+        using YoloModelLease lease = leaseResult.Lease;
 
         try
         {
-            YoloModel model = slot.Model ?? throw new InvalidOperationException("YOLO model became inactive.");
+            YoloModel model = lease.Model;
             if (_stopping)
                 return Results.Conflict(new ApiError("本地 YOLO 模型尚未可用。"));
             if (string.IsNullOrWhiteSpace(request.Image) || request.Image.Length > MaximumBase64Characters)
@@ -126,10 +169,37 @@ internal sealed class YoloModelService : IHostedService, IDisposable
         {
             return Results.BadRequest(new ApiError("请检查图片格式、尺寸和推理参数。"));
         }
-        finally
+    }
+
+    internal YoloModelAvailability GetAvailability(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return YoloModelAvailability.NotFound;
+        if (!_slots.TryGetValue(id, out Slot? slot))
+            return YoloModelAvailability.NotFound;
+        return !_stopping && slot.Model is not null
+            ? YoloModelAvailability.Available
+            : YoloModelAvailability.Unavailable;
+    }
+
+    internal async ValueTask<YoloModelLeaseResult> TryAcquireAsync(
+        string id,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(id) || !_slots.TryGetValue(id, out Slot? slot))
+            return new(YoloModelLeaseStatus.NotFound, null);
+        if (_stopping || slot.Model is null)
+            return new(YoloModelLeaseStatus.Unavailable, null);
+        if (!await slot.Gate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
+            return new(YoloModelLeaseStatus.Busy, null);
+
+        YoloModel? model = slot.Model;
+        if (_stopping || model is null)
         {
             slot.Gate.Release();
+            return new(YoloModelLeaseStatus.Unavailable, null);
         }
+        return new(YoloModelLeaseStatus.Acquired, new YoloModelLease(model, slot.Gate));
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)

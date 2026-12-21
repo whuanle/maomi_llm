@@ -19,6 +19,7 @@ builder.Services.AddSingleton<ModelService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ModelService>());
 builder.Services.AddSingleton<YoloModelService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<YoloModelService>());
+builder.Services.AddSingleton<YoloVideoUploadService>();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, WebJson.Default));
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((doc, _, _) =>
@@ -73,6 +74,7 @@ admin.MapPost("/models/{id}/{action}", (string id, string action, ModelService m
     .Produces(202).Produces(404).Produces(409).WithSummary("download 下载，enable 下载并加载，disable 卸载并停用");
 api.MapGet("/models", (ModelService models) => models.List(true)).WithSummary("列出已启用的模型");
 api.MapInference();
+api.MapYoloVideoUpload();
 app.Run();
 
 internal sealed record Access(bool AdminOnly);

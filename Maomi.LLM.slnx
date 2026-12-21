@@ -61,6 +61,7 @@
     <Project Path="tests/Maomi.LLM.Video.Tests/Maomi.LLM.Video.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Yolo.Video.PackageConsumer/Maomi.LLM.Yolo.Video.PackageConsumer.csproj" />
     <Project Path="tests/Maomi.LLM.Yolo.Video.AotConsumer/Maomi.LLM.Yolo.Video.AotConsumer.csproj" />
+    <Project Path="tests/Maomi.LLM.Web.Video.Tests/Maomi.LLM.Web.Video.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Plamo.PublicConsumer/Maomi.LLM.Plamo.PublicConsumer.csproj" />
     <Project Path="tests/Maomi.LLM.Plamo.Tests/Maomi.LLM.Plamo.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Indra.Tests/Maomi.LLM.Indra.Tests.csproj" />
