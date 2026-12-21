@@ -4,57 +4,91 @@ using System.Text.Json;
 
 internal static class FfmpegFixtureManifestTests
 {
+    private static readonly string[] RequiredManifestNames =
+    [
+        "h264-1080p.manifest.json",
+        "h265-1080p.manifest.json",
+        "rotation.manifest.json",
+        "sar.manifest.json",
+        "missing-pts.manifest.json",
+        "vfr.manifest.json",
+        "truncation.manifest.json",
+        "stride.manifest.json",
+        "4k-downscale.manifest.json",
+        "unsupported.manifest.json",
+        "malformed.manifest.json",
+    ];
+
     internal static Task<FfmpegFixtureSet> RunAsync(string modelDirectory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(modelDirectory);
         string fixtureRoot = Path.Combine(
             AppContext.BaseDirectory, "fixtures", "video");
-        FfmpegFixtureSet fixtures = Load(fixtureRoot, modelDirectory);
+        RunCanonicalizationTests();
+        FfmpegFixtureSet fixtures = Load(fixtureRoot);
+        VerifyModel(fixtures.Manifests, modelDirectory);
         Console.WriteLine("PASS FFmpeg fixture manifests and hashes.");
         return Task.FromResult(fixtures);
     }
 
-    internal static FfmpegFixtureSet Load(string fixtureRoot, string modelDirectory)
+    internal static void RunFixtures()
     {
-        string[] names =
-        [
-            "h264-1080p.manifest.json",
-            "h265-1080p.manifest.json",
-            "rotation.manifest.json",
-            "sar.manifest.json",
-            "missing-pts.manifest.json",
-            "vfr.manifest.json",
-            "truncation.manifest.json",
-            "stride.manifest.json",
-            "4k-downscale.manifest.json",
-            "unsupported.manifest.json",
-            "malformed.manifest.json",
-        ];
+        string fixtureRoot = Path.Combine(
+            AppContext.BaseDirectory, "fixtures", "video");
+        RunCanonicalizationTests();
+        Load(fixtureRoot);
+        Console.WriteLine("PASS FFmpeg fixture manifests and hashes.");
+    }
+
+    internal static FfmpegFixtureSet Load(string fixtureRoot)
+    {
+        string[] names = Directory.EnumerateFiles(
+            fixtureRoot, "*.manifest.json", SearchOption.TopDirectoryOnly)
+            .Select(Path.GetFileName)
+            .Cast<string>()
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        string[] required = RequiredManifestNames.Order(StringComparer.Ordinal).ToArray();
+        Check(required.All(names.Contains), "All required fixture manifests exist.");
+
+        string[] sidecars = Directory.EnumerateFiles(
+            fixtureRoot, "*.manifest.json.sha256", SearchOption.TopDirectoryOnly)
+            .Select(Path.GetFileName)
+            .Cast<string>()
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        string[] expectedSidecars = names.Select(name => name + ".sha256")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        Check(sidecars.SequenceEqual(expectedSidecars),
+            "Every fixture manifest has one sidecar and no orphan sidecar exists.");
 
         var manifests = new List<FfmpegFixtureManifest>(names.Length);
         foreach (string name in names)
             manifests.Add(LoadOne(fixtureRoot, name));
 
-        Check(manifests[0].FrameCount == 60 && manifests[1].FrameCount == 60,
+        FfmpegFixtureManifest h264 = manifests.Single(item => item.Name == "h264-1080p");
+        FfmpegFixtureManifest h265 = manifests.Single(item => item.Name == "h265-1080p");
+        Check(h264.FrameCount == 60 && h265.FrameCount == 60,
             "Primary codecs each contain exactly 60 frames.");
-        Check(manifests[0].SourceBytes == 373_248_000 &&
-            manifests[1].SourceBytes == 373_248_000,
+        Check(h264.SourceBytes == 373_248_000 && h265.SourceBytes == 373_248_000,
             "Primary codecs record the immutable RGB24 aggregate.");
-        foreach (FfmpegFixtureManifest primary in manifests.Take(2))
+        foreach (FfmpegFixtureManifest primary in new[] { h264, h265 })
         {
             Check(primary.ParityPngs.Select(item => item.FrameNumber)
                     .SequenceEqual(new[] { 0, 20, 40, 59 }),
                 "Primary parity uses exactly frames 0, 20, 40, and 59.");
         }
-
-        VerifyModel(manifests, modelDirectory);
+        Check(manifests.All(item => item.Model == manifests[0].Model),
+            "Every fixture binds the same model hash and byte count.");
         return new FfmpegFixtureSet(fixtureRoot, manifests);
     }
 
     internal static FfmpegFixtureManifest LoadOne(string fixtureRoot, string fileName)
     {
         string path = Path.Combine(fixtureRoot, fileName);
-        byte[] manifestBytes = File.ReadAllBytes(path);
+        byte[] manifestBytes = CanonicalizeLineEndings(
+            File.ReadAllBytes(path), "Fixture manifest " + fileName);
         VerifySidecar(path, manifestBytes);
         VerifyFileHash(Path.ChangeExtension(path, ".json"), manifestBytes);
         using JsonDocument document = JsonDocument.Parse(manifestBytes);
@@ -202,16 +236,24 @@ internal static class FfmpegFixtureManifestTests
     {
         string modelPath = Path.Combine(modelDirectory, "tiny.onnx");
         VerifyFile(modelPath, manifests[0].Model.Bytes, manifests[0].Model.Sha256);
-        foreach (FfmpegFixtureManifest manifest in manifests)
-            Check(manifest.Model == manifests[0].Model,
-                "Every fixture binds the same model hash and byte count.");
     }
 
     private static void VerifySidecar(string manifestPath, byte[] manifestBytes)
     {
-        byte[] sidecar = File.ReadAllBytes(manifestPath + ".sha256");
+        VerifySidecarBytes(
+            File.ReadAllBytes(manifestPath + ".sha256"),
+            manifestBytes,
+            Path.GetFileName(manifestPath + ".sha256"));
+    }
+
+    private static void VerifySidecarBytes(
+        byte[] sidecarBytes,
+        byte[] manifestBytes,
+        string description)
+    {
+        byte[] sidecar = CanonicalizeLineEndings(sidecarBytes, description);
         Check(sidecar.Length == 65 && sidecar[64] == (byte)'\n',
-            "Sidecar is exactly 64 lowercase hexadecimal digits and one LF.");
+            "Sidecar is exactly 64 lowercase hexadecimal digits and one line ending.");
         var text = new char[64];
         for (int index = 0; index < 64; index++)
         {
@@ -222,6 +264,91 @@ internal static class FfmpegFixtureManifestTests
         }
         Check(new string(text) == Convert.ToHexStringLower(
             SHA256.HashData(manifestBytes)), "Manifest sidecar SHA-256.");
+    }
+
+    private static byte[] CanonicalizeLineEndings(byte[] bytes, string description)
+    {
+        bool sawLf = false;
+        bool sawCrLf = false;
+        int crLfCount = 0;
+        for (int index = 0; index < bytes.Length; index++)
+        {
+            if (bytes[index] == (byte)'\r')
+            {
+                Check(index + 1 < bytes.Length && bytes[index + 1] == (byte)'\n',
+                    description + " contains a bare CR line ending.");
+                sawCrLf = true;
+                crLfCount++;
+                index++;
+            }
+            else if (bytes[index] == (byte)'\n')
+            {
+                sawLf = true;
+            }
+        }
+
+        Check(!(sawLf && sawCrLf), description + " mixes LF and CRLF line endings.");
+        if (crLfCount == 0)
+            return bytes;
+
+        byte[] canonical = new byte[bytes.Length - crLfCount];
+        int destination = 0;
+        for (int source = 0; source < bytes.Length; source++)
+        {
+            if (bytes[source] != (byte)'\r')
+                canonical[destination++] = bytes[source];
+        }
+        return canonical;
+    }
+
+    private static void RunCanonicalizationTests()
+    {
+        byte[] lf = Encoding.ASCII.GetBytes("first\nsecond\n");
+        byte[] crLf = Encoding.ASCII.GetBytes("first\r\nsecond\r\n");
+        Check(CanonicalizeLineEndings(lf, "LF test").SequenceEqual(lf),
+            "LF bytes remain canonical.");
+        Check(CanonicalizeLineEndings(crLf, "CRLF test").SequenceEqual(lf),
+            "CRLF bytes canonicalize to LF bytes.");
+
+        CheckFailure(
+            () => CanonicalizeLineEndings(
+                Encoding.ASCII.GetBytes("first\r\nsecond\n"),
+                "mixed line-ending test"),
+            "Test assertion failed: mixed line-ending test mixes LF and CRLF line endings.");
+        CheckFailure(
+            () => CanonicalizeLineEndings(
+                Encoding.ASCII.GetBytes("first\rsecond\n"),
+                "bare-CR test"),
+            "Test assertion failed: bare-CR test contains a bare CR line ending.");
+
+        byte[] manifest = Encoding.ASCII.GetBytes("locked manifest\n");
+        string hash = Convert.ToHexStringLower(SHA256.HashData(manifest));
+        VerifySidecarBytes(
+            Encoding.ASCII.GetBytes(hash + "\n"), manifest, "LF sidecar test");
+        VerifySidecarBytes(
+            Encoding.ASCII.GetBytes(hash + "\r\n"), manifest, "CRLF sidecar test");
+        CheckFailure(
+            () => VerifySidecarBytes(
+                Encoding.ASCII.GetBytes(hash + "\n"),
+                Encoding.ASCII.GetBytes("changed manifest\n"),
+                "changed-manifest test"),
+            "Test assertion failed: Manifest sidecar SHA-256.");
+    }
+
+    private static void CheckFailure(Action action, string expectedMessage)
+    {
+        try
+        {
+            action();
+        }
+        catch (InvalidOperationException exception)
+        {
+            Check(exception.Message == expectedMessage,
+                "Canonicalization negative test returned " + exception.Message + ".");
+            return;
+        }
+        throw new InvalidOperationException(
+            "Test assertion failed: Canonicalization negative test did not fail.");
     }
 
     private static void VerifyFileHash(string path, byte[] bytes)

@@ -58,6 +58,7 @@ try
     Assert-FfmpegVendorCondition ($entryAllowlist.Count -eq $lock.archive.entryAllowlist.entryCount) 'Archive entry allowlist count changed before staging.'
     $allowlistPath = Get-FfmpegVendorExactCasePath -Root $repositoryRoot -RelativePath $lock.archive.entryAllowlist.path
     [byte[]] $allowlistBytes = [IO.File]::ReadAllBytes($allowlistPath)
+    $allowlistBytes = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $allowlistBytes -Context 'Archive entry allowlist'
     Assert-FfmpegVendorIdentityText -Text ([Text.UTF8Encoding]::new($false, $true).GetString($allowlistBytes)) -Context 'Archive entry allowlist'
 
     foreach ($legalFile in $lock.legal.files)
@@ -72,6 +73,7 @@ try
             [byte[]] $bytes = [IO.File]::ReadAllBytes($legalPath)
         }
         Assert-FfmpegVendorLegalFileBytes -Bytes $bytes -FileLock $legalFile -Lock $lock -Context "Legal file '$($legalFile.path)' before staging"
+        $bytes = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $bytes -Context "Legal file '$($legalFile.path)' before staging"
         $stagedProjectBytes[[string] $legalFile.path] = $bytes
     }
 
@@ -86,11 +88,13 @@ try
     Assert-FfmpegVendorNoReparseDestination -Path $transactionRoot
     [void] (New-FfmpegVendorSafeDirectory -Path $stagingRepositoryRoot -BoundaryRoot $transactionRoot)
     Assert-FfmpegVendorNoReparsePath -Path $stagingRepositoryRoot
-    Assert-FfmpegVendorIdentityText -Text ([Text.UTF8Encoding]::new($false, $true).GetString([IO.File]::ReadAllBytes($lockPath))) -Context 'Staged vendor lock JSON'
+    [byte[]] $stagedLockBytes = [IO.File]::ReadAllBytes($lockPath)
+    $stagedLockBytes = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $stagedLockBytes -Context 'Staged vendor lock JSON'
+    Assert-FfmpegVendorIdentityText -Text ([Text.UTF8Encoding]::new($false, $true).GetString($stagedLockBytes)) -Context 'Staged vendor lock JSON'
 
     $stagedRepositoryBytes = @{}
     $stagedRepositoryBytes[$lock.archive.entryAllowlist.path] = $allowlistBytes
-    $stagedRepositoryBytes['tools/video/ffmpeg-vendor.lock.json'] = [IO.File]::ReadAllBytes($lockPath)
+    $stagedRepositoryBytes['tools/video/ffmpeg-vendor.lock.json'] = $stagedLockBytes
     foreach ($path in $stagedProjectBytes.Keys)
     {
         $stagedRepositoryBytes['src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/' + $path] = [byte[]] $stagedProjectBytes[$path]

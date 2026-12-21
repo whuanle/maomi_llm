@@ -2,11 +2,12 @@ if (args is not ["--contracts"] and
     not ["--ownership-geometry"] and
     not ["--image-view"] and
     not ["--managed-session"] and
+    not ["--ffmpeg-fixtures"] and
     not ["--ffmpeg-file", _] and
     not ["--ffmpeg-abi"])
 {
     Console.Error.WriteLine(
-        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--image-view|--managed-session|--ffmpeg-file <model-directory>|--ffmpeg-abi");
+        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--image-view|--managed-session|--ffmpeg-fixtures|--ffmpeg-file <model-directory>|--ffmpeg-abi");
     Environment.ExitCode = 2;
     return;
 }
@@ -29,6 +30,10 @@ else if (args is ["--managed-session"])
     using var fixture = new ManagedVideoFixture();
     await VideoQueueTests.RunAsync(fixture);
     await YoloVideoSessionTests.RunAsync(fixture);
+}
+else if (args is ["--ffmpeg-fixtures"])
+{
+    FfmpegFixtureManifestTests.RunFixtures();
 }
 else if (args is ["--ffmpeg-file", string modelDirectory])
 {

@@ -386,6 +386,71 @@ function Assert-FfmpegVendorExactStringSequence
     }
 }
 
+function ConvertTo-FfmpegVendorCanonicalLfBytes
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [byte[]] $Bytes,
+        [Parameter(Mandatory = $true)]
+        [string] $Context
+    )
+
+    $sawLf = $false
+    $sawCrLf = $false
+    $crLfCount = 0
+    for ($index = 0; $index -lt $Bytes.Length; $index++)
+    {
+        if ($Bytes[$index] -eq 13)
+        {
+            Assert-FfmpegVendorCondition ($index + 1 -lt $Bytes.Length -and $Bytes[$index + 1] -eq 10) "$Context contains a bare CR line ending."
+            $sawCrLf = $true
+            $crLfCount++
+            $index++
+        }
+        elseif ($Bytes[$index] -eq 10)
+        {
+            $sawLf = $true
+        }
+    }
+    Assert-FfmpegVendorCondition (-not ($sawLf -and $sawCrLf)) "$Context mixes LF and CRLF line endings."
+    if ($crLfCount -eq 0)
+    {
+        return $Bytes
+    }
+
+    [byte[]] $canonical = [byte[]]::new($Bytes.Length - $crLfCount)
+    $destination = 0
+    for ($index = 0; $index -lt $Bytes.Length; $index++)
+    {
+        if ($Bytes[$index] -ne 13)
+        {
+            $canonical[$destination] = $Bytes[$index]
+            $destination++
+        }
+    }
+    return $canonical
+}
+
+function Assert-FfmpegVendorCanonicalTextHash
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [byte[]] $Bytes,
+        [Parameter(Mandatory = $true)]
+        [long] $Length,
+        [Parameter(Mandatory = $true)]
+        [string] $Sha256,
+        [Parameter(Mandatory = $true)]
+        [string] $Context
+    )
+
+    [byte[]] $canonical = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $Bytes -Context $Context
+    Assert-FfmpegVendorCondition ($canonical.LongLength -eq $Length) "$Context has canonical length $($canonical.LongLength), expected $Length."
+    $actualHash = Get-FfmpegVendorSha256 -Bytes $canonical
+    Assert-FfmpegVendorCondition ($actualHash -ceq $Sha256) "$Context has canonical SHA-256 $actualHash, expected $Sha256."
+    return $canonical
+}
+
 function Read-FfmpegVendorArchiveEntryAllowlist
 {
     param(
@@ -396,11 +461,12 @@ function Read-FfmpegVendorArchiveEntryAllowlist
     )
 
     $path = Get-FfmpegVendorExactCasePath -Root $RepositoryRoot -RelativePath $Lock.archive.entryAllowlist.path
-    Assert-FfmpegVendorFileHash -Path $path -Length $Lock.archive.entryAllowlist.length -Sha256 $Lock.archive.entryAllowlist.sha256 -Context 'Archive entry allowlist'
+    Assert-FfmpegVendorCondition ([IO.File]::Exists($path)) 'Archive entry allowlist is missing.'
+    Assert-FfmpegVendorNoReparsePath -Path $path
     [byte[]] $bytes = [IO.File]::ReadAllBytes($path)
     Assert-FfmpegVendorCondition (-not ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)) 'Archive entry allowlist cannot have a UTF-8 BOM.'
+    $bytes = Assert-FfmpegVendorCanonicalTextHash -Bytes $bytes -Length $Lock.archive.entryAllowlist.length -Sha256 $Lock.archive.entryAllowlist.sha256 -Context 'Archive entry allowlist'
     $text = [Text.UTF8Encoding]::new($false, $true).GetString($bytes)
-    Assert-FfmpegVendorCondition (-not $text.Contains("`r")) 'Archive entry allowlist must use LF line endings.'
     Assert-FfmpegVendorCondition ($text.EndsWith("`n")) 'Archive entry allowlist must end with LF.'
     [string[]] $entries = @($text.Substring(0, $text.Length - 1).Split("`n"))
     Assert-FfmpegVendorCondition ($entries.Count -eq $Lock.archive.entryAllowlist.entryCount) 'Archive entry allowlist entry count does not match the lock.'
@@ -870,6 +936,7 @@ function Read-FfmpegVendorLock
     [byte[]] $bytes = [IO.File]::ReadAllBytes($Path)
     Assert-FfmpegVendorCondition ($bytes.Length -gt 0) 'Vendor lock is empty.'
     Assert-FfmpegVendorCondition (-not ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)) 'Vendor lock cannot have a UTF-8 BOM.'
+    $bytes = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $bytes -Context 'Vendor lock JSON'
     $utf8 = [Text.UTF8Encoding]::new($false, $true)
     $json = $utf8.GetString($bytes)
     Assert-FfmpegVendorIdentityText -Text $json -Context 'Vendor lock JSON'
@@ -2022,13 +2089,13 @@ function Assert-FfmpegVendorUtf8GeneratedBytes
         [string] $Context
     )
 
-    $utf8 = [Text.UTF8Encoding]::new($false, $true)
-    $actualText = $utf8.GetString($ActualBytes)
     Assert-FfmpegVendorCondition (-not ($ActualBytes.Length -ge 3 -and $ActualBytes[0] -eq 0xEF -and $ActualBytes[1] -eq 0xBB -and $ActualBytes[2] -eq 0xBF)) "$Context cannot have a UTF-8 BOM."
-    Assert-FfmpegVendorCondition (-not $actualText.Contains("`r")) "$Context must use LF line endings."
+    [byte[]] $canonical = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $ActualBytes -Context $Context
+    $utf8 = [Text.UTF8Encoding]::new($false, $true)
+    $actualText = $utf8.GetString($canonical)
     Assert-FfmpegVendorCondition ($actualText.EndsWith("`n")) "$Context must end with LF."
     Assert-FfmpegVendorCondition ($actualText -ceq $ExpectedText) "$Context does not match deterministic generated text."
-    $hash = Get-FfmpegVendorSha256 -Bytes $ActualBytes
+    $hash = Get-FfmpegVendorSha256 -Bytes $canonical
     Assert-FfmpegVendorCondition ($hash -ceq $ExpectedHash) "$Context SHA-256 does not match the lock."
 }
 
@@ -2041,10 +2108,12 @@ function Assert-FfmpegVendorManifestBytes
         [object] $Lock
     )
 
-    $text = [Text.UTF8Encoding]::new($false, $true).GetString($ActualBytes)
+    Assert-FfmpegVendorCondition (-not ($ActualBytes.Length -ge 3 -and $ActualBytes[0] -eq 0xEF -and $ActualBytes[1] -eq 0xBB -and $ActualBytes[2] -eq 0xBF)) 'FFMPEG-VENDOR-MANIFEST.json cannot have a UTF-8 BOM.'
+    [byte[]] $canonical = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $ActualBytes -Context 'FFMPEG-VENDOR-MANIFEST.json'
+    $text = [Text.UTF8Encoding]::new($false, $true).GetString($canonical)
     Assert-FfmpegVendorIdentityText -Text $text -Context 'FFMPEG-VENDOR-MANIFEST.json'
     $expectedText = New-FfmpegVendorManifestText -Lock $Lock
-    Assert-FfmpegVendorUtf8GeneratedBytes -ActualBytes $ActualBytes -ExpectedText $expectedText -ExpectedHash $Lock.generated.manifest.sha256 -Context 'FFMPEG-VENDOR-MANIFEST.json'
+    Assert-FfmpegVendorUtf8GeneratedBytes -ActualBytes $canonical -ExpectedText $expectedText -ExpectedHash $Lock.generated.manifest.sha256 -Context 'FFMPEG-VENDOR-MANIFEST.json'
 }
 
 function Assert-FfmpegVendorPayload
@@ -2105,11 +2174,9 @@ function Assert-FfmpegVendorLegalFileBytes
         [string] $Context
     )
 
-    Assert-FfmpegVendorCondition ($Bytes.LongLength -eq $FileLock.length) "$Context has length $($Bytes.LongLength), expected $($FileLock.length)."
-    Assert-FfmpegVendorCondition ((Get-FfmpegVendorSha256 -Bytes $Bytes) -ceq $FileLock.sha256) "$Context SHA-256 does not match the lock."
     Assert-FfmpegVendorCondition (-not ($Bytes.Length -ge 3 -and $Bytes[0] -eq 0xEF -and $Bytes[1] -eq 0xBB -and $Bytes[2] -eq 0xBF)) "$Context cannot have a UTF-8 BOM."
-    $text = [Text.UTF8Encoding]::new($false, $true).GetString($Bytes)
-    Assert-FfmpegVendorCondition (-not $text.Contains("`r")) "$Context must use LF line endings."
+    [byte[]] $canonical = Assert-FfmpegVendorCanonicalTextHash -Bytes $Bytes -Length $FileLock.length -Sha256 $FileLock.sha256 -Context $Context
+    $text = [Text.UTF8Encoding]::new($false, $true).GetString($canonical)
     switch ($FileLock.path)
     {
         'notices/FFMPEG-COPYRIGHT.txt'
@@ -2416,6 +2483,10 @@ function New-FfmpegVendorZipFixture
                 $admitted = $admittedByPath[$entryPath]
                 $sourcePath = Get-FfmpegVendorExactCasePath -Root $projectRoot -RelativePath $admitted.destination
                 $bytes = [IO.File]::ReadAllBytes($sourcePath)
+                if ($admitted.kind -ceq 'license')
+                {
+                    $bytes = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $bytes -Context "Fixture ZIP license '$($admitted.archivePath)'"
+                }
             }
 
             $stream = $entry.Open()
@@ -2600,8 +2671,9 @@ function Set-FfmpegVendorFixtureAdmittedIdentity
     {
         $legalMatches = @($Lock.legal.files | Where-Object path -ceq $matches[0].destination)
         Assert-FfmpegVendorCondition ($legalMatches.Count -eq 1) "Fixture legal record '$($matches[0].destination)' is not unique."
-        $legalMatches[0].length = [long] $Bytes.LongLength
-        $legalMatches[0].sha256 = Get-FfmpegVendorSha256 -Bytes $Bytes
+        [byte[]] $canonical = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $Bytes -Context "Fixture legal record '$($matches[0].destination)'"
+        $legalMatches[0].length = [long] $canonical.LongLength
+        $legalMatches[0].sha256 = Get-FfmpegVendorSha256 -Bytes $canonical
     }
 }
 
@@ -2675,10 +2747,33 @@ function Invoke-FfmpegVendorNegativeMatrix
     $metadata = Read-FfmpegVendorPeMetadata -Bytes ([IO.File]::ReadAllBytes($firstPath)) -Context 'negative-matrix PE fixture'
     [string[]] $vendoredNames = @($Lock.libraries | ForEach-Object fileName)
 
+    $manifestText = New-FfmpegVendorManifestText -Lock $Lock
+    [byte[]] $manifestCrLf = [Text.UTF8Encoding]::new($false).GetBytes($manifestText.Replace("`n", "`r`n"))
+    Assert-FfmpegVendorManifestBytes -ActualBytes $manifestCrLf -Lock $Lock
+
+    $lineEndingLegalFile = $Lock.legal.files[0]
+    $lineEndingLegalPath = Get-FfmpegVendorExactCasePath -Root $projectRoot -RelativePath $lineEndingLegalFile.path
+    [byte[]] $lineEndingLegalBytes = [IO.File]::ReadAllBytes($lineEndingLegalPath)
+    [byte[]] $lineEndingLegalCanonical = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $lineEndingLegalBytes -Context 'CRLF legal line-ending test'
+    $lineEndingLegalText = [Text.UTF8Encoding]::new($false, $true).GetString($lineEndingLegalCanonical)
+    [byte[]] $lineEndingLegalCrLf = [Text.UTF8Encoding]::new($false).GetBytes($lineEndingLegalText.Replace("`n", "`r`n"))
+    Assert-FfmpegVendorLegalFileBytes -Bytes $lineEndingLegalCrLf -FileLock $lineEndingLegalFile -Lock $Lock -Context 'CRLF legal line-ending test'
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'mixed line endings' -ExpectedMessage 'FFmpeg vendor verification failed: Negative mixed line endings mixes LF and CRLF line endings.' -Action {
+        [byte[]] $bad = [Text.Encoding]::ASCII.GetBytes("first`r`nsecond`n")
+        [void] (ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $bad -Context 'Negative mixed line endings')
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'bare CR line ending' -ExpectedMessage 'FFmpeg vendor verification failed: Negative bare CR line ending contains a bare CR line ending.' -Action {
+        [byte[]] $bad = [Text.Encoding]::ASCII.GetBytes("first`rsecond`n")
+        [void] (ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $bad -Context 'Negative bare CR line ending')
+    }
+
     $sourceOfferFile = @($Lock.legal.files | Where-Object path -ceq 'notices/FFMPEG-SOURCE-OFFER.md')[0]
     $sourceOfferPath = Get-FfmpegVendorExactCasePath -Root $projectRoot -RelativePath $sourceOfferFile.path
     Invoke-FfmpegVendorExpectedFailure -Name 'version-coupled source offer' -ExpectedMessage 'FFmpeg vendor verification failed: Negative version-coupled source offer contains a concrete NuGet package-version phrase for ''Maomi.LLM.Runtime.Vision.Video.FFmpeg''.' -Action {
         [byte[]] $originalBytes = [IO.File]::ReadAllBytes($sourceOfferPath)
+        $originalBytes = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $originalBytes -Context 'Negative version-coupled source offer'
         [byte[]] $suffixBytes = [Text.Encoding]::ASCII.GetBytes("`nNuGet package ``Maomi.LLM.Runtime.Vision.Video.FFmpeg``, version ``0.1.5``.`n")
         [byte[]] $bytes = [byte[]]::new($originalBytes.Length + $suffixBytes.Length)
         [Array]::Copy($originalBytes, 0, $bytes, 0, $originalBytes.Length)
@@ -2816,7 +2911,9 @@ function Invoke-FfmpegVendorNegativeMatrix
             [byte[]] $bytes = [IO.File]::ReadAllBytes($legalPath)
             Replace-FfmpegVendorAsciiBytes -Bytes $bytes -Original $marker -Replacement $replacement
             $fileLock = Copy-FfmpegVendorJsonObject -Value $legalFile
-            $fileLock.sha256 = Get-FfmpegVendorSha256 -Bytes $bytes
+            [byte[]] $canonical = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $bytes -Context $caseName
+            $fileLock.length = [long] $canonical.LongLength
+            $fileLock.sha256 = Get-FfmpegVendorSha256 -Bytes $canonical
             Assert-FfmpegVendorLegalFileBytes -Bytes $bytes -FileLock $fileLock -Lock $Lock -Context $caseName
         }
     }
@@ -2825,13 +2922,15 @@ function Invoke-FfmpegVendorNegativeMatrix
         $legalFile = @($Lock.legal.files | Where-Object path -ceq 'notices/LGPL-3.0-or-later.txt')[0]
         $legalPath = Get-FfmpegVendorExactCasePath -Root $projectRoot -RelativePath $legalFile.path
         [byte[]] $originalBytes = [IO.File]::ReadAllBytes($legalPath)
+        $originalBytes = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $originalBytes -Context 'negative LGPL marker'
         [byte[]] $suffixBytes = [Text.Encoding]::ASCII.GetBytes("`nVersion 2.1, February 1999`n")
         [byte[]] $bytes = [byte[]]::new($originalBytes.Length + $suffixBytes.Length)
         [Array]::Copy($originalBytes, 0, $bytes, 0, $originalBytes.Length)
         [Array]::Copy($suffixBytes, 0, $bytes, $originalBytes.Length, $suffixBytes.Length)
         $fileLock = Copy-FfmpegVendorJsonObject -Value $legalFile
-        $fileLock.length = [long] $bytes.LongLength
-        $fileLock.sha256 = Get-FfmpegVendorSha256 -Bytes $bytes
+        [byte[]] $canonical = ConvertTo-FfmpegVendorCanonicalLfBytes -Bytes $bytes -Context 'negative LGPL marker'
+        $fileLock.length = [long] $canonical.LongLength
+        $fileLock.sha256 = Get-FfmpegVendorSha256 -Bytes $canonical
         Assert-FfmpegVendorLegalFileBytes -Bytes $bytes -FileLock $fileLock -Lock $Lock -Context 'negative LGPL marker'
     }
 
