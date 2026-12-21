@@ -6,9 +6,6 @@ using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 internal static class YoloVideoFirstFrameBenchmark
 {
-    private const long RealModelLength = 12_836_451;
-    private const string RealModelSha256 =
-        "a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d";
     internal const long FirstDetectionMaximumTicks = TimeSpan.TicksPerSecond;
 
     internal static async Task RunAsync(
@@ -22,8 +19,7 @@ internal static class YoloVideoFirstFrameBenchmark
         long baselineWorkingSet = YoloVideoBenchmarkSupport.CurrentWorkingSet();
         using var support = YoloVideoBenchmarkSupport.Open(
             modelDirectory, requireFixtureModelBinding: false);
-        Require(support.Model.Length == RealModelLength &&
-            support.Model.Sha256 == RealModelSha256,
+        Require(support.Model.IsRealYolov8n(),
             "The first-frame probe requires the exact yolov8n model.");
 
         var total = Stopwatch.StartNew();
@@ -295,6 +291,8 @@ internal sealed record YoloVideoFirstFrameReport
                 "The AOT first-frame probe records the native instruction set.");
         Source.Validate();
         Model.Validate();
+        Require(Model.IsRealYolov8n(),
+            "The first-frame report binds the exact real yolov8n model.");
         Require(Fixtures.Length == 1 && Fixtures[0].Codec == "H264",
             "The first-frame probe binds one H.264 fixture.");
         Fixtures[0].Validate();

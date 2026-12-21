@@ -68,6 +68,8 @@ internal sealed class YoloVideoBenchmarkReport
         }
         if (Mode == "real-model-paired-overhead")
         {
+            Require(Model.IsRealYolov8n(),
+                "The real-model paired report binds the exact yolov8n model.");
             ValidatePaired(requirePassed, "diagnostic-direct-video-parity");
             return;
         }
@@ -470,7 +472,7 @@ internal sealed record YoloVideoTimeoutReport
     public required string StartedAtLocal { get; init; }
     public required YoloVideoTimeoutObservation LastAliveObservation { get; init; }
     public required string ConfirmedAbsentAtLocal { get; init; }
-    public required int ExitCode { get; init; }
+    public int? ExitCode { get; init; }
     public required string? LastCompletedCodec { get; init; }
     public required string ReportPath { get; init; }
     public required bool ReportCreated { get; init; }
@@ -478,24 +480,43 @@ internal sealed record YoloVideoTimeoutReport
     public string? TimestampUtc { get; init; }
     public double? ElapsedSeconds { get; init; }
     public int? MaximumSeconds { get; init; }
+    public YoloVideoTimeoutProcessEvidence[]? ProcessTree { get; init; }
+    public bool? KillAttempted { get; init; }
+    public bool? KillCompleted { get; init; }
+    public bool? RootWaitCompleted { get; init; }
+    public bool? OutputDrainCompleted { get; init; }
+    public bool? CleanupSucceeded { get; init; }
+    public string[]? WatchdogDiagnostics { get; init; }
 
     internal void Validate()
     {
+        bool realModel = Mode == "real-model-paired-overhead" &&
+            EvidenceKind == "real-model-diagnostic-timeout";
+        bool qualification = Mode == "paired-overhead" &&
+            EvidenceKind == "frozen-fixture-qualification-timeout";
         Require(SchemaVersion == CurrentSchemaVersion &&
-            Mode == "real-model-paired-overhead" &&
-            EvidenceKind == "real-model-diagnostic-timeout" &&
-            RuntimeKind == "ManagedAot" && !Passed,
+            (realModel || qualification) && RuntimeKind == "ManagedAot" && !Passed,
             "The timeout schema, mode, runtime, evidence kind, and pass flag are exact.");
         Require(Status is "terminated-by-external-hard-cutoff" or
-            "exited-after-external-hard-cutoff",
+            "exited-after-external-hard-cutoff" or
+            "external-hard-cutoff-cleanup-failed" or
+            "watchdog-cleanup-failed",
             "The timeout status identifies an external hard cutoff.");
         Require(Command.Length != 0 && ModelPath.Length != 0 && ReportPath.Length != 0 &&
             Reason.Length != 0 && ProcessId > 0,
             "The timeout process and report identity are present.");
-        Require(ModelLength == YoloVideoModelEvidence.RealYolov8nLength &&
-            ModelSha256.Equals(YoloVideoModelEvidence.RealYolov8nSha256,
-                StringComparison.OrdinalIgnoreCase),
-            "The timeout binds the exact real yolov8n model.");
+        if (realModel)
+        {
+            Require(ModelLength == YoloVideoModelEvidence.RealYolov8nLength &&
+                ModelSha256.Equals(YoloVideoModelEvidence.RealYolov8nSha256,
+                    StringComparison.OrdinalIgnoreCase),
+                "The timeout binds the exact real yolov8n model.");
+        }
+        else
+        {
+            Require(ModelLength > 0, "The qualification timeout binds a model length.");
+            YoloVideoBenchmarkReport.RequireHash(ModelSha256, "The timeout model hash");
+        }
         Require(DateTimeOffset.TryParse(StartedAtLocal, out DateTimeOffset startedAt) &&
             DateTimeOffset.TryParse(ConfirmedAbsentAtLocal, out DateTimeOffset confirmedAt) &&
             confirmedAt >= startedAt,
@@ -506,20 +527,64 @@ internal sealed record YoloVideoTimeoutReport
 
         bool hasCurrentDeadlineFields = TimestampUtc is not null ||
             ElapsedSeconds.HasValue || MaximumSeconds.HasValue;
+        bool hasCurrentCleanupFields = ProcessTree is not null || KillAttempted.HasValue ||
+            KillCompleted.HasValue || RootWaitCompleted.HasValue ||
+            OutputDrainCompleted.HasValue || CleanupSucceeded.HasValue ||
+            WatchdogDiagnostics is not null;
         bool hasAllCurrentDeadlineFields = !string.IsNullOrEmpty(TimestampUtc) &&
             ElapsedSeconds.HasValue && MaximumSeconds.HasValue;
-        if (hasCurrentDeadlineFields && !hasAllCurrentDeadlineFields)
+        if (hasCurrentDeadlineFields != hasCurrentCleanupFields ||
+            hasCurrentDeadlineFields && !hasAllCurrentDeadlineFields)
             throw new InvalidOperationException("The timeout deadline evidence is partial.");
         if (hasAllCurrentDeadlineFields)
         {
             Require(DateTimeOffset.TryParse(TimestampUtc, out _),
                 "The timeout UTC timestamp is valid.");
             Require(MaximumSeconds is > 0 and <= 300 &&
-                ElapsedSeconds >= MaximumSeconds,
+                (Status == "watchdog-cleanup-failed" || ElapsedSeconds >= MaximumSeconds),
                 "The timeout elapsed evidence meets the 300-second cap.");
             Require(string.Equals(Path.GetExtension(ModelPath), ".onnx",
                 StringComparison.OrdinalIgnoreCase),
                 "The watchdog model path identifies the exact ONNX file.");
+            Require(ProcessTree is { Length: > 0 } &&
+                KillAttempted.HasValue && KillCompleted.HasValue &&
+                RootWaitCompleted.HasValue && OutputDrainCompleted.HasValue &&
+                CleanupSucceeded.HasValue && WatchdogDiagnostics is not null,
+                "The current timeout report includes complete watchdog cleanup evidence.");
+            YoloVideoTimeoutProcessEvidence[] processTree = ProcessTree!;
+            string[] watchdogDiagnostics = WatchdogDiagnostics!;
+            foreach (YoloVideoTimeoutProcessEvidence process in processTree)
+                process.Validate();
+            Require(processTree.Count(process => process.Role == "root") == 1 &&
+                processTree.Any(process => process.Role == "root" &&
+                    process.ProcessId == ProcessId) &&
+                processTree.Select(process => (process.ProcessId, process.StartedAtUtc))
+                    .Distinct().Count() == processTree.Length,
+                "The timeout process tree contains one unique root identity.");
+            bool allProcessesAbsent = processTree.All(process => process.TerminationConfirmed);
+            Require(CleanupSucceeded == (RootWaitCompleted == true &&
+                OutputDrainCompleted == true && allProcessesAbsent),
+                "The watchdog cleanup flag agrees with every recorded exit gate.");
+            Require(RootWaitCompleted == ExitCode.HasValue,
+                "The timeout exit-code evidence agrees with the root wait result.");
+            Require(KillAttempted != true || KillCompleted.HasValue,
+                "Every attempted tree kill records whether its task completed.");
+            if (CleanupSucceeded == true)
+            {
+                Require(Status is "terminated-by-external-hard-cutoff" or
+                    "exited-after-external-hard-cutoff",
+                    "A clean timeout names the external cutoff outcome.");
+            }
+            else
+            {
+                Require(Status is "external-hard-cutoff-cleanup-failed" or
+                    "watchdog-cleanup-failed" && watchdogDiagnostics.Length != 0,
+                    "An incomplete cleanup records an explicit watchdog failure.");
+            }
+        }
+        else
+        {
+            Require(ExitCode.HasValue, "The legacy timeout report records an exit code.");
         }
     }
 
@@ -534,16 +599,47 @@ internal sealed record YoloVideoTimeoutObservation
 {
     public required string AtLocal { get; init; }
     public required double ElapsedSeconds { get; init; }
-    public required double CpuSeconds { get; init; }
-    public required int Threads { get; init; }
+    public double? CpuSeconds { get; init; }
+    public int? Threads { get; init; }
+    public string? SamplingDiagnostic { get; init; }
 
     internal void Validate()
     {
+        bool hasCompleteSample = CpuSeconds.HasValue && Threads.HasValue;
+        bool hasNoSample = !CpuSeconds.HasValue && !Threads.HasValue;
         if (!DateTimeOffset.TryParse(AtLocal, out _) || ElapsedSeconds <= 0 ||
-            CpuSeconds < 0 || Threads <= 0)
+            hasCompleteSample && (CpuSeconds < 0 || Threads <= 0) ||
+            !hasCompleteSample && (!hasNoSample ||
+                string.IsNullOrWhiteSpace(SamplingDiagnostic)))
         {
             throw new InvalidOperationException(
                 "The last alive process observation is incomplete.");
+        }
+    }
+}
+
+internal sealed record YoloVideoTimeoutProcessEvidence
+{
+    public required int ProcessId { get; init; }
+    public required int ParentProcessId { get; init; }
+    public required string ProcessName { get; init; }
+    public required string Role { get; init; }
+    public required string StartedAtUtc { get; init; }
+    public required bool TerminationConfirmed { get; init; }
+    public required string? ConfirmedAtUtc { get; init; }
+    public required string? VerificationDiagnostic { get; init; }
+
+    internal void Validate()
+    {
+        if (ProcessId <= 0 || ParentProcessId < 0 || ProcessName.Length == 0 ||
+            Role is not ("root" or "descendant") ||
+            !DateTimeOffset.TryParse(StartedAtUtc, out _) ||
+            TerminationConfirmed && (ConfirmedAtUtc is null ||
+                !DateTimeOffset.TryParse(ConfirmedAtUtc, out _)) ||
+            !TerminationConfirmed && string.IsNullOrWhiteSpace(VerificationDiagnostic))
+        {
+            throw new InvalidOperationException(
+                "The timeout process identity and termination evidence is incomplete.");
         }
     }
 }
@@ -561,6 +657,13 @@ internal static class YoloVideoBenchmarkReportTests
         string json = JsonSerializer.Serialize(
             valid, YoloVideoBenchmarkJson.Default.YoloVideoBenchmarkReport);
         Require(json.Length > 0, "AOT-safe report JSON");
+        CreateValidPairedReport(realModel: true).Validate();
+        ExpectFailure(CreateInvalidPairedReport(report =>
+            report.Model.Length = YoloVideoModelEvidence.RealYolov8nLength - 1,
+            realModel: true), "paired model length");
+        ExpectFailure(CreateInvalidPairedReport(report =>
+            report.Model.Sha256 = new string('0', 64),
+            realModel: true), "paired model hash");
         ExpectFailure(CreateInvalidPairedReport(report => report.PairedCodecs[0] =
             CopyCodec(report.PairedCodecs[0], PairCount: 59)), "count");
         ExpectFailure(CreateInvalidPairedReport(report => report.PairedCodecs[0] =
@@ -693,6 +796,24 @@ internal static class YoloVideoBenchmarkReportTests
             Runtime = RuntimeEvidence(nativeAot: true,
                 instructionSetOverride: "avx2"),
         }, "wrong AOT instruction set evidence");
+        ExpectFirstFrameFailure(CreateValidFirstFrameReport() with
+        {
+            Model = new YoloVideoModelEvidence
+            {
+                Path = "wrong.onnx",
+                Length = YoloVideoModelEvidence.RealYolov8nLength - 1,
+                Sha256 = YoloVideoModelEvidence.RealYolov8nSha256,
+            },
+        }, "first-frame model length");
+        ExpectFirstFrameFailure(CreateValidFirstFrameReport() with
+        {
+            Model = new YoloVideoModelEvidence
+            {
+                Path = "wrong.onnx",
+                Length = YoloVideoModelEvidence.RealYolov8nLength,
+                Sha256 = new string('0', 64),
+            },
+        }, "first-frame model hash");
         YoloVideoFirstFrameReport partial = CreateValidFirstFrameReport() with
         {
             SourceOpenTicks = null,
@@ -733,11 +854,42 @@ internal static class YoloVideoBenchmarkReportTests
         ExpectTimeoutFailure(timeout with { MaximumSeconds = 301 }, "timeout maximum");
         ExpectTimeoutFailure(timeout with { ElapsedSeconds = 299 }, "timeout elapsed");
         ExpectTimeoutFailure(timeout with { Passed = true }, "timeout pass flag");
+        ExpectTimeoutFailure(timeout with { ProcessId = 9999 }, "timeout root identity");
+        YoloVideoTimeoutReport cleanupFailure = timeout with
+        {
+            Status = "watchdog-cleanup-failed",
+            ExitCode = null,
+            ElapsedSeconds = 2,
+            LastAliveObservation = new()
+            {
+                AtLocal = "2026-01-01T00:00:02+00:00",
+                ElapsedSeconds = 2,
+                CpuSeconds = null,
+                Threads = null,
+                SamplingDiagnostic = "The live process sample was unavailable.",
+            },
+            ProcessTree =
+            [
+                timeout.ProcessTree![0] with
+                {
+                    TerminationConfirmed = false,
+                    ConfirmedAtUtc = null,
+                    VerificationDiagnostic = "The root wait failed.",
+                },
+            ],
+            RootWaitCompleted = false,
+            CleanupSucceeded = false,
+            WatchdogDiagnostics = ["The root wait failed."],
+        };
+        cleanupFailure.Validate();
+        ExpectTimeoutFailure(cleanupFailure with { WatchdogDiagnostics = [] },
+            "timeout cleanup diagnostics");
         ValidateCommittedReports();
         Console.WriteLine("PASS paired/contention/soak/first-frame/timeout schema, committed evidence, and failure sentinels.");
     }
 
-    private static YoloVideoBenchmarkReport CreateValidPairedReport() => CreateInvalidPairedReport(_ => { });
+    private static YoloVideoBenchmarkReport CreateValidPairedReport(bool realModel = false) =>
+        CreateInvalidPairedReport(_ => { }, realModel);
 
     private static YoloVideoBenchmarkReport CreateValidContentionReport() =>
         CreateInvalidContentionReport(_ => { });
@@ -786,7 +938,7 @@ internal static class YoloVideoBenchmarkReportTests
         MaximumSeconds = 180,
         Source = SourceEvidence(),
         Runtime = RuntimeEvidence(nativeAot: true),
-        Model = ModelEvidence(),
+        Model = RealModelEvidence(),
         Fixtures = [Fixture("H264")],
         ModelLoadTicks = 1_000_000,
         SourceOpenTicks = 500_000,
@@ -839,21 +991,44 @@ internal static class YoloVideoBenchmarkReportTests
         TimestampUtc = "2026-01-01T00:05:01Z",
         ElapsedSeconds = 300.1,
         MaximumSeconds = 300,
+        ProcessTree =
+        [
+            new()
+            {
+                ProcessId = 1234,
+                ParentProcessId = 0,
+                ProcessName = "Maomi.LLM.Yolo.Video.Benchmarks",
+                Role = "root",
+                StartedAtUtc = "2026-01-01T00:00:00Z",
+                TerminationConfirmed = true,
+                ConfirmedAtUtc = "2026-01-01T00:05:01Z",
+                VerificationDiagnostic = null,
+            },
+        ],
+        KillAttempted = true,
+        KillCompleted = true,
+        RootWaitCompleted = true,
+        OutputDrainCompleted = true,
+        CleanupSucceeded = true,
+        WatchdogDiagnostics = [],
     };
 
     private static YoloVideoBenchmarkReport CreateInvalidPairedReport(
-        Action<YoloVideoBenchmarkReport> mutate)
+        Action<YoloVideoBenchmarkReport> mutate,
+        bool realModel = false)
     {
         var report = new YoloVideoBenchmarkReport
         {
             SchemaVersion = YoloVideoBenchmarkReport.CurrentSchemaVersion,
-            Mode = "paired-overhead",
-            EvidenceKind = "frozen-fixture-qualification",
+            Mode = realModel ? "real-model-paired-overhead" : "paired-overhead",
+            EvidenceKind = realModel
+                ? "diagnostic-direct-video-parity"
+                : "frozen-fixture-qualification",
             RuntimeKind = "ManagedJit",
             TimestampUtc = "2026-01-01T00:00:00Z",
             Source = SourceEvidence(),
             Runtime = RuntimeEvidence(),
-            Model = ModelEvidence(),
+            Model = realModel ? RealModelEvidence() : ModelEvidence(),
             Fixtures = [Fixture("H264"), Fixture("H265")],
             PairedCodecs = [Codec("H264", "ManagedJit"), Codec("H265", "ManagedJit")],
             Contention = [],
