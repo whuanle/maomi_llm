@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "mode": "real-model-paired-overhead",
+  "evidenceKind": "real-model-diagnostic-timeout",
+  "runtimeKind": "ManagedAot",
+  "passed": false,
+  "status": "terminated-by-external-hard-cutoff",
+  "command": "pwsh -NoProfile -File tools/video/run-yolo-video-benchmark.ps1 -Runtime Aot -Mode RealModelDiagnostic -ModelDirectory F:\\workspace\\maomi_llm\\artifacts\\yolo-acceptance\\yolov8n -ReportPath artifacts/yolo-video/real-yolov8n-aot-paired.json",
+  "modelPath": "F:\\workspace\\maomi_llm\\artifacts\\yolo-acceptance\\yolov8n",
+  "modelLength": 12836451,
+  "modelSha256": "a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d",
+  "processId": 39384,
+  "startedAtLocal": "2026-12-21T13:51:28+08:00",
+  "lastAliveObservation": {
+    "atLocal": "2026-12-21T14:16:38.4+08:00",
+    "elapsedSeconds": 1510.4,
+    "cpuSeconds": 1497.6,
+    "threads": 5
+  },
+  "confirmedAbsentAtLocal": "2026-12-21T14:22:09.9+08:00",
+  "exitCode": -1,
+  "lastCompletedCodec": null,
+  "reportPath": "artifacts/yolo-video/real-yolov8n-aot-paired.json",
+  "reportCreated": false,
+  "reason": "The real-model Native AOT paired process remained CPU-active in the preload, warmup, and 60-pair H.264/H.265 pipeline, but exceeded the external hard wall-clock cutoff before any per-codec completion or report output. No success or performance conclusion is inferred."
+}

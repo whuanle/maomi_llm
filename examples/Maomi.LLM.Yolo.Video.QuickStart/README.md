@@ -70,3 +70,9 @@ payload. `Ctrl+C` asks `DELETE /admin/vision/streams/{jobId}` to stop the job co
 
 RTSP and Web modes require a real operator-supplied source or service and are therefore
 compile-validated without credentials in automated Task 8 qualification.
+
+Release qualification evidence is recorded in
+[`yolo-video-win-x64`](../../docs/benchmarks/yolo-video-win-x64/README.md). The evidence separates
+frozen-fixture JIT/AOT qualification, complete real-model managed-JIT and managed-AOT parity, the
+bounded first-frame Native AOT probe, and the retained earlier real-model Native AOT timeout. It
+does not promise a fixed frame rate.

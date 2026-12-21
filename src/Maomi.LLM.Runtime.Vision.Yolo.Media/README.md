@@ -52,3 +52,13 @@ native loader call is required.
 
 File options are copied and normalized to `Offline`; RTSP options are copied and normalized to
 `Live`. The caller's `YoloVideoOptions` record is never mutated.
+
+## Qualification boundary
+
+The accepted `win-x64` evidence is recorded in
+[`yolo-video-win-x64`](../../docs/benchmarks/yolo-video-win-x64/README.md). It includes complete
+frozen-fixture managed JIT/AOT paired runs, complete real-model managed-JIT and managed-AOT
+parity, a bounded real-model Native AOT first frame, contention, and the required real-model
+ownership soak. The earlier retained real-model Native AOT timeout remains diagnostic failed
+history; the later complete AOT report does not erase it. Package loading and the Web Native AOT
+host are separate functional qualification gates.

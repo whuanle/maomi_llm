@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "mode": "real-model-first-frame",
+  "evidenceKind": "real-model-h264-first-frame",
+  "runtimeKind": "ManagedAot",
+  "timestampUtc": "2026-12-21T07:03:42.9920146\u002B00:00",
+  "maximumSeconds": 180,
+  "source": {
+    "sourceLockPath": "F:\\workspace\\maomi_llm_task12_perf\\artifacts\\yolo-video\\aot-build\\publish\\evidence\\ffmpeg-vendor.lock.json",
+    "sourceLockLength": 22461,
+    "sourceLockSha256": "227d346553ed03cb7a86aa97f119cd695192bc99c374eb6f8e02e41807e7325b",
+    "vendorManifestPath": "F:\\workspace\\maomi_llm_task12_perf\\artifacts\\yolo-video\\aot-build\\publish\\ffmpeg\\runtimes\\win-x64\\native\\FFMPEG-VENDOR-MANIFEST.json",
+    "vendorManifestLength": 5059,
+    "vendorManifestSha256": "9b43300c24a9f3a528d5cbd7b083e72bf859920625937ec254499980350a19de",
+    "packageId": "Maomi.LLM.Runtime.Vision.Video.FFmpeg",
+    "packageVersion": "0.1.5",
+    "packagePath": "F:\\workspace\\maomi_llm\\artifacts\\final-vendor-review\\Maomi.LLM.Runtime.Vision.Video.FFmpeg.0.1.5.nupkg",
+    "packageLength": 37098482,
+    "packageSha256": "4c4cf470193b93e27601fa79c930424e4b8cd94dd85c671c3595ece6a8b2191d",
+    "ridPayloadLength": 86091776,
+    "ridPayloadSha256": "0ec0ae4c8665b65ad8e47972370967d965b1e1b4163281e1387af3d4f01021ca"
+  },
+  "runtime": {
+    "framework": ".NET 11.0.0",
+    "operatingSystem": "Microsoft Windows 10.0.26300",
+    "architecture": "X64",
+    "rid": "win-x64",
+    "sdkVersion": "11.0.100",
+    "ilcVersion": "11.0.0",
+    "instructionSet": "native",
+    "avx2Supported": true,
+    "fmaSupported": true,
+    "vectorFloatCount": 8,
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "logicalProcessors": 20,
+    "dynamicCodeSupported": false,
+    "serverGc": false,
+    "gcConfiguration": "Server=False;Latency=Interactive;Concurrent"
+  },
+  "model": {
+    "path": "F:\\workspace\\maomi_llm\\artifacts\\yolo-acceptance\\yolov8n\\yolov8n.onnx",
+    "length": 12836451,
+    "sha256": "a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d"
+  },
+  "fixtures": [
+    {
+      "codec": "H264",
+      "mediaPath": "F:\\workspace\\maomi_llm_task12_perf\\artifacts\\yolo-video\\aot-build\\publish\\fixtures\\video\\h264-1080p.mp4",
+      "mediaLength": 3568966,
+      "mediaSha256": "8149ba73459342ee6515a14a591ea474e613edb3d9cf10d6afd81583452c8298",
+      "manifestLength": 64613,
+      "manifestSha256": "9effeedf947c0f41d84467ee49d715afb5ac5fedc8603e7f8a846bceb9a7e839",
+      "frameCount": 60
+    }
+  ],
+  "modelLoadTicks": 103945,
+  "sourceOpenTicks": 101515,
+  "connectedAfterSourceOpenTicks": 854,
+  "firstDetectionAfterConnectedTicks": 1057499,
+  "publicProcessingTicks": 944811,
+  "totalElapsedTicks": 1440966,
+  "durationSeconds": 0.1440966,
+  "frameSequenceNumber": 1,
+  "boxCount": 0,
+  "videoPhases": {
+    "demuxDecodeTicks": [
+      83794
+    ],
+    "convertTicks": [
+      5613
+    ],
+    "queueWaitAndAgeTicks": [
+      25767
+    ],
+    "borrowedAndPreprocessTicks": [
+      26617
+    ],
+    "inferenceTicks": [
+      908639
+    ],
+    "postprocessTicks": [
+      9529
+    ]
+  },
+  "ownership": {
+    "peakOwnedFrames": 2,
+    "peakOwnedBytes": 22998016,
+    "currentOwnedFrames": 0,
+    "currentOwnedBytes": 0
+  },
+  "workingSet": {
+    "baselineBytes": 11640832,
+    "peakBytes": 398823424,
+    "endBytes": 391643136
+  },
+  "lastCompletedPhase": "first-detection",
+  "activePhase": null,
+  "completed": true,
+  "deadlineExceeded": false,
+  "terminatedByDeadline": false,
+  "passed": true,
+  "passFailReason": "The bounded first frame completed below the one-second detection gate."
+}
