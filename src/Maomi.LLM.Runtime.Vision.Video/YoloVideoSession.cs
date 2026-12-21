@@ -12,18 +12,26 @@ public sealed class YoloVideoSession : IAsyncDisposable
     private readonly CancellationTokenSource _lifecycleCancellation = new();
     private readonly YoloVideoStatisticsAccumulator _statistics = new();
     private readonly IYoloVideoSessionProbe _probe;
+    private readonly IYoloVideoPhaseObserver? _phaseObserver;
     private YoloSession? _detectionSession;
     private VideoRunContext? _run;
     private LifecycleState _state;
     private Task? _disposeTask;
     private TaskCompletionSource? _disposeCompletion;
 
-    private YoloVideoSession(YoloModel model, IYoloVideoSessionProbe probe)
+    private YoloVideoSession(
+        YoloModel model,
+        IYoloVideoSessionProbe probe,
+        IYoloDetectionPhaseObserver? detectionObserver = null,
+        IYoloVideoPhaseObserver? phaseObserver = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(probe);
-        _detectionSession = model.CreateSession();
+        _detectionSession = detectionObserver is null
+            ? model.CreateSession()
+            : model.CreateSession(detectionObserver);
         _probe = probe;
+        _phaseObserver = phaseObserver;
     }
 
     public static YoloVideoSession Create(YoloModel model) =>
@@ -134,6 +142,12 @@ public sealed class YoloVideoSession : IAsyncDisposable
     internal static YoloVideoSession Create(
         YoloModel model,
         IYoloVideoSessionProbe probe) => new(model, probe);
+
+    internal static YoloVideoSession Create(
+        YoloModel model,
+        IYoloDetectionPhaseObserver detectionObserver,
+        IYoloVideoPhaseObserver phaseObserver) =>
+        new(model, NoOpYoloVideoSessionProbe.Instance, detectionObserver, phaseObserver);
 
     private VideoRunContext BeginProcess(
         IYoloVideoSource source,
@@ -355,6 +369,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
             }
 
             run.CancellationToken.ThrowIfCancellationRequested();
+            long borrowedStarted = _phaseObserver is null ? 0 : Stopwatch.GetTimestamp();
             ImageView view = frame.GetImageView();
             _probe.BorrowedImageView(
                 sequenceNumber, view.Width, view.Height, view.StrideBytes);
@@ -375,6 +390,9 @@ public sealed class YoloVideoSession : IAsyncDisposable
                 view.Width,
                 view.Height,
                 view.StrideBytes);
+            TimeSpan borrowedElapsed = _phaseObserver is null
+                ? default
+                : Stopwatch.GetElapsedTime(borrowedStarted, Stopwatch.GetTimestamp());
             Stopwatch detect = Stopwatch.StartNew();
             YoloBox[] boxes = _detectionSession?.Detect(
                 in image,
@@ -382,6 +400,11 @@ public sealed class YoloVideoSession : IAsyncDisposable
                 run.CancellationToken) ??
                 throw new ObjectDisposedException(nameof(YoloVideoSession));
             detect.Stop();
+            if (_phaseObserver is IYoloVideoPhaseObserver phaseObserver)
+            {
+                phaseObserver.QueueWaitAndAgeAccounted(sequenceNumber, queueDelay);
+                phaseObserver.BorrowedImageViewCompleted(sequenceNumber, borrowedElapsed);
+            }
             _probe.AfterDetect(sequenceNumber);
             run.CancellationToken.ThrowIfCancellationRequested();
 
@@ -892,6 +915,13 @@ internal interface IYoloVideoSessionProbe
     void BeforeDetect(long sequenceNumber);
     void AfterDetect(long sequenceNumber);
     void BeforeActiveFrameDispose(long sequenceNumber);
+}
+
+internal interface IYoloVideoPhaseObserver
+{
+    void QueueWaitAndAgeAccounted(long sequenceNumber, TimeSpan elapsed);
+
+    void BorrowedImageViewCompleted(long sequenceNumber, TimeSpan elapsed);
 }
 
 internal sealed class NoOpYoloVideoSessionProbe : IYoloVideoSessionProbe

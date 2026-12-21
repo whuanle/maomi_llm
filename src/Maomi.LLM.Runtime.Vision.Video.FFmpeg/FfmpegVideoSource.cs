@@ -19,6 +19,7 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
     private readonly string? _rtspUrl;
     private readonly byte[]? _rtspUrlBytes;
     private readonly AvCodecId _codecId;
+    private readonly IFfmpegVideoPhaseObserver? _phaseObserver;
     private FfmpegAttempt? _attempt;
     private Task? _disposeTask;
     private TaskCompletionSource? _activeReadCompletion;
@@ -39,7 +40,8 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         AvCodecId codecId,
         FfmpegRtspOptions? rtspOptions = null,
         string? rtspUrl = null,
-        byte[]? rtspUrlBytes = null)
+        byte[]? rtspUrlBytes = null,
+        IFfmpegVideoPhaseObserver? phaseObserver = null)
     {
         _options = options;
         Info = info;
@@ -48,6 +50,7 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         _rtspOptions = rtspOptions;
         _rtspUrl = rtspUrl;
         _rtspUrlBytes = rtspUrlBytes;
+        _phaseObserver = phaseObserver;
         _reconnectPolicy = rtspOptions is null
             ? null
             : new FfmpegRtspReconnectPolicy(rtspOptions);
@@ -75,6 +78,30 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         }
     }
 
+    internal static ValueTask<FfmpegVideoSource> OpenFileAsync(
+        string path,
+        FfmpegVideoOptions options,
+        IFfmpegVideoPhaseObserver phaseObserver,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(phaseObserver);
+        try
+        {
+            return ValueTask.FromResult(
+                OpenFile(path, options, phaseObserver, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            return ValueTask.FromException<FfmpegVideoSource>(
+                new OperationCanceledException(cancellationToken));
+        }
+        catch (Exception error)
+        {
+            return ValueTask.FromException<FfmpegVideoSource>(error);
+        }
+    }
+
     public static ValueTask<FfmpegVideoSource> ConnectRtspAsync(
         Uri uri,
         FfmpegRtspOptions? options = null,
@@ -83,6 +110,30 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         try
         {
             return ValueTask.FromResult(ConnectRtsp(uri, options, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            return ValueTask.FromException<FfmpegVideoSource>(
+                new OperationCanceledException(cancellationToken));
+        }
+        catch (Exception error)
+        {
+            return ValueTask.FromException<FfmpegVideoSource>(error);
+        }
+    }
+
+    internal static ValueTask<FfmpegVideoSource> ConnectRtspAsync(
+        Uri uri,
+        FfmpegRtspOptions options,
+        IFfmpegVideoPhaseObserver phaseObserver,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(phaseObserver);
+        try
+        {
+            return ValueTask.FromResult(
+                ConnectRtsp(uri, options, phaseObserver, cancellationToken));
         }
         catch (OperationCanceledException)
         {
@@ -210,6 +261,13 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
     private static FfmpegVideoSource OpenFile(
         string path,
         FfmpegVideoOptions? options,
+        CancellationToken cancellationToken) =>
+        OpenFile(path, options, null, cancellationToken);
+
+    private static FfmpegVideoSource OpenFile(
+        string path,
+        FfmpegVideoOptions? options,
+        IFfmpegVideoPhaseObserver? phaseObserver,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -242,14 +300,22 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
 
         FfmpegAttempt attempt = OpenAttempt(
             fullPath, options, cancellationToken, rtspUrl: null,
-            publishInterrupt: null, clearInterrupt: null);
+            publishInterrupt: null, clearInterrupt: null, phaseObserver);
         return new FfmpegVideoSource(
-            options, attempt.Info, attempt, attempt.CodecId);
+            options, attempt.Info, attempt, attempt.CodecId,
+            phaseObserver: phaseObserver);
     }
 
     private static FfmpegVideoSource ConnectRtsp(
         Uri uri,
         FfmpegRtspOptions? options,
+        CancellationToken cancellationToken) =>
+        ConnectRtsp(uri, options, null, cancellationToken);
+
+    private static FfmpegVideoSource ConnectRtsp(
+        Uri uri,
+        FfmpegRtspOptions? options,
+        IFfmpegVideoPhaseObserver? phaseObserver,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -280,10 +346,10 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
             throw InvalidArgument();
         FfmpegAttempt attempt = OpenAttempt(
             url, options.Decoder, cancellationToken, urlBytes,
-            publishInterrupt: null, clearInterrupt: null);
+            publishInterrupt: null, clearInterrupt: null, phaseObserver);
         return new FfmpegVideoSource(
             options.Decoder, attempt.Info, attempt, attempt.CodecId,
-            options, url, urlBytes);
+            options, url, urlBytes, phaseObserver);
     }
 
     private static FfmpegAttempt OpenAttempt(
@@ -292,7 +358,8 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         CancellationToken cancellationToken,
         byte[]? rtspUrl,
         Action<AvInterruptHandle>? publishInterrupt,
-        Action<AvInterruptHandle>? clearInterrupt)
+        Action<AvInterruptHandle>? clearInterrupt,
+        IFfmpegVideoPhaseObserver? phaseObserver = null)
     {
         AvFormatContextHandle? formatContext = null;
         AvCodecContextHandle? codecContext = null;
@@ -321,7 +388,8 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
             frame = AvFrameHandle.Allocate();
             if (packet.IsInvalid || frame.IsInvalid)
                 throw LimitExceeded(0);
-            converter = new FfmpegFrameConverter(geometry, options.MaximumFrameBytes);
+            converter = new FfmpegFrameConverter(
+                geometry, options.MaximumFrameBytes, phaseObserver);
             AvRational frameRate = GetFrameRateRational(
                 selected.Stream, selected.Parameters);
             var info = new YoloVideoSourceInfo(
@@ -760,7 +828,8 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
                 callerToken,
                 _rtspUrlBytes,
                 PublishActiveInterrupt,
-                ClearActiveInterrupt);
+                ClearActiveInterrupt,
+                _phaseObserver);
         }
         catch (FfmpegVideoException error)
         {
@@ -832,6 +901,9 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         ThrowReadInterruption(0, callerToken, interruptToken);
         if (attempt.EndOfStreamEmitted)
             return YoloVideoReadResult.EndOfStream;
+        long decodeStarted = _phaseObserver is null
+            ? 0
+            : System.Diagnostics.Stopwatch.GetTimestamp();
 
         while (true)
         {
@@ -840,6 +912,12 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
                 attempt.CodecContext, attempt.Frame);
             if (receiveStatus == 0)
             {
+                if (_phaseObserver is IFfmpegVideoPhaseObserver observer)
+                    observer.DecodeCompleted(
+                        checked(_sequenceNumber + 1),
+                        System.Diagnostics.Stopwatch.GetElapsedTime(
+                            decodeStarted,
+                            System.Diagnostics.Stopwatch.GetTimestamp()).Ticks);
                 YoloVideoFrame? converted = null;
                 try
                 {
@@ -1267,4 +1345,11 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         AvPacketHandle Packet,
         AvFrameHandle Frame,
         AvInterruptHandle Interrupt);
+}
+
+internal interface IFfmpegVideoPhaseObserver
+{
+    void DecodeCompleted(long sequenceNumber, long elapsedTicks);
+
+    void ConvertCompleted(long sequenceNumber, long elapsedTicks);
 }

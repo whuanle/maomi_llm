@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "mode": "soak",
+  "evidenceKind": "real-model-h264-soak",
+  "runtimeKind": "ManagedJit",
+  "timestampUtc": "2026-12-21T06:52:20.3628704\u002B00:00",
+  "requestedDurationSeconds": 600,
+  "durationSeconds": 605.4216963,
+  "source": {
+    "sourceLockPath": "F:\\workspace\\maomi_llm_task12_perf\\benchmarks\\Maomi.LLM.Yolo.Video.Benchmarks\\bin\\Release\\net11.0\\evidence\\ffmpeg-vendor.lock.json",
+    "sourceLockLength": 22461,
+    "sourceLockSha256": "227d346553ed03cb7a86aa97f119cd695192bc99c374eb6f8e02e41807e7325b",
+    "vendorManifestPath": "F:\\workspace\\maomi_llm_task12_perf\\benchmarks\\Maomi.LLM.Yolo.Video.Benchmarks\\bin\\Release\\net11.0\\ffmpeg\\runtimes\\win-x64\\native\\FFMPEG-VENDOR-MANIFEST.json",
+    "vendorManifestLength": 5059,
+    "vendorManifestSha256": "9b43300c24a9f3a528d5cbd7b083e72bf859920625937ec254499980350a19de",
+    "packageId": "Maomi.LLM.Runtime.Vision.Video.FFmpeg",
+    "packageVersion": "0.1.5",
+    "packagePath": "F:\\workspace\\maomi_llm\\artifacts\\final-vendor-review\\Maomi.LLM.Runtime.Vision.Video.FFmpeg.0.1.5.nupkg",
+    "packageLength": 37098482,
+    "packageSha256": "4c4cf470193b93e27601fa79c930424e4b8cd94dd85c671c3595ece6a8b2191d",
+    "ridPayloadLength": 86091776,
+    "ridPayloadSha256": "0ec0ae4c8665b65ad8e47972370967d965b1e1b4163281e1387af3d4f01021ca"
+  },
+  "runtime": {
+    "framework": ".NET 11.0.0",
+    "operatingSystem": "Microsoft Windows 10.0.26300",
+    "architecture": "X64",
+    "rid": "win-x64",
+    "sdkVersion": "11.0.100",
+    "ilcVersion": "not-applicable-managed-jit",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "logicalProcessors": 20,
+    "dynamicCodeSupported": true,
+    "serverGc": false,
+    "gcConfiguration": "Server=False;Latency=Interactive;Concurrent"
+  },
+  "model": {
+    "path": "F:\\workspace\\maomi_llm\\artifacts\\yolo-acceptance\\yolov8n\\yolov8n.onnx",
+    "length": 12836451,
+    "sha256": "a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d"
+  },
+  "fixtures": [
+    {
+      "codec": "H264",
+      "mediaPath": "F:\\workspace\\maomi_llm_task12_perf\\benchmarks\\Maomi.LLM.Yolo.Video.Benchmarks\\bin\\Release\\net11.0\\fixtures\\video\\h264-1080p.mp4",
+      "mediaLength": 3568966,
+      "mediaSha256": "8149ba73459342ee6515a14a591ea474e613edb3d9cf10d6afd81583452c8298",
+      "manifestLength": 64613,
+      "manifestSha256": "9effeedf947c0f41d84467ee49d715afb5ac5fedc8603e7f8a846bceb9a7e839",
+      "frameCount": 60
+    }
+  ],
+  "referencePasses": 1,
+  "completedPasses": 109,
+  "freshSourceOpens": 110,
+  "freshSessionOpens": 110,
+  "framesProcessed": 6540,
+  "frameResultsCompared": 6540,
+  "nativeHandlesChecked": 550,
+  "maximumQueuedFrames": 1,
+  "maximumOwnedFrames": 2,
+  "maximumOwnedBytes": 33554432,
+  "ownership": {
+    "peakOwnedFrames": 2,
+    "peakOwnedBytes": 22998016,
+    "currentOwnedFrames": 0,
+    "currentOwnedBytes": 0
+  },
+  "staleDetectFrames": 0,
+  "terminalRetries": 0,
+  "leakedHandles": 0,
+  "falseDeadlineReleases": 0,
+  "ownershipCapExcesses": 0,
+  "workingSet": {
+    "baselineBytes": 26288128,
+    "peakBytes": 536764416,
+    "endBytes": 233512960
+  },
+  "passed": true,
+  "passFailReason": "Managed JIT H.264 soak met the elapsed-duration and lifecycle gates."
+}

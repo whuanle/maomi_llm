@@ -11,15 +11,18 @@ internal sealed class FfmpegFrameConverter : IDisposable
     private const int BilinearScale = 2;
     private readonly FfmpegGeometryPlan _plan;
     private readonly int _maximumFrameBytes;
+    private readonly IFfmpegVideoPhaseObserver? _phaseObserver;
     private SwsContextHandle? _scaleContext;
     private int _sourceFormat;
 
     internal FfmpegFrameConverter(
         FfmpegGeometryPlan plan,
-        long maximumFrameBytes)
+        long maximumFrameBytes,
+        IFfmpegVideoPhaseObserver? phaseObserver = null)
     {
         _plan = plan;
         _maximumFrameBytes = checked((int)maximumFrameBytes);
+        _phaseObserver = phaseObserver;
     }
 
     internal unsafe YoloVideoFrame Convert(
@@ -29,6 +32,7 @@ internal sealed class FfmpegFrameConverter : IDisposable
         long connectionEpoch)
     {
         bool acquired = false;
+        long convertStarted = _phaseObserver is null ? 0 : Stopwatch.GetTimestamp();
         try
         {
             frameHandle.DangerousAddRef(ref acquired);
@@ -84,6 +88,11 @@ internal sealed class FfmpegFrameConverter : IDisposable
                         finalOwner,
                         checked((int)pixelExtent));
                     finalOwnershipTransferred = true;
+                    if (_phaseObserver is IFfmpegVideoPhaseObserver observer)
+                        observer.ConvertCompleted(
+                            sequenceNumber,
+                            Stopwatch.GetElapsedTime(
+                                convertStarted, Stopwatch.GetTimestamp()).Ticks);
                     return converted;
                 }
                 finally

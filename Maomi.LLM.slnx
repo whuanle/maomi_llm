@@ -91,6 +91,7 @@
     <Project Path="tools/Maomi.LLM.ModelProbe/Maomi.LLM.ModelProbe.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Maomi.LLM.Yolo.Video.Benchmarks/Maomi.LLM.Yolo.Video.Benchmarks.csproj" />
     <Project Path="benchmarks/Maomi.LLM.Ocr.Demo/Maomi.LLM.Ocr.Demo.csproj" />
     <Project Path="benchmarks/Maomi.LLM.CommunityDecision.Benchmarks/Maomi.LLM.CommunityDecision.Benchmarks.csproj" />
     <Project Path="benchmarks/Maomi.LLM.Core.Benchmarks/Maomi.LLM.Core.Benchmarks.csproj" />

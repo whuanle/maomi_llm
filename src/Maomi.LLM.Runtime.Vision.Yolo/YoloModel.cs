@@ -16,10 +16,22 @@ public sealed class YoloModel : IDisposable
         _metadata = metadata;
     }
 
-    public YoloSession CreateSession() => CreateSession(null, null);
+    public YoloSession CreateSession() => CreateSession(null, null, null);
+
+    internal YoloSession CreateSession(IYoloDetectionPhaseObserver phaseObserver)
+    {
+        ArgumentNullException.ThrowIfNull(phaseObserver);
+        return CreateSession(null, null, phaseObserver);
+    }
 
     internal YoloSession CreateSession(IYoloPreprocessCheckpoint? preprocessCheckpoint,
-        IYoloPostprocessCheckpoint? postprocessCheckpoint)
+        IYoloPostprocessCheckpoint? postprocessCheckpoint) =>
+        CreateSession(preprocessCheckpoint, postprocessCheckpoint, null);
+
+    private YoloSession CreateSession(
+        IYoloPreprocessCheckpoint? preprocessCheckpoint,
+        IYoloPostprocessCheckpoint? postprocessCheckpoint,
+        IYoloDetectionPhaseObserver? phaseObserver)
     {
         lock (_gate)
         {
@@ -35,7 +47,7 @@ public sealed class YoloModel : IDisposable
                 ValidateBufferLength("output", session.Output.Length, inference.OutputShape);
                 var yolo = new YoloSession(this, session, inference.OutputShape,
                     _metadata.Names,
-                    preprocessCheckpoint, postprocessCheckpoint);
+                    preprocessCheckpoint, postprocessCheckpoint, phaseObserver);
                 session = null;
                 _sessions++;
                 return yolo;

@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Video/Maomi.LLM.Runtime.Vision.Video.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Maomi.LLM.Runtime.Vision.Video.FFmpeg.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../tests/Maomi.LLM.Video.Tests/fixtures/video/**/*"
+          Link="fixtures/video/%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../tools/video/ffmpeg-vendor.lock.json"
+          Link="evidence/ffmpeg-vendor.lock.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/avformat-61.dll"
+          Link="ffmpeg/runtimes/win-x64/native/avformat-61.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/avcodec-61.dll"
+          Link="ffmpeg/runtimes/win-x64/native/avcodec-61.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/avutil-59.dll"
+          Link="ffmpeg/runtimes/win-x64/native/avutil-59.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/swscale-8.dll"
+          Link="ffmpeg/runtimes/win-x64/native/swscale-8.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/swresample-5.dll"
+          Link="ffmpeg/runtimes/win-x64/native/swresample-5.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json"
+          Link="ffmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
