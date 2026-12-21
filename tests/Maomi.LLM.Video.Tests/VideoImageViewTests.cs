@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Maomi.LLM.Image;
 using Maomi.LLM.Runtime.Models.Vision.Video;
+using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 internal static class VideoImageViewTests
 {
@@ -37,7 +38,8 @@ internal static class VideoImageViewTests
         Check(Unsafe.AreSame(ref frameByte, ref viewByte),
             "Borrowed view aliases the owned frame buffer.");
 
-        string[] videoReferences = typeof(YoloVideoSession).Assembly.GetReferencedAssemblies()
+        Assembly videoAssembly = typeof(YoloVideoSession).Assembly;
+        string[] videoReferences = videoAssembly.GetReferencedAssemblies()
             .Select(reference => reference.Name)
             .OfType<string>()
             .ToArray();
@@ -46,7 +48,8 @@ internal static class VideoImageViewTests
         Check(!videoReferences.Any(reference =>
                 reference.Contains("Skia", StringComparison.OrdinalIgnoreCase)),
             "YoloVideoSession has no Skia dependency.");
-        AssertNoForbiddenImageReferences(typeof(YoloVideoSession).Assembly);
+        AssertNoForbiddenImageReferences(videoAssembly);
+        AssertDirectZeroCopyBridge();
 
         frame.Dispose();
         Expect<ObjectDisposedException>(() => frame.GetImageView());
@@ -57,39 +60,65 @@ internal static class VideoImageViewTests
 
     [UnconditionalSuppressMessage("Trimming", "IL2026",
         Justification = "The boundary test intentionally resolves IL metadata tokens.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "The boundary test intentionally reflects every declared member.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "The boundary test intentionally reflects enumerated assembly types.")]
     private static void AssertNoForbiddenImageReferences(Assembly videoAssembly)
     {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static |
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        int inspectedMembers = 0;
         int inspectedMethods = 0;
-        foreach (MethodBase method in GetAuditedMethods(videoAssembly))
+        foreach (Type type in videoAssembly.GetTypes())
         {
-            byte[]? il = method.GetMethodBody()?.GetILAsByteArray();
-            if (il is null || il.Length == 0)
-                continue;
+            AssertAllowedType(FormatMember(type), type, new HashSet<Type>());
+            if (type.BaseType is Type baseType)
+                AssertAllowedType(FormatMember(type), baseType, new HashSet<Type>());
+            foreach (Type interfaceType in type.GetInterfaces())
+                AssertAllowedType(FormatMember(type), interfaceType, new HashSet<Type>());
 
-            inspectedMethods++;
-            InspectMethodTokens(method, il);
+            foreach (MemberInfo member in type.GetMembers(flags))
+            {
+                inspectedMembers++;
+                AssertAllowedMemberSignature(FormatMember(member), member);
+                if (member is not MethodBase method)
+                    continue;
+
+                MethodBody? body = method.GetMethodBody();
+                if (body is null)
+                    continue;
+                AssertAllowedMethodBodyTypes(method, body);
+                byte[]? il = body.GetILAsByteArray();
+                if (il is null || il.Length == 0)
+                    continue;
+
+                inspectedMethods++;
+                InspectMethodTokens(method, il);
+            }
         }
 
+        Check(inspectedMembers > 0,
+            "The video assembly exposes declared members for the boundary audit.");
         Check(inspectedMethods > 0,
             "The video assembly exposes nontrivial methods for the IL boundary audit.");
     }
 
-    [UnconditionalSuppressMessage("Trimming", "IL2026",
-        Justification = "The boundary test intentionally enumerates all video assembly types.")]
-    [UnconditionalSuppressMessage("Trimming", "IL2070",
-        Justification = "The boundary test intentionally reflects every video assembly type.")]
-    [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "The boundary test intentionally reflects enumerated assembly types.")]
-    private static IEnumerable<MethodBase> GetAuditedMethods(Assembly videoAssembly)
+    private static void AssertAllowedMethodBodyTypes(MethodBase method, MethodBody body)
     {
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static |
-            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-        foreach (Type type in videoAssembly.GetTypes())
+        foreach (LocalVariableInfo local in body.LocalVariables)
         {
-            foreach (MethodInfo method in type.GetMethods(flags))
-                yield return method;
-            foreach (ConstructorInfo constructor in type.GetConstructors(flags))
-                yield return constructor;
+            AssertAllowedType(
+                FormatMethod(method),
+                local.LocalType,
+                new HashSet<Type>());
+        }
+
+        foreach (ExceptionHandlingClause clause in body.ExceptionHandlingClauses)
+        {
+            if (clause.Flags == ExceptionHandlingClauseOptions.Clause &&
+                clause.CatchType is Type catchType)
+                AssertAllowedType(FormatMethod(method), catchType, new HashSet<Type>());
         }
     }
 
@@ -97,20 +126,17 @@ internal static class VideoImageViewTests
         Justification = "The boundary test intentionally resolves IL metadata tokens.")]
     private static void InspectMethodTokens(MethodBase method, byte[] il)
     {
-        int offset = 0;
-        while (offset < il.Length)
+        foreach (IlInstruction instruction in ReadInstructions(method, il))
         {
-            int operationOffset = offset;
-            OpCode operation = ReadOperation(il, ref offset);
-            if (operation.OperandType is OperandType.InlineMethod or
+            Check(instruction.Operation != OpCodes.Calli,
+                $"The video assembly uses an opaque calli signature in {FormatMethod(method)}.");
+            if (instruction.Operation.OperandType is OperandType.InlineMethod or
                 OperandType.InlineField or OperandType.InlineType or OperandType.InlineTok)
             {
-                EnsureOperand(il, offset, sizeof(int), method, operationOffset);
-                int token = BinaryPrimitives.ReadInt32LittleEndian(il.AsSpan(offset));
-                AssertAllowedReference(method, ResolveMember(method, token));
+                AssertAllowedReference(
+                    method,
+                    ResolveMember(method, instruction.MetadataToken!.Value));
             }
-
-            offset += OperandSize(operation, il, offset, method, operationOffset);
         }
     }
 
@@ -144,11 +170,114 @@ internal static class VideoImageViewTests
 
     private static void AssertAllowedReference(MethodBase source, MemberInfo reference)
     {
-        Type? declaringType = reference is Type type ? type : reference.DeclaringType;
-        if (declaringType is null)
+        AssertAllowedMemberSignature(FormatMethod(source), reference);
+    }
+
+    private static void AssertAllowedMemberSignature(string context, MemberInfo member)
+    {
+        var inspectedTypes = new HashSet<Type>();
+        if (member.DeclaringType is Type declaringType)
+            AssertAllowedType(context, declaringType, inspectedTypes);
+
+        switch (member)
+        {
+            case Type type:
+                AssertAllowedType(context, type, inspectedTypes);
+                break;
+            case FieldInfo field:
+                AssertAllowedType(context, field.FieldType, inspectedTypes);
+                AssertAllowedTypes(
+                    context,
+                    field.GetRequiredCustomModifiers(),
+                    inspectedTypes);
+                AssertAllowedTypes(
+                    context,
+                    field.GetOptionalCustomModifiers(),
+                    inspectedTypes);
+                break;
+            case PropertyInfo property:
+                AssertAllowedType(context, property.PropertyType, inspectedTypes);
+                AssertAllowedParameters(context, property.GetIndexParameters(), inspectedTypes);
+                AssertAllowedTypes(
+                    context,
+                    property.GetRequiredCustomModifiers(),
+                    inspectedTypes);
+                AssertAllowedTypes(
+                    context,
+                    property.GetOptionalCustomModifiers(),
+                    inspectedTypes);
+                break;
+            case EventInfo eventInfo when eventInfo.EventHandlerType is Type eventType:
+                AssertAllowedType(context, eventType, inspectedTypes);
+                break;
+            case MethodInfo method:
+                AssertAllowedType(context, method.ReturnType, inspectedTypes);
+                AssertAllowedTypes(
+                    context,
+                    method.ReturnParameter.GetRequiredCustomModifiers(),
+                    inspectedTypes);
+                AssertAllowedTypes(
+                    context,
+                    method.ReturnParameter.GetOptionalCustomModifiers(),
+                    inspectedTypes);
+                AssertAllowedParameters(context, method.GetParameters(), inspectedTypes);
+                if (method.IsGenericMethod)
+                {
+                    AssertAllowedTypes(context, method.GetGenericArguments(), inspectedTypes);
+                    if (!method.IsGenericMethodDefinition)
+                    {
+                        AssertAllowedTypes(
+                            context,
+                            method.GetGenericMethodDefinition().GetGenericArguments(),
+                            inspectedTypes);
+                    }
+                }
+                break;
+            case ConstructorInfo constructor:
+                AssertAllowedParameters(context, constructor.GetParameters(), inspectedTypes);
+                break;
+        }
+    }
+
+    private static void AssertAllowedParameters(
+        string context,
+        IEnumerable<ParameterInfo> parameters,
+        HashSet<Type> inspectedTypes)
+    {
+        foreach (ParameterInfo parameter in parameters)
+        {
+            AssertAllowedType(context, parameter.ParameterType, inspectedTypes);
+            AssertAllowedTypes(
+                context,
+                parameter.GetRequiredCustomModifiers(),
+                inspectedTypes);
+            AssertAllowedTypes(
+                context,
+                parameter.GetOptionalCustomModifiers(),
+                inspectedTypes);
+        }
+    }
+
+    private static void AssertAllowedTypes(
+        string context,
+        IEnumerable<Type> types,
+        HashSet<Type> inspectedTypes)
+    {
+        foreach (Type type in types)
+            AssertAllowedType(context, type, inspectedTypes);
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "The boundary test intentionally inspects every interface in a signature type.")]
+    private static void AssertAllowedType(
+        string context,
+        Type type,
+        HashSet<Type> inspectedTypes)
+    {
+        if (!inspectedTypes.Add(type))
             return;
 
-        string typeName = declaringType.Name;
+        string typeName = type.Name;
         int genericMarker = typeName.IndexOf('`');
         if (genericMarker >= 0)
             typeName = typeName[..genericMarker];
@@ -159,10 +288,242 @@ internal static class VideoImageViewTests
             "ImageProcessor" or
             "ImageResizer" or
             "ImageTensorBuffer";
-        string fullName = declaringType.FullName ?? typeName;
-        bool containsSkia = fullName.Contains("Skia", StringComparison.OrdinalIgnoreCase);
+        string fullName = type.FullName ?? typeName;
+        bool containsSkia = fullName.Contains("Skia", StringComparison.OrdinalIgnoreCase) ||
+            (type.Assembly.GetName().Name?.Contains(
+                "Skia",
+                StringComparison.OrdinalIgnoreCase) ?? false);
         Check(!forbiddenName && !containsSkia,
-            $"{FormatMethod(source)} references {fullName} across the video image boundary.");
+            $"{context} references {fullName} across the video image boundary.");
+
+        if (type.HasElementType && type.GetElementType() is Type elementType)
+            AssertAllowedType(context, elementType, inspectedTypes);
+        if (type.DeclaringType is Type declaringType)
+            AssertAllowedType(context, declaringType, inspectedTypes);
+        if (type.BaseType is Type baseType)
+            AssertAllowedType(context, baseType, inspectedTypes);
+        foreach (Type interfaceType in type.GetInterfaces())
+            AssertAllowedType(context, interfaceType, inspectedTypes);
+        if (type.IsGenericParameter)
+            AssertAllowedTypes(
+                context,
+                type.GetGenericParameterConstraints(),
+                inspectedTypes);
+        if (type.IsGenericType)
+        {
+            AssertAllowedType(context, type.GetGenericTypeDefinition(), inspectedTypes);
+            AssertAllowedTypes(context, type.GetGenericArguments(), inspectedTypes);
+        }
+        if (type.IsFunctionPointer)
+        {
+            AssertAllowedType(context, type.GetFunctionPointerReturnType(), inspectedTypes);
+            AssertAllowedTypes(
+                context,
+                type.GetFunctionPointerParameterTypes(),
+                inspectedTypes);
+        }
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "The hot-path guard intentionally inspects ProcessOne IL.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "The hot-path guard intentionally resolves private ProcessOne metadata.")]
+    private static void AssertDirectZeroCopyBridge()
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static |
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        MethodInfo processOne = typeof(YoloVideoSession)
+            .GetMethods(flags)
+            .Single(method => method.Name == "ProcessOne");
+        MethodInfo getImageViewMethod = typeof(YoloVideoFrame).GetMethod(
+            nameof(YoloVideoFrame.GetImageView),
+            BindingFlags.Instance | BindingFlags.Public,
+            binder: null,
+            types: Type.EmptyTypes,
+            modifiers: null) ??
+            throw new InvalidOperationException("Could not resolve GetImageView.");
+        ConstructorInfo yoloImageConstructor = typeof(YoloImage).GetConstructor(
+            BindingFlags.Instance | BindingFlags.Public,
+            binder: null,
+            types:
+            [
+                typeof(ReadOnlySpan<byte>),
+                typeof(int),
+                typeof(int),
+                typeof(int),
+            ],
+            modifiers: null) ??
+            throw new InvalidOperationException("Could not resolve the YoloImage constructor.");
+        MethodInfo detectMethod = typeof(YoloSession).GetMethod(
+            nameof(YoloSession.Detect),
+            BindingFlags.Instance | BindingFlags.Public,
+            binder: null,
+            types:
+            [
+                typeof(YoloImage).MakeByRefType(),
+                typeof(YoloOptions),
+                typeof(CancellationToken),
+            ],
+            modifiers: null) ??
+            throw new InvalidOperationException("Could not resolve YoloSession.Detect.");
+        var trace = new List<IlTraceEntry>();
+        TraceMethodCalls(
+            processOne,
+            typeof(YoloVideoSession).Assembly,
+            trace,
+            new HashSet<int> { processOne.MetadataToken });
+
+        int getImageView = SingleTraceCall(
+            trace,
+            target => IsSameMember(target, getImageViewMethod),
+            nameof(YoloVideoFrame.GetImageView));
+        int yoloImage = SingleTraceCall(
+            trace,
+            target => IsSameMember(target, yoloImageConstructor),
+            nameof(YoloImage));
+        int detect = SingleTraceCall(
+            trace,
+            target => IsSameMember(target, detectMethod),
+            nameof(YoloSession.Detect));
+
+        Check(getImageView < yoloImage && yoloImage < detect,
+            "ProcessOne calls GetImageView, constructs YoloImage, then calls Detect.");
+
+        for (int index = 0; index < detect; index++)
+        {
+            IlTraceEntry entry = trace[index];
+            Check(entry.Operation != OpCodes.Cpblk &&
+                entry.Operation != OpCodes.Cpobj &&
+                entry.Operation != OpCodes.Calli,
+                $"The ProcessOne hot path contains {entry.Operation.Name} at " +
+                $"{FormatTraceEntry(entry)}.");
+            if (entry.Target is MethodBase method)
+            {
+                Check(!IsMemoryCopyMethod(method),
+                    $"The ProcessOne hot path copies memory through " +
+                    $"{FormatMember(method)} at {FormatTraceEntry(entry)}.");
+            }
+        }
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "The hot-path guard intentionally inspects traced method IL.")]
+    private static void TraceMethodCalls(
+        MethodBase method,
+        Assembly tracedAssembly,
+        List<IlTraceEntry> trace,
+        HashSet<int> activeMethods)
+    {
+        byte[]? il = method.GetMethodBody()?.GetILAsByteArray();
+        if (il is null || il.Length == 0)
+            return;
+
+        foreach (IlInstruction instruction in ReadInstructions(method, il))
+        {
+            if (instruction.Operation == OpCodes.Cpblk ||
+                instruction.Operation == OpCodes.Cpobj ||
+                instruction.Operation == OpCodes.Calli)
+            {
+                trace.Add(new IlTraceEntry(
+                    method,
+                    instruction.Offset,
+                    instruction.Operation,
+                    null));
+                continue;
+            }
+
+            if (!IsMethodCall(instruction.Operation))
+                continue;
+            MemberInfo target = ResolveMember(
+                method,
+                instruction.MetadataToken!.Value);
+            trace.Add(new IlTraceEntry(
+                method,
+                instruction.Offset,
+                instruction.Operation,
+                target));
+
+            if (target is not MethodBase targetMethod ||
+                targetMethod.Module.Assembly != tracedAssembly)
+            {
+                continue;
+            }
+            Check(activeMethods.Add(targetMethod.MetadataToken),
+                $"The ProcessOne trace is recursive through {FormatMethod(targetMethod)}.");
+
+            try
+            {
+                TraceMethodCalls(targetMethod, tracedAssembly, trace, activeMethods);
+            }
+            finally
+            {
+                activeMethods.Remove(targetMethod.MetadataToken);
+            }
+        }
+    }
+
+    private static int SingleTraceCall(
+        IReadOnlyList<IlTraceEntry> trace,
+        Func<MemberInfo, bool> predicate,
+        string label)
+    {
+        int match = -1;
+        int count = 0;
+        for (int index = 0; index < trace.Count; index++)
+        {
+            if (trace[index].Target is not MemberInfo target || !predicate(target))
+                continue;
+            count++;
+            match = index;
+        }
+
+        Check(count == 1,
+            $"ProcessOne contains exactly one {label} call in its flattened IL trace; found {count}.");
+        return match;
+    }
+
+    private static bool IsMethodCall(OpCode operation) =>
+        operation == OpCodes.Call ||
+        operation == OpCodes.Callvirt ||
+        operation == OpCodes.Newobj ||
+        operation == OpCodes.Jmp;
+
+    private static bool IsMemoryCopyMethod(MethodBase method)
+    {
+        string methodName = method.Name;
+        if (methodName.EndsWith("ToArray", StringComparison.OrdinalIgnoreCase) ||
+            methodName.EndsWith("ToList", StringComparison.OrdinalIgnoreCase) ||
+            methodName.Contains("Copy", StringComparison.OrdinalIgnoreCase) ||
+            methodName == "Clone")
+            return true;
+        return methodName.Contains("memmove", StringComparison.OrdinalIgnoreCase) ||
+            methodName.Contains("memcpy", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsSameMember(MemberInfo actual, MemberInfo expected) =>
+        actual.Module == expected.Module && actual.MetadataToken == expected.MetadataToken;
+
+    private static string FormatTraceEntry(IlTraceEntry entry) =>
+        $"{FormatMethod(entry.Source)}+0x{entry.Offset:x4}";
+
+    private static IEnumerable<IlInstruction> ReadInstructions(MethodBase method, byte[] il)
+    {
+        int offset = 0;
+        while (offset < il.Length)
+        {
+            int operationOffset = offset;
+            OpCode operation = ReadOperation(il, ref offset);
+            int? metadataToken = null;
+            if (operation.OperandType is OperandType.InlineMethod or
+                OperandType.InlineField or OperandType.InlineType or OperandType.InlineTok)
+            {
+                EnsureOperand(il, offset, sizeof(int), method, operationOffset);
+                metadataToken = BinaryPrimitives.ReadInt32LittleEndian(il.AsSpan(offset));
+            }
+
+            offset += OperandSize(operation, il, offset, method, operationOffset);
+            yield return new IlInstruction(operationOffset, operation, metadataToken);
+        }
     }
 
     private static OpCode ReadOperation(byte[] il, ref int offset)
@@ -235,6 +596,24 @@ internal static class VideoImageViewTests
 
     private static string FormatMethod(MethodBase method) =>
         $"{method.DeclaringType?.FullName ?? "<unknown>"}.{method.Name}";
+
+    private static string FormatMember(MemberInfo member) => member switch
+    {
+        MethodBase method => FormatMethod(method),
+        Type type => type.FullName ?? type.Name,
+        _ => $"{member.DeclaringType?.FullName ?? "<unknown>"}.{member.Name}",
+    };
+
+    private readonly record struct IlInstruction(
+        int Offset,
+        OpCode Operation,
+        int? MetadataToken);
+
+    private readonly record struct IlTraceEntry(
+        MethodBase Source,
+        int Offset,
+        OpCode Operation,
+        MemberInfo? Target);
 
     private static readonly IReadOnlyDictionary<ushort, OpCode> OperationCodes =
         typeof(OpCodes)
