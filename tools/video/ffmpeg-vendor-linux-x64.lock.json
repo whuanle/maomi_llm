@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "profile": "maomi-ffmpeg-linux-x64-lgpl-v1",
+  "archive": {
+    "format": "tar.xz",
+    "fileName": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1.tar.xz",
+    "length": 47163840,
+    "sha256": "2D3E7E1C5E960EE9424037F4A94BB17E3B1BAEAE5B948F8C1991B66C0843398D",
+    "rootEntry": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1",
+    "origin": {
+      "publisher": "FFmpeg-Builds (BtbN)",
+      "releaseUrl": "https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2025-03-31-12-55",
+      "downloadUrl": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2025-03-31-12-55/ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1.tar.xz"
+    },
+    "entryAllowlist": {
+      "path": "tools/video/ffmpeg-vendor-linux-x64.archive-entries.txt",
+      "entryCount": 242,
+      "length": 18890,
+      "sha256": "375C5B1C92A1705C391EA083F608669480FE79BD3007EE9704B8E43E92CC7D91"
+    },
+    "symlinks": [
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libswscale.so", "target": "libswscale.so.8.3.100" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavcodec.so", "target": "libavcodec.so.61.19.101" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavformat.so.61", "target": "libavformat.so.61.7.100" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavcodec.so.61", "target": "libavcodec.so.61.19.101" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavutil.so.59", "target": "libavutil.so.59.39.100" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libswresample.so", "target": "libswresample.so.5.3.100" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavdevice.so.61", "target": "libavdevice.so.61.3.100" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavutil.so", "target": "libavutil.so.59.39.100" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavformat.so", "target": "libavformat.so.61.7.100" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavfilter.so", "target": "libavfilter.so.10.4.100" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavdevice.so", "target": "libavdevice.so.61.3.100" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libswscale.so.8", "target": "libswscale.so.8.3.100" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libswresample.so.5", "target": "libswresample.so.5.3.100" },
+      { "path": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavfilter.so.10", "target": "libavfilter.so.10.4.100" }
+    ],
+    "admittedFiles": [
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavformat.so.61.7.100",
+        "archiveSonamePath": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavformat.so.61",
+        "archiveSonameTarget": "libavformat.so.61.7.100",
+        "destination": "runtimes/linux-x64/native/libavformat.so.61",
+        "kind": "shared-library",
+        "length": 21832640,
+        "sha256": "84E7EB7F4092DCEB4CE799E47F2E47F2D681F3FDCA3F17D618BB7A4D162DE342"
+      },
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavcodec.so.61.19.101",
+        "archiveSonamePath": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavcodec.so.61",
+        "archiveSonameTarget": "libavcodec.so.61.19.101",
+        "destination": "runtimes/linux-x64/native/libavcodec.so.61",
+        "kind": "shared-library",
+        "length": 63403760,
+        "sha256": "903C3DFAA7414F3E23CB5123FB2C97AA05CD5B1547F5DB6F4E2C0126DAC60430"
+      },
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavutil.so.59.39.100",
+        "archiveSonamePath": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libavutil.so.59",
+        "archiveSonameTarget": "libavutil.so.59.39.100",
+        "destination": "runtimes/linux-x64/native/libavutil.so.59",
+        "kind": "shared-library",
+        "length": 7507640,
+        "sha256": "8F489BF1459A5F359068C3A15E5F52A7B8870B4AB2F750A0C003EE721F1F8FF3"
+      },
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libswscale.so.8.3.100",
+        "archiveSonamePath": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libswscale.so.8",
+        "archiveSonameTarget": "libswscale.so.8.3.100",
+        "destination": "runtimes/linux-x64/native/libswscale.so.8",
+        "kind": "shared-library",
+        "length": 636888,
+        "sha256": "76CFBC3BC15E0980273247704A1D2320466CD263392986F514271994A1E0DF9D"
+      },
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libswresample.so.5.3.100",
+        "archiveSonamePath": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/lib/libswresample.so.5",
+        "archiveSonameTarget": "libswresample.so.5.3.100",
+        "destination": "runtimes/linux-x64/native/libswresample.so.5",
+        "kind": "shared-library",
+        "length": 437192,
+        "sha256": "BFB10E88AEF4055B68CC07F2BE3AFC72C954058C509535CDAA7FE51739E0BE2D"
+      },
+      {
+        "archivePath": "ffmpeg-n7.1.1-5-g276bd388f3-linux64-lgpl-shared-7.1/LICENSE.txt",
+        "destination": "notices/LGPL-3.0-or-later.txt",
+        "kind": "license",
+        "length": 7651,
+        "sha256": "DA7EABB7BAFDF7D3AE5E9F223AA5BDC1EECE45AC569DC21B3B037520B4464768"
+      }
+    ]
+  },
+  "identity": {
+    "ffmpegVersion": "7.1.1",
+    "buildIdentity": "n7.1.1-5-g276bd388f3-20250331",
+    "tag": "n7.1.1",
+    "sourceRevision": "276bd388f33b5071799691aee6e0cd99c7133d61",
+    "architecture": "linux-x64",
+    "linkage": "shared",
+    "spdxLicense": "LGPL-3.0-or-later"
+  },
+  "libraries": [
+    {
+      "fileName": "libavformat.so.61",
+      "canonicalFileName": "libavformat.so.61.7.100",
+      "abiMajor": 61,
+      "apiVersion": { "major": 61, "minor": 7, "micro": 100, "packed": 3999588 },
+      "elf": { "class": 64, "data": "little-endian", "type": "ET_DYN", "machine": "EM_X86_64", "soname": "libavformat.so.61" },
+      "needed": ["libm.so.6", "libavcodec.so.61", "libavutil.so.59", "libdl.so.2", "libpthread.so.0", "libc.so.6", "ld-linux-x86-64.so.2", "libgcc_s.so.1"],
+      "vendoredDependencies": ["libavcodec.so.61", "libavutil.so.59"],
+      "dynamicExports": { "count": 159, "functions": 157, "objects": 2, "sha256": "7DAB8008CAD81044927B472D46B21C5D2990D358E1C8D0ECAC8D7FFB4499B1E2" },
+      "requiredExports": ["av_find_best_stream", "av_read_frame", "av_seek_frame", "avformat_alloc_context", "avformat_close_input", "avformat_configuration", "avformat_find_stream_info", "avformat_free_context", "avformat_license", "avformat_network_deinit", "avformat_network_init", "avformat_open_input", "avformat_version"]
+    },
+    {
+      "fileName": "libavcodec.so.61",
+      "canonicalFileName": "libavcodec.so.61.19.101",
+      "abiMajor": 61,
+      "apiVersion": { "major": 61, "minor": 19, "micro": 101, "packed": 4002661 },
+      "elf": { "class": 64, "data": "little-endian", "type": "ET_DYN", "machine": "EM_X86_64", "soname": "libavcodec.so.61" },
+      "needed": ["libm.so.6", "libswresample.so.5", "libavutil.so.59", "libpthread.so.0", "libc.so.6", "ld-linux-x86-64.so.2", "libdl.so.2", "libgcc_s.so.1"],
+      "vendoredDependencies": ["libswresample.so.5", "libavutil.so.59"],
+      "dynamicExports": { "count": 169, "functions": 167, "objects": 2, "sha256": "C8907135D65671E199E766309E66D30941BB2D91C016BAE770E086D2A213C6AB" },
+      "requiredExports": ["av_packet_alloc", "av_packet_free", "av_packet_unref", "avcodec_alloc_context3", "avcodec_configuration", "avcodec_find_decoder", "avcodec_flush_buffers", "avcodec_free_context", "avcodec_license", "avcodec_open2", "avcodec_parameters_to_context", "avcodec_receive_frame", "avcodec_send_packet", "avcodec_version"]
+    },
+    {
+      "fileName": "libavutil.so.59",
+      "canonicalFileName": "libavutil.so.59.39.100",
+      "abiMajor": 59,
+      "apiVersion": { "major": 59, "minor": 39, "micro": 100, "packed": 3876708 },
+      "elf": { "class": 64, "data": "little-endian", "type": "ET_DYN", "machine": "EM_X86_64", "soname": "libavutil.so.59" },
+      "needed": ["libm.so.6", "libdl.so.2", "libpthread.so.0", "libc.so.6", "ld-linux-x86-64.so.2"],
+      "vendoredDependencies": [],
+      "dynamicExports": { "count": 600, "functions": 586, "objects": 14, "sha256": "2C0D4955625A56A69F7440DB4E6FE6125B5B41CA41F4761BD248246B44DA9569" },
+      "requiredExports": ["av_dict_free", "av_dict_set", "av_display_rotation_get", "av_frame_alloc", "av_frame_free", "av_frame_unref", "av_opt_set", "av_rescale_q", "av_strerror", "avutil_configuration", "avutil_license", "avutil_version"]
+    },
+    {
+      "fileName": "libswscale.so.8",
+      "canonicalFileName": "libswscale.so.8.3.100",
+      "abiMajor": 8,
+      "apiVersion": { "major": 8, "minor": 3, "micro": 100, "packed": 525156 },
+      "elf": { "class": 64, "data": "little-endian", "type": "ET_DYN", "machine": "EM_X86_64", "soname": "libswscale.so.8" },
+      "needed": ["libm.so.6", "libavutil.so.59", "libpthread.so.0", "libc.so.6"],
+      "vendoredDependencies": ["libavutil.so.59"],
+      "dynamicExports": { "count": 32, "functions": 31, "objects": 1, "sha256": "CA92F01BDC9E68770C063F9FE9B2D7DD5FA36020479265002EA18B8320A23C3F" },
+      "requiredExports": ["sws_freeContext", "sws_getCachedContext", "sws_getContext", "sws_scale", "swscale_configuration", "swscale_license", "swscale_version"]
+    },
+    {
+      "fileName": "libswresample.so.5",
+      "canonicalFileName": "libswresample.so.5.3.100",
+      "abiMajor": 5,
+      "apiVersion": { "major": 5, "minor": 3, "micro": 100, "packed": 328548 },
+      "elf": { "class": 64, "data": "little-endian", "type": "ET_DYN", "machine": "EM_X86_64", "soname": "libswresample.so.5" },
+      "needed": ["libm.so.6", "libavutil.so.59", "libc.so.6"],
+      "vendoredDependencies": ["libavutil.so.59"],
+      "dynamicExports": { "count": 24, "functions": 22, "objects": 2, "sha256": "C2F0F5CD60F550F59C84FA1585B63EC48BF6BAA5A1CE8FCDC2CAA749F668B177" },
+      "requiredExports": ["swr_alloc", "swr_alloc_set_opts2", "swr_convert", "swr_free", "swr_init", "swresample_configuration", "swresample_license", "swresample_version"]
+    }
+  ],
+  "capabilities": {
+    "configuration": {
+      "library": "libavutil.so.59",
+      "length": 1952,
+      "sha256": "FA28C2287F448FBC2DFBACE58DC53B32106A311C6BF5039403E4C2890E5CA900",
+      "text": "--prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=x86_64-ffbuild-linux-gnu- --arch=x86_64 --target-os=linux --enable-version3 --disable-debug --enable-shared --disable-static --enable-iconv --enable-zlib --enable-libfreetype --enable-libfribidi --enable-gmp --enable-libxml2 --enable-openssl --enable-lzma --enable-fontconfig --enable-libharfbuzz --enable-libvorbis --enable-opencl --enable-libpulse --enable-libvmaf --enable-libxcb --enable-xlib --enable-amf --enable-libaom --enable-libaribb24 --disable-avisynth --enable-chromaprint --enable-libdav1d --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribcaption --enable-libass --enable-libbluray --enable-libjxl --enable-libmp3lame --enable-libopus --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --enable-librav1e --disable-librubberband --disable-schannel --enable-sdl2 --enable-libsnappy --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --enable-libdrm --enable-vaapi --disable-libvidstab --enable-vulkan --enable-libshaderc --enable-libplacebo --enable-libvvenc --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg --enable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs='-ldl -lgomp' --extra-ldflags=-pthread --extra-ldexeflags='-pie -Wl,-rpath=\\$$ORIGIN -Wl,-rpath=\\$$ORIGIN/../lib' --cc=x86_64-ffbuild-linux-gnu-gcc --cxx=x86_64-ffbuild-linux-gnu-g++ --ar=x86_64-ffbuild-linux-gnu-gcc-ar --ranlib=x86_64-ffbuild-linux-gnu-gcc-ranlib --nm=x86_64-ffbuild-linux-gnu-gcc-nm --extra-version=20250331",
+      "requiredTokens": ["--target-os=linux", "--arch=x86_64", "--enable-version3", "--enable-shared", "--disable-static", "--enable-libaom", "--enable-libopenh264", "--enable-vaapi"],
+      "forbiddenTokens": ["--enable-gpl", "--enable-static"]
+    },
+    "licenseMarkers": [
+      "libavutil license: LGPL version 3 or later",
+      "libavcodec license: LGPL version 3 or later",
+      "libavformat license: LGPL version 3 or later",
+      "libswscale license: LGPL version 3 or later",
+      "libswresample license: LGPL version 3 or later"
+    ]
+  },
+  "exportSetEncoding": "UTF-8-no-BOM, CRLF; soname<TAB>symbol<TAB>version<TAB>type<TAB>bind<TAB>visibility<TAB>index; sorted ordinal by complete row; final CRLF required",
+  "dynamicExportAllowlist": {
+    "path": "tools/video/ffmpeg-vendor-linux-x64.exports.txt",
+    "lineCount": 984,
+    "length": 72927,
+    "sha256": "E616D3F3F26B5DBF48E424DB8CEE2FB91C2B84932E79E350BBABCA9E3A214185"
+  },
+  "legal": {
+    "sourceOffer": {
+      "path": "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/notices/FFMPEG-LINUX-SOURCE-OFFER.md",
+      "packagePath": "notices/FFMPEG-LINUX-SOURCE-OFFER.md",
+      "length": 6086,
+      "sha256": "DE64DDDC9C0DF68798080D81B2F9674BC1A37EAF0B7AA3F30445DD22DB6F3F74"
+    },
+    "licensePath": "notices/LGPL-3.0-or-later.txt"
+  }
+}

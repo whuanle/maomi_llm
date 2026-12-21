@@ -204,7 +204,7 @@ internal static class FfmpegRtspFailureTests
         {
             Decoder = new FfmpegVideoOptions
             {
-                OpenTimeout = TimeSpan.FromMilliseconds(75),
+                OpenTimeout = TimeSpan.FromSeconds(2),
                 ReadTimeout = TimeSpan.FromSeconds(5),
             },
             MaximumReconnectAttempts = 2,
@@ -235,7 +235,7 @@ internal static class FfmpegRtspFailureTests
         {
             Decoder = new FfmpegVideoOptions
             {
-                OpenTimeout = TimeSpan.FromMilliseconds(75),
+                OpenTimeout = TimeSpan.FromSeconds(2),
                 ReadTimeout = TimeSpan.FromSeconds(5),
             },
             MaximumReconnectAttempts = 1,

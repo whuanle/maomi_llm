@@ -3,7 +3,11 @@ param(
     [string]$PlatformSource = 'https://api.nuget.org/v3/index.json',
     [string]$PackageVersion,
     [Parameter(Mandatory = $true)][string]$ModelDirectory,
-    [string]$FixtureRoot = 'tests/Maomi.LLM.Video.Tests/fixtures/video'
+    [string]$FixtureRoot = 'tests/Maomi.LLM.Video.Tests/fixtures/video',
+    [ValidateSet('win-x64', 'linux-x64')]
+    [string]$RuntimeIdentifier = $(if ($IsWindows) { 'win-x64' } elseif ($IsLinux) {
+        'linux-x64'
+    } else { throw 'Unsupported host; select win-x64 or linux-x64 on a supported host.' })
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,21 +46,42 @@ $packageIds = @(
     'Maomi.LLM.Runtime.Vision.Yolo',
     'Maomi.LLM.Runtime.Vision.Yolo.Media'
 )
-$ffmpegFiles = @(
-    'avformat-61.dll',
-    'avcodec-61.dll',
-    'avutil-59.dll',
-    'swscale-8.dll',
-    'swresample-5.dll'
-)
+$ffmpegFilesByRid = [ordered]@{
+    'win-x64' = @(
+        'avformat-61.dll',
+        'avcodec-61.dll',
+        'avutil-59.dll',
+        'swscale-8.dll',
+        'swresample-5.dll'
+    )
+    'linux-x64' = @(
+        'libavformat.so.61',
+        'libavcodec.so.61',
+        'libavutil.so.59',
+        'libswscale.so.8',
+        'libswresample.so.5'
+    )
+}
+$ridEntriesByRid = [ordered]@{}
+foreach ($rid in $ffmpegFilesByRid.Keys) {
+    $ridEntriesByRid[$rid] = @($ffmpegFilesByRid[$rid] | ForEach-Object {
+        "runtimes/$rid/native/$_"
+    }) + "runtimes/$rid/native/FFMPEG-VENDOR-MANIFEST.json"
+}
+$ridEntries = @($ridEntriesByRid.Keys | ForEach-Object {
+    $ridEntriesByRid[$_]
+})
+$hostRid = if ($IsWindows) { 'win-x64' } elseif ($IsLinux) { 'linux-x64' }
+if ($RuntimeIdentifier -ne $hostRid) {
+    throw "Selected RID '$RuntimeIdentifier' cannot run the consumer on host RID '$hostRid'. The publication graph is intentionally validated only on its host RID."
+}
 $noticeEntries = @(
     'notices/FFMPEG-COPYRIGHT.txt',
     'notices/FFMPEG-SOURCE-OFFER.md',
+    'notices/FFMPEG-LINUX-SOURCE-OFFER.md',
     'notices/LGPL-3.0-or-later.txt',
     'notices/GPL-3.0-or-later.txt'
 )
-$ridEntries = @($ffmpegFiles | ForEach-Object { "runtimes/win-x64/native/$_" }) +
-    'runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json'
 $feed = Join-Path $root 'feed'
 $evidencePath = Join-Path $root 'evidence.json'
 New-Item -ItemType Directory -Path $root | Out-Null
@@ -127,15 +152,17 @@ function Assert-PackagePayloadBoundary(
     Assert-ExactSet $expectedBuild $build "Build payload for $PackageId"
 
     $expectedNative = if ($PackageId -eq 'Maomi.LLM.Runtime.Vision.Video.FFmpeg') {
-        @($ffmpegFiles | ForEach-Object { "runtimes/win-x64/native/$_" })
+        @($ridEntries | Where-Object { $_ -notlike '*/FFMPEG-VENDOR-MANIFEST.json' })
     }
     else {
         @()
     }
     $nativeExtensions = @('.dll', '.so', '.dylib', '.a', '.lib', '.node', '.exe')
     $native = @($Archive.Entries | Where-Object {
-        $_.FullName -notlike 'lib/*' -and
-            [IO.Path]::GetExtension($_.FullName).ToLowerInvariant() -in $nativeExtensions
+        $_.FullName -notlike 'lib/*' -and (
+            [IO.Path]::GetExtension($_.FullName).ToLowerInvariant() -in $nativeExtensions -or
+            $_.FullName -match '^runtimes/.+/native/.+\.so\.\d+$'
+        )
     } | ForEach-Object FullName)
     Assert-ExactSet $expectedNative $native "Native dependency binaries for $PackageId"
 }
@@ -280,42 +307,48 @@ function Read-ConsumerProject([string]$Directory) {
 
 function Assert-PublishGraph(
     [string]$Publish,
+    [string]$RuntimeIdentifier,
     [hashtable]$NativeHashes,
-    [hashtable]$NativeLengths
+    [hashtable]$NativeLengths,
+    [hashtable]$ManifestHashes
 ) {
-    $ridRoot = Join-Path $Publish 'runtimes/win-x64/native'
+    $selectedFfmpegFiles = @($ffmpegFilesByRid[$RuntimeIdentifier])
+    $selectedRidEntries = @($ridEntriesByRid[$RuntimeIdentifier])
+    $ridRoot = Join-Path $Publish `
+        ("runtimes/$RuntimeIdentifier/native").Replace('/', [IO.Path]::DirectorySeparatorChar)
     $runtimeRoot = Join-Path $Publish 'runtimes'
     $rids = @(Get-ChildItem -LiteralPath $runtimeRoot -Directory |
-        Where-Object Name -ne 'win-x64')
+        Where-Object Name -ne $RuntimeIdentifier)
     if ($rids.Count -ne 0) {
-        throw "Publish leaked another RID: $($rids.Name -join ', ')"
+        throw "Publish leaked another RID while publishing ${RuntimeIdentifier}: $($rids.Name -join ', ')."
     }
     $ridDirectories = @(Get-ChildItem -LiteralPath $ridRoot -Recurse -Directory)
     if ($ridDirectories.Count -ne 0) {
         throw "Publish RID root leaked a native subdirectory: $($ridDirectories.Name -join ', ')"
     }
-    $expectedRidFiles = @($ridEntries | ForEach-Object {
+    $expectedRidFiles = @($selectedRidEntries | ForEach-Object {
         Join-Path $Publish $_.Replace('/', [IO.Path]::DirectorySeparatorChar)
     })
     Assert-ExactSet $expectedRidFiles @(Get-ChildItem -LiteralPath $ridRoot -File |
         Select-Object -ExpandProperty FullName) 'Published FFmpeg RID contents'
     $ffmpegFilesAtOutput = @(Get-ChildItem -LiteralPath $Publish -Recurse -File |
-        Where-Object Name -match '^(avformat-|avcodec-|avutil-|swscale-|swresample-)')
-    Assert-ExactSet @($ffmpegFiles | ForEach-Object { "$(Join-Path $ridRoot $_)" }) `
+        Where-Object Name -in $selectedFfmpegFiles)
+    Assert-ExactSet @($selectedFfmpegFiles | ForEach-Object { "$(Join-Path $ridRoot $_)" }) `
         @($ffmpegFilesAtOutput.FullName) 'Published FFmpeg module locations'
-    foreach ($fileName in $ffmpegFiles) {
+    foreach ($fileName in $selectedFfmpegFiles) {
         $path = Join-Path $ridRoot $fileName
         $actual = Get-Item -LiteralPath $path
         $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
-        if ($actual.Length -ne $NativeLengths[$fileName] -or
-            $hash -ne $NativeHashes[$fileName]) {
-            throw "Published FFmpeg module changed: $fileName"
+        $moduleKey = "$RuntimeIdentifier/$fileName"
+        if ($actual.Length -ne $NativeLengths[$moduleKey] -or
+            $hash -ne $NativeHashes[$moduleKey]) {
+            throw "Published FFmpeg module changed for ${RuntimeIdentifier}: $fileName"
         }
     }
     $publishedManifest = Join-Path $ridRoot 'FFMPEG-VENDOR-MANIFEST.json'
     if ((Get-FileHash -LiteralPath $publishedManifest -Algorithm SHA256).Hash -ne
-        '9B43300C24A9F3A528D5CBD7B083E72BF859920625937EC254499980350A19DE') {
-        throw 'Published FFmpeg manifest hash changed.'
+        $ManifestHashes[$RuntimeIdentifier]) {
+        throw "Published FFmpeg manifest hash changed for $RuntimeIdentifier."
     }
     $notices = Join-Path $Publish 'THIRD-PARTY-NOTICES'
     Assert-ExactSet @($noticeEntries | ForEach-Object { Split-Path $_ -Leaf }) `
@@ -325,16 +358,26 @@ function Assert-PublishGraph(
 
 function Assert-PublishPayloadMutationRejected(
     [string]$Publish,
+    [string]$RuntimeIdentifier,
     [hashtable]$NativeHashes,
-    [hashtable]$NativeLengths
+    [hashtable]$NativeLengths,
+    [hashtable]$ManifestHashes
 ) {
-    $unexpected = Join-Path $Publish 'runtimes/win-x64/native/unexpected-native.dll'
+    $unexpectedName = if ($RuntimeIdentifier -eq 'win-x64') {
+        'unexpected-native.dll'
+    } else {
+        'unexpected-native.so.999'
+    }
+    $unexpected = Join-Path $Publish `
+        ("runtimes/$RuntimeIdentifier/native/$unexpectedName").Replace(
+            '/', [IO.Path]::DirectorySeparatorChar)
     [IO.File]::WriteAllBytes($unexpected, [byte[]](1, 2, 3, 4))
     try {
         Assert-ExpectedFailure -Description 'Published unexpected native module' `
             -ExpectedMessage 'Published FFmpeg RID contents changed' -Action {
-                Assert-PublishGraph -Publish $Publish -NativeHashes $NativeHashes `
-                    -NativeLengths $NativeLengths
+                Assert-PublishGraph -Publish $Publish `
+                    -RuntimeIdentifier $RuntimeIdentifier -NativeHashes $NativeHashes `
+                    -NativeLengths $NativeLengths -ManifestHashes $ManifestHashes
             }
     }
     finally {
@@ -354,6 +397,7 @@ Assert-ExactSet $expectedPackages @($packages.Name) 'Internal package set'
 $payloadEvidence = [Collections.Generic.List[object]]::new()
 $nativeHashes = @{}
 $nativeLengths = @{}
+$manifestHashes = @{}
 $ffmpegProject = Join-Path $workspace 'src/Maomi.LLM.Runtime.Vision.Video.FFmpeg'
 $buildProps = Join-Path $workspace 'Directory.Build.props'
 $frameworks = ([xml](Get-Content -Raw -LiteralPath $buildProps)).Project.PropertyGroup.MaomiTargetFrameworks.Split(';')
@@ -375,26 +419,51 @@ foreach ($package in $packages) {
             @($zip.Entries | Where-Object FullName -like 'buildTransitive/*' |
                 ForEach-Object FullName) 'FFmpeg transitive targets'
 
-        $manifestEntry = 'runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json'
-        $manifestHash = Get-ZipEntryHash $zip $manifestEntry
-        if ($manifestHash -ne '9B43300C24A9F3A528D5CBD7B083E72BF859920625937EC254499980350A19DE') {
-            throw 'FFmpeg manifest package bytes changed.'
-        }
-        $manifestSource = Join-Path $ffmpegProject 'runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json'
-        $payloadEvidence.Add((Assert-EntryMatchesFile $zip $manifestEntry $manifestSource))
-        $manifest = (Get-ZipEntryText $zip $manifestEntry) | ConvertFrom-Json
-        Assert-ExactSet $ffmpegFiles @($manifest.files.path) 'FFmpeg admitted module graph'
-        foreach ($file in $manifest.files) {
-            $entryName = 'runtimes/win-x64/native/' + $file.path
-            $sourcePath = Join-Path $ffmpegProject `
-                $entryName.Replace('/', [IO.Path]::DirectorySeparatorChar)
-            $evidence = Assert-EntryMatchesFile $zip $entryName $sourcePath
-            $payloadEvidence.Add($evidence)
-            if ($evidence.sha256 -ne $file.sha256.ToLowerInvariant()) {
-                throw "FFmpeg package module does not match its manifest: $($file.path)"
+        foreach ($rid in $ffmpegFilesByRid.Keys) {
+            $manifestEntry = "runtimes/$rid/native/FFMPEG-VENDOR-MANIFEST.json"
+            $manifestSource = Join-Path $ffmpegProject `
+                $manifestEntry.Replace('/', [IO.Path]::DirectorySeparatorChar)
+            $manifestEvidence = Assert-EntryMatchesFile $zip $manifestEntry $manifestSource
+            $payloadEvidence.Add($manifestEvidence)
+            $manifestHashes[$rid] = $manifestEvidence.sha256.ToUpperInvariant()
+
+            $manifest = (Get-ZipEntryText $zip $manifestEntry) | ConvertFrom-Json
+            if ($manifest.architecture -ne $rid) {
+                throw "FFmpeg manifest architecture mismatch for ${rid}: $($manifest.architecture)."
             }
-            $nativeHashes[$file.path] = $file.sha256.ToUpperInvariant()
-            $nativeLengths[$file.path] = [long]$file.length
+            $manifestFiles = if ($rid -eq 'win-x64') {
+                @($manifest.files | ForEach-Object {
+                    [pscustomobject]@{
+                        Path = [string]$_.path
+                        Length = [long]$_.length
+                        Sha256 = [string]$_.sha256
+                    }
+                })
+            }
+            else {
+                @($manifest.libraries | ForEach-Object {
+                    [pscustomobject]@{
+                        Path = [string]$_.fileName
+                        Length = [long]$_.length
+                        Sha256 = [string]$_.sha256
+                    }
+                })
+            }
+            Assert-ExactSet $ffmpegFilesByRid[$rid] @($manifestFiles.Path) `
+                "FFmpeg admitted module graph for $rid"
+            foreach ($file in $manifestFiles) {
+                $entryName = "runtimes/$rid/native/$($file.Path)"
+                $sourcePath = Join-Path $ffmpegProject `
+                    $entryName.Replace('/', [IO.Path]::DirectorySeparatorChar)
+                $evidence = Assert-EntryMatchesFile $zip $entryName $sourcePath
+                $payloadEvidence.Add($evidence)
+                if ($evidence.sha256 -ne $file.Sha256.ToLowerInvariant()) {
+                    throw "FFmpeg package module does not match its $rid manifest: $($file.Path)"
+                }
+                $moduleKey = "$rid/$($file.Path)"
+                $nativeHashes[$moduleKey] = $file.Sha256.ToUpperInvariant()
+                $nativeLengths[$moduleKey] = $file.Length
+            }
         }
         foreach ($noticeEntry in $noticeEntries) {
             $noticeSource = Join-Path $ffmpegProject `
@@ -418,8 +487,9 @@ foreach ($package in $packages) {
     }
     finally { $zip.Dispose() }
 }
-if ($nativeHashes.Count -ne 5 -or $nativeLengths.Count -ne 5) {
-    throw 'FFmpeg package graph did not yield exactly five hashed modules.'
+if ($nativeHashes.Count -ne 10 -or $nativeLengths.Count -ne 10 -or
+    $manifestHashes.Count -ne 2) {
+    throw 'FFmpeg package graph did not yield exactly two RID manifests and ten hashed modules.'
 }
 
 $mutationRoot = Join-Path $root 'payload-guard-negative'
@@ -440,6 +510,11 @@ Assert-PackagePayloadMutationRejected -SourcePackage $imagePackage `
 Assert-PackagePayloadMutationRejected -SourcePackage $ffmpegPackage `
     -PackageId 'Maomi.LLM.Runtime.Vision.Video.FFmpeg' `
     -EntryName 'runtimes/win-x64/native/msvcp140.dll' `
+    -ExpectedMessage 'Runtime payload for Maomi.LLM.Runtime.Vision.Video.FFmpeg changed' `
+    -MutationRoot $mutationRoot -Frameworks $frameworks
+Assert-PackagePayloadMutationRejected -SourcePackage $ffmpegPackage `
+    -PackageId 'Maomi.LLM.Runtime.Vision.Video.FFmpeg' `
+    -EntryName 'runtimes/linux-x64/native/unexpected-native.so.999' `
     -ExpectedMessage 'Runtime payload for Maomi.LLM.Runtime.Vision.Video.FFmpeg changed' `
     -MutationRoot $mutationRoot -Frameworks $frameworks
 
@@ -510,7 +585,8 @@ try {
         Invoke-Checked {
             dotnet restore $project --configfile $config --packages $cache `
                 --artifacts-path $build --force-evaluate -p:NuGetAudit=false `
-                -p:MaomiPackageVersion=$PackageVersion -p:RuntimeIdentifiers=win-x64 `
+                "-p:MaomiPackageVersion=$PackageVersion" `
+                "-p:RuntimeIdentifiers=$RuntimeIdentifier" `
                 -p:SelfContained=$aotValue -p:PublishAot=$aotValue
         } "$($template.Name) consumer restore"
         $assets = @(Get-ChildItem -LiteralPath $build -Recurse -File -Filter 'project.assets.json')
@@ -527,18 +603,31 @@ try {
                 throw "Stale internal package restored for $id."
             }
         }
-        Invoke-Checked {
-            dotnet publish $project -c Release -r win-x64 --no-restore `
-                --self-contained $aotValue -o $publish --artifacts-path $build `
-                -p:NuGetAudit=false -p:MaomiPackageVersion=$PackageVersion `
-                -p:PublishAot=$aotValue
-        } "$($template.Name) consumer publish"
-        Assert-PublishGraph $publish $nativeHashes $nativeLengths
+        $publishArguments = @(
+            'publish', $project, '-c', 'Release', '-r', $RuntimeIdentifier,
+            '--no-restore', '--self-contained', $aotValue, '-o', $publish,
+            '--artifacts-path', $build, '-p:NuGetAudit=false',
+            "-p:MaomiPackageVersion=$PackageVersion", "-p:PublishAot=$aotValue"
+        )
+        if ($IsWindows) {
+            $publishArguments += '-p:OS=Windows_NT'
+        }
+        Invoke-Checked { dotnet @publishArguments } "$($template.Name) consumer publish"
+        Assert-PublishGraph -Publish $publish -RuntimeIdentifier $RuntimeIdentifier `
+            -NativeHashes $nativeHashes -NativeLengths $nativeLengths `
+            -ManifestHashes $manifestHashes
         Assert-PublishPayloadMutationRejected -Publish $publish `
-            -NativeHashes $nativeHashes -NativeLengths $nativeLengths
+            -RuntimeIdentifier $RuntimeIdentifier `
+            -NativeHashes $nativeHashes -NativeLengths $nativeLengths `
+            -ManifestHashes $manifestHashes
 
         if ($template.Aot) {
-            $executable = Join-Path $publish 'Maomi.LLM.Yolo.Video.AotConsumer.exe'
+            $executableName = if ($RuntimeIdentifier -eq 'win-x64') {
+                'Maomi.LLM.Yolo.Video.AotConsumer.exe'
+            } else {
+                'Maomi.LLM.Yolo.Video.AotConsumer'
+            }
+            $executable = Join-Path $publish $executableName
             if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
                 throw 'Native AOT executable is missing.'
             }
@@ -560,6 +649,7 @@ try {
             kind = $template.Name
             directPackageReference = $packageReference
             packageVersion = $PackageVersion
+            runtimeIdentifier = $RuntimeIdentifier
             cache = $cache
             publish = $publish
         }
@@ -572,6 +662,8 @@ finally {
 [ordered]@{
     packageReference = $packageReference
     packageVersion = $PackageVersion
+    packageRuntimes = @($ffmpegFilesByRid.Keys)
+    consumerRuntime = $RuntimeIdentifier
     packages = @($packageIds)
     payload = @($payloadEvidence)
     consumers = @($runs)

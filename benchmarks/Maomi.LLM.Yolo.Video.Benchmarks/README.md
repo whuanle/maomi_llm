@@ -2,6 +2,10 @@
 
 This executable produces paired managed JIT/AOT video evidence, a bounded real-model first-frame probe, exact 1/2/4-stream contention evidence, and a managed JIT lifecycle soak. It does not promise a fixed FPS target.
 
+The launcher selects `win-x64` or `linux-x64` from the host. Linux Native AOT uses the available C
+compiler (`gcc` by default, override with `MAOMI_YOLO_VIDEO_CPP_COMPILER`). It publishes and runs the
+same exact-RID package payload as the corresponding JIT report.
+
 Run the schema and gate checks:
 
 ```powershell
@@ -53,7 +57,17 @@ Paired rows require exactly 60 direct/video samples for each codec, frozen fixtu
 
 ## Verified evidence
 
-The managed runs used Windows 10.0.26300, `win-x64`, an Intel Core i5-13600KF with 20 logical processors, .NET SDK 11.0.100, and workstation GC in interactive/concurrent mode. Native AOT used ILC 11.0.0. The model is 433 bytes with SHA-256 `ba40b6afa29b810f6d45308bbd301e22da0528a2b4632fb7f3ffa5936d81d7bf`; the frozen FFmpeg package is 0.1.5 with SHA-256 `4c4cf470193b93e27601fa79c930424e4b8cd94dd85c671c3595ece6a8b2191d`.
+Windows evidence used Windows 10.0.26300, `win-x64`, an Intel Core i5-13600KF with 20 logical
+processors, .NET SDK 11.0.100, and workstation GC in interactive/concurrent mode. Native AOT used
+ILC 11.0.0. The frozen test model is 433 bytes with SHA-256
+`ba40b6afa29b810f6d45308bbd301e22da0528a2b4632fb7f3ffa5936d81d7bf`. The corresponding Windows
+FFmpeg package is 0.1.5 with SHA-256
+`4c4cf470193b93e27601fa79c930424e4b8cd94dd85c671c3595ece6a8b2191d`.
+
+Linux x64 package, file, RTSP, JIT/AOT consumer, and paired benchmark evidence is recorded in
+[`yolo-video-linux-x64`](../../docs/benchmarks/yolo-video-linux-x64/README.md). The Linux gate is
+separate from the Windows real-model contention and soak evidence; a 433-byte integration model is
+not presented as a real YOLO latency result.
 
 ### Frozen fixture qualification
 
@@ -107,4 +121,6 @@ The ignored local raw reports and their SHA-256 values are:
 - `artifacts/yolo-video/real-yolov8n-aot-paired.json` — `1d96255d1982f392f49b6055c343bc66cfea4450f9d05f16111db917ec492541`
 - `artifacts/yolo-video/soak-10m.json` — `92705a358e2b7c2a8c95850c3af76476cbae92ce95d70bf9559970937f23c6aa`
 
-The report RID payload inventory is the five exact native FFmpeg DLLs. The executed source vendor manifest is reported and validated separately. Throughput is measured, not a promised 25–30 FPS service target.
+The report RID payload inventory is the five exact native FFmpeg modules for the current host RID.
+The executed source vendor manifest is reported and validated separately. Throughput is measured,
+not a promised 25–30 FPS service target.

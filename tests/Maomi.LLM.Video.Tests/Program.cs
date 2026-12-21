@@ -43,7 +43,7 @@ else if (args is ["--ffmpeg-generate-rtsp-fixture"])
     using Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLifetime
         nativeLifetime =
             Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLibrary.Initialize(
-                Path.Combine(AppContext.BaseDirectory, "ffmpeg"), "win-x64");
+                Path.Combine(AppContext.BaseDirectory, "ffmpeg"), GetHostRuntimeIdentifier());
     FfmpegRtspFixtureGenerator.Run(Environment.CurrentDirectory);
 }
 else if (args is ["--ffmpeg-rtsp", string rtspModelDirectory])
@@ -51,7 +51,7 @@ else if (args is ["--ffmpeg-rtsp", string rtspModelDirectory])
     using Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLifetime
         nativeLifetime =
             Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLibrary.Initialize(
-                Path.Combine(AppContext.BaseDirectory, "ffmpeg"), "win-x64");
+                Path.Combine(AppContext.BaseDirectory, "ffmpeg"), GetHostRuntimeIdentifier());
     FfmpegFixtureSet fixtures = await FfmpegFixtureManifestTests.RunAsync(rtspModelDirectory);
     await FfmpegRtspTests.RunAsync(fixtures, rtspModelDirectory, CancellationToken.None);
     await FfmpegRtspFailureTests.RunAsync(fixtures, CancellationToken.None);
@@ -63,7 +63,7 @@ else if (args is ["--ffmpeg-file", string modelDirectory])
     using Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLifetime
         nativeLifetime =
             Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLibrary.Initialize(
-                Path.Combine(AppContext.BaseDirectory, "ffmpeg"), "win-x64");
+                Path.Combine(AppContext.BaseDirectory, "ffmpeg"), GetHostRuntimeIdentifier());
     FfmpegFixtureSet fixtures = await FfmpegFixtureManifestTests.RunAsync(modelDirectory);
     IReadOnlyList<FfmpegParityEvidence> evidence =
         await FfmpegFileDecodeTests.RunAsync(fixtures, modelDirectory, CancellationToken.None);
@@ -81,4 +81,20 @@ else
     FfmpegNativeLibraryTests.Run();
     FfmpegInterruptCallbackTests.Run();
     Console.WriteLine("PASS FFmpeg ABI and loader contract.");
+}
+
+static string GetHostRuntimeIdentifier()
+{
+    if (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture !=
+        System.Runtime.InteropServices.Architecture.X64)
+    {
+        throw new PlatformNotSupportedException("FFmpeg video support requires an x64 host.");
+    }
+
+    if (OperatingSystem.IsWindows())
+        return "win-x64";
+    if (OperatingSystem.IsLinux())
+        return "linux-x64";
+
+    throw new PlatformNotSupportedException("FFmpeg video support requires win-x64 or linux-x64.");
 }

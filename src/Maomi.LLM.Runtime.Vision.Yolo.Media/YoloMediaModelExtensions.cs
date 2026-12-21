@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Models.Vision.Video;
 using Maomi.LLM.Runtime.Models.Vision.Video.FFmpeg;
 using Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop;
@@ -282,7 +283,6 @@ internal enum YoloMediaResource
 
 internal sealed class YoloMediaFactory : IYoloMediaFactory
 {
-    private const string RequiredRid = "win-x64";
     private const string ManifestFileName = "FFMPEG-VENDOR-MANIFEST.json";
     private static readonly Lazy<FfmpegNativeLifetime> NativeLifetime = new(
         InitializeNativeLifetime,
@@ -315,17 +315,31 @@ internal sealed class YoloMediaFactory : IYoloMediaFactory
 
     private static FfmpegNativeLifetime InitializeNativeLifetime()
     {
+        string requiredRid = GetRequiredRid();
         foreach (string packageRoot in EnumeratePackageRoots())
         {
             string manifest = Path.Combine(
                 packageRoot,
                 "runtimes",
-                RequiredRid,
+                requiredRid,
                 "native",
                 ManifestFileName);
             if (File.Exists(manifest))
-                return FfmpegNativeLibrary.Initialize(packageRoot, RequiredRid);
+                return FfmpegNativeLibrary.Initialize(packageRoot, requiredRid);
         }
+        throw FfmpegErrors.AbiMismatch();
+    }
+
+    private static string GetRequiredRid()
+    {
+        if (RuntimeInformation.OSArchitecture != Architecture.X64)
+            throw FfmpegErrors.AbiMismatch();
+
+        if (OperatingSystem.IsWindows())
+            return "win-x64";
+        if (OperatingSystem.IsLinux())
+            return "linux-x64";
+
         throw FfmpegErrors.AbiMismatch();
     }
 
@@ -349,6 +363,7 @@ internal sealed class YoloMediaFactory : IYoloMediaFactory
         if (loadedPath is null)
             return null;
 
+        string requiredRid = GetRequiredRid();
         DirectoryInfo? native = Directory.GetParent(loadedPath);
         DirectoryInfo? rid = native?.Parent;
         DirectoryInfo? runtimes = rid?.Parent;
@@ -356,7 +371,7 @@ internal sealed class YoloMediaFactory : IYoloMediaFactory
         return native is not null && rid is not null && runtimes is not null &&
             package is not null &&
             native.Name.Equals("native", StringComparison.Ordinal) &&
-            rid.Name.Equals(RequiredRid, StringComparison.Ordinal) &&
+            rid.Name.Equals(requiredRid, StringComparison.Ordinal) &&
             runtimes.Name.Equals("runtimes", StringComparison.Ordinal)
                 ? package.FullName
                 : null;

@@ -20,7 +20,36 @@ internal static class FfmpegNativeLibraryTests
         "FFMPEG-VENDOR-MANIFEST.json",
     ];
 
+    private static readonly string[] LinuxNativeFiles =
+    [
+        "libavformat.so.61",
+        "libavcodec.so.61",
+        "libavutil.so.59",
+        "libswscale.so.8",
+        "libswresample.so.5",
+        "FFMPEG-VENDOR-MANIFEST.json",
+    ];
+
     public static void Run()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            RunWindows();
+            return;
+        }
+
+        if (OperatingSystem.IsLinux() &&
+            RuntimeInformation.OSArchitecture == Architecture.X64)
+        {
+            RunLinux();
+            return;
+        }
+
+        throw new PlatformNotSupportedException(
+            "FFmpeg video support requires win-x64 or linux-x64.");
+    }
+
+    private static void RunWindows()
     {
         string nativeSource = Path.Combine(
             AppContext.BaseDirectory, "ffmpeg", "runtimes", "win-x64", "native");
@@ -203,6 +232,105 @@ internal static class FfmpegNativeLibraryTests
         Check(FfmpegNativeLibrary.RetainedModuleCount == 5,
             "Native modules remain retained after finalizer release.");
         ExpectFfmpeg(validRoot, "win-x64", "initialization after terminal shutdown");
+    }
+
+    private static void RunLinux()
+    {
+        const string rid = "linux-x64";
+        string nativeSource = Path.Combine(
+            AppContext.BaseDirectory, "ffmpeg", "runtimes", rid, "native");
+        Check(Directory.Exists(nativeSource), "Linux x64 test assets are present.");
+
+        ExpectFfmpeg(CopyAndMutateLinux(nativeSource, _ => { }),
+            "win-x64", "cross-platform RID");
+        ExpectFfmpeg(CopyAndMutateLinux(nativeSource, root =>
+            File.Delete(Path.Combine(LinuxRidRoot(root), "FFMPEG-VENDOR-MANIFEST.json"))),
+            rid, "missing Linux manifest");
+        ExpectFfmpeg(CopyAndMutateLinux(nativeSource, root =>
+            File.AppendAllText(Path.Combine(
+                LinuxRidRoot(root), "FFMPEG-VENDOR-MANIFEST.json"), " ")),
+            rid, "tampered Linux manifest");
+        ExpectFfmpeg(CopyAndMutateLinux(nativeSource, root =>
+            File.Copy(Path.Combine(LinuxRidRoot(root), "libavutil.so.59"),
+                Path.Combine(LinuxRidRoot(root), "unexpected.so"))),
+            rid, "extra Linux module");
+
+        foreach (string fileName in LinuxNativeFiles.Take(5))
+        {
+            ExpectFfmpeg(CopyAndMutateLinux(nativeSource, root =>
+                    File.Delete(Path.Combine(LinuxRidRoot(root), fileName))),
+                rid, "missing " + fileName);
+            ExpectFfmpeg(CopyAndMutateLinux(nativeSource, root =>
+            {
+                string path = Path.Combine(LinuxRidRoot(root), fileName);
+                using FileStream stream = File.Open(path, FileMode.Open, FileAccess.Write);
+                stream.Position = 0;
+                stream.WriteByte(0);
+            }), rid, "hash " + fileName);
+        }
+
+        Check(!FfmpegNativeLibrary.IsShutdown &&
+            FfmpegNativeLibrary.ActiveLifetimeCount == 0 &&
+            FfmpegNativeLibrary.RetainedModuleCount == 0,
+            "Linux pre-load failures remain retryable.");
+
+        string validRoot = CopyAndMutateLinux(nativeSource, _ => { });
+        FfmpegNativeLifetime lifetime = FfmpegNativeLibrary.Initialize(validRoot, rid);
+        FfmpegNativeLifetime secondLifetime = FfmpegNativeLibrary.Initialize(validRoot, rid);
+        string validRidRoot = LinuxRidRoot(validRoot);
+        Check(FfmpegNativeLibrary.LoadedPaths.Count == 5 &&
+            FfmpegNativeLibrary.ActiveLifetimeCount == 2 &&
+            FfmpegNativeLibrary.RetainedModuleCount == 5 &&
+            FfmpegNativeLibrary.IsNetworkInitialized,
+            "Linux initialization acquires one retained native graph and two leases.");
+        foreach (string path in FfmpegNativeLibrary.LoadedPaths)
+        {
+            Check(Path.IsPathFullyQualified(path) &&
+                    IsContainedBy(path, validRidRoot),
+                "Linux loaded module is contained by the exact RID root.");
+            Check(HashMatchesLinuxManifest(path, validRidRoot),
+                "Linux loaded module matches the vendor manifest.");
+        }
+        Check(FfmpegNativeLibrary.LoadedPaths.SequenceEqual(
+                FfmpegNativeLibrary.LoadedPaths.OrderBy(Path.GetFileName,
+                    StringComparer.Ordinal)),
+            "Linux loaded module order is stable.");
+
+        ExpectFfmpeg(CopyAndMutateLinux(nativeSource, _ => { }),
+            rid, "different Linux package root after initialization");
+        Check(FfmpegNativeLibrary.ActiveLifetimeCount == 2 &&
+            FfmpegNativeLibrary.RetainedModuleCount == 5 &&
+            FfmpegNativeLibrary.IsNetworkInitialized &&
+            !FfmpegNativeLibrary.IsShutdown,
+            "A different Linux package root preserves active state.");
+
+        using (var packet = AvPacketHandle.Allocate())
+        using (var frame = AvFrameHandle.Allocate())
+        {
+            Check(!packet.IsInvalid && !frame.IsInvalid,
+                "Linux SafeHandles allocate while the lifetime is active.");
+        }
+
+        secondLifetime.Dispose();
+        secondLifetime.Dispose();
+        Check(FfmpegNativeLibrary.ActiveLifetimeCount == 1 &&
+            FfmpegNativeLibrary.NetworkDeinitializationCount == 0,
+            "Linux idempotent lease disposal retains native state.");
+        lifetime.Dispose();
+        Check(FfmpegNativeLibrary.ActiveLifetimeCount == 0 &&
+            FfmpegNativeLibrary.RetainedModuleCount == 5 &&
+            FfmpegNativeLibrary.LoadedPaths.Count == 0 &&
+            !FfmpegNativeLibrary.IsNetworkInitialized &&
+            FfmpegNativeLibrary.NetworkInitializationCount == 1 &&
+            FfmpegNativeLibrary.NetworkDeinitializationCount == 1 &&
+            FfmpegNativeLibrary.IsShutdown,
+            "Linux last-lease disposal reaches terminal shutdown once.");
+        FfmpegNativeLibrary.Shutdown();
+        FfmpegNativeLibrary.Reset();
+        Check(FfmpegNativeLibrary.IsShutdown &&
+            FfmpegNativeLibrary.RetainedModuleCount == 5,
+            "Linux reset and shutdown retain loaded modules.");
+        ExpectFfmpeg(validRoot, rid, "Linux initialization after terminal shutdown");
     }
 
     private static void CheckManifestVerification(string nativeSource)
@@ -661,11 +789,30 @@ internal static class FfmpegNativeLibraryTests
         return packageRoot;
     }
 
+    private static string CopyAndMutateLinux(
+        string nativeSource,
+        Action<string> mutate)
+    {
+        string packageRoot = Path.Combine(
+            Path.GetTempPath(), "maomi-linux-ffmpeg-" + Guid.NewGuid().ToString("N"));
+        CopyLinuxPackage(nativeSource, packageRoot);
+        mutate(packageRoot);
+        return packageRoot;
+    }
+
     private static void CopyPackage(string nativeSource, string packageRoot)
     {
         string destination = RidRoot(packageRoot);
         Directory.CreateDirectory(destination);
         foreach (string fileName in NativeFiles)
+            File.Copy(Path.Combine(nativeSource, fileName), Path.Combine(destination, fileName));
+    }
+
+    private static void CopyLinuxPackage(string nativeSource, string packageRoot)
+    {
+        string destination = LinuxRidRoot(packageRoot);
+        Directory.CreateDirectory(destination);
+        foreach (string fileName in LinuxNativeFiles)
             File.Copy(Path.Combine(nativeSource, fileName), Path.Combine(destination, fileName));
     }
 
@@ -770,8 +917,23 @@ internal static class FfmpegNativeLibraryTests
             new FileInfo(path).Length == file.GetProperty("length").GetInt64();
     }
 
+    private static bool HashMatchesLinuxManifest(string path, string ridRoot)
+    {
+        string manifestPath = Path.Combine(ridRoot, "FFMPEG-VENDOR-MANIFEST.json");
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(manifestPath));
+        string fileName = Path.GetFileName(path);
+        JsonElement file = document.RootElement.GetProperty("libraries").EnumerateArray()
+            .Single(item => item.GetProperty("fileName").GetString() == fileName);
+        string expected = file.GetProperty("sha256").GetString()!;
+        return Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))) == expected &&
+            new FileInfo(path).Length == file.GetProperty("length").GetInt64();
+    }
+
     private static string RidRoot(string packageRoot) => Path.Combine(
         packageRoot, "runtimes", "win-x64", "native");
+
+    private static string LinuxRidRoot(string packageRoot) => Path.Combine(
+        packageRoot, "runtimes", "linux-x64", "native");
 
     private static bool IsContainedBy(string path, string directory)
     {
@@ -779,7 +941,9 @@ internal static class FfmpegNativeLibraryTests
         string fullDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
         return fullPath.StartsWith(
             fullDirectory + Path.DirectorySeparatorChar,
-            StringComparison.OrdinalIgnoreCase);
+            OperatingSystem.IsWindows()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal);
     }
 
     private static void Check(bool condition, string message)

@@ -224,7 +224,8 @@ internal sealed class YoloVideoRuntimeEvidence
     internal void Validate(string runtimeKind, bool requirePassed = true)
     {
         if (Framework.Length == 0 || OperatingSystem.Length == 0 || Architecture.Length == 0 ||
-            Rid != "win-x64" || SdkVersion.Length == 0 || IlcVersion.Length == 0 ||
+            Rid is not ("win-x64" or "linux-x64") ||
+            SdkVersion.Length == 0 || IlcVersion.Length == 0 ||
             Cpu.Length == 0 || LogicalProcessors <= 0 || GcConfiguration.Length == 0)
         {
             throw new InvalidOperationException("The runtime environment evidence is incomplete.");

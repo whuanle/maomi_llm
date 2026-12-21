@@ -5,9 +5,17 @@ src/Maomi.LLM.Runtime.BM25/BM25/Resources/technical-terms.tsv text eol=lf
 src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegAbiConstants.g.cs text eol=lf
 src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/notices/FFMPEG-COPYRIGHT.txt text eol=lf
 src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/notices/FFMPEG-SOURCE-OFFER.md text eol=lf
+src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/notices/FFMPEG-LINUX-SOURCE-OFFER.md text eol=lf
 src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/notices/LGPL-3.0-or-later.txt text eol=lf
 src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/notices/GPL-3.0-or-later.txt text eol=lf
 src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json text eol=lf
+src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/linux-x64/native/FFMPEG-VENDOR-MANIFEST.json text eol=lf
+tools/video/ffmpeg-vendor-linux-x64.lock.json text eol=lf
+tools/video/ffmpeg-vendor-linux-x64.archive-entries.txt text eol=lf
+tools/video/ffmpeg-vendor-linux-x64.exports.txt text eol=lf
+tools/video/ffmpeg-vendor-linux-x64.design.md text eol=lf
+tools/video/export-ffmpeg-vendor-linux-exports.ps1 text eol=lf
+tools/video/verify-ffmpeg-vendor-linux.ps1 text eol=lf
 tools/video/ffmpeg-vendor.archive-entries.txt text eol=lf
 # Video fixture manifests and sidecars are verified byte-for-byte.
 tests/Maomi.LLM.Video.Tests/fixtures/video/*.manifest.json text eol=lf

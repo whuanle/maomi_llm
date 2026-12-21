@@ -7,7 +7,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>false</IsPackable>
-    <OS Condition="'$(OS)' == ''">Windows_NT</OS>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Maomi.LLM.Runtime.Vision.Yolo.Media" Version="$(MaomiPackageVersion)" />

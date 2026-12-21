@@ -21,27 +21,33 @@ internal static class FfmpegAbiContractTests
 
     private static void CheckManifestCheckoutContract()
     {
-        const string repositoryPath =
-            "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/" +
-            "FFMPEG-VENDOR-MANIFEST.json";
-        const string expectedAttribute = repositoryPath + " text eol=lf";
-        const string expectedHash =
-            "9B43300C24A9F3A528D5CBD7B083E72BF859920625937EC254499980350A19DE";
+        (string Rid, string Hash)[] manifests =
+        [
+            ("win-x64", "9B43300C24A9F3A528D5CBD7B083E72BF859920625937EC254499980350A19DE"),
+            ("linux-x64", "59E7406112A543F2EA49AD4DCEC09762DC795DD52CF6EEDF464F15C6B7EFFEDB"),
+        ];
 
         string attributesPath = Path.Combine(AppContext.BaseDirectory, ".gitattributes");
         Check(File.Exists(attributesPath), "Task 4 publishes the repository attributes.");
-        Check(File.ReadAllLines(attributesPath).Count(line => line == expectedAttribute) == 1,
-            "The vendor manifest has one exact LF checkout rule.");
+        string[] attributes = File.ReadAllLines(attributesPath);
+        foreach ((string rid, string hash) in manifests)
+        {
+            string repositoryPath =
+                "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/" + rid +
+                "/native/FFMPEG-VENDOR-MANIFEST.json";
+            Check(attributes.Count(line => line == repositoryPath + " text eol=lf") == 1,
+                rid + " vendor manifest has one exact LF checkout rule.");
 
-        string manifestPath = Path.Combine(
-            AppContext.BaseDirectory,
-            "ffmpeg", "runtimes", "win-x64", "native", "FFMPEG-VENDOR-MANIFEST.json");
-        byte[] bytes = FfmpegNativeLibrary.CanonicalizeManifestLineEndings(
-            File.ReadAllBytes(manifestPath));
-        Check(bytes.Contains((byte)'\n'),
-            "The vendor manifest retains line endings after checkout and copy.");
-        Check(Convert.ToHexString(SHA256.HashData(bytes)) == expectedHash,
-            "The vendor manifest retains its locked canonical SHA-256 bytes.");
+            string manifestPath = Path.Combine(
+                AppContext.BaseDirectory,
+                "ffmpeg", "runtimes", rid, "native", "FFMPEG-VENDOR-MANIFEST.json");
+            byte[] bytes = FfmpegNativeLibrary.CanonicalizeManifestLineEndings(
+                File.ReadAllBytes(manifestPath));
+            Check(bytes.Contains((byte)'\n'),
+                rid + " vendor manifest retains line endings after checkout and copy.");
+            Check(Convert.ToHexString(SHA256.HashData(bytes)) == hash,
+                rid + " vendor manifest retains its locked canonical SHA-256 bytes.");
+        }
     }
 
     private static void CheckManagedLayouts()
@@ -158,6 +164,7 @@ internal static class FfmpegAbiContractTests
             typeof(SwResampleProbeNative),
             typeof(AvFormatContextHandle),
             typeof(FfmpegNativeLibrary),
+            typeof(FfmpegLinuxNativeLibrary),
         ];
         CheckNoLegacyImports(typeof(AvFormatNative));
         CheckNoLegacyImports(typeof(AvCodecNative));
@@ -166,6 +173,9 @@ internal static class FfmpegAbiContractTests
         CheckNoLegacyImports(typeof(SwResampleProbeNative));
         CheckNoLegacyImports(typeof(AvFormatContextHandle));
         CheckNoLegacyImports(typeof(FfmpegNativeLibrary));
+        CheckNoLegacyImports(typeof(FfmpegLinuxNativeLibrary));
+
+        CheckLinuxImports();
 
         CheckImports(typeof(FfmpegNativeLibrary), "kernel32.dll",
             "CreateFileW", "GetFileInformationByHandle",
@@ -207,6 +217,43 @@ internal static class FfmpegAbiContractTests
             "AutoGen-shaped bindings are forbidden.");
         CheckImports(typeof(SwResampleProbeNative), "swresample-5",
             "swresample_version");
+    }
+
+    private static void CheckLinuxImports()
+    {
+        MethodInfo[] imports = typeof(FfmpegLinuxNativeLibrary).GetMethods(
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+            .Where(method => method.IsDefined(typeof(LibraryImportAttribute), inherit: false))
+            .ToArray();
+        (string EntryPoint, string Library)[] expected =
+        [
+            ("dladdr", "libdl.so.2"),
+            ("flock", "libc"),
+            ("readlink", "libc"),
+        ];
+        (string EntryPoint, string Library)[] actual = imports
+            .Select(method =>
+            {
+                LibraryImportAttribute attribute =
+                    method.GetCustomAttribute<LibraryImportAttribute>()!;
+                return (
+                    EntryPoint: attribute.EntryPoint ?? method.Name,
+                    Library: attribute.LibraryName);
+            })
+            .OrderBy(import => import.EntryPoint, StringComparer.Ordinal)
+            .ThenBy(import => import.Library, StringComparer.Ordinal)
+            .ToArray();
+        Check(actual.SequenceEqual(expected),
+            "Linux loader imports are exact: " +
+            string.Join(",", actual.Select(import => import.Library + ":" + import.EntryPoint)) + ".");
+        foreach (MethodInfo method in imports)
+        {
+            Check(method.IsDefined(typeof(UnmanagedCallConvAttribute), inherit: false),
+                method.Name + " pins the unmanaged calling convention.");
+            Check(!method.GetParameters().Any(parameter =>
+                    typeof(Delegate).IsAssignableFrom(parameter.ParameterType)),
+                method.Name + " has no managed callback parameter.");
+        }
     }
 
     private static void CheckNoLegacyImports(

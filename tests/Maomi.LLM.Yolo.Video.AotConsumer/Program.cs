@@ -11,11 +11,11 @@ const string H264Hash = "8149ba73459342ee6515a14a591ea474e613edb3d9cf10d6afd8158
 const string H265Hash = "6e4cfcfb14744053d88ba6285948bc7b28ae38f8f7c770e0495a0d266abcfc51";
 const string H264ManifestHash = "9effeedf947c0f41d84467ee49d715afb5ac5fedc8603e7f8a846bceb9a7e839";
 const string H265ManifestHash = "d067b51d6e05010f3ef21863597bef5395f3020a4135cb1c8838e1b3442fb54a";
-const string NativeManifestHash = "9B43300C24A9F3A528D5CBD7B083E72BF859920625937EC254499980350A19DE";
+const string WindowsNativeManifestHash = "9B43300C24A9F3A528D5CBD7B083E72BF859920625937EC254499980350A19DE";
+const string LinuxNativeManifestHash = "59E7406112A543F2EA49AD4DCEC09762DC795DD52CF6EEDF464F15C6B7EFFEDB";
 
 ConsumerArguments arguments = ParseArguments(args);
-Require(OperatingSystem.IsWindows() && RuntimeInformation.OSArchitecture == Architecture.X64,
-    "The package consumer requires win-x64.");
+_ = GetNativePackageProfile();
 string modelPath = Path.Combine(arguments.ModelDirectory, "tiny.onnx");
 VerifyFile(modelPath, 433, ModelHash, "model");
 
@@ -230,17 +230,23 @@ static void VerifyBoxes(IReadOnlyList<YoloBox> actual, JsonElement expected, str
 
 static void VerifyNativeModules()
 {
-    string ridRoot = Path.Combine(AppContext.BaseDirectory, "runtimes", "win-x64", "native");
+    NativePackageProfile profile = GetNativePackageProfile();
+    string ridRoot = Path.Combine(
+        AppContext.BaseDirectory, "runtimes", profile.RuntimeIdentifier, "native");
     string manifestPath = Path.Combine(ridRoot, "FFMPEG-VENDOR-MANIFEST.json");
-    Require(Sha256(manifestPath).Equals(NativeManifestHash, StringComparison.OrdinalIgnoreCase),
+    Require(Sha256(manifestPath).Equals(profile.ManifestHash, StringComparison.OrdinalIgnoreCase),
         "Published FFmpeg manifest hash changed.");
     using JsonDocument manifest = JsonDocument.Parse(File.ReadAllBytes(manifestPath));
-    JsonElement files = manifest.RootElement.GetProperty("files");
+    JsonElement files = manifest.RootElement.TryGetProperty("files", out JsonElement windowsFiles)
+        ? windowsFiles
+        : manifest.RootElement.GetProperty("libraries");
     Require(files.GetArrayLength() == 5, "Published FFmpeg manifest must admit exactly five modules.");
     var expectedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     foreach (JsonElement file in files.EnumerateArray())
     {
-        string name = file.GetProperty("path").GetString()!;
+        string name = file.TryGetProperty("path", out JsonElement pathElement)
+            ? pathElement.GetString()!
+            : file.GetProperty("fileName").GetString()!;
         string path = Path.Combine(ridRoot, name);
         Require(expectedNames.Add(name), "Published FFmpeg manifest duplicates a module.");
         VerifyFile(path, file.GetProperty("length").GetInt64(),
@@ -262,9 +268,7 @@ static void VerifyNativeModules()
         Require(loaded == 1, $"Expected exactly one loaded {name}, found {loaded}.");
     }
 
-    Require(expectedNames.SetEquals([
-            "avformat-61.dll", "avcodec-61.dll", "avutil-59.dll",
-            "swscale-8.dll", "swresample-5.dll"]),
+    Require(expectedNames.SetEquals(profile.ModuleNames),
         "Published FFmpeg module names changed.");
 }
 
@@ -290,7 +294,37 @@ static bool IsContainedBy(string path, string directory)
     string fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
     string fullDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
     return fullPath.StartsWith(fullDirectory + Path.DirectorySeparatorChar,
-        StringComparison.OrdinalIgnoreCase);
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+}
+
+static NativePackageProfile GetNativePackageProfile()
+{
+    Require(RuntimeInformation.OSArchitecture == Architecture.X64,
+        "The package consumer requires an x64 host.");
+    if (OperatingSystem.IsWindows())
+    {
+        return new NativePackageProfile(
+            "win-x64",
+            WindowsNativeManifestHash,
+            [
+                "avformat-61.dll", "avcodec-61.dll", "avutil-59.dll",
+                "swscale-8.dll", "swresample-5.dll",
+            ]);
+    }
+
+    if (OperatingSystem.IsLinux())
+    {
+        return new NativePackageProfile(
+            "linux-x64",
+            LinuxNativeManifestHash,
+            [
+                "libavformat.so.61", "libavcodec.so.61", "libavutil.so.59",
+                "libswscale.so.8", "libswresample.so.5",
+            ]);
+    }
+
+    throw new PlatformNotSupportedException(
+        "The package consumer requires win-x64 or linux-x64.");
 }
 
 static void Require(bool condition, string message)
@@ -300,3 +334,7 @@ static void Require(bool condition, string message)
 }
 
 internal sealed record ConsumerArguments(string ModelDirectory, string FixtureRoot);
+internal sealed record NativePackageProfile(
+    string RuntimeIdentifier,
+    string ManifestHash,
+    string[] ModuleNames);

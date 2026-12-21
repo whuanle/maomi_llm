@@ -84,6 +84,9 @@ internal static unsafe partial class FfmpegNativeLibrary
     {
         get
         {
+            if (OperatingSystem.IsLinux())
+                return FfmpegLinuxNativeLibrary.LoadedPaths;
+
             lock (Sync)
                 return loadedPaths;
         }
@@ -93,6 +96,9 @@ internal static unsafe partial class FfmpegNativeLibrary
     {
         get
         {
+            if (OperatingSystem.IsLinux())
+                return FfmpegLinuxNativeLibrary.ActiveLifetimeCount;
+
             lock (Sync)
                 return activeLifetimeCount;
         }
@@ -102,6 +108,9 @@ internal static unsafe partial class FfmpegNativeLibrary
     {
         get
         {
+            if (OperatingSystem.IsLinux())
+                return FfmpegLinuxNativeLibrary.RetainedModuleCount;
+
             lock (Sync)
                 return RetainedModules.Count;
         }
@@ -111,6 +120,9 @@ internal static unsafe partial class FfmpegNativeLibrary
     {
         get
         {
+            if (OperatingSystem.IsLinux())
+                return FfmpegLinuxNativeLibrary.IsNetworkInitialized;
+
             lock (Sync)
                 return networkInitialized;
         }
@@ -120,6 +132,9 @@ internal static unsafe partial class FfmpegNativeLibrary
     {
         get
         {
+            if (OperatingSystem.IsLinux())
+                return FfmpegLinuxNativeLibrary.IsShutdown;
+
             lock (Sync)
                 return shutdown;
         }
@@ -129,6 +144,9 @@ internal static unsafe partial class FfmpegNativeLibrary
     {
         get
         {
+            if (OperatingSystem.IsLinux())
+                return FfmpegLinuxNativeLibrary.NetworkInitializationCount;
+
             lock (Sync)
                 return networkInitializationCount;
         }
@@ -138,6 +156,9 @@ internal static unsafe partial class FfmpegNativeLibrary
     {
         get
         {
+            if (OperatingSystem.IsLinux())
+                return FfmpegLinuxNativeLibrary.NetworkDeinitializationCount;
+
             lock (Sync)
                 return networkDeinitializationCount;
         }
@@ -152,6 +173,9 @@ internal static unsafe partial class FfmpegNativeLibrary
         FfmpegVideoOptions options,
         FfmpegRtspOptions? rtspOptions = null)
     {
+        if (OperatingSystem.IsLinux())
+            return FfmpegLinuxNativeLibrary.Initialize(packageRoot, rid, options, rtspOptions);
+
         ValidateOptions(options, rtspOptions);
 
         lock (Sync)
@@ -244,6 +268,12 @@ internal static unsafe partial class FfmpegNativeLibrary
 
     internal static void ReleaseLifetime()
     {
+        if (OperatingSystem.IsLinux())
+        {
+            FfmpegLinuxNativeLibrary.ReleaseLifetime();
+            return;
+        }
+
         lock (Sync)
         {
             if (activeLifetimeCount == 0)
@@ -257,6 +287,12 @@ internal static unsafe partial class FfmpegNativeLibrary
 
     internal static void Reset()
     {
+        if (OperatingSystem.IsLinux())
+        {
+            FfmpegLinuxNativeLibrary.Reset();
+            return;
+        }
+
         lock (Sync)
         {
             if (activeLifetimeCount != 0)

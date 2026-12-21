@@ -26,6 +26,15 @@ $model = [IO.Path]::GetFullPath($ModelDirectory, $repo)
 $report = [IO.Path]::GetFullPath($ReportPath, $repo)
 $packageName = 'Maomi.LLM.Runtime.Vision.Video.FFmpeg.0.1.5.nupkg'
 $watchdogCleanupGraceMilliseconds = 10000
+$runtimeIdentifier = if ($IsWindows) {
+    'win-x64'
+}
+elseif ($IsLinux) {
+    'linux-x64'
+}
+else {
+    throw 'Native video evidence requires a Windows or Linux x64 host.'
+}
 
 if (-not ('Maomi.Video.Watchdog.ProcessControl' -as [type])) {
     Add-Type -TypeDefinition @'
@@ -826,17 +835,28 @@ try {
         return
     }
 
-    if (-not $IsWindows) {
-        throw 'Native AOT video evidence is restricted to win-x64 in this task.'
-    }
-    $aotRoot = Join-Path $repo 'artifacts/yolo-video/aot-build'
+    $aotRoot = Join-Path $repo "artifacts/yolo-video/aot-build-$runtimeIdentifier"
     $publish = Join-Path $aotRoot 'publish'
     $artifacts = Join-Path $aotRoot 'obj'
     New-Item -ItemType Directory -Force -Path $aotRoot | Out-Null
-    & dotnet publish $project -c Release -r win-x64 `
-        -p:PublishAot=true -p:OS=Windows_NT -p:IlcInstructionSet=native `
-        -p:NuGetAudit=false `
-        --artifacts-path $artifacts -o $publish
+    $publishArguments = @(
+        'publish', $project, '-c', 'Release', '-r', $runtimeIdentifier,
+        '-p:PublishAot=true', '-p:IlcInstructionSet=native', '-p:NuGetAudit=false',
+        '--artifacts-path', $artifacts, '-o', $publish
+    )
+    if ($IsWindows) {
+        $publishArguments += '-p:OS=Windows_NT'
+    }
+    else {
+        $compiler = if ($env:MAOMI_YOLO_VIDEO_CPP_COMPILER) {
+            $env:MAOMI_YOLO_VIDEO_CPP_COMPILER
+        }
+        else {
+            'gcc'
+        }
+        $publishArguments += "-p:CppCompilerAndLinker=$compiler"
+    }
+    & dotnet @publishArguments
     if ($LASTEXITCODE -ne 0) {
         throw "Native AOT publish failed with exit code $LASTEXITCODE."
     }
@@ -851,14 +871,20 @@ try {
         throw 'The Native AOT project.assets.json belongs to another project.'
     }
     $ilcLibraries = @($assetJson.libraries.PSObject.Properties.Name |
-        Where-Object { $_ -like 'runtime.win-x64.Microsoft.DotNet.ILCompiler/*' } |
+        Where-Object { $_ -like "runtime.$runtimeIdentifier.Microsoft.DotNet.ILCompiler/*" } |
         Sort-Object -Unique)
     if ($ilcLibraries.Count -ne 1) {
-        throw 'The Native AOT benchmark assets do not contain one win-x64 ILC version.'
+        throw "The Native AOT benchmark assets do not contain one $runtimeIdentifier ILC version."
     }
     $env:MAOMI_YOLO_VIDEO_ILC_VERSION = $ilcLibraries[0].Split('/', 2)[1]
     $env:MAOMI_YOLO_VIDEO_INSTRUCTION_SET = 'native'
-    $exe = Join-Path $publish 'Maomi.LLM.Yolo.Video.Benchmarks.exe'
+    $executableName = if ($IsWindows) {
+        'Maomi.LLM.Yolo.Video.Benchmarks.exe'
+    }
+    else {
+        'Maomi.LLM.Yolo.Video.Benchmarks'
+    }
+    $exe = Join-Path $publish $executableName
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
         throw "Native AOT executable is missing: $exe"
     }

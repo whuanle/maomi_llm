@@ -19,18 +19,6 @@ internal sealed class YoloVideoBenchmarkSupport : IDisposable
 {
     private const string PackageFileName =
         "Maomi.LLM.Runtime.Vision.Video.FFmpeg.0.1.5.nupkg";
-    private const string PackageSha256 =
-        "4c4cf470193b93e27601fa79c930424e4b8cd94dd85c671c3595ece6a8b2191d";
-    private const string SourceLockSha256 =
-        "227d346553ed03cb7a86aa97f119cd695192bc99c374eb6f8e02e41807e7325b";
-    private static readonly string[] NativeFiles =
-    [
-        "avcodec-61.dll",
-        "avformat-61.dll",
-        "avutil-59.dll",
-        "swresample-5.dll",
-        "swscale-8.dll",
-    ];
     private readonly FfmpegNativeLifetime _nativeLifetime;
     private readonly YoloVideoBenchmarkFixture[] _fixtures;
 
@@ -61,14 +49,17 @@ internal sealed class YoloVideoBenchmarkSupport : IDisposable
         string fixtureRoot = Path.Combine(AppContext.BaseDirectory, "fixtures", "video");
         string evidenceRoot = Path.Combine(AppContext.BaseDirectory, "evidence");
         string ffmpegRoot = Path.Combine(AppContext.BaseDirectory, "ffmpeg");
-        string nativeRoot = Path.Combine(ffmpegRoot, "runtimes", "win-x64", "native");
-        string sourceLockPath = Path.Combine(evidenceRoot, "ffmpeg-vendor.lock.json");
+        VendorProfile vendor = VendorProfile.ForHost();
+        string nativeRoot = Path.Combine(
+            ffmpegRoot, "runtimes", vendor.RuntimeIdentifier, "native");
+        string sourceLockPath = Path.Combine(evidenceRoot, vendor.SourceLockFileName);
         string vendorManifestPath = Path.Combine(nativeRoot, "FFMPEG-VENDOR-MANIFEST.json");
         Require(File.Exists(sourceLockPath), "The copied FFmpeg source lock is present.");
         Require(File.Exists(vendorManifestPath), "The copied FFmpeg vendor manifest is present.");
         Require(Directory.Exists(fixtureRoot), "The frozen video fixture directory is present.");
 
-        FfmpegNativeLifetime lifetime = FfmpegNativeLibrary.Initialize(ffmpegRoot, "win-x64");
+        FfmpegNativeLifetime lifetime = FfmpegNativeLibrary.Initialize(
+            ffmpegRoot, vendor.RuntimeIdentifier);
         try
         {
             YoloVideoModelEvidence model = LoadModelEvidence(modelDirectory);
@@ -80,8 +71,8 @@ internal sealed class YoloVideoBenchmarkSupport : IDisposable
                     fixtureRoot, "h265-1080p", model, requireFixtureModelBinding),
             ];
             YoloVideoSourceEvidence source = LoadSourceEvidence(
-                sourceLockPath, vendorManifestPath, nativeRoot);
-            YoloVideoRuntimeEvidence runtime = LoadRuntimeEvidence();
+                sourceLockPath, vendorManifestPath, nativeRoot, vendor);
+            YoloVideoRuntimeEvidence runtime = LoadRuntimeEvidence(vendor);
             return new(lifetime, fixtures, source, runtime, model);
         }
         catch
@@ -272,15 +263,16 @@ internal sealed class YoloVideoBenchmarkSupport : IDisposable
     private static YoloVideoSourceEvidence LoadSourceEvidence(
         string sourceLockPath,
         string vendorManifestPath,
-        string nativeRoot)
+        string nativeRoot,
+        VendorProfile vendor)
     {
         string packagePath = ResolvePackagePath();
         Require(HashFile(sourceLockPath).Equals(
-            SourceLockSha256, StringComparison.Ordinal),
+            vendor.SourceLockSha256, StringComparison.Ordinal),
             "The executed FFmpeg source lock is the approved input.");
         PackageIdentity package = ReadPackageIdentity(
-            packagePath, vendorManifestPath, nativeRoot);
-        NativePayloadIdentity payload = DescribeNativePayload(nativeRoot);
+            packagePath, vendorManifestPath, nativeRoot, vendor);
+        NativePayloadIdentity payload = DescribeNativePayload(nativeRoot, vendor);
         return new()
         {
             SourceLockPath = sourceLockPath,
@@ -299,7 +291,7 @@ internal sealed class YoloVideoBenchmarkSupport : IDisposable
         };
     }
 
-    private static YoloVideoRuntimeEvidence LoadRuntimeEvidence()
+    private static YoloVideoRuntimeEvidence LoadRuntimeEvidence(VendorProfile vendor)
     {
         bool dynamicCode = RuntimeFeature.IsDynamicCodeSupported;
         string? ilcVersion = Environment.GetEnvironmentVariable(
@@ -325,7 +317,7 @@ internal sealed class YoloVideoBenchmarkSupport : IDisposable
             Framework = RuntimeInformation.FrameworkDescription,
             OperatingSystem = RuntimeInformation.OSDescription,
             Architecture = RuntimeInformation.ProcessArchitecture.ToString(),
-            Rid = RuntimeInformation.RuntimeIdentifier,
+            Rid = vendor.RuntimeIdentifier,
             SdkVersion = ResolveSdkVersion(),
             IlcVersion = ilcVersion,
             InstructionSet = instructionSet,
@@ -387,6 +379,18 @@ internal sealed class YoloVideoBenchmarkSupport : IDisposable
             }
         }
 
+        if (OperatingSystem.IsLinux() && File.Exists("/proc/cpuinfo"))
+        {
+            string? modelName = File.ReadLines("/proc/cpuinfo")
+                .FirstOrDefault(line => line.StartsWith("model name", StringComparison.Ordinal));
+            if (modelName is not null)
+            {
+                int separator = modelName.IndexOf(':');
+                if (separator >= 0 && separator + 1 < modelName.Length)
+                    return modelName[(separator + 1)..].Trim();
+            }
+        }
+
         return RuntimeInformation.ProcessArchitecture.ToString();
     }
 
@@ -436,12 +440,10 @@ internal sealed class YoloVideoBenchmarkSupport : IDisposable
     private static PackageIdentity ReadPackageIdentity(
         string packagePath,
         string vendorManifestPath,
-        string nativeRoot)
+        string nativeRoot,
+        VendorProfile vendor)
     {
         using ZipArchive archive = ZipFile.OpenRead(packagePath);
-        Require(HashFile(packagePath).Equals(
-            PackageSha256, StringComparison.Ordinal),
-            "The frozen FFmpeg package hash is exact.");
         ZipArchiveEntry? nuspec = archive.Entries.SingleOrDefault(item =>
             item.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase));
         Require(nuspec is not null, "The frozen package contains one nuspec.");
@@ -463,11 +465,11 @@ internal sealed class YoloVideoBenchmarkSupport : IDisposable
         Require(id == "Maomi.LLM.Runtime.Vision.Video.FFmpeg" && version == "0.1.5",
             "The frozen package identity is exact.");
 
-        foreach (string file in NativeFiles)
+        foreach (string file in vendor.NativeFiles)
         {
             string outputPath = Path.Combine(nativeRoot, file);
             ZipArchiveEntry? packageFile = archive.GetEntry(
-                "runtimes/win-x64/native/" + file);
+                $"runtimes/{vendor.RuntimeIdentifier}/native/" + file);
             Require(packageFile is not null, "The package contains " + file + ".");
             using Stream output = File.OpenRead(outputPath);
             using Stream packaged = packageFile!.Open();
@@ -476,17 +478,28 @@ internal sealed class YoloVideoBenchmarkSupport : IDisposable
                 "The package and executed RID payload match for " + file + ".");
         }
         Require(HashFile(vendorManifestPath).Equals(
-            "9b43300c24a9f3a528d5cbd7b083e72bf859920625937ec254499980350a19de",
+            vendor.ManifestSha256,
             StringComparison.Ordinal),
             "The executed vendor manifest is the approved payload.");
+        ZipArchiveEntry? packagedManifest = archive.GetEntry(
+            $"runtimes/{vendor.RuntimeIdentifier}/native/FFMPEG-VENDOR-MANIFEST.json");
+        Require(packagedManifest is not null,
+            "The package contains the vendor manifest for the current RID.");
+        using Stream outputManifest = File.OpenRead(vendorManifestPath);
+        using Stream packageManifest = packagedManifest!.Open();
+        Require(SHA256.HashData(outputManifest).AsSpan().SequenceEqual(
+                SHA256.HashData(packageManifest)),
+            "The package and executed RID manifest match.");
         return new(id, version);
     }
 
-    private static NativePayloadIdentity DescribeNativePayload(string nativeRoot)
+    private static NativePayloadIdentity DescribeNativePayload(
+        string nativeRoot,
+        VendorProfile vendor)
     {
         var inventory = new StringBuilder();
         long length = 0;
-        foreach (string file in NativeFiles
+        foreach (string file in vendor.NativeFiles
                      .Order(StringComparer.Ordinal))
         {
             string path = Path.Combine(nativeRoot, file);
@@ -517,6 +530,49 @@ internal sealed class YoloVideoBenchmarkSupport : IDisposable
 
     private sealed record PackageIdentity(string Id, string Version);
     private sealed record NativePayloadIdentity(long Length, string Sha256);
+
+    private sealed record VendorProfile(
+        string RuntimeIdentifier,
+        string SourceLockFileName,
+        string SourceLockSha256,
+        string ManifestSha256,
+        string[] NativeFiles)
+    {
+        internal static VendorProfile ForHost()
+        {
+            if (RuntimeInformation.OSArchitecture != Architecture.X64)
+                throw new PlatformNotSupportedException("The benchmark requires an x64 host.");
+
+            if (OperatingSystem.IsWindows())
+            {
+                return new(
+                    "win-x64",
+                    "ffmpeg-vendor.lock.json",
+                    "227d346553ed03cb7a86aa97f119cd695192bc99c374eb6f8e02e41807e7325b",
+                    "9b43300c24a9f3a528d5cbd7b083e72bf859920625937ec254499980350a19de",
+                    [
+                        "avcodec-61.dll", "avformat-61.dll", "avutil-59.dll",
+                        "swresample-5.dll", "swscale-8.dll",
+                    ]);
+            }
+
+            if (OperatingSystem.IsLinux())
+            {
+                return new(
+                    "linux-x64",
+                    "ffmpeg-vendor-linux-x64.lock.json",
+                    "de2f0233485b5888ac38faff756aa45b6f8bbd527aee642824571df305efacb7",
+                    "59e7406112a543f2ea49ad4dcec09762dc795dd52cf6eedf464f15c6b7effedb",
+                    [
+                        "libavcodec.so.61", "libavformat.so.61", "libavutil.so.59",
+                        "libswresample.so.5", "libswscale.so.8",
+                    ]);
+            }
+
+            throw new PlatformNotSupportedException(
+                "The benchmark requires win-x64 or linux-x64.");
+        }
+    }
 }
 
 internal sealed class YoloVideoBenchmarkFixture

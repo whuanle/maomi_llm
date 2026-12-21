@@ -49,5 +49,29 @@
           Link="ffmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/linux-x64/native/libavformat.so.61"
+          Link="ffmpeg/runtimes/linux-x64/native/libavformat.so.61"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/linux-x64/native/libavcodec.so.61"
+          Link="ffmpeg/runtimes/linux-x64/native/libavcodec.so.61"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/linux-x64/native/libavutil.so.59"
+          Link="ffmpeg/runtimes/linux-x64/native/libavutil.so.59"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/linux-x64/native/libswscale.so.8"
+          Link="ffmpeg/runtimes/linux-x64/native/libswscale.so.8"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/linux-x64/native/libswresample.so.5"
+          Link="ffmpeg/runtimes/linux-x64/native/libswresample.so.5"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/linux-x64/native/FFMPEG-VENDOR-MANIFEST.json"
+          Link="ffmpeg/runtimes/linux-x64/native/FFMPEG-VENDOR-MANIFEST.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

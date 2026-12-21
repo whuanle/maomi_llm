@@ -46,19 +46,24 @@ Opening and session creation are deferred until the first `MoveNextAsync`. Each 
 one video source and one one-shot `YoloVideoSession`; the returned iterator, session, and source are
 disposed in that order. The caller retains ownership of `YoloModel`.
 
-The first public video enumeration verifies and initializes the exact `win-x64` precompiled FFmpeg
-graph from the application output. No user code, system `PATH`, FFmpeg CLI, source build, or separate
-native loader call is required.
+The first public video enumeration verifies and initializes the exact host `win-x64` or `linux-x64`
+precompiled FFmpeg graph from the application output. No user code, system `PATH`, FFmpeg CLI,
+source build, or separate native loader call is required. Linux support is bounded to x64 glibc.
 
 File options are copied and normalized to `Offline`; RTSP options are copied and normalized to
 `Live`. The caller's `YoloVideoOptions` record is never mutated.
 
 ## Qualification boundary
 
-The accepted `win-x64` evidence is recorded in
-[`yolo-video-win-x64`](../../docs/benchmarks/yolo-video-win-x64/README.md). It includes complete
-frozen-fixture managed JIT/AOT paired runs, complete real-model managed-JIT and managed-AOT
-parity, a bounded real-model Native AOT first frame, contention, and the required real-model
-ownership soak. The earlier retained real-model Native AOT timeout remains diagnostic failed
-history; the later complete AOT report does not erase it. Package loading and the Web Native AOT
-host are separate functional qualification gates.
+The accepted evidence is separated by RID:
+
+- [`yolo-video-win-x64`](../../docs/benchmarks/yolo-video-win-x64/README.md) includes frozen-fixture
+  managed JIT/AOT paired runs, real-model managed-JIT and managed-AOT parity, first-frame,
+  contention, ownership-soak, package, and Web Native AOT qualification.
+- [`yolo-video-linux-x64`](../../docs/benchmarks/yolo-video-linux-x64/README.md) records the
+  precompiled `.so` graph, H.264/H.265 file and 60-frame RTSP qualification, failure mapping,
+  package JIT/AOT consumers, and Linux JIT/AOT benchmark evidence. Linux Web qualification is a
+  separate gate.
+
+The earlier retained Windows real-model Native AOT timeout remains diagnostic failed history; the
+later complete AOT report does not erase it.

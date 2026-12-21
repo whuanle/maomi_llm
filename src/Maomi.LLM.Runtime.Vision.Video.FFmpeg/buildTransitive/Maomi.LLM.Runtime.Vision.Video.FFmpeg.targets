@@ -25,6 +25,32 @@
           CopyToPublishDirectory="PreserveNewest"
           Link="runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json" />
   </ItemGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\linux-x64\native\libavformat.so.61"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/linux-x64/native/libavformat.so.61" />
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\linux-x64\native\libavcodec.so.61"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/linux-x64/native/libavcodec.so.61" />
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\linux-x64\native\libavutil.so.59"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/linux-x64/native/libavutil.so.59" />
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\linux-x64\native\libswscale.so.8"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/linux-x64/native/libswscale.so.8" />
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\linux-x64\native\libswresample.so.5"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/linux-x64/native/libswresample.so.5" />
+    <None Include="$(MSBuildThisFileDirectory)..\runtimes\linux-x64\native\FFMPEG-VENDOR-MANIFEST.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="runtimes/linux-x64/native/FFMPEG-VENDOR-MANIFEST.json" />
+  </ItemGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)..\notices\FFMPEG-COPYRIGHT.txt"
           CopyToOutputDirectory="PreserveNewest"
@@ -34,6 +60,10 @@
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest"
           Link="THIRD-PARTY-NOTICES/FFMPEG-SOURCE-OFFER.md" />
+    <None Include="$(MSBuildThisFileDirectory)..\notices\FFMPEG-LINUX-SOURCE-OFFER.md"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Link="THIRD-PARTY-NOTICES/FFMPEG-LINUX-SOURCE-OFFER.md" />
     <None Include="$(MSBuildThisFileDirectory)..\notices\LGPL-3.0-or-later.txt"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest"
@@ -45,7 +75,7 @@
   </ItemGroup>
   <Target Name="MaomiSuppressFfmpegNativeRootCopy"
           AfterTargets="ResolvePackageAssets"
-          Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+          Condition="'$(RuntimeIdentifier)' == 'win-x64' Or '$(RuntimeIdentifier)' == 'linux-x64'">
     <ItemGroup>
       <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)"
                             Condition="'%(NativeCopyLocalItems.NuGetPackageId)' == 'Maomi.LLM.Runtime.Vision.Video.FFmpeg'" />
@@ -53,10 +83,10 @@
   </Target>
   <Target Name="MaomiSuppressFfmpegNativePublishRootCopy"
           AfterTargets="ComputeFilesToPublish"
-          Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+          Condition="'$(RuntimeIdentifier)' == 'win-x64' Or '$(RuntimeIdentifier)' == 'linux-x64'">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
-                             Condition="'%(ResolvedFileToPublish.NuGetPackageId)' == 'Maomi.LLM.Runtime.Vision.Video.FFmpeg' And ('%(ResolvedFileToPublish.RelativePath)' == 'avformat-61.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'avcodec-61.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'avutil-59.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'swscale-8.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'swresample-5.dll')" />
+                             Condition="'%(ResolvedFileToPublish.NuGetPackageId)' == 'Maomi.LLM.Runtime.Vision.Video.FFmpeg' And ('%(ResolvedFileToPublish.RelativePath)' == 'avformat-61.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'avcodec-61.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'avutil-59.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'swscale-8.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'swresample-5.dll' Or '%(ResolvedFileToPublish.RelativePath)' == 'libavformat.so.61' Or '%(ResolvedFileToPublish.RelativePath)' == 'libavcodec.so.61' Or '%(ResolvedFileToPublish.RelativePath)' == 'libavutil.so.59' Or '%(ResolvedFileToPublish.RelativePath)' == 'libswscale.so.8' Or '%(ResolvedFileToPublish.RelativePath)' == 'libswresample.so.5')" />
     </ItemGroup>
   </Target>
 </Project>

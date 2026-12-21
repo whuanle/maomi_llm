@@ -122,25 +122,47 @@ try {
                 )
             }
             if ($dlls.Count -ne $expectedDlls.Count -or (Compare-Object $expectedDlls $dlls)) {
-                throw "Invalid library payload for $id"
+                throw "Invalid DLL payload for $id. Expected [$($expectedDlls -join ', ')]; actual [$($dlls -join ', ')]."
             }
             if ($id -eq 'Maomi.LLM.Runtime.Vision.Video.FFmpeg') {
+                $expectedRuntime = @(
+                    'runtimes/win-x64/native/avformat-61.dll',
+                    'runtimes/win-x64/native/avcodec-61.dll',
+                    'runtimes/win-x64/native/avutil-59.dll',
+                    'runtimes/win-x64/native/swscale-8.dll',
+                    'runtimes/win-x64/native/swresample-5.dll',
+                    'runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json',
+                    'runtimes/linux-x64/native/libavformat.so.61',
+                    'runtimes/linux-x64/native/libavcodec.so.61',
+                    'runtimes/linux-x64/native/libavutil.so.59',
+                    'runtimes/linux-x64/native/libswscale.so.8',
+                    'runtimes/linux-x64/native/libswresample.so.5',
+                    'runtimes/linux-x64/native/FFMPEG-VENDOR-MANIFEST.json'
+                )
+                $actualRuntime = @($zip.Entries | Where-Object FullName -like 'runtimes/*' |
+                    ForEach-Object FullName)
+                if ($actualRuntime.Count -ne $expectedRuntime.Count -or
+                    (Compare-Object ($expectedRuntime | Sort-Object) ($actualRuntime | Sort-Object))) {
+                    throw "Invalid FFmpeg runtime payload. Expected [$($expectedRuntime -join ', ')]; actual [$($actualRuntime -join ', ')]."
+                }
                 $expectedPayload = @(
                     'buildTransitive/Maomi.LLM.Runtime.Vision.Video.FFmpeg.targets',
                     'notices/FFMPEG-COPYRIGHT.txt',
                     'notices/FFMPEG-SOURCE-OFFER.md',
+                    'notices/FFMPEG-LINUX-SOURCE-OFFER.md',
                     'notices/GPL-3.0-or-later.txt',
-                    'notices/LGPL-3.0-or-later.txt',
-                    'runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json'
+                    'notices/LGPL-3.0-or-later.txt'
                 )
                 $actualPayload = @($zip.Entries | Where-Object {
                     $_.FullName -like 'buildTransitive/*' -or
                     $_.FullName -like 'notices/*' -or
                     $_.FullName -like 'runtimes/*'
-                } | Where-Object FullName -notlike '*.dll' | ForEach-Object FullName)
+                } | Where-Object {
+                    $_.FullName -notin $expectedRuntime
+                } | ForEach-Object FullName)
                 if ($actualPayload.Count -ne $expectedPayload.Count -or
                     (Compare-Object ($expectedPayload | Sort-Object) ($actualPayload | Sort-Object))) {
-                    throw 'Invalid FFmpeg package target, manifest, or legal payload.'
+                    throw "Invalid FFmpeg target or legal payload. Expected [$($expectedPayload -join ', ')]; actual [$($actualPayload -join ', ')]."
                 }
             }
             if ($id -eq 'Maomi.LLM.Runtime.Vision.Yolo.Media') {

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
     <PackageId>Maomi.LLM.Runtime.Vision.Video.FFmpeg</PackageId>
-    <Description>Verified precompiled FFmpeg 7.1.1 win-x64 backend for Maomi.LLM video inference.</Description>
+    <Description>Verified precompiled FFmpeg 7.1.1 win-x64 and linux-x64 backend for Maomi.LLM video inference.</Description>
     <IsPackable>true</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -25,8 +25,21 @@
     <None Include="runtimes/win-x64/native/swscale-8.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
     <None Include="runtimes/win-x64/native/swresample-5.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
     <None Include="runtimes/win-x64/native/FFMPEG-VENDOR-MANIFEST.json" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Remove="runtimes/linux-x64/native/libavformat.so.61" />
+    <None Remove="runtimes/linux-x64/native/libavcodec.so.61" />
+    <None Remove="runtimes/linux-x64/native/libavutil.so.59" />
+    <None Remove="runtimes/linux-x64/native/libswscale.so.8" />
+    <None Remove="runtimes/linux-x64/native/libswresample.so.5" />
+    <None Remove="runtimes/linux-x64/native/FFMPEG-VENDOR-MANIFEST.json" />
+    <None Include="runtimes/linux-x64/native/libavformat.so.61" Pack="true" PackagePath="runtimes/linux-x64/native/" />
+    <None Include="runtimes/linux-x64/native/libavcodec.so.61" Pack="true" PackagePath="runtimes/linux-x64/native/" />
+    <None Include="runtimes/linux-x64/native/libavutil.so.59" Pack="true" PackagePath="runtimes/linux-x64/native/" />
+    <None Include="runtimes/linux-x64/native/libswscale.so.8" Pack="true" PackagePath="runtimes/linux-x64/native/" />
+    <None Include="runtimes/linux-x64/native/libswresample.so.5" Pack="true" PackagePath="runtimes/linux-x64/native/" />
+    <None Include="runtimes/linux-x64/native/FFMPEG-VENDOR-MANIFEST.json" Pack="true" PackagePath="runtimes/linux-x64/native/" />
     <None Include="notices/FFMPEG-COPYRIGHT.txt" Pack="true" PackagePath="notices/" />
     <None Include="notices/FFMPEG-SOURCE-OFFER.md" Pack="true" PackagePath="notices/" />
+    <None Include="notices/FFMPEG-LINUX-SOURCE-OFFER.md" Pack="true" PackagePath="notices/FFMPEG-LINUX-SOURCE-OFFER.md" />
     <None Include="notices/LGPL-3.0-or-later.txt" Pack="true" PackagePath="notices/" />
     <None Include="notices/GPL-3.0-or-later.txt" Pack="true" PackagePath="notices/" />
     <None Include="buildTransitive/Maomi.LLM.Runtime.Vision.Video.FFmpeg.targets" Pack="true" PackagePath="buildTransitive/" />

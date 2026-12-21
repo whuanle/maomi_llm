@@ -2,23 +2,26 @@
 
 ## Document status
 
-- Status: accepted, implemented, and qualified for the bounded `win-x64` release boundary documented in
-  [YOLO video `win-x64` qualification](../benchmarks/yolo-video-win-x64/README.md).
+- Status: accepted, implemented, and qualified for the bounded `win-x64` and `linux-x64` release
+  boundaries documented in [Windows qualification](../benchmarks/yolo-video-win-x64/README.md)
+  and [Linux qualification](../benchmarks/yolo-video-linux-x64/README.md).
 - Implementation plan: [YOLO Video Support Implementation Plan](../superpowers/plans/2026-12-20-yolo-video-support.md).
 - Existing image design: [YOLO Detection Support Design](yolo-detection-support.md).
 - Completed and retained: public contracts (`37cbef4`), owned frames and geometry (`a858875`), the managed queue/session pipeline (`7c7e195`), and direct-libav implementation through Task 14.
 - Removed from the forward implementation: the custom `maomi_ffmpeg` C ABI scaffold from `7eac504`. It remains in history but is no longer part of the accepted payload.
-- First release target: `win-x64`, .NET 11 managed Native AOT and Web Native AOT.
-- Linux, macOS, ARM, 32-bit, GPU/HW decode, and stable `25–30 FPS` remain unsupported until separately measured and accepted.
+- Release target: `win-x64` and x64 glibc `linux-x64`, .NET 11 managed Native AOT. Windows Web
+  Native AOT is separately qualified; Linux Web is not implied by the core video result.
+- macOS, Linux ARM/musl/32-bit, GPU/HW decode, and stable `25–30 FPS` remain unsupported until
+  separately measured and accepted.
 
 This document is the implementation contract. Public contracts, ownership, state transitions,
 queue policy, reconnect ordering, package payload, and Native AOT boundaries are frozen here.
 
 ## Decision
 
-Video support uses maintainer-provided FFmpeg 7.1.1 shared libraries for `win-x64`. The runtime
-never downloads, builds, or discovers FFmpeg. It never launches `ffmpeg.exe` or `ffprobe.exe`,
-never reads a system FFmpeg configuration, and never searches `PATH` for an FFmpeg DLL.
+Video support uses maintainer-provided FFmpeg 7.1.1 shared libraries for `win-x64` and
+`linux-x64`. The runtime never downloads, builds, or discovers FFmpeg. It never launches a CLI,
+never reads a system FFmpeg configuration, and never searches `PATH` for a native library.
 
 The managed adapter calls the prebuilt libav exports directly with source-generated
 `LibraryImport`. There is no repository-owned C ABI, no custom `maomi_ffmpeg` shim, no
@@ -44,7 +47,7 @@ encoded image file / bytes / stream
 
 local MP4/MKV or configured RTSP/TCP
   -> Maomi.LLM.Runtime.Vision.Video.FFmpeg
-  -> exact win-x64 libav payload
+  -> exact host win-x64/linux-x64 libav payload
   -> managed IYoloVideoSource adapter
   -> exact owned RGB24 YoloVideoFrame + PTS + arrival ticks + epoch
   -> bounded sampling and queue
@@ -71,8 +74,8 @@ encoded-image convenience.
 - `Maomi.LLM.Runtime.Vision.Video.FFmpeg`
   - MP4/MKV H.264/H.265 software decode, RGB24 conversion, rotation/SAR correction,
     bounded scaling, and RTSP/TCP reconnect;
-  - direct source-generated libav interop, exact RID loader, and packaged `win-x64` native
-    assets;
+  - direct source-generated libav interop, exact RID loader, and packaged `win-x64`/`linux-x64`
+    native assets;
   - low-level video source and FFmpeg option contracts only; no model extension type;
   - `net8.0`–`net11.0`, Native AOT compatible.
 - `Maomi.LLM.Runtime.Vision.Yolo.Media`
@@ -95,7 +98,7 @@ encoded-image convenience.
   segmentation, OBB, and multi-model fan-out.
 - Cross-process durable replay, database queues, restart recovery, distributed workers, and
   process migration.
-- Linux, macOS, ARM, 32-bit, Web RTSP hostname resolution, and full-resolution 4K inference.
+- macOS, Linux ARM/musl/32-bit, Web RTSP hostname resolution, and full-resolution 4K inference.
 - A stable managed-AOT `25–30 FPS` claim without passed paired evidence.
 
 ### Performance boundary
@@ -172,6 +175,8 @@ src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/
     AvSafeHandles.cs
     FfmpegInterruptCallback.cs
     FfmpegNativeLibrary.cs
+    FfmpegLinuxNativeLibrary.cs
+    FfmpegLinuxElf.cs
     FfmpegAbiConstants.g.cs
   runtimes/win-x64/native/
     avformat-61.dll
@@ -180,10 +185,18 @@ src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/
     swscale-8.dll
     swresample-5.dll
     FFMPEG-VENDOR-MANIFEST.json
+  runtimes/linux-x64/native/
+    libavformat.so.61
+    libavcodec.so.61
+    libavutil.so.59
+    libswscale.so.8
+    libswresample.so.5
+    FFMPEG-VENDOR-MANIFEST.json
   buildTransitive/Maomi.LLM.Runtime.Vision.Video.FFmpeg.targets
   notices/
     FFMPEG-COPYRIGHT.txt
     FFMPEG-SOURCE-OFFER.md
+    FFMPEG-LINUX-SOURCE-OFFER.md
     LGPL-3.0-or-later.txt
     GPL-3.0-or-later.txt
 
@@ -194,8 +207,11 @@ src/Maomi.LLM.Runtime.Vision.Yolo.Media/
 
 tools/video/
   ffmpeg-vendor.lock.json
+  ffmpeg-vendor-linux-x64.lock.json
+  ffmpeg-vendor-linux-x64.design.md
   ingest-ffmpeg-vendor.ps1
   verify-ffmpeg-vendor.ps1
+  verify-ffmpeg-vendor-linux.ps1
   fixture-source-profile.json
   test-yolo-video-package.ps1
   run-yolo-video-benchmark.ps1
@@ -822,17 +838,18 @@ auto-generated bindings for unrelated libav APIs.
   `receive_frame`.
 - `swscale-8`: version, scaler context allocation/free, and `sws_scale`.
 
-Exports are declared individually with `LibraryImport`, Windows C `__cdecl`, explicit unmanaged
-calling convention, UTF-8 byte buffers where strings cross the boundary, and no dynamic
-marshalling. The project enables Native AOT compatibility and does not use `DllImport` or
-runtime code generation.
+Exports are declared individually with `LibraryImport`, the host C `cdecl` convention, explicit
+unmanaged calling conventions, UTF-8 byte buffers where strings cross the boundary, and no dynamic
+marshalling. Linux loader-specific imports pin `libc`/`libdl.so.2`. The project enables Native AOT
+compatibility and does not use `DllImport` or runtime code generation.
 
 ### Pinned partial layout
 
 The vendor ABI identity pins FFmpeg 7.1.1 and the exact shared-library ABI majors:
-`avformat-61`, `avcodec-61`, `avutil-59`, and `swscale-8`. `ffmpeg-vendor.lock.json` records
-the packed API version integer reported by each library, the approved source revision/configure
-identity, and every required field offset and size for these partial managed structures:
+`avformat-61`, `avcodec-61`, `avutil-59`, `swscale-8`, and `swresample-5`.
+`ffmpeg-vendor.lock.json` and `ffmpeg-vendor-linux-x64.lock.json` separately record the packed API
+versions, source/configure identity, exports, hashes, and every required field offset and size for
+these partial managed structures:
 
 - `AVRational` and `AVIOInterruptCB`;
 - `AVFormatContext`: `interrupt_callback`, stream array, stream count, and format flags;
@@ -875,24 +892,21 @@ and never claims release early. There is no managed thread abort.
 
 ### Native library resolution
 
-The package target copies the hash-admitted native files to one exact directory under the app
-output: `runtimes/win-x64/native/`. `FfmpegNativeLibrary` installs an assembly import resolver
-and loads only absolute paths under that exact RID root.
+The transitive package target copies only the selected host RID to `runtimes/<rid>/native/`.
+`FfmpegNativeLibrary` dispatches to the Windows loader or `FfmpegLinuxNativeLibrary`; neither path
+discovers another RID or falls through to an ordinary system-library search.
 
-Before resolving any import it:
+Both loaders first require the host RID, exact manifest, case-sensitive file set, byte lengths, and
+SHA-256. Windows validates the locked PE dependency graph and loads the exact admitted handles.
+Linux locks the exact five SO files and manifest, validates ELF/SONAME/`DT_NEEDED`/dynamic export
+counts, loads through `/proc/self/fd/N`, canonicalizes the `dladdr` path through the locked
+descriptor, and verifies every admitted mapping is under the exact RID root. The Linux path then
+uses the assembly import resolver only for the already-loaded logical and SONAME handles.
 
-1. verifies the host RID is `win-x64`;
-2. verifies that the exact manifest exists at the RID root;
-3. verifies each admitted file's byte length and SHA-256;
-4. recursively validates the non-system dependency graph in lock order;
-5. preloads only the admitted dependency graph in topological order;
-6. calls the version/export probe;
-7. returns a preloaded exact handle for `avformat-61`, `avcodec-61`, `avutil-59`, or `swscale-8`.
-
-The resolver never returns `null`, never probes `PATH`, never uses a system DLL directory, and
-never tries an alternate RID. A package, manifest, hash, graph, or export mismatch throws a
-redacted `AbiMismatch/false` before source use. Consumer tests enumerate loaded PE modules and
-require every admitted module to be under the publish RID root with the locked hash.
+The loader never probes `PATH`, never uses a system FFmpeg search, and never tries an alternate
+RID. A package, manifest, hash, ELF/PE graph, path, or export mismatch throws redacted
+`AbiMismatch/false` before source use. Package consumers require every published native module to
+be in the selected RID root with the locked bytes and require the other RID to be absent.
 
 ### Direct libav outcome mapping
 
@@ -1285,9 +1299,10 @@ arbitrary server URL is embedded in repository code.
 
 ## Maintainer-only vendor input gate
 
-`tools/video/ingest-ffmpeg-vendor.ps1` is a maintainer operation. It accepts an explicit local ZIP
-path, rejects URL/network input, and reads `tools/video/ffmpeg-vendor.lock.json`. It never runs
-during restore, build, package consumption, Web startup, or runtime source opening.
+The `tools/video/ingest-ffmpeg-vendor.ps1` and Linux verifier flows are maintainer operations. They
+accept explicit local archives, reject URL/network input, and read their separate Windows or Linux
+lock. They never run during restore, build, package consumption, Web startup, or runtime source
+opening. No repository task builds FFmpeg.
 
 The lock uses legal/package schema and profile version 2 and contains only exact values:
 
@@ -1295,9 +1310,9 @@ The lock uses legal/package schema and profile version 2 and contains only exact
 - FFmpeg `7.1.1`, shared-library majors, packed libav API integers, and configure/capability
   fingerprint;
 - required and forbidden exports for each library;
-- exact payload relative path, x64 PE machine, byte length, and SHA-256 for each admitted DLL
-  and legal evidence file;
-- the recursive PE dependency graph, including the only admitted non-system dependencies;
+- exact payload relative path, x64 PE/ELF identity, byte length, and SHA-256 for every admitted
+  native and legal evidence file;
+- the recursive platform dependency graph, including admitted non-system dependencies;
 - exact partial-struct sizes/offsets and call convention used by `LibraryImport`;
 - LGPL 3.0-or-later, GPL 3.0-or-later, copyright, three-year source-offer, full source
   revision, build configuration, vendor archive, dependency/toolchain evidence, and
@@ -1305,17 +1320,19 @@ The lock uses legal/package schema and profile version 2 and contains only exact
 - a package manifest hash binding the values to runtime `FFMPEG-VENDOR-MANIFEST.json`.
 
 The exact case-sensitive legal payload paths are `notices/FFMPEG-COPYRIGHT.txt`,
-`notices/FFMPEG-SOURCE-OFFER.md`, `notices/LGPL-3.0-or-later.txt`, and
-`notices/GPL-3.0-or-later.txt`. The version 2 vendor lock and package manifest use those
-same names; aliases or differently cased entries are rejected.
+`notices/FFMPEG-SOURCE-OFFER.md`, `notices/FFMPEG-LINUX-SOURCE-OFFER.md`,
+`notices/LGPL-3.0-or-later.txt`, and `notices/GPL-3.0-or-later.txt`. The separate source offers
+identify the Windows and Linux corresponding-source boundaries; aliases or differently cased
+entries are rejected.
 
 `ingest-ffmpeg-vendor.ps1` validates the local ZIP, verifies x64 PE, closed dependency graph,
 required exports, decoder/configuration capability, LGPLv3/GPLv3 profile evidence, and absence of
 `.exe`, static libraries, installers, scripts, drivers, wildcard entries, network dependencies,
-or unlisted files. It then copies only lock-admitted DLL/legal files into the package payload and
-emits `FfmpegAbiConstants.g.cs`. The GPLv3 notice is a separately sourced legal artifact, while the
-LGPLv3 notice remains byte-identical to the vendor archive license. The tool never contacts the
-network.
+or unlisted files. The Windows ingest copies only lock-admitted DLL/legal files into the package
+payload and emits `FfmpegAbiConstants.g.cs`; the Linux verifier applies the same exact-set checks
+to the prebuilt SO payload without compiling FFmpeg. The GPLv3 notice is a separately sourced legal
+artifact, while the LGPLv3 notice remains byte-identical to the vendor archive license. The tools
+never contact the network.
 
 `verify-ffmpeg-vendor.ps1` repeats the checks against the committed repository payload. Vendor
 tests mutate each negative condition independently: ZIP hash, PE machine, one missing/extra
@@ -1323,13 +1340,12 @@ dependency, missing export, wrong capability, license/source-offer evidence, exe
 library, wildcard, unlisted file, and network URL. No CMake, Ninja, compiler, configure, source
 checkout, or rebuild step exists.
 
-The package contains five separate dynamically linked FFmpeg libraries, the exact vendor manifest,
-and the four-file legal payload. A consumer may replace the complete shared-library set with
-compatible ABI-equivalent binaries under the documented relink boundary. `FFMPEG-SOURCE-OFFER.md`
-is a written offer valid for at least three years after each applicable non-source distribution and
-points to the official exact revision and vendor release. It explicitly records that the embedded
-configuration command does not prove dependency or toolchain revisions. The application has no
-legal/media download step at runtime.
+The package contains five separate dynamically linked FFmpeg libraries and one exact manifest for
+each of `win-x64` and `linux-x64`, plus the five-file legal payload. A consumer may replace a
+complete RID-specific shared-library set with compatible ABI-equivalent binaries under the
+documented relink boundary. Each source-offer file is valid for at least three years after the
+applicable non-source distribution and points to the exact revision and vendor release. The
+application has no legal/media download step at runtime.
 
 ## Acceptance fixtures and package evidence
 
@@ -1369,7 +1385,7 @@ adapter; a self-comparison that bypasses `Maomi.LLM.Image` does not satisfy this
 
 Package consumers receive an explicit model directory, model hash/length, exact package version
 and single local source, isolated NuGet config/cache, exact fixture hashes, and a fresh
-publish directory. Tests hash the nupkg, managed assemblies, manifests, DLLs, and notices, reject
+publish directory. Tests hash the nupkg, managed assemblies, manifests, native modules, and notices, reject
 extra payload, preload only the package graph, and assert every loaded module is inside the
 publish RID root. Each primary fixture runs exactly once through all 60 frames; every RGB hash
 and box is compared. A sample-only or self-parity-only pass is insufficient.
@@ -1436,8 +1452,8 @@ Release qualification requires:
 
 - H.264/H.265 file all-frame RGB hash and box correctness;
 - RTSP scripted frame correctness and cancellation;
-- one `win-x64` Native AOT consumer;
-- one isolated package consumer with exact-loaded-module proof;
+- one `win-x64` and one `linux-x64` Native AOT consumer;
+- isolated package consumers for both RIDs with exact-loaded-module proof;
 - Web upload and configured-live tests;
 - paired managed CPU JIT and managed AOT reports with phase instrumentation;
 - a required 10-minute short reconnect/ownership soak; and
@@ -1452,14 +1468,14 @@ No tooling emits a `25–30 FPS` promise. AOT/JIT results use fresh processes an
 model, fixture, package, source-lock, RID, SDK/ILC/CPU/GC, phase, count, ownership, and working-
 set fields.
 
-The accepted evidence and retained failures are catalogued in
-[`yolo-video-win-x64`](../benchmarks/yolo-video-win-x64/README.md). Complete evidence is separated
-into three claims: frozen-fixture managed JIT/AOT qualification, real-model managed-JIT direct/video
-parity, and real-model Native AOT diagnosis. A timed-out real-model AOT process remains a failed
-diagnostic and never implies completion, throughput, or real-time suitability. The host reports
-AVX2/FMA support, but no `win-x64` Native AOT binary may inherit a performance claim solely from
-that CPU capability; publication must record the actual `-p:IlcInstructionSet=native` setting and
-the resulting report.
+The accepted evidence and retained failures are catalogued by RID in
+[`yolo-video-win-x64`](../benchmarks/yolo-video-win-x64/README.md) and
+[`yolo-video-linux-x64`](../benchmarks/yolo-video-linux-x64/README.md). Complete evidence separates
+frozen-fixture JIT/AOT qualification, real-model direct/video parity, package consumers, and
+platform-specific loader evidence. A timed-out Windows real-model AOT process remains a failed
+diagnostic and never implies completion, throughput, or real-time suitability. No Native AOT binary
+may inherit a performance claim from reported AVX2/FMA alone; publication records the actual
+instruction-set setting and report.
 
 ## Implementation-ready checklist
 
@@ -1470,8 +1486,8 @@ the resulting report.
 - [ ] Contract, owner, one-shot, queue, sampler, reconnect, PTS, age, and teardown tests pass.
 - [ ] Direct libav imports are source-generated, AOT-safe, narrow, and layout/version/export
       locked; no C shim or FFmpeg.AutoGen exists.
-- [ ] Loader hashes and loads only the package's exact `runtimes/win-x64/native` graph.
-- [ ] Maintainer local ZIP gate verifies x64 PE, graph, exports/capabilities, license/source
+- [ ] Loader hashes and loads only the selected RID's exact `runtimes/<rid>/native` graph.
+- [ ] Maintainer archive gates verify x64 PE/ELF, graph, exports/capabilities, license/source
       offer, and no executables/static libraries/network input.
 - [ ] `Yolo.Media` convenience APIs forward events and clean up iterator, video session, and
       source; the caller-owned model remains valid until caller disposal.
@@ -1479,14 +1495,14 @@ the resulting report.
 - [ ] Image, MP4/MKV, RTSP/TCP, Web upload, and configured-live examples build and run.
 - [ ] H.264/H.265 all-frame hashes/boxes and RTSP packet/frame manifests pass.
 - [ ] Web admission, NDJSON, SSE replay, stop intent, deadline, host shutdown, and bounds pass.
-- [ ] One package consumer, one AOT consumer, paired JIT/AOT CPU benchmark, required 10-minute
-      soak, and optional 60-minute release soak are evidenced.
+- [ ] Both RID package consumers, both AOT consumers, paired JIT/AOT CPU benchmarks, required
+      10-minute soak, and optional 60-minute release soak are evidenced within their stated scope.
 
 ## Release blockers
 
 1. The custom shim remains, is rebuilt, or any task introduces CMake/Ninja/compiler/source FFmpeg
    build work.
-2. The package is not self-contained with exact prebuilt `win-x64` DLLs and their legal graph.
+2. The package lacks either exact prebuilt RID graph or the corresponding legal payload.
 3. The loader can fall back to `PATH`, a system FFmpeg, another RID, or an unhashed module.
 4. Direct libav ABI, offset, version, export, capability, or Native AOT tests fail.
 5. Exact owner-frame accounting or fused borrowed-image preprocessing is bypassed.
@@ -1502,10 +1518,10 @@ the resulting report.
 
 1. Remove the committed custom ABI scaffold and obsolete untracked source-build pipeline.
 2. Add `GetImageView`, direct `Maomi.LLM.Image` dependency, and borrowed fused preprocessing.
-3. Ingest and verify the maintainer-provided, hash-locked FFmpeg 7.1.1 payload.
-4. Pin and test the direct libav ABI, SafeHandles, loader, and AOT callback.
+3. Verify the maintainer-provided, hash-locked Windows and Linux FFmpeg 7.1.1 payloads.
+4. Pin and test the direct libav ABI, SafeHandles, both loaders, and AOT callback.
 5. Add deterministic file H.264/H.265 decoding, fixtures, and convenience file API.
 6. Add RTSP/TCP reconnect/cancellation and convenience RTSP API.
-7. Pack exact assets, prove package/AOT consumers, and add five quick-start examples.
+7. Pack exact dual-RID assets, prove package/AOT consumers on both RIDs, and add quick-start examples.
 8. Add Web upload/NDJSON, then configured stream/SSE/stop semantics.
 9. Instrument phases, run paired CPU JIT/AOT and required 10-minute soak, and record evidence.

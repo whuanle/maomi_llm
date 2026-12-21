@@ -2215,7 +2215,8 @@ function Assert-FfmpegVendorLegalPayload
     )
 
     $noticesRoot = Join-Path $ProjectRoot 'notices'
-    [string[]] $legalNames = @($Lock.legal.paths | ForEach-Object { [IO.Path]::GetFileName($_) })
+    [string[]] $legalNames = @($Lock.legal.paths | ForEach-Object { [IO.Path]::GetFileName($_) }) +
+        'FFMPEG-LINUX-SOURCE-OFFER.md'
     Assert-FfmpegVendorExactDirectoryEntries -Path $noticesRoot -ExpectedNames $legalNames -Context 'legal notices directory'
     Assert-FfmpegVendorExactStringSequence -Actual @($Lock.legal.files | ForEach-Object path) -Expected @($Lock.legal.paths) -Context 'legal file records'
     foreach ($file in $Lock.legal.files)

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "profile": "maomi-ffmpeg-linux-x64-lgpl-v1",
+  "archiveSha256": "2D3E7E1C5E960EE9424037F4A94BB17E3B1BAEAE5B948F8C1991B66C0843398D",
+  "buildIdentity": "n7.1.1-5-g276bd388f3-20250331",
+  "ffmpegVersion": "7.1.1",
+  "sourceRevision": "276bd388f33b5071799691aee6e0cd99c7133d61",
+  "architecture": "linux-x64",
+  "linkage": "shared",
+  "spdxLicense": "LGPL-3.0-or-later",
+  "libraries": [
+    {
+      "fileName": "libavformat.so.61",
+      "length": 21832640,
+      "sha256": "84E7EB7F4092DCEB4CE799E47F2E47F2D681F3FDCA3F17D618BB7A4D162DE342",
+      "soname": "libavformat.so.61",
+      "needed": ["libm.so.6", "libavcodec.so.61", "libavutil.so.59", "libdl.so.2", "libpthread.so.0", "libc.so.6", "ld-linux-x86-64.so.2", "libgcc_s.so.1"],
+      "dynamicExportCount": 159,
+      "dynamicExportSetSha256": "7DAB8008CAD81044927B472D46B21C5D2990D358E1C8D0ECAC8D7FFB4499B1E2"
+    },
+    {
+      "fileName": "libavcodec.so.61",
+      "length": 63403760,
+      "sha256": "903C3DFAA7414F3E23CB5123FB2C97AA05CD5B1547F5DB6F4E2C0126DAC60430",
+      "soname": "libavcodec.so.61",
+      "needed": ["libm.so.6", "libswresample.so.5", "libavutil.so.59", "libpthread.so.0", "libc.so.6", "ld-linux-x86-64.so.2", "libdl.so.2", "libgcc_s.so.1"],
+      "dynamicExportCount": 169,
+      "dynamicExportSetSha256": "C8907135D65671E199E766309E66D30941BB2D91C016BAE770E086D2A213C6AB"
+    },
+    {
+      "fileName": "libavutil.so.59",
+      "length": 7507640,
+      "sha256": "8F489BF1459A5F359068C3A15E5F52A7B8870B4AB2F750A0C003EE721F1F8FF3",
+      "soname": "libavutil.so.59",
+      "needed": ["libm.so.6", "libdl.so.2", "libpthread.so.0", "libc.so.6", "ld-linux-x86-64.so.2"],
+      "dynamicExportCount": 600,
+      "dynamicExportSetSha256": "2C0D4955625A56A69F7440DB4E6FE6125B5B41CA41F4761BD248246B44DA9569"
+    },
+    {
+      "fileName": "libswscale.so.8",
+      "length": 636888,
+      "sha256": "76CFBC3BC15E0980273247704A1D2320466CD263392986F514271994A1E0DF9D",
+      "soname": "libswscale.so.8",
+      "needed": ["libm.so.6", "libavutil.so.59", "libpthread.so.0", "libc.so.6"],
+      "dynamicExportCount": 32,
+      "dynamicExportSetSha256": "CA92F01BDC9E68770C063F9FE9B2D7DD5FA36020479265002EA18B8320A23C3F"
+    },
+    {
+      "fileName": "libswresample.so.5",
+      "length": 437192,
+      "sha256": "BFB10E88AEF4055B68CC07F2BE3AFC72C954058C509535CDAA7FE51739E0BE2D",
+      "soname": "libswresample.so.5",
+      "needed": ["libm.so.6", "libavutil.so.59", "libc.so.6"],
+      "dynamicExportCount": 24,
+      "dynamicExportSetSha256": "C2F0F5CD60F550F59C84FA1585B63EC48BF6BAA5A1CE8FCDC2CAA749F668B177"
+    }
+  ],
+  "configurationSha256": "FA28C2287F448FBC2DFBACE58DC53B32106A311C6BF5039403E4C2890E5CA900",
+  "requiredConfigurationTokens": ["--target-os=linux", "--arch=x86_64", "--enable-version3", "--enable-shared", "--disable-static", "--enable-libaom", "--enable-libopenh264", "--enable-vaapi"],
+  "forbiddenConfigurationTokens": ["--enable-gpl", "--enable-static"],
+  "licenseMarkers": ["libavutil license: LGPL version 3 or later", "libavcodec license: LGPL version 3 or later", "libavformat license: LGPL version 3 or later", "libswscale license: LGPL version 3 or later", "libswresample license: LGPL version 3 or later"],
+  "exportSetEncoding": "UTF-8-no-BOM, CRLF; soname<TAB>symbol<TAB>version<TAB>type<TAB>bind<TAB>visibility<TAB>index; sorted ordinal by complete row; final CRLF required",
+  "dynamicExportAllowlistSha256": "E616D3F3F26B5DBF48E424DB8CEE2FB91C2B84932E79E350BBABCA9E3A214185"
+}
