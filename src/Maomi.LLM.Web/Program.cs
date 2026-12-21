@@ -20,6 +20,10 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<ModelService>());
 builder.Services.AddSingleton<YoloModelService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<YoloModelService>());
 builder.Services.AddSingleton<YoloVideoUploadService>();
+builder.Services.AddSingleton<YoloVideoSourceConfigurationLoader>();
+builder.Services.AddSingleton<IYoloVideoLiveRunner, YoloVideoLiveRunner>();
+builder.Services.AddSingleton<YoloVideoLiveCoordinator>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<YoloVideoLiveCoordinator>());
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, WebJson.Default));
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((doc, _, _) =>
@@ -72,6 +76,7 @@ var api = app.MapGroup("/v1").WithMetadata(new Access(AdminOnly: false)).WithTag
 admin.MapGet("/models", (ModelService models) => models.List(false)).WithSummary("可部署的模型及下载进度");
 admin.MapPost("/models/{id}/{action}", (string id, string action, ModelService models) => models.Enqueue(id, action))
     .Produces(202).Produces(404).Produces(409).WithSummary("download 下载，enable 下载并加载，disable 卸载并停用");
+admin.MapYoloVideoLive();
 api.MapGet("/models", (ModelService models) => models.List(true)).WithSummary("列出已启用的模型");
 api.MapInference();
 api.MapYoloVideoUpload();

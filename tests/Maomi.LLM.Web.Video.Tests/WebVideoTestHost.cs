@@ -30,7 +30,8 @@ internal sealed class WebVideoTestHost : IAsyncDisposable
 
     internal static async Task<WebVideoTestHost> StartAsync(
         string modelDirectory,
-        IReadOnlyDictionary<string, string?>? overrides = null)
+        IReadOnlyDictionary<string, string?>? overrides = null,
+        IYoloVideoLiveRunner? liveRunner = null)
     {
         string root = Path.Combine(
             Path.GetTempPath(),
@@ -57,6 +58,14 @@ internal sealed class WebVideoTestHost : IAsyncDisposable
         builder.Services.AddHostedService(serviceProvider =>
             serviceProvider.GetRequiredService<YoloModelService>());
         builder.Services.AddSingleton<YoloVideoUploadService>();
+        builder.Services.AddSingleton<YoloVideoSourceConfigurationLoader>();
+        if (liveRunner is null)
+            builder.Services.AddSingleton<IYoloVideoLiveRunner, YoloVideoLiveRunner>();
+        else
+            builder.Services.AddSingleton(liveRunner);
+        builder.Services.AddSingleton<YoloVideoLiveCoordinator>();
+        builder.Services.AddHostedService(serviceProvider =>
+            serviceProvider.GetRequiredService<YoloVideoLiveCoordinator>());
         builder.Services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.TypeInfoResolverChain.Insert(0, WebJson.Default));
 
@@ -71,7 +80,10 @@ internal sealed class WebVideoTestHost : IAsyncDisposable
                 byte[] supplied = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
                     ? Encoding.UTF8.GetBytes(header[7..])
                     : [];
-                if (access.AdminOnly || !CryptographicOperations.FixedTimeEquals(supplied, apiKey))
+                byte[] acceptedKey = access.AdminOnly
+                    ? Encoding.UTF8.GetBytes("web-video-admin-key")
+                    : apiKey;
+                if (!CryptographicOperations.FixedTimeEquals(supplied, acceptedKey))
                 {
                     context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                     context.Response.Headers.WWWAuthenticate = "Bearer";
@@ -82,6 +94,8 @@ internal sealed class WebVideoTestHost : IAsyncDisposable
         });
         RouteGroupBuilder api = app.MapGroup("/v1").WithMetadata(new Access(AdminOnly: false));
         api.MapYoloVideoUpload();
+        RouteGroupBuilder admin = app.MapGroup("/admin").WithMetadata(new Access(AdminOnly: true));
+        admin.MapYoloVideoLive();
         app.Urls.Add("http://127.0.0.1:0");
         await app.StartAsync();
 
@@ -97,6 +111,16 @@ internal sealed class WebVideoTestHost : IAsyncDisposable
         var client = new HttpClient { BaseAddress = new Uri(BaseUrl) };
         client.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "web-video-api-key");
+        return client;
+    }
+
+    internal HttpClient CreateAdminClient()
+    {
+        var client = new HttpClient { BaseAddress = new Uri(BaseUrl) };
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue(
+                "Bearer",
+                "web-video-admin-key");
         return client;
     }
 
