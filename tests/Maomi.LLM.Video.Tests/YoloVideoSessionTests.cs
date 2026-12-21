@@ -555,6 +555,15 @@ internal sealed class BlockingVideoProbe : IYoloVideoSessionProbe
 
     public void BeforeDetect(long sequenceNumber)
     {
+        int borrowedCount = _borrowedImageViews.Count(
+            item => item.SequenceNumber == sequenceNumber);
+        if (borrowedCount != 1)
+        {
+            throw new InvalidOperationException(
+                $"Test assertion failed: BeforeDetect for sequence {sequenceNumber} " +
+                $"requires exactly one borrowed image view, but found {borrowedCount}.");
+        }
+
         if (sequenceNumber != _blockBeforeSequence)
             return;
         BeforeSource.TrySetResult();

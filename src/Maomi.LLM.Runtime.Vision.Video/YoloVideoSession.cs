@@ -351,6 +351,10 @@ public sealed class YoloVideoSession : IAsyncDisposable
                 return null;
             }
 
+            run.CancellationToken.ThrowIfCancellationRequested();
+            ImageView view = frame.GetImageView();
+            _probe.BorrowedImageView(
+                sequenceNumber, view.Width, view.Height, view.StrideBytes);
             _probe.BeforeDetect(sequenceNumber);
             run.CancellationToken.ThrowIfCancellationRequested();
             lock (_stateGate)
@@ -363,9 +367,6 @@ public sealed class YoloVideoSession : IAsyncDisposable
                     return null;
                 }
             }
-            ImageView view = frame.GetImageView();
-            _probe.BorrowedImageView(
-                sequenceNumber, view.Width, view.Height, view.StrideBytes);
             var image = new YoloImage(
                 view.Pixels,
                 view.Width,
