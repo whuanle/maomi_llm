@@ -3,50 +3,56 @@ namespace Maomi.LLM.Image;
 /// <summary>Decodes raster images into bounded, caller-selected packed model pixel formats.</summary>
 public static class ImageDecoder
 {
-    public static string BackendName => SkiaImageDecoderBackend.Name;
-
-    public static ImageBuffer Decode(string path,
+    public static ImageBuffer Decode(IImageDecoderBackend backend, string path,
         ImagePixelFormat destinationFormat = ImagePixelFormat.Rgb24,
         ImageDecodeOptions? options = null, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(backend);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         options = ResolveOptions(options);
         cancellationToken.ThrowIfCancellationRequested();
         using FileStream stream = File.OpenRead(path);
         RejectEncodedLength(stream.Length, options);
-        return Decode(stream, destinationFormat, options, cancellationToken);
+        return Decode(backend, stream, destinationFormat, options, cancellationToken);
     }
 
-    public static ImageBuffer Decode(byte[] encodedImage,
+    public static ImageBuffer Decode(IImageDecoderBackend backend, byte[] encodedImage,
         ImagePixelFormat destinationFormat = ImagePixelFormat.Rgb24,
         ImageDecodeOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(encodedImage);
-        return Decode(encodedImage.AsSpan(), destinationFormat, options, cancellationToken);
+        return Decode(backend, encodedImage.AsSpan(), destinationFormat, options,
+            cancellationToken);
     }
 
-    public static ImageBuffer Decode(ReadOnlyMemory<byte> encodedImage,
+    public static ImageBuffer Decode(IImageDecoderBackend backend,
+        ReadOnlyMemory<byte> encodedImage,
         ImagePixelFormat destinationFormat = ImagePixelFormat.Rgb24,
         ImageDecodeOptions? options = null, CancellationToken cancellationToken = default) =>
-        Decode(encodedImage.Span, destinationFormat, options, cancellationToken);
+        Decode(backend, encodedImage.Span, destinationFormat, options, cancellationToken);
 
-    public static ImageBuffer Decode(ReadOnlySpan<byte> encodedImage,
+    public static ImageBuffer Decode(IImageDecoderBackend backend,
+        ReadOnlySpan<byte> encodedImage,
         ImagePixelFormat destinationFormat = ImagePixelFormat.Rgb24,
         ImageDecodeOptions? options = null, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(backend);
         options = ResolveOptions(options);
         RejectEncodedLength(encodedImage.Length, options);
         _ = destinationFormat.BytesPerPixel();
         cancellationToken.ThrowIfCancellationRequested();
-        return SkiaImageDecoderBackend.Decode(encodedImage, destinationFormat, options,
+        ImageBuffer result = backend.Decode(encodedImage, destinationFormat, options,
             cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return result;
     }
 
     /// <summary>Decodes from the current position and leaves a caller-owned stream open.</summary>
-    public static ImageBuffer Decode(Stream stream,
+    public static ImageBuffer Decode(IImageDecoderBackend backend, Stream stream,
         ImagePixelFormat destinationFormat = ImagePixelFormat.Rgb24,
         ImageDecodeOptions? options = null, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(backend);
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead)
             throw new ArgumentException("The image stream must be readable.", nameof(stream));
@@ -76,7 +82,7 @@ public static class ImageDecoder
 
         if (!buffer.TryGetBuffer(out ArraySegment<byte> encoded))
             throw new InvalidOperationException("The encoded image buffer is not publicly exposed.");
-        return SkiaImageDecoderBackend.Decode(encoded.AsSpan(), destinationFormat, options,
+        return Decode(backend, encoded.AsSpan(), destinationFormat, options,
             cancellationToken);
     }
 

@@ -21,9 +21,9 @@ internal static class FfmpegImageParityTests
                 FfmpegFixtureManifestTests.Check(encoded.Length >= 8 && encoded.AsSpan(0, 8)
                     .SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
                     "Parity fixture is a PNG encoded image.");
-                ImageBuffer decoded = ImageDecoder.Decode(encoded, ImagePixelFormat.Rgb24);
+                ImageBuffer decoded = SkiaImageDecoder.Decode(encoded, ImagePixelFormat.Rgb24);
                 FfmpegFixtureManifestTests.Check(!string.IsNullOrWhiteSpace(
-                    ImageDecoder.BackendName), "Maomi.LLM.Image decoder backend is active.");
+                    SkiaImageDecoder.BackendName), "Maomi.LLM.Image decoder backend is active.");
 
                 FfmpegParityEvidence video = evidence.Single(item =>
                     item.ManifestName == manifest.Name && item.FrameNumber == parity.FrameNumber);

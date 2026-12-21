@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Maomi.LLM.Image;
@@ -5,6 +6,8 @@ using Maomi.LLM.Runtime.Models.Vision.Video;
 
 internal static class VideoImageViewTests
 {
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "The test intentionally inspects assembly dependency metadata.")]
     public static void Run()
     {
         YoloVideoFrameInfo info = VideoOwnershipTests.Frame(stride: 8);
@@ -30,6 +33,16 @@ internal static class VideoImageViewTests
         ref byte viewByte = ref MemoryMarshal.GetReference(view.Pixels);
         Check(Unsafe.AreSame(ref frameByte, ref viewByte),
             "Borrowed view aliases the owned frame buffer.");
+
+        string[] videoReferences = typeof(YoloVideoSession).Assembly.GetReferencedAssemblies()
+            .Select(reference => reference.Name)
+            .OfType<string>()
+            .ToArray();
+        Check(videoReferences.Contains("Maomi.LLM.Image", StringComparer.Ordinal),
+            "YoloVideoSession references the managed image core.");
+        Check(!videoReferences.Any(reference =>
+                reference.Contains("Skia", StringComparison.OrdinalIgnoreCase)),
+            "YoloVideoSession has no Skia dependency.");
 
         frame.Dispose();
         Expect<ObjectDisposedException>(() => frame.GetImageView());
