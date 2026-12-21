@@ -46,7 +46,7 @@ internal static class VideoImageViewTests
         Check(!videoReferences.Any(reference =>
                 reference.Contains("Skia", StringComparison.OrdinalIgnoreCase)),
             "YoloVideoSession has no Skia dependency.");
-        AssertNoForbiddenImageReferences(typeof(YoloVideoSession));
+        AssertNoForbiddenImageReferences(typeof(YoloVideoSession).Assembly);
 
         frame.Dispose();
         Expect<ObjectDisposedException>(() => frame.GetImageView());
@@ -57,10 +57,10 @@ internal static class VideoImageViewTests
 
     [UnconditionalSuppressMessage("Trimming", "IL2026",
         Justification = "The boundary test intentionally resolves IL metadata tokens.")]
-    private static void AssertNoForbiddenImageReferences(Type sessionType)
+    private static void AssertNoForbiddenImageReferences(Assembly videoAssembly)
     {
         int inspectedMethods = 0;
-        foreach (MethodBase method in GetAuditedMethods(sessionType))
+        foreach (MethodBase method in GetAuditedMethods(videoAssembly))
         {
             byte[]? il = method.GetMethodBody()?.GetILAsByteArray();
             if (il is null || il.Length == 0)
@@ -71,36 +71,24 @@ internal static class VideoImageViewTests
         }
 
         Check(inspectedMethods > 0,
-            "YoloVideoSession exposes nontrivial methods for the IL boundary audit.");
+            "The video assembly exposes nontrivial methods for the IL boundary audit.");
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "The boundary test intentionally enumerates all video assembly types.")]
     [UnconditionalSuppressMessage("Trimming", "IL2070",
-        Justification = "The boundary test intentionally reflects the runtime session type.")]
+        Justification = "The boundary test intentionally reflects every video assembly type.")]
     [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "The boundary test intentionally reflects compiler state machines.")]
-    private static IEnumerable<MethodBase> GetAuditedMethods(Type sessionType)
+        Justification = "The boundary test intentionally reflects enumerated assembly types.")]
+    private static IEnumerable<MethodBase> GetAuditedMethods(Assembly videoAssembly)
     {
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static |
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-        MethodInfo[] sessionMethods = sessionType.GetMethods(flags);
-        foreach (MethodInfo method in sessionMethods)
-            yield return method;
-        foreach (ConstructorInfo constructor in sessionType.GetConstructors(flags))
-            yield return constructor;
-
-        var inspectedStateMachines = new HashSet<Type>();
-        foreach (MethodInfo method in sessionMethods)
+        foreach (Type type in videoAssembly.GetTypes())
         {
-            StateMachineAttribute? attribute =
-                method.GetCustomAttribute<StateMachineAttribute>();
-            if (attribute is null || !inspectedStateMachines.Add(attribute.StateMachineType))
-                continue;
-
-            foreach (MethodInfo stateMethod in
-                attribute.StateMachineType.GetMethods(flags))
-                yield return stateMethod;
-            foreach (ConstructorInfo constructor in
-                attribute.StateMachineType.GetConstructors(flags))
+            foreach (MethodInfo method in type.GetMethods(flags))
+                yield return method;
+            foreach (ConstructorInfo constructor in type.GetConstructors(flags))
                 yield return constructor;
         }
     }
