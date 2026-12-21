@@ -118,6 +118,14 @@ public sealed class YoloModel : IDisposable
         }
     }
 
+    internal bool HasInferenceForTest
+    {
+        get
+        {
+            lock (_gate) return _inference is not null;
+        }
+    }
+
     internal void ReleaseSession()
     {
         IYoloInferenceModel? inference = null;

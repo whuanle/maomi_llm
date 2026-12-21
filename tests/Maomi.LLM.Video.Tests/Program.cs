@@ -3,11 +3,13 @@ if (args is not ["--contracts"] and
     not ["--image-view"] and
     not ["--managed-session"] and
     not ["--ffmpeg-fixtures"] and
+    not ["--ffmpeg-generate-rtsp-fixture"] and
+    not ["--ffmpeg-rtsp", _] and
     not ["--ffmpeg-file", _] and
     not ["--ffmpeg-abi"])
 {
     Console.Error.WriteLine(
-        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--image-view|--managed-session|--ffmpeg-fixtures|--ffmpeg-file <model-directory>|--ffmpeg-abi");
+        "Usage: Maomi.LLM.Video.Tests --contracts|--ownership-geometry|--image-view|--managed-session|--ffmpeg-fixtures|--ffmpeg-generate-rtsp-fixture|--ffmpeg-rtsp <model-directory>|--ffmpeg-file <model-directory>|--ffmpeg-abi");
     Environment.ExitCode = 2;
     return;
 }
@@ -34,6 +36,26 @@ else if (args is ["--managed-session"])
 else if (args is ["--ffmpeg-fixtures"])
 {
     FfmpegFixtureManifestTests.RunFixtures();
+}
+else if (args is ["--ffmpeg-generate-rtsp-fixture"])
+{
+    using Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLifetime
+        nativeLifetime =
+            Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLibrary.Initialize(
+                Path.Combine(AppContext.BaseDirectory, "ffmpeg"), "win-x64");
+    FfmpegRtspFixtureGenerator.Run(Environment.CurrentDirectory);
+}
+else if (args is ["--ffmpeg-rtsp", string rtspModelDirectory])
+{
+    using Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLifetime
+        nativeLifetime =
+            Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop.FfmpegNativeLibrary.Initialize(
+                Path.Combine(AppContext.BaseDirectory, "ffmpeg"), "win-x64");
+    FfmpegFixtureSet fixtures = await FfmpegFixtureManifestTests.RunAsync(rtspModelDirectory);
+    await FfmpegRtspTests.RunAsync(fixtures, rtspModelDirectory, CancellationToken.None);
+    await FfmpegRtspFailureTests.RunAsync(fixtures, CancellationToken.None);
+    await FfmpegCancellationTests.RunAsync(fixtures, rtspModelDirectory, CancellationToken.None);
+    Console.WriteLine("PASS FFmpeg RTSP reconnect and cancellation.");
 }
 else if (args is ["--ffmpeg-file", string modelDirectory])
 {

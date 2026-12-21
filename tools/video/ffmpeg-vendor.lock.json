@@ -425,6 +425,7 @@
         "fields": [
           { "name": "nb_streams", "offset": 44 },
           { "name": "streams", "offset": 48 },
+          { "name": "url", "offset": 88 },
           { "name": "duration", "offset": 104 },
           { "name": "flags", "offset": 128 },
           { "name": "interrupt_callback", "offset": 216 }
@@ -617,7 +618,7 @@
   "generated": {
     "abiConstants": {
       "path": "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegAbiConstants.g.cs",
-      "sha256": "57B5455E0788B6951658A9B93692DEDA969E5B85ED55C50960BF11C63EB72A12",
+      "sha256": "D5ECFE3232B25081FEA74B2B7601158B0CA135032121FAE7A14E8A74C7FE24DB",
       "encoding": "UTF-8-no-BOM",
       "lineEndings": "LF"
     },

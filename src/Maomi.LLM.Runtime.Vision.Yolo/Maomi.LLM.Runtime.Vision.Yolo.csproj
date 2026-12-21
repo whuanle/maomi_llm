@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Maomi.LLM.Yolo.Tests" />
+    <InternalsVisibleTo Include="Maomi.LLM.Video.Tests" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Onnx/Maomi.LLM.Runtime.Onnx.csproj" />
     <None Include="README.md" Pack="true" PackagePath="/" />

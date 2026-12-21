@@ -7,6 +7,7 @@ internal static class FfmpegFixtureManifestTests
     private static readonly string[] RequiredManifestNames =
     [
         "h264-1080p.manifest.json",
+        "h264-rtsp-60.manifest.json",
         "h265-1080p.manifest.json",
         "rotation.manifest.json",
         "sar.manifest.json",

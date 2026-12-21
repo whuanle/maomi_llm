@@ -31,6 +31,9 @@ public sealed class YoloVideoSession : IAsyncDisposable
 
     public YoloVideoStatistics Statistics => _statistics.Snapshot();
 
+    internal bool HasDetectionSessionForTest =>
+        Volatile.Read(ref _detectionSession) is not null;
+
     public async IAsyncEnumerable<YoloVideoEvent> ProcessAsync(
         IYoloVideoSource source,
         YoloVideoOptions? options = null,
@@ -458,7 +461,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
                             YoloVideoReconnectReason.ReadTimeout or
                             YoloVideoReconnectReason.OpenTimeout or
                             YoloVideoReconnectReason.EndOfStream) ||
-                        transition.RetryDelay <= TimeSpan.Zero)
+                        transition.RetryDelay < TimeSpan.Zero)
                         throw ContractViolation();
                     run.EpochValid = false;
                     run.ReconnectAttempt = transition.Attempt;

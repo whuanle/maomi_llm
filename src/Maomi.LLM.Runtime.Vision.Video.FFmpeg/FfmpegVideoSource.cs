@@ -10,58 +10,47 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
 {
     private const int Eagain = -11;
     private const int ErrorExit = -1414092869;
-    private const int AvErrorEof = -541478725;
+    private const int AvErrorEof = FfmpegErrors.EndOfFile;
     private readonly object _gate = new();
+    private readonly CancellationTokenSource _disposeCancellation = new();
     private readonly FfmpegVideoOptions _options;
-    private readonly AvFormatContextHandle _formatContext;
-    private readonly AvCodecContextHandle _codecContext;
-    private readonly AvPacketHandle _packet;
-    private readonly AvFrameHandle _frame;
-    private readonly AvInterruptHandle _interrupt;
-    private readonly FfmpegFrameConverter _converter;
-    private readonly FfmpegPts _pts = new();
-    private readonly int _streamIndex;
-    private readonly int _timeBaseNumerator;
-    private readonly int _timeBaseDenominator;
-    private readonly long? _expectedEndTimestamp;
+    private readonly FfmpegRtspOptions? _rtspOptions;
+    private readonly FfmpegRtspReconnectPolicy? _reconnectPolicy;
+    private readonly string? _rtspUrl;
+    private readonly byte[]? _rtspUrlBytes;
+    private readonly AvCodecId _codecId;
+    private FfmpegAttempt? _attempt;
     private Task? _disposeTask;
     private TaskCompletionSource? _activeReadCompletion;
+    private AvInterruptHandle? _activeInterrupt;
+    private PendingReconnect? _pendingReconnect;
     private bool _connectedEmitted;
     private bool _readActive;
-    private bool _packetNeedsSend;
-    private bool _demuxEnded;
-    private bool _flushPending;
-    private bool _decoderFlushed;
-    private bool _endOfStreamEmitted;
     private bool _disposeRequested;
     private long _sequenceNumber;
-    private long? _lastDecodedEndTimestamp;
+    private long _connectionEpoch = 0;
+    private int _reconnectAttempt;
+    private static Action? beforeReadFrameTestHook;
 
     private FfmpegVideoSource(
         FfmpegVideoOptions options,
         YoloVideoSourceInfo info,
-        AvFormatContextHandle formatContext,
-        AvCodecContextHandle codecContext,
-        AvPacketHandle packet,
-        AvFrameHandle frame,
-        AvInterruptHandle interrupt,
-        FfmpegFrameConverter converter,
-        int streamIndex,
-        AvRational timeBase,
-        long? expectedEndTimestamp)
+        FfmpegAttempt attempt,
+        AvCodecId codecId,
+        FfmpegRtspOptions? rtspOptions = null,
+        string? rtspUrl = null,
+        byte[]? rtspUrlBytes = null)
     {
         _options = options;
         Info = info;
-        _formatContext = formatContext;
-        _codecContext = codecContext;
-        _packet = packet;
-        _frame = frame;
-        _interrupt = interrupt;
-        _converter = converter;
-        _streamIndex = streamIndex;
-        _timeBaseNumerator = timeBase.Num;
-        _timeBaseDenominator = timeBase.Den;
-        _expectedEndTimestamp = expectedEndTimestamp;
+        _attempt = attempt;
+        _codecId = codecId;
+        _rtspOptions = rtspOptions;
+        _rtspUrl = rtspUrl;
+        _rtspUrlBytes = rtspUrlBytes;
+        _reconnectPolicy = rtspOptions is null
+            ? null
+            : new FfmpegRtspReconnectPolicy(rtspOptions);
     }
 
     public YoloVideoSourceInfo Info { get; }
@@ -86,21 +75,69 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         }
     }
 
+    public static ValueTask<FfmpegVideoSource> ConnectRtspAsync(
+        Uri uri,
+        FfmpegRtspOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return ValueTask.FromResult(ConnectRtsp(uri, options, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            return ValueTask.FromException<FfmpegVideoSource>(
+                new OperationCanceledException(cancellationToken));
+        }
+        catch (Exception error)
+        {
+            return ValueTask.FromException<FfmpegVideoSource>(error);
+        }
+    }
+
     public ValueTask<YoloVideoReadResult> ReadAsync(
         CancellationToken cancellationToken = default)
     {
         BeginRead(cancellationToken);
+        bool asynchronous = false;
         try
         {
-            using var timeoutCancellation = CancellationTokenSource
-                .CreateLinkedTokenSource(cancellationToken);
-            timeoutCancellation.CancelAfter(_options.ReadTimeout);
-            using CancellationTokenRegistration registration =
-                timeoutCancellation.Token.Register(Interrupt);
-            YoloVideoReadResult result = ReadCore(
-                cancellationToken, timeoutCancellation.IsCancellationRequested,
-                timeoutCancellation.Token);
-            return ValueTask.FromResult(result);
+            if (!_connectedEmitted)
+            {
+                _connectedEmitted = true;
+                return ValueTask.FromResult(
+                    YoloVideoReadResult.FromTransition(new YoloVideoSourceTransition(
+                        YoloVideoReadKind.Connected,
+                        0,
+                        0,
+                        YoloVideoReconnectReason.None,
+                        TimeSpan.Zero)));
+            }
+
+            if (_pendingReconnect is PendingReconnect reconnect)
+            {
+                asynchronous = true;
+                return CompleteReconnectAsync(reconnect, cancellationToken);
+            }
+
+            FfmpegAttempt attempt = _attempt ?? throw InvalidState();
+            try
+            {
+                return ValueTask.FromResult(ReadAttempt(attempt, cancellationToken));
+            }
+            catch (RtspEndOfStream error)
+            {
+                return ValueTask.FromResult(ScheduleReconnect(
+                    error.NativeStatus, YoloVideoReconnectReason.EndOfStream));
+            }
+            catch (FfmpegVideoException error) when (
+                FfmpegErrors.TryGetRtspReconnectReason(
+                    error, opening: false, out YoloVideoReconnectReason reason) &&
+                _rtspOptions is not null)
+            {
+                return ValueTask.FromResult(
+                    ScheduleReconnect(error.NativeStatus, reason));
+            }
         }
         catch (Exception error)
         {
@@ -108,22 +145,65 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         }
         finally
         {
-            _interrupt.Reset();
+            if (!asynchronous)
+                CompleteRead();
+        }
+    }
+
+    private async ValueTask<YoloVideoReadResult> CompleteReconnectAsync(
+        PendingReconnect reconnect,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReconnectAsync(reconnect, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
             CompleteRead();
         }
     }
 
     public ValueTask DisposeAsync()
     {
+        Task disposeTask;
         lock (_gate)
         {
             if (_disposeTask is not null)
                 return new ValueTask(_disposeTask);
             _disposeRequested = true;
-            _interrupt.Interrupt();
+            _activeInterrupt?.Interrupt();
+            _disposeCancellation.Cancel();
             Task activeRead = _activeReadCompletion?.Task ?? Task.CompletedTask;
-            _disposeTask = CompleteDisposeAsync(activeRead);
-            return new ValueTask(_disposeTask);
+            disposeTask = CompleteDisposeAsync(activeRead);
+            _disposeTask = disposeTask;
+        }
+        return new ValueTask(disposeTask);
+    }
+
+    internal static void SetBeforeReadFrameTestHook(Action? hook) =>
+        Interlocked.Exchange(ref beforeReadFrameTestHook, hook);
+
+    internal bool HasAttemptForTest
+    {
+        get
+        {
+            lock (_gate) return _attempt is not null;
+        }
+    }
+
+    internal FfmpegAttemptHandles CaptureAttemptHandlesForTest()
+    {
+        lock (_gate)
+        {
+            FfmpegAttempt attempt = _attempt ?? throw InvalidState();
+            return new FfmpegAttemptHandles(
+                attempt.FormatContext,
+                attempt.CodecContext,
+                attempt.Packet,
+                attempt.Frame,
+                attempt.Interrupt);
         }
     }
 
@@ -160,6 +240,60 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
             throw IoError(0);
         }
 
+        FfmpegAttempt attempt = OpenAttempt(
+            fullPath, options, cancellationToken, rtspUrl: null,
+            publishInterrupt: null, clearInterrupt: null);
+        return new FfmpegVideoSource(
+            options, attempt.Info, attempt, attempt.CodecId);
+    }
+
+    private static FfmpegVideoSource ConnectRtsp(
+        Uri uri,
+        FfmpegRtspOptions? options,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        options ??= new FfmpegRtspOptions();
+        try
+        {
+            options.Validate();
+        }
+        catch (ArgumentException)
+        {
+            throw InvalidArgument();
+        }
+        if (uri is null || !uri.IsAbsoluteUri)
+            throw InvalidArgument();
+        string url = uri.OriginalString;
+        if (!url.StartsWith("rtsp://", StringComparison.Ordinal) ||
+            !string.Equals(uri.Scheme, "rtsp", StringComparison.Ordinal) ||
+            uri.Fragment.Length != 0 || string.IsNullOrEmpty(uri.Host) ||
+            url.Contains('\0'))
+        {
+            throw InvalidArgument();
+        }
+        if (FfmpegNativeLibrary.ActiveLifetimeCount <= 0)
+            throw AbiMismatch();
+
+        byte[] urlBytes = Encoding.UTF8.GetBytes(url);
+        if (urlBytes.Length == 0 || urlBytes.Length > 4096)
+            throw InvalidArgument();
+        FfmpegAttempt attempt = OpenAttempt(
+            url, options.Decoder, cancellationToken, urlBytes,
+            publishInterrupt: null, clearInterrupt: null);
+        return new FfmpegVideoSource(
+            options.Decoder, attempt.Info, attempt, attempt.CodecId,
+            options, url, urlBytes);
+    }
+
+    private static FfmpegAttempt OpenAttempt(
+        string input,
+        FfmpegVideoOptions options,
+        CancellationToken cancellationToken,
+        byte[]? rtspUrl,
+        Action<AvInterruptHandle>? publishInterrupt,
+        Action<AvInterruptHandle>? clearInterrupt)
+    {
         AvFormatContextHandle? formatContext = null;
         AvCodecContextHandle? codecContext = null;
         AvPacketHandle? packet = null;
@@ -170,7 +304,9 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         try
         {
             interrupt = new AvInterruptHandle();
-            formatContext = OpenFormat(fullPath, options, cancellationToken, interrupt);
+            publishInterrupt?.Invoke(interrupt);
+            formatContext = OpenFormat(
+                input, options, cancellationToken, interrupt, rtspUrl);
             SelectedStream selected = SelectVideoStream(formatContext);
             FfmpegGeometryPlan geometry = FfmpegGeometry.Create(
                 new FfmpegEncodedGeometry(
@@ -186,16 +322,14 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
             if (packet.IsInvalid || frame.IsInvalid)
                 throw LimitExceeded(0);
             converter = new FfmpegFrameConverter(geometry, options.MaximumFrameBytes);
-
+            AvRational frameRate = GetFrameRateRational(
+                selected.Stream, selected.Parameters);
             var info = new YoloVideoSourceInfo(
                 geometry.Geometry,
-                geometry.Geometry.PixelExtentBytes,
-                GetFrameRate(selected.Stream, selected.Parameters),
+                options.MaximumFrameBytes,
+                GetFrameRate(frameRate),
                 GetDuration(formatContext, selected.Stream));
-            long? expectedEnd = GetExpectedEnd(selected.Stream);
-            var source = new FfmpegVideoSource(
-                options,
-                info,
+            var attempt = new FfmpegAttempt(
                 formatContext,
                 codecContext,
                 packet,
@@ -203,13 +337,19 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
                 interrupt,
                 converter,
                 selected.Index,
+                selected.Parameters.CodecId,
                 selected.Stream.TimeBase,
-                expectedEnd);
+                frameRate,
+                GetExpectedEnd(selected.Stream),
+                info,
+                rtspUrl is not null);
             transferred = true;
-            return source;
+            return attempt;
         }
         finally
         {
+            if (interrupt is not null)
+                clearInterrupt?.Invoke(interrupt);
             if (!transferred)
             {
                 converter?.Dispose();
@@ -226,7 +366,8 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         string path,
         FfmpegVideoOptions options,
         CancellationToken cancellationToken,
-        AvInterruptHandle interrupt)
+        AvInterruptHandle interrupt,
+        byte[]? rtspUrl)
     {
         byte[] pathBytes = Encoding.UTF8.GetBytes(path + '\0');
         nint dictionary = 0;
@@ -239,6 +380,12 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
                 &dictionary,
                 "analyzeduration",
                 options.MaximumAnalyzeDurationMilliseconds * 1000L);
+            if (rtspUrl is not null)
+            {
+                SetOpenOptionText(&dictionary, "rtsp_transport", "tcp");
+                SetOpenOptionText(&dictionary, "protocol_whitelist", "rtsp,tcp");
+                SetOpenOptionText(&dictionary, "format_whitelist", "rtsp");
+            }
 
             cancellationToken.ThrowIfCancellationRequested();
             context = AvFormatContextHandle.Allocate();
@@ -262,12 +409,14 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
                     status,
                     cancellationToken,
                     timeoutCancellation.IsCancellationRequested,
-                    static code => DemuxError(code));
+                    static code => FfmpegErrors.Demux(code));
             if (context.IsInvalid)
                 throw FormatError(0);
             cancellationToken.ThrowIfCancellationRequested();
             if (timeoutCancellation.IsCancellationRequested)
                 throw Timeout(0);
+            if (rtspUrl is not null)
+                VerifyFormatUrl(context, rtspUrl);
             status = AvFormatNative.FindStreamInfo(context, 0);
             if (status < 0)
                 ThrowCancellationOrError(
@@ -278,6 +427,8 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
             cancellationToken.ThrowIfCancellationRequested();
             if (timeoutCancellation.IsCancellationRequested)
                 throw Timeout(0);
+            if (rtspUrl is not null)
+                VerifyFormatUrl(context, rtspUrl);
             transferred = true;
             return context;
         }
@@ -296,6 +447,24 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         byte[] nameBytes = Encoding.UTF8.GetBytes(name + '\0');
         byte[] valueBytes = Encoding.UTF8.GetBytes(
             value.ToString(System.Globalization.CultureInfo.InvariantCulture) + '\0');
+        fixed (byte* nativeName = nameBytes)
+        fixed (byte* nativeValue = valueBytes)
+        {
+            if (AvUtilNative.SetDictionaryValue(
+                    dictionary, nativeName, nativeValue, 0) < 0)
+            {
+                throw LimitExceeded(0);
+            }
+        }
+    }
+
+    private static unsafe void SetOpenOptionText(
+        nint* dictionary,
+        string name,
+        string value)
+    {
+        byte[] nameBytes = Encoding.UTF8.GetBytes(name + '\0');
+        byte[] valueBytes = Encoding.UTF8.GetBytes(value + '\0');
         fixed (byte* nativeName = nameBytes)
         fixed (byte* nativeValue = valueBytes)
         {
@@ -462,14 +631,22 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
     private static double? GetFrameRate(
         in AvStream stream,
         in AvCodecParameters parameters)
+        => GetFrameRate(GetFrameRateRational(stream, parameters));
+
+    private static AvRational GetFrameRateRational(
+        in AvStream stream,
+        in AvCodecParameters parameters)
     {
         AvRational rate = stream.AverageFrameRate;
         if (rate.Num <= 0 || rate.Den <= 0)
             rate = parameters.FrameRate;
-        if (rate.Num <= 0 || rate.Den <= 0)
-            return null;
-        return (double)rate.Num / rate.Den;
+        return rate;
     }
+
+    private static double? GetFrameRate(AvRational rate) =>
+        rate.Num > 0 && rate.Den > 0
+            ? (double)rate.Num / rate.Den
+            : null;
 
     private static TimeSpan? GetDuration(
         AvFormatContextHandle formatContext,
@@ -526,43 +703,150 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         context->InterruptCallback.Opaque = interrupt.DangerousGetHandle();
     }
 
+    private static unsafe void VerifyFormatUrl(
+        AvFormatContextHandle formatContext,
+        ReadOnlySpan<byte> expected)
+    {
+        AvFormatContext* context = GetContext(formatContext);
+        byte* actual = (byte*)context->Url;
+        if (actual is null || expected.Length == 0 || expected.Length > 4096)
+            throw UnsupportedFormatChange();
+        for (int index = 0; index <= expected.Length; index++)
+        {
+            byte value = actual[index];
+            if (value == 0)
+            {
+                if (index == expected.Length)
+                    return;
+                throw UnsupportedFormatChange();
+            }
+            if (index == expected.Length || value != expected[index])
+                throw UnsupportedFormatChange();
+        }
+    }
+
+    private async ValueTask<YoloVideoReadResult> ReconnectAsync(
+        PendingReconnect reconnect,
+        CancellationToken callerToken)
+    {
+        try
+        {
+            using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(
+                callerToken, _disposeCancellation.Token);
+            await Task.Delay(reconnect.Delay, linkedCancellation.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (callerToken.IsCancellationRequested)
+        {
+            callerToken.ThrowIfCancellationRequested();
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            ThrowIfDisposed();
+            throw;
+        }
+
+        ThrowIfDisposed();
+        FfmpegAttempt? previous = _attempt;
+        _attempt = null;
+        previous?.Dispose();
+
+        FfmpegAttempt replacement;
+        try
+        {
+            replacement = OpenAttempt(
+                _rtspUrl!,
+                _options,
+                callerToken,
+                _rtspUrlBytes,
+                PublishActiveInterrupt,
+                ClearActiveInterrupt);
+        }
+        catch (FfmpegVideoException error)
+        {
+            ThrowIfDisposed();
+            if (FfmpegErrors.TryGetRtspReconnectReason(
+                    error, opening: true, out YoloVideoReconnectReason reason))
+            {
+                return ScheduleReconnect(error.NativeStatus, reason);
+            }
+            throw;
+        }
+
+        try
+        {
+            ThrowIfDisposed();
+            if (replacement.CodecId != _codecId ||
+                replacement.Info.Geometry != Info.Geometry)
+            {
+                throw UnsupportedFormatChange();
+            }
+            if (_connectionEpoch == long.MaxValue)
+                throw FormatError(0);
+        }
+        catch
+        {
+            replacement.Dispose();
+            throw;
+        }
+
+        _attempt = replacement;
+        _pendingReconnect = null;
+        _connectionEpoch++;
+        return YoloVideoReadResult.FromTransition(new YoloVideoSourceTransition(
+            YoloVideoReadKind.Reconnected,
+            _connectionEpoch,
+            reconnect.Attempt,
+            YoloVideoReconnectReason.None,
+            TimeSpan.Zero));
+    }
+
+    private YoloVideoReadResult ReadAttempt(
+        FfmpegAttempt attempt,
+        CancellationToken callerToken)
+    {
+        AvInterruptHandle interrupt = attempt.Interrupt;
+        PublishActiveInterrupt(interrupt);
+        try
+        {
+            using var interruptCancellation = CancellationTokenSource
+                .CreateLinkedTokenSource(callerToken, _disposeCancellation.Token);
+            interruptCancellation.CancelAfter(_options.ReadTimeout);
+            using CancellationTokenRegistration registration =
+                interruptCancellation.Token.Register(interrupt.Interrupt);
+            return ReadCore(attempt, callerToken, interruptCancellation.Token);
+        }
+        finally
+        {
+            interrupt.Reset();
+            ClearActiveInterrupt(interrupt);
+        }
+    }
+
     private YoloVideoReadResult ReadCore(
+        FfmpegAttempt attempt,
         CancellationToken callerToken,
-        bool timedOut,
         CancellationToken interruptToken)
     {
         callerToken.ThrowIfCancellationRequested();
-        if (timedOut)
-            throw Timeout(0);
-        if (!_connectedEmitted)
-        {
-            _connectedEmitted = true;
-            return YoloVideoReadResult.FromTransition(new YoloVideoSourceTransition(
-                YoloVideoReadKind.Connected,
-                0,
-                0,
-                YoloVideoReconnectReason.None,
-                TimeSpan.Zero));
-        }
-        if (_endOfStreamEmitted)
+        ThrowReadInterruption(0, callerToken, interruptToken);
+        if (attempt.EndOfStreamEmitted)
             return YoloVideoReadResult.EndOfStream;
 
         while (true)
         {
-            callerToken.ThrowIfCancellationRequested();
-            if (interruptToken.IsCancellationRequested)
-                throw Timeout(ErrorExit);
-
-            int receiveStatus = AvCodecNative.ReceiveFrame(_codecContext, _frame);
+            ThrowReadInterruption(0, callerToken, interruptToken);
+            int receiveStatus = AvCodecNative.ReceiveFrame(
+                attempt.CodecContext, attempt.Frame);
             if (receiveStatus == 0)
             {
                 YoloVideoFrame? converted = null;
                 try
                 {
-                    converted = ConvertFrame(_frame);
-                    callerToken.ThrowIfCancellationRequested();
-                    if (interruptToken.IsCancellationRequested)
-                        throw Timeout(ErrorExit);
+                    converted = ConvertFrame(attempt, attempt.Frame);
+                    ThrowReadInterruption(ErrorExit, callerToken, interruptToken);
+                    if (_rtspOptions is not null)
+                        _reconnectAttempt = 0;
                     return YoloVideoReadResult.FromFrame(converted);
                 }
                 catch
@@ -572,48 +856,50 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
                 }
                 finally
                 {
-                    AvUtilNative.UnrefFrame(_frame);
+                    AvUtilNative.UnrefFrame(attempt.Frame);
                 }
             }
             if (receiveStatus == AvErrorEof)
             {
-                EnsureCompleteEof();
-                _endOfStreamEmitted = true;
+                EnsureCompleteEof(attempt);
+                if (_rtspOptions is not null)
+                    throw new RtspEndOfStream(AvErrorEof);
+                attempt.EndOfStreamEmitted = true;
                 return YoloVideoReadResult.EndOfStream;
             }
             if (receiveStatus != Eagain)
                 throw ReceiveCancellationOrError(
                     receiveStatus, callerToken, interruptToken);
 
-            if (_packetNeedsSend)
+            if (attempt.PacketNeedsSend)
             {
                 int sendStatus = AvCodecNative.SendPacket(
-                    _codecContext, _packet.DangerousGetHandle());
+                    attempt.CodecContext, attempt.Packet.DangerousGetHandle());
                 if (sendStatus == 0)
                 {
-                    _packetNeedsSend = false;
-                    AvCodecNative.UnrefPacket(_packet);
+                    attempt.PacketNeedsSend = false;
+                    AvCodecNative.UnrefPacket(attempt.Packet);
                     continue;
                 }
                 if (sendStatus == Eagain)
                     continue;
                 if (sendStatus == AvErrorEof)
                 {
-                    _packetNeedsSend = false;
-                    AvCodecNative.UnrefPacket(_packet);
+                    attempt.PacketNeedsSend = false;
+                    AvCodecNative.UnrefPacket(attempt.Packet);
                     continue;
                 }
                 throw ReceiveCancellationOrError(
                     sendStatus, callerToken, interruptToken);
             }
 
-            if (_flushPending)
+            if (attempt.FlushPending)
             {
-                int flushStatus = AvCodecNative.SendPacket(_codecContext, 0);
+                int flushStatus = AvCodecNative.SendPacket(attempt.CodecContext, 0);
                 if (flushStatus == 0 || flushStatus == AvErrorEof)
                 {
-                    _flushPending = false;
-                    _decoderFlushed = true;
+                    attempt.FlushPending = false;
+                    attempt.DecoderFlushed = true;
                     continue;
                 }
                 if (flushStatus == Eagain)
@@ -622,29 +908,35 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
                     flushStatus, callerToken, interruptToken);
             }
 
-            if (!_demuxEnded)
+            if (!attempt.DemuxEnded)
             {
-                int readStatus = AvFormatNative.ReadFrame(_formatContext, _packet);
+                if (_rtspUrlBytes is not null)
+                    VerifyFormatUrl(attempt.FormatContext, _rtspUrlBytes);
+                Volatile.Read(ref beforeReadFrameTestHook)?.Invoke();
+                int readStatus = AvFormatNative.ReadFrame(
+                    attempt.FormatContext, attempt.Packet);
+                if (_rtspUrlBytes is not null)
+                    VerifyFormatUrl(attempt.FormatContext, _rtspUrlBytes);
                 if (readStatus == 0)
                 {
                     unsafe
                     {
-                        AvPacket packet = *(AvPacket*)_packet.DangerousGetHandle();
+                        AvPacket packet = *(AvPacket*)attempt.Packet.DangerousGetHandle();
                         if ((packet.Flags & FfmpegAbiConstants.AvPacketFlagCorrupt) != 0)
                             throw DecodeError(0);
-                        if (packet.StreamIndex != _streamIndex)
+                        if (packet.StreamIndex != attempt.StreamIndex)
                         {
-                            AvCodecNative.UnrefPacket(_packet);
+                            AvCodecNative.UnrefPacket(attempt.Packet);
                             continue;
                         }
                     }
-                    _packetNeedsSend = true;
+                    attempt.PacketNeedsSend = true;
                     continue;
                 }
                 if (readStatus == AvErrorEof)
                 {
-                    _demuxEnded = true;
-                    _flushPending = true;
+                    attempt.DemuxEnded = true;
+                    attempt.FlushPending = true;
                     continue;
                 }
                 throw ReceiveCancellationOrError(
@@ -655,25 +947,24 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         }
     }
 
-    private unsafe YoloVideoFrame ConvertFrame(AvFrameHandle frameHandle)
+    private unsafe YoloVideoFrame ConvertFrame(
+        FfmpegAttempt attempt,
+        AvFrameHandle frameHandle)
     {
         AvFrame frame = *(AvFrame*)frameHandle.DangerousGetHandle();
         long rawTimestamp = !FfmpegPts.IsNoTimestamp(frame.BestEffortTimestamp)
             ? frame.BestEffortTimestamp
             : frame.Pts;
-        FfmpegPtsResult? timestamp = _pts.Convert(
-            rawTimestamp,
-            _timeBaseNumerator,
-            _timeBaseDenominator);
+        FfmpegPtsResult? timestamp = attempt.ConvertTimestamp(rawTimestamp);
         _sequenceNumber = checked(_sequenceNumber + 1);
         try
         {
-            YoloVideoFrame converted = _converter.Convert(
-                frameHandle, timestamp, _sequenceNumber);
+            YoloVideoFrame converted = attempt.Converter.Convert(
+                frameHandle, timestamp, _sequenceNumber, _connectionEpoch);
             if (!FfmpegPts.IsNoTimestamp(rawTimestamp))
             {
                 long duration = frame.Duration > 0 ? frame.Duration : 1;
-                _lastDecodedEndTimestamp = checked(rawTimestamp + duration);
+                attempt.LastDecodedEndTimestamp = checked(rawTimestamp + duration);
             }
             return converted;
         }
@@ -684,12 +975,12 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         }
     }
 
-    private void EnsureCompleteEof()
+    private static void EnsureCompleteEof(FfmpegAttempt attempt)
     {
-        if (!_decoderFlushed || !_demuxEnded)
+        if (!attempt.DecoderFlushed || !attempt.DemuxEnded)
             throw DecodeError(0);
-        if (_expectedEndTimestamp is long expectedEnd &&
-            (_lastDecodedEndTimestamp is not long decodedEnd || decodedEnd < expectedEnd))
+        if (attempt.ExpectedEndTimestamp is long expectedEnd &&
+            (attempt.LastDecodedEndTimestamp is not long decodedEnd || decodedEnd < expectedEnd))
         {
             throw FormatError(AvErrorEof);
         }
@@ -723,37 +1014,100 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         completion?.TrySetResult();
     }
 
-    private void Interrupt()
+    private void PublishActiveInterrupt(AvInterruptHandle interrupt)
     {
         lock (_gate)
         {
-            if (_disposeRequested || _readActive)
-                _interrupt.Interrupt();
+            if (!_readActive || _activeInterrupt is not null)
+                throw InvalidState();
+            _activeInterrupt = interrupt;
+            if (_disposeRequested)
+                interrupt.Interrupt();
         }
+    }
+
+    private void ClearActiveInterrupt(AvInterruptHandle interrupt)
+    {
+        lock (_gate)
+        {
+            if (_activeInterrupt is not null &&
+                ReferenceEquals(_activeInterrupt, interrupt))
+            {
+                _activeInterrupt = null;
+            }
+        }
+    }
+
+    private YoloVideoReadResult ScheduleReconnect(
+        int nativeStatus,
+        YoloVideoReconnectReason reason)
+    {
+        if (_rtspOptions is null || _reconnectPolicy is null)
+            throw FfmpegErrors.Demux(nativeStatus);
+        if (_reconnectAttempt == int.MaxValue)
+            throw FfmpegErrors.ReconnectAttemptsExceeded(nativeStatus);
+        int attempt = _reconnectAttempt + 1;
+        if (attempt > _rtspOptions.MaximumReconnectAttempts)
+            throw FfmpegErrors.ReconnectAttemptsExceeded(nativeStatus);
+        _reconnectAttempt = attempt;
+        TimeSpan delay = _reconnectPolicy.GetDelay(attempt);
+        _pendingReconnect = new PendingReconnect(
+            attempt, reason, delay, nativeStatus);
+        return YoloVideoReadResult.FromTransition(new YoloVideoSourceTransition(
+            YoloVideoReadKind.Reconnecting,
+            _connectionEpoch,
+            attempt,
+            reason,
+            delay));
     }
 
     private async Task CompleteDisposeAsync(Task activeRead)
     {
         await activeRead.ConfigureAwait(false);
-        _converter.Dispose();
-        _frame.Dispose();
-        _packet.Dispose();
-        _codecContext.Dispose();
-        _formatContext.Dispose();
-        _interrupt.Dispose();
+        FfmpegAttempt? attempt = _attempt;
+        _attempt = null;
+        _pendingReconnect = null;
+        try
+        {
+            attempt?.Dispose();
+        }
+        finally
+        {
+            _disposeCancellation.Dispose();
+        }
     }
 
-    private static FfmpegVideoException ReceiveCancellationOrError(
+    private FfmpegVideoException ReceiveCancellationOrError(
         int status,
         CancellationToken cancellationToken,
         CancellationToken interruptToken,
         bool demux = false)
     {
-        if (cancellationToken.IsCancellationRequested)
-            cancellationToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
+        ThrowIfDisposed();
         if (interruptToken.IsCancellationRequested)
             return Timeout(status);
-        return demux ? DemuxError(status) : DecodeError(status);
+        return demux ? FfmpegErrors.Demux(status) : DecodeError(status);
+    }
+
+    private void ThrowReadInterruption(
+        int status,
+        CancellationToken callerToken,
+        CancellationToken interruptToken)
+    {
+        callerToken.ThrowIfCancellationRequested();
+        ThrowIfDisposed();
+        if (interruptToken.IsCancellationRequested)
+            throw Timeout(status);
+    }
+
+    private void ThrowIfDisposed()
+    {
+        lock (_gate)
+        {
+            if (_disposeRequested)
+                throw new ObjectDisposedException(nameof(FfmpegVideoSource));
+        }
     }
 
     private static unsafe void ThrowCancellationOrError(
@@ -776,20 +1130,14 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
         return (AvFormatContext*)handle.DangerousGetHandle();
     }
 
-    private static FfmpegVideoException DemuxError(int status)
-    {
-        if (status is -2 or -5 or -13 or -16 or -28 or -30)
-            return IoError(status);
-        if (status == -12)
-            return LimitExceeded(status);
-        return FormatError(status);
-    }
-
     private static FfmpegVideoException InvalidArgument() =>
         new(0, YoloVideoSourceError.InvalidArgument, false);
 
     private static FfmpegVideoException AbiMismatch() =>
         new(0, YoloVideoSourceError.AbiMismatch, false);
+
+    private static FfmpegVideoException InvalidState() =>
+        new(0, YoloVideoSourceError.InvalidState, false);
 
     private static FfmpegVideoException IoError(int status) =>
         new(status, YoloVideoSourceError.IoError, false);
@@ -800,6 +1148,9 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
     private static FfmpegVideoException Unsupported(int status) =>
         new(status, YoloVideoSourceError.Unsupported, false);
 
+    private static FfmpegVideoException UnsupportedFormatChange() =>
+        new(0, YoloVideoSourceError.UnsupportedFormatChange, false);
+
     private static FfmpegVideoException FormatError(int status) =>
         new(status, YoloVideoSourceError.FormatError, false);
 
@@ -809,9 +1160,111 @@ public sealed class FfmpegVideoSource : IYoloVideoSource
     private static FfmpegVideoException LimitExceeded(int status) =>
         new(status, YoloVideoSourceError.LimitExceeded, false);
 
+    private sealed class FfmpegAttempt : IDisposable
+    {
+        private readonly FfmpegPts? _fileClock;
+        private readonly FfmpegRtspClock? _rtspClock;
+        private bool _disposed;
+
+        internal FfmpegAttempt(
+            AvFormatContextHandle formatContext,
+            AvCodecContextHandle codecContext,
+            AvPacketHandle packet,
+            AvFrameHandle frame,
+            AvInterruptHandle interrupt,
+            FfmpegFrameConverter converter,
+            int streamIndex,
+            AvCodecId codecId,
+            AvRational timeBase,
+            AvRational frameRate,
+            long? expectedEndTimestamp,
+            YoloVideoSourceInfo info,
+            bool isRtsp)
+        {
+            FormatContext = formatContext;
+            CodecContext = codecContext;
+            Packet = packet;
+            Frame = frame;
+            Interrupt = interrupt;
+            Converter = converter;
+            StreamIndex = streamIndex;
+            CodecId = codecId;
+            TimeBaseNumerator = timeBase.Num;
+            TimeBaseDenominator = timeBase.Den;
+            FrameRate = frameRate;
+            ExpectedEndTimestamp = expectedEndTimestamp;
+            Info = info;
+            _fileClock = isRtsp ? null : new FfmpegPts();
+            _rtspClock = isRtsp ? new FfmpegRtspClock() : null;
+        }
+
+        internal AvFormatContextHandle FormatContext { get; }
+        internal AvCodecContextHandle CodecContext { get; }
+        internal AvPacketHandle Packet { get; }
+        internal AvFrameHandle Frame { get; }
+        internal AvInterruptHandle Interrupt { get; }
+        internal FfmpegFrameConverter Converter { get; }
+        internal int StreamIndex { get; }
+        internal AvCodecId CodecId { get; }
+        internal int TimeBaseNumerator { get; }
+        internal int TimeBaseDenominator { get; }
+        internal AvRational FrameRate { get; }
+        internal long? ExpectedEndTimestamp { get; }
+        internal YoloVideoSourceInfo Info { get; }
+        internal bool PacketNeedsSend { get; set; }
+        internal bool DemuxEnded { get; set; }
+        internal bool FlushPending { get; set; }
+        internal bool DecoderFlushed { get; set; }
+        internal bool EndOfStreamEmitted { get; set; }
+        internal long? LastDecodedEndTimestamp { get; set; }
+
+        internal FfmpegPtsResult? ConvertTimestamp(long rawValue)
+        {
+            if (_rtspClock is not null)
+                return _rtspClock.ConvertOrSynthesize(
+                    rawValue,
+                    TimeBaseNumerator,
+                    TimeBaseDenominator,
+                    FrameRate.Num,
+                    FrameRate.Den);
+            return _fileClock!.Convert(rawValue, TimeBaseNumerator, TimeBaseDenominator);
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            Converter.Dispose();
+            Frame.Dispose();
+            Packet.Dispose();
+            CodecContext.Dispose();
+            FormatContext.Dispose();
+            Interrupt.Dispose();
+        }
+    }
+
     private readonly record struct SelectedStream(
         int Index,
         AvStream Stream,
         AvCodecParameters Parameters,
         int RotationDegrees);
+
+    private sealed record PendingReconnect(
+        int Attempt,
+        YoloVideoReconnectReason Reason,
+        TimeSpan Delay,
+        int NativeStatus);
+
+    private sealed class RtspEndOfStream(int nativeStatus) : Exception
+    {
+        internal int NativeStatus { get; } = nativeStatus;
+    }
+
+    internal readonly record struct FfmpegAttemptHandles(
+        AvFormatContextHandle Format,
+        AvCodecContextHandle Codec,
+        AvPacketHandle Packet,
+        AvFrameHandle Frame,
+        AvInterruptHandle Interrupt);
 }

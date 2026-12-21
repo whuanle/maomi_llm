@@ -67,6 +67,8 @@ internal static class VideoImageViewTests
         Justification = "The boundary test intentionally reflects every declared member.")]
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "The boundary test intentionally reflects enumerated assembly types.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2065",
+        Justification = "The boundary test intentionally reflects enumerated assembly members.")]
     private static void AssertNoForbiddenImageReferences(Assembly videoAssembly)
     {
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static |

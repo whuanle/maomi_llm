@@ -25,7 +25,8 @@ internal sealed class FfmpegFrameConverter : IDisposable
     internal unsafe YoloVideoFrame Convert(
         AvFrameHandle frameHandle,
         FfmpegPtsResult? timestamp,
-        long sequenceNumber)
+        long sequenceNumber,
+        long connectionEpoch)
     {
         bool acquired = false;
         try
@@ -70,7 +71,7 @@ internal sealed class FfmpegFrameConverter : IDisposable
 
                     var info = new YoloVideoFrameInfo(
                         sequenceNumber,
-                        0,
+                        connectionEpoch,
                         timestamp is null ? null : new YoloVideoTimestamp(
                             timestamp.RawValue,
                             timestamp.EpochValue,

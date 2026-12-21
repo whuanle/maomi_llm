@@ -129,6 +129,12 @@ internal static class FfmpegOptionTests
     {
         new FfmpegRtspOptions
         {
+            InitialReconnectDelay = TimeSpan.Zero,
+            MaximumReconnectDelay = TimeSpan.Zero,
+            MaximumReconnectAttempts = 1,
+        }.Validate();
+        new FfmpegRtspOptions
+        {
             InitialReconnectDelay = TimeSpan.FromMilliseconds(1),
             MaximumReconnectDelay = TimeSpan.FromMilliseconds(1),
             MaximumReconnectAttempts = 1,
@@ -150,7 +156,6 @@ internal static class FfmpegOptionTests
         TimeSpan[] invalid =
         [
             TimeSpan.MinValue,
-            TimeSpan.Zero,
             TimeSpan.FromTicks(TimeSpan.TicksPerMillisecond - 1),
             TimeSpan.FromSeconds(5) + TimeSpan.FromTicks(1),
             TimeSpan.MaxValue,

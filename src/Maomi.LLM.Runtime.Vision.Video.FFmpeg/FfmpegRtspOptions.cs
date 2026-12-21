@@ -17,9 +17,9 @@ public sealed record FfmpegRtspOptions
         Decoder.Validate();
 
         int initial = GetMilliseconds(
-            InitialReconnectDelay, 1, 5000, nameof(InitialReconnectDelay));
+            InitialReconnectDelay, 0, 5000, nameof(InitialReconnectDelay));
         int maximum = GetMilliseconds(
-            MaximumReconnectDelay, 1, 5000, nameof(MaximumReconnectDelay));
+            MaximumReconnectDelay, 0, 5000, nameof(MaximumReconnectDelay));
         if (maximum < initial)
             throw new ArgumentOutOfRangeException(nameof(MaximumReconnectDelay));
         if (MaximumReconnectAttempts < 1 || MaximumReconnectAttempts > 1000)
@@ -27,10 +27,10 @@ public sealed record FfmpegRtspOptions
     }
 
     internal int InitialReconnectDelayMilliseconds => GetMilliseconds(
-        InitialReconnectDelay, 1, 5000, nameof(InitialReconnectDelay));
+        InitialReconnectDelay, 0, 5000, nameof(InitialReconnectDelay));
 
     internal int MaximumReconnectDelayMilliseconds => GetMilliseconds(
-        MaximumReconnectDelay, 1, 5000, nameof(MaximumReconnectDelay));
+        MaximumReconnectDelay, 0, 5000, nameof(MaximumReconnectDelay));
 
     private static int GetMilliseconds(
         TimeSpan value,

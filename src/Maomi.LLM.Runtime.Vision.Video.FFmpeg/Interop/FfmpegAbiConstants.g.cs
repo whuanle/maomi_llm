@@ -23,6 +23,7 @@ internal static class FfmpegAbiConstants
     internal const int AvFormatContextAlignment = 8;
     internal const int AvFormatContextNbStreamsOffset = 44;
     internal const int AvFormatContextStreamsOffset = 48;
+    internal const int AvFormatContextUrlOffset = 88;
     internal const int AvFormatContextDurationOffset = 104;
     internal const int AvFormatContextFlagsOffset = 128;
     internal const int AvFormatContextInterruptCallbackOffset = 216;

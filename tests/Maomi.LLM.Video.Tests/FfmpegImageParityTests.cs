@@ -13,7 +13,7 @@ internal static class FfmpegImageParityTests
         using YoloModel model = YoloRuntime.Load(modelDirectory);
         using YoloSession session = model.CreateSession();
         foreach (FfmpegFixtureManifest manifest in fixtures.Manifests.Where(item =>
-            item.ParityPngs.Count != 0))
+            item.Container != "rtp-over-tcp" && item.ParityPngs.Count != 0))
         {
             foreach (FfmpegParityPng parity in manifest.ParityPngs)
             {

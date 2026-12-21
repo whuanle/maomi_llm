@@ -34,6 +34,9 @@ internal partial struct AvFormatContext
     [FieldOffset(FfmpegAbiConstants.AvFormatContextStreamsOffset)]
     internal nint Streams;
 
+    [FieldOffset(FfmpegAbiConstants.AvFormatContextUrlOffset)]
+    internal nint Url;
+
     [FieldOffset(FfmpegAbiConstants.AvFormatContextDurationOffset)]
     internal long Duration;
 

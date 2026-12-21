@@ -359,6 +359,7 @@ internal static unsafe partial class FfmpegNativeLibrary
                 FfmpegAbiConstants.AvFormatContextAlignment,
                 ("NbStreams", FfmpegAbiConstants.AvFormatContextNbStreamsOffset),
                 ("Streams", FfmpegAbiConstants.AvFormatContextStreamsOffset),
+                ("Url", FfmpegAbiConstants.AvFormatContextUrlOffset),
                 ("Duration", FfmpegAbiConstants.AvFormatContextDurationOffset),
                 ("Flags", FfmpegAbiConstants.AvFormatContextFlagsOffset),
                 ("InterruptCallback", FfmpegAbiConstants.AvFormatContextInterruptCallbackOffset));

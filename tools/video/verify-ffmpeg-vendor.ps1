@@ -1430,7 +1430,7 @@ function Assert-FfmpegVendorAbiProfile
     Assert-FfmpegVendorCondition ($Lock.abi.callingConvention -ceq 'cdecl') 'Calling convention changed.'
     Assert-FfmpegVendorCondition ($Lock.abi.pointerSize -eq 8) 'Pointer size changed.'
     $expected = @(
-        @('AVFormatContext', 472, 8, @(@('nb_streams', 44), @('streams', 48), @('duration', 104), @('flags', 128), @('interrupt_callback', 216))),
+        @('AVFormatContext', 472, 8, @(@('nb_streams', 44), @('streams', 48), @('url', 88), @('duration', 104), @('flags', 128), @('interrupt_callback', 216))),
         @('AVStream', 232, 8, @(@('index', 8), @('id', 12), @('codecpar', 16), @('time_base', 32), @('start_time', 40), @('duration', 48), @('sample_aspect_ratio', 72), @('avg_frame_rate', 88), @('side_data', 200), @('nb_side_data', 208))),
         @('AVCodecParameters', 176, 8, @(@('codec_type', 0), @('codec_id', 4), @('codec_tag', 8), @('extradata', 16), @('extradata_size', 24), @('coded_side_data', 32), @('nb_coded_side_data', 40), @('format', 44), @('bit_rate', 48), @('width', 72), @('height', 76), @('sample_aspect_ratio', 80), @('framerate', 88))),
         @('AVPacket', 104, 8, @(@('pts', 8), @('dts', 16), @('data', 24), @('size', 32), @('stream_index', 36), @('flags', 40), @('side_data', 48), @('side_data_elems', 56), @('duration', 64), @('time_base', 96))),
@@ -2839,6 +2839,12 @@ function Invoke-FfmpegVendorNegativeMatrix
         Assert-FfmpegVendorAbiProfile -Lock $bad
     }
 
+    Invoke-FfmpegVendorExpectedFailure -Name 'ABI URL field offset' -ExpectedMessage "FFmpeg vendor verification failed: ABI offset changed for 'AVFormatContext.url'." -Action {
+        $bad = Copy-FfmpegVendorJsonObject -Value $Lock
+        $bad.abi.types[0].fields[2].offset = 89
+        Assert-FfmpegVendorAbiProfile -Lock $bad
+    }
+
     Invoke-FfmpegVendorExpectedFailure -Name 'ABI enum value' -ExpectedMessage 'FFmpeg vendor verification failed: ABI display-matrix enum value changed.' -Action {
         $bad = Copy-FfmpegVendorJsonObject -Value $Lock
         $bad.abi.enums[0].members[0].value = 6
@@ -2998,6 +3004,12 @@ function Invoke-FfmpegVendorNegativeMatrix
     Invoke-FfmpegVendorExpectedFailure -Name 'generated ABI offset text' -ExpectedMessage 'FFmpeg vendor verification failed: FfmpegAbiConstants.g.cs does not match deterministic generated text.' -Action {
         [byte[]] $bad = $abiConstantsBytes.Clone()
         Replace-FfmpegVendorAsciiBytes -Bytes $bad -Original 'AvStreamStartTimeOffset = 40' -Replacement 'AvStreamStartTimeOffset = 41'
+        Assert-FfmpegVendorUtf8GeneratedBytes -ActualBytes $bad -ExpectedText $abiConstantsText -ExpectedHash $Lock.generated.abiConstants.sha256 -Context 'FfmpegAbiConstants.g.cs'
+    }
+
+    Invoke-FfmpegVendorExpectedFailure -Name 'generated ABI URL offset text' -ExpectedMessage 'FFmpeg vendor verification failed: FfmpegAbiConstants.g.cs does not match deterministic generated text.' -Action {
+        [byte[]] $bad = $abiConstantsBytes.Clone()
+        Replace-FfmpegVendorAsciiBytes -Bytes $bad -Original 'AvFormatContextUrlOffset = 88' -Replacement 'AvFormatContextUrlOffset = 89'
         Assert-FfmpegVendorUtf8GeneratedBytes -ActualBytes $bad -ExpectedText $abiConstantsText -ExpectedHash $Lock.generated.abiConstants.sha256 -Context 'FfmpegAbiConstants.g.cs'
     }
 
