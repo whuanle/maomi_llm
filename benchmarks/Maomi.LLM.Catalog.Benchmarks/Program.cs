@@ -18,6 +18,7 @@ using Maomi.LLM.Runtime.Models.Translation.Marian;
 using Maomi.LLM.Runtime.Models.Translation.Plamo;
 using Maomi.LLM.Runtime.Onnx;
 using V4 = Maomi.LLM.Runtime.Models.Jev.JevOS.JevOsRuntime;
+using Q4 = Maomi.LLM.Runtime.Models.Jev.JevOS.Q4.JevOsRuntime;
 using V5 = Maomi.LLM.Runtime.Models.Jev.JevOS.V5.JevOsRuntime;
 
 // One process per catalog entry. Each timed call produces one complete response.
@@ -169,7 +170,7 @@ else if (id == "maomi-jev-reference")
         return new { correct, total };
     });
 }
-else if (id.StartsWith("jevos-"))
+else if (id is "jevos-v4" or "jevos-v4-q4" or "jevos-v5")
 {
     (string fact,string question,bool expected)[] cases = [
         ("The train is late.", "Is it late?",true),("The library is closed.","Is it open?",false),
@@ -179,6 +180,7 @@ else if (id.StartsWith("jevos-"))
     void Check(Func<string,string,bool> ask) => Measure(() => ask(cases[0].fact,cases[0].question),
         _ => cases.Select(c => new { c.fact, c.question, c.expected, actual = ask(c.fact,c.question) }).ToArray());
     if (id == "jevos-v5") { using var model = Load(() => V5.Load(path)); Check((a,b) => model.Session.Run(a,b).Answer); }
+    else if (id == "jevos-v4-q4") { using var model = Load(() => Q4.Load(path)); Check((a,b) => model.Session.Run(a,b).Answer); }
     else { using var model = Load(() => V4.Load(path)); Check((a,b) => model.Session.Run(a,b).Answer); }
 }
 else if (id is "verdict-small" or "watt-flash-0.1")

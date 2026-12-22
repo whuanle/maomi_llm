@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <DefineConstants>$(DefineConstants);JEVOS_Q4</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Jev.JevOS.Q4/Maomi.LLM.Runtime.Jev.JevOS.Q4.csproj" />
+    <Compile Include="../Maomi.LLM.JevOS.Tests/Program.cs" Link="ModelTests.cs" />
+    <Compile Include="../Maomi.LLM.JevOS.Tests/TokenizerTests.cs" Link="TokenizerTests.cs" />
+    <Compile Include="../Maomi.LLM.JevOS.Tests/CompatibilityTests.cs" Link="CompatibilityTests.cs" />
+    <Compile Include="../Maomi.LLM.JevOS.Tests/InferenceTests.cs" Link="InferenceTests.cs" />
+    <Compile Include="../Maomi.LLM.JevOS.Tests/DecisionTests.cs" Link="DecisionTests.cs" />
+  </ItemGroup>
+</Project>

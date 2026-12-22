@@ -12,7 +12,13 @@ public static class WattFlashRuntime
     private static readonly WattFlashAdapter Instance = new();
     public static ModelAdapter Adapter => Instance;
     public static string ModelSha256 => WattFlashDefinition.ModelSha256;
-    public static EngineOptions CreateEngineOptions() => new() { MaxControlledBytes = 2L * 1024 * 1024 * 1024, MaxSessions = 4, SafetensorsConfigFile = WattFlashDefinition.NativeConfigFile };
+    public static EngineOptions CreateEngineOptions() => new()
+    {
+        MaxControlledBytes = 2L * 1024 * 1024 * 1024,
+        MaxSessions = 4,
+        MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount),
+        SafetensorsConfigFile = WattFlashDefinition.NativeConfigFile
+    };
     public static InferenceSession<DecisionWork, DecisionOutput> CreateWattFlashInferenceSession(this LoadedModel model, InferenceRuntime runtime, InferenceSessionOptions? options = null)
     {
         if (options?.KvCacheLayout is not null) throw new ArgumentException("Watt Flash has no persistent KV.", nameof(options));

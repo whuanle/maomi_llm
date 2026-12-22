@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -40,13 +41,26 @@ internal static class WattAttention
             if (positions[i] != position++) return false;
         }
 
+        RunHeads(cpu, q, k, v, 3 * Hidden, output, work, segments, state, 0, Heads, local, ct);
+        CpuDecisionMath.Finite(output, ct);
+        return true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    internal static void RunHeads(CpuKernelDispatch cpu, ReadOnlySpan<float> q, ReadOnlySpan<float> k,
+        ReadOnlySpan<float> v, int valueStride, Span<float> output, Span<float> work, ReadOnlySpan<int> segments,
+        int state, int firstHead, int headCount, bool local, CancellationToken ct,
+        int queryHalf = -1)
+    {
+        int n = segments.Length;
         int size = n * Width;
         var queries = work[..size];
         var keys = work.Slice(size, size);
         var values = work.Slice(2 * size, size);
         var scores = work.Slice(3 * size, Batch * n);
         var weights = MemoryMarshal.Cast<float, double>(work.Slice(3 * size + Batch * n, 6 * n));
-        for (int head = 0; head < Heads; head++)
+        bool fma = cpu.UsesFma && Fma.IsSupported;
+        for (int head = firstHead; head < firstHead + headCount; head++)
         {
             int start = 0;
             while (start < n)
@@ -61,20 +75,40 @@ internal static class WattAttention
                     int src = row * Hidden + head * Width, dst = (first + row - start) * Width;
                     q.Slice(src, Width).CopyTo(queries[dst..]);
                     k.Slice(src, Width).CopyTo(keys[dst..]);
-                    v.Slice(row * 3 * Hidden + head * Width, Width).CopyTo(values[dst..]);
+                    v.Slice(row * valueStride + head * Width, Width).CopyTo(values[dst..]);
                 }
                 int batch = local ? 3 : Batch;
-                for (int row = first; row < limit; row += batch)
+                // Split only the query range. Both workers retain all keys and
+                // values for this segment and preserve the original window.
+                int middle = first + ((limit - first) / 6) * 3;
+                int begin = queryHalf == 1 ? middle : first;
+                int stop = queryHalf == 0 ? middle : limit;
+                for (int row = begin; row < stop; row += batch)
                 {
                     ct.ThrowIfCancellationRequested();
-                    int rows = Math.Min(batch, limit - row);
+                    int rows = Math.Min(batch, stop - row);
                     int lo = local ? Math.Max(0, row - Radius) : 0;
                     int hi = local ? Math.Min(limit, row + rows + Radius) : limit;
                     int count = hi - lo;
                     var dots = scores[..(rows * count)];
                     var input = queries.Slice(row * Width, rows * Width);
                     var panel = keys.Slice(lo * Width, count * Width);
-                    if (!MappedLinear.TryFloat32(cpu, MemoryMarshal.AsBytes(panel), input, dots, rows, ct))
+                    if (fma && rows >= 3 && count >= 4)
+                    {
+                        for (int r = 0; r < rows;)
+                        {
+                            r = Math.Min(r, rows - 3);
+                            for (int j = 0; j < count;)
+                            {
+                                if ((j & 255) == 0) ct.ThrowIfCancellationRequested();
+                                j = Math.Min(j, count - 4);
+                                WattDot.Tile(in panel[j * Width], in input[r * Width], ref dots[r * count + j], Width, count);
+                                j += 4;
+                            }
+                            r += 3;
+                        }
+                    }
+                    else if (!MappedLinear.TryFloat32(cpu, MemoryMarshal.AsBytes(panel), input, dots, rows, ct))
                     {
                         for (int i = 0; i < rows; i++)
                             for (int j = 0; j < count; j++)
@@ -88,7 +122,7 @@ internal static class WattAttention
                             int center = row + i + r - lo;
                             int from = local ? Math.Max(0, center - Radius) : 0;
                             int to = local ? Math.Min(count, center + Radius + 1) : count;
-                            Normalize(dots.Slice((i + r) * count, count), weights.Slice(r * count, count), from, to, ct);
+                            Normalize(dots.Slice((i + r) * count, count), weights.Slice(r * count, count), from, to, fma, ct);
                         }
                         var dest = output[((start + row - first + i) * Hidden + head * Width)..];
                         var data = values.Slice(lo * Width, count * Width);
@@ -101,31 +135,73 @@ internal static class WattAttention
                 start = end;
             }
         }
-        CpuDecisionMath.Finite(output, ct);
-        return true;
     }
 
-    private static void Normalize(Span<float> scores, Span<double> weights, int from, int to, CancellationToken ct)
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void Normalize(Span<float> scores, Span<double> weights, int from, int to, bool fma, CancellationToken ct)
     {
         // Preserve the reference's FP32 scale/exponential and FP64 denominator.
-        double max = double.NegativeInfinity;
-        for (int j = from; j < to; j++)
+        // Scale and find the maximum in groups of eight. A non-finite score
+        // will still propagate through the exponential sum to the output check.
+        var maxima = Vector256.Create(float.NegativeInfinity);
+        int j = from;
+        for (; j <= to - 8; j += 8)
         {
-            scores[j] *= 0.125f;
-            max = Math.Max(max, scores[j]);
+            var scaled = Vector256.Create(scores.Slice(j, 8)) * 0.125f;
+            scaled.CopyTo(scores[j..]);
+            maxima = Avx.Max(maxima, scaled);
         }
+        var halves = Sse.Max(maxima.GetLower(), maxima.GetUpper());
+        halves = Sse.Max(halves, Sse.MoveHighToLow(halves, halves));
+        double max = Math.Max(halves[0], halves[1]);
+        for (; j < to; j++) max = Math.Max(max, scores[j] *= 0.125f);
+
         double sum = 0;
-        for (int j = from; j < to; j++)
+        j = from;
+        if (fma)
+        {
+            var peak = Vector256.Create(max);
+            for (; j <= to - 4; j += 4)
+            {
+                if ((j & 255) < 4) ct.ThrowIfCancellationRequested();
+                var shifted = Avx.ConvertToVector256Double(Vector128.Create(scores.Slice(j, 4))) - peak;
+                var exp = WattElementwise.ExpNegative(shifted);
+                // Converting a normal double to float removes 29 significand
+                // bits. Re-evaluate halfway cases and subnormals with Math.Exp.
+                const long halfUlp = 1L << 28;
+                var low = exp.AsInt64() & Vector256.Create(2 * halfUlp - 1);
+                var distance = Vector256.Abs(low - Vector256.Create(halfUlp));
+                if (!Vector256.GreaterThanAll(distance, Vector256.Create(8L)) ||
+                    !Vector256.GreaterThanAll(exp, Vector256.Create((double)BitConverter.Int32BitsToSingle(1 << 23))))
+                    exp = Vector256.Create(Math.Exp(shifted[0]), Math.Exp(shifted[1]), Math.Exp(shifted[2]), Math.Exp(shifted[3]));
+                var values = Avx.ConvertToVector128Single(exp);
+                values.CopyTo(scores[j..]);
+                // Keep the same summation order as the scalar fallback.
+                sum += values[0];
+                sum += values[1];
+                sum += values[2];
+                sum += values[3];
+            }
+        }
+        for (; j < to; j++)
         {
             if ((j & 255) == 0) ct.ThrowIfCancellationRequested();
             scores[j] = (float)Math.Exp(scores[j] - max);
             sum += scores[j];
         }
         weights[..from].Clear();
-        for (int j = from; j < to; j++) weights[j] = scores[j] / sum;
+        var denominator = Vector256.Create(sum);
+        j = from;
+        for (; j <= to - 4; j += 4)
+        {
+            var values = Avx.ConvertToVector256Double(Vector128.Create(scores.Slice(j, 4)));
+            (values / denominator).CopyTo(weights[j..]);
+        }
+        for (; j < to; j++) weights[j] = scores[j] / sum;
         weights[to..].Clear();
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void ReduceOne(ReadOnlySpan<float> values, ReadOnlySpan<double> weights,
         Span<float> output, CancellationToken ct)
     {
@@ -139,44 +215,49 @@ internal static class WattAttention
         }
     }
 
-    // Three queries reuse each conversion of a value vector. Iterate a 16 KiB
-    // panel at a time so all four passes stay in L1, in original key order.
+    // Carry four column vectors per query over the entire reduction.
+    // Keys are always visited in their original order.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void ReduceThree(ReadOnlySpan<float> values, ReadOnlySpan<double> weights, int count,
         Span<float> output, CancellationToken ct)
     {
-        Span<Vector256<double>> sums = stackalloc Vector256<double>[48];
-        sums.Clear();
-        for (int start = 0; start < count; start += 64)
+        var first = weights[..count];
+        var second = weights.Slice(count, count);
+        var third = weights.Slice(2 * count, count);
+        for (int d = 0; d < Width; d += 16)
         {
             ct.ThrowIfCancellationRequested();
-            int end = Math.Min(start + 64, count);
-            for (int d = 0; d < 16; d += 4)
+            Vector256<double> a0 = default, a1 = default, a2 = default, a3 = default;
+            Vector256<double> b0 = default, b1 = default, b2 = default, b3 = default;
+            Vector256<double> c0 = default, c1 = default, c2 = default, c3 = default;
+            for (int j = 0; j < count; j++)
             {
-                var a0 = sums[d]; var a1 = sums[d + 1]; var a2 = sums[d + 2]; var a3 = sums[d + 3];
-                var b0 = sums[d + 16]; var b1 = sums[d + 17]; var b2 = sums[d + 18]; var b3 = sums[d + 19];
-                var c0 = sums[d + 32]; var c1 = sums[d + 33]; var c2 = sums[d + 34]; var c3 = sums[d + 35];
-                for (int j = start; j < end; j++)
-                {
-                    var block = values.Slice(j * Width + d * 4, 16);
-                    var w0 = Vector256.Create(weights[j]);
-                    var w1 = Vector256.Create(weights[count + j]);
-                    var w2 = Vector256.Create(weights[2 * count + j]);
-                    var x = Avx.ConvertToVector256Double(Vector128.Create(block[..4]));
-                    a0 += x * w0; b0 += x * w1; c0 += x * w2;
-                    x = Avx.ConvertToVector256Double(Vector128.Create(block[4..8]));
-                    a1 += x * w0; b1 += x * w1; c1 += x * w2;
-                    x = Avx.ConvertToVector256Double(Vector128.Create(block[8..12]));
-                    a2 += x * w0; b2 += x * w1; c2 += x * w2;
-                    x = Avx.ConvertToVector256Double(Vector128.Create(block[12..]));
-                    a3 += x * w0; b3 += x * w1; c3 += x * w2;
-                }
-                sums[d] = a0; sums[d + 1] = a1; sums[d + 2] = a2; sums[d + 3] = a3;
-                sums[d + 16] = b0; sums[d + 17] = b1; sums[d + 18] = b2; sums[d + 19] = b3;
-                sums[d + 32] = c0; sums[d + 33] = c1; sums[d + 34] = c2; sums[d + 35] = c3;
+                var block = values.Slice(j * Width + d, 16);
+                var w0 = Vector256.Create(first[j]);
+                var w1 = Vector256.Create(second[j]);
+                var w2 = Vector256.Create(third[j]);
+                var x = Avx.ConvertToVector256Double(Vector128.Create(block[..4]));
+                a0 += x * w0; b0 += x * w1; c0 += x * w2;
+                x = Avx.ConvertToVector256Double(Vector128.Create(block[4..8]));
+                a1 += x * w0; b1 += x * w1; c1 += x * w2;
+                x = Avx.ConvertToVector256Double(Vector128.Create(block[8..12]));
+                a2 += x * w0; b2 += x * w1; c2 += x * w2;
+                x = Avx.ConvertToVector256Double(Vector128.Create(block[12..]));
+                a3 += x * w0; b3 += x * w1; c3 += x * w2;
             }
+            Store(output[d..], a0, a1, a2, a3);
+            Store(output[(Hidden + d)..], b0, b1, b2, b3);
+            Store(output[(2 * Hidden + d)..], c0, c1, c2, c3);
         }
-        for (int row = 0; row < 3; row++)
-            for (int d = 0; d < 16; d++)
-                Avx.ConvertToVector128Single(sums[row * 16 + d]).CopyTo(output[(row * Hidden + d * 4)..]);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Store(Span<float> output, Vector256<double> v0, Vector256<double> v1,
+        Vector256<double> v2, Vector256<double> v3)
+    {
+        Avx.ConvertToVector128Single(v0).CopyTo(output);
+        Avx.ConvertToVector128Single(v1).CopyTo(output[4..]);
+        Avx.ConvertToVector128Single(v2).CopyTo(output[8..]);
+        Avx.ConvertToVector128Single(v3).CopyTo(output[12..]);
     }
 }

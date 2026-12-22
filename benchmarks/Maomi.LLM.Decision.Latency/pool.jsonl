@@ -1,0 +1,44 @@
+{"id": "routing-billing-0", "language": "en", "evidence": "I was charged twice for the same order.", "question": "Does the customer report multiple charges for a single order?", "truth": true}
+{"id": "routing-shipping-0", "language": "en", "evidence": "My parcel has not arrived.", "question": "Has the customer received the parcel?", "truth": false}
+{"id": "routing-technical-0", "language": "en", "evidence": "The application crashes when I sign in.", "question": "Does the crash occur during sign-in?", "truth": true}
+{"id": "routing-billing-1", "language": "en", "evidence": "Please send me a VAT invoice.", "question": "Is this a request to cancel a payment?", "truth": false}
+{"id": "routing-shipping-1", "language": "en", "evidence": "The tracking number does not work.", "question": "Is there a problem with shipment tracking?", "truth": true}
+{"id": "routing-technical-1", "language": "en", "evidence": "The screen stays black after startup.", "question": "Does the screen display a normal picture after startup?", "truth": false}
+{"id": "routing-billing-2", "language": "en", "evidence": "My payment was declined.", "question": "Did the payment go through successfully?", "truth": false}
+{"id": "routing-shipping-2", "language": "en", "evidence": "Please change the delivery address.", "question": "Does the customer want the order sent to a different address?", "truth": true}
+{"id": "routing-billing-3", "language": "en", "evidence": "The refund has not reached my bank.", "question": "Has the refund already reached the bank?", "truth": false}
+{"id": "routing-shipping-3", "language": "en", "evidence": "The courier delivered to the wrong house.", "question": "Did the courier deliver to an incorrect location?", "truth": true}
+{"id": "routing-technical-3", "language": "en", "evidence": "The USB port does not detect my device.", "question": "Is the connected device detected successfully?", "truth": false}
+{"id": "routing-billing-4", "language": "en", "evidence": "You billed the wrong credit card.", "question": "Was the wrong card used for billing?", "truth": true}
+{"id": "routing-shipping-4", "language": "en", "evidence": "When will my order ship?", "question": "Is the customer reporting damage to an item they received?", "truth": false}
+{"id": "routing-technical-4", "language": "en", "evidence": "The latest update broke audio playback.", "question": "Did audio stop working after a software update?", "truth": true}
+{"id": "routing-billing-5", "language": "en", "evidence": "I need to update my payment method.", "question": "Is the customer trying to change how they pay?", "truth": true}
+{"id": "routing-shipping-5", "language": "en", "evidence": "The package was lost in transit.", "question": "Was this shipment delivered intact?", "truth": false}
+{"id": "routing-technical-5", "language": "en", "evidence": "How do I connect this printer to Wi-Fi?", "question": "Does the customer need help setting up a wireless printer connection?", "truth": true}
+{"id": "routing-billing-6", "language": "en", "evidence": "An unexpected fee appears on my statement.", "question": "Does the customer recognize every fee on the statement?", "truth": false}
+{"id": "routing-shipping-6", "language": "en", "evidence": "Can you deliver on Saturday?", "question": "Is the question about weekend delivery availability?", "truth": true}
+{"id": "routing-technical-6", "language": "en", "evidence": "The download stops with an error code.", "question": "Did the download finish without an error?", "truth": false}
+{"id": "routing-billing-7", "language": "en", "evidence": "My subscription renewed at the wrong price.", "question": "Is the renewal price being disputed?", "truth": true}
+{"id": "routing-shipping-7", "language": "en", "evidence": "The parcel arrived three days late.", "question": "Did the parcel arrive on time?", "truth": false}
+{"id": "routing-zh-billing-0", "language": "zh", "evidence": "同一个订单被扣了两次钱。", "question": "客户是否反映同一笔订单出现了重复扣款？", "truth": true}
+{"id": "routing-zh-billing-1", "language": "zh", "evidence": "请为我开具增值税发票。", "question": "客户的要求是取消订单吗？", "truth": false}
+{"id": "routing-zh-billing-2", "language": "zh", "evidence": "退款还没有到账。", "question": "客户是否已经收到退款？", "truth": false}
+{"id": "routing-zh-billing-3", "language": "zh", "evidence": "订阅续费的金额不正确。", "question": "用户质疑的是订阅续费金额吗？", "truth": true}
+{"id": "routing-zh-shipping-0", "language": "zh", "evidence": "我的包裹还没有送到。", "question": "包裹现在已经送达了吗？", "truth": false}
+{"id": "routing-zh-shipping-1", "language": "zh", "evidence": "请修改收货地址。", "question": "客户希望变更配送地点吗？", "truth": true}
+{"id": "routing-zh-shipping-2", "language": "zh", "evidence": "物流单号查询不到。", "question": "用户反映的是无法查询物流信息吗？", "truth": true}
+{"id": "routing-zh-shipping-3", "language": "zh", "evidence": "快递送到了错误的地址。", "question": "快递员把包裹送到了正确的地址吗？", "truth": false}
+{"id": "routing-zh-technical-0", "language": "zh", "evidence": "软件登录时闪退。", "question": "软件是在登录阶段崩溃的吗？", "truth": true}
+{"id": "routing-zh-technical-1", "language": "zh", "evidence": "打印机无法连接无线网络。", "question": "打印机已经成功接入无线网络了吗？", "truth": false}
+{"id": "routing-zh-technical-2", "language": "zh", "evidence": "更新以后没有声音。", "question": "声音故障是否发生在更新之后？", "truth": true}
+{"id": "routing-zh-technical-3", "language": "zh", "evidence": "点击下载按钮会显示错误代码。", "question": "点击下载按钮后是否正常开始下载且没有报错？", "truth": false}
+{"id": "human-3", "language": "en", "evidence": "Can a support specialist call me?", "question": "Would the customer like a call from a specialist?", "truth": true}
+{"id": "human-6", "language": "en", "evidence": "The chatbot answer solved my problem.", "question": "Is the issue still unresolved after using the chatbot?", "truth": false}
+{"id": "human-7", "language": "en", "evidence": "What time does the store open?", "question": "Does the customer want to know the opening time?", "truth": true}
+{"id": "human-8", "language": "en", "evidence": "Please email my invoice.", "question": "Does the customer want a paper invoice sent by post?", "truth": false}
+{"id": "human-10", "language": "en", "evidence": "Where can I find the setup guide?", "question": "Is the user looking for installation instructions?", "truth": true}
+{"id": "human-11", "language": "en", "evidence": "Thank you, that was all I needed.", "question": "Is the customer asking for more assistance?", "truth": false}
+{"id": "emotion-0-0", "language": "en", "evidence": "I am calm and happy with the service.", "question": "Does the message express satisfaction with the service?", "truth": true}
+{"id": "emotion-1-0", "language": "en", "evidence": "I am a little annoyed about this delay.", "question": "Is the customer furious about the delay?", "truth": false}
+{"id": "emotion-2-0", "language": "en", "evidence": "I am angry about the repeated failures.", "question": "Does the customer mention a problem occurring repeatedly?", "truth": true}
+{"id": "emotion-3-0", "language": "en", "evidence": "I am absolutely furious and outraged!", "question": "Is the speaker feeling calm?", "truth": false}

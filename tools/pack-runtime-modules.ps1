@@ -23,6 +23,7 @@ $modules = @(
     @{ Id = 'Maomi.LLM.Runtime.Vision.StbImageSharp'; Dependencies = @('Maomi.LLM.Image.SkiaSharp', 'Maomi.LLM.Runtime.Vision.Yolo') }
     @{ Id = 'Maomi.LLM.Runtime.Vision.Yolo.Media'; Dependencies = @('Maomi.LLM.Runtime.Vision.Video.FFmpeg', 'Maomi.LLM.Runtime.Vision.StbImageSharp') }
     @{ Id = 'Maomi.LLM.Runtime.Decision.Common'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Jev.JevOS.Q4'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Jev.JevOS.V5'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Decision.VerdictSmall'; Dependencies = @('Maomi.LLM.Runtime.Decision.Common') }
     @{ Id = 'Maomi.LLM.Runtime.Decision.WattFlash'; Dependencies = @('Maomi.LLM.Runtime.Decision.Common') }

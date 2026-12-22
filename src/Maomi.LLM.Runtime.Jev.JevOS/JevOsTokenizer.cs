@@ -1,10 +1,6 @@
 using System.Text;
 
-#if JEVOS_V5
-namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
-#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
-#endif
 
 // Splitter semantics: feder-cr/jev f764b70be2fc7d1ac9ef0cfddc5ccc0a41db7965 (MIT).
 // Unicode classification data: ggml-org/llama.cpp b11239 (MIT).

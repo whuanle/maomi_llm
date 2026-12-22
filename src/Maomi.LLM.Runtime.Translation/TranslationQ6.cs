@@ -2,7 +2,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
-using Maomi.LLM.Runtime.Models.Jev.JevOS;
 
 namespace Maomi.LLM.Runtime.Models.Translation;
 
@@ -13,7 +12,7 @@ internal static class TranslationQ6
     internal static void Project(ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,
         Span<float> output, CancellationToken ct)
     {
-        int stride = JevOsQuant.RowBytes(14, input.Length);
+        int stride = TranslationQuant.RowBytes(14, input.Length);
         if (input.Length is not (1536 or 2048 or 6144) || (output.Length & 1) != 0 || weights.Length != (long)stride * output.Length)
             throw new ArgumentException("Invalid Q6_K projection.");
         for (int c = 0; c < output.Length; c += 2)
@@ -24,8 +23,8 @@ internal static class TranslationQ6
             {
                 var l = weights.Slice(pos, 210);
                 var r = weights.Slice(pos + stride, 210);
-                var dl = Vector256.Create(JevOsQuant.Scale(l[208..]));
-                var dr = Vector256.Create(JevOsQuant.Scale(r[208..]));
+                var dl = Vector256.Create(TranslationQuant.Scale(l[208..]));
+                var dr = Vector256.Create(TranslationQuant.Scale(r[208..]));
                 for (int half = 0; half < 2; half++)
                 {
                     ref float x = ref Unsafe.Add(ref MemoryMarshal.GetReference(input), k + half * 128);
@@ -33,8 +32,8 @@ internal static class TranslationQ6
                     right = Group<Dot>(r, half, dr, ref x, right);
                 }
             }
-            output[c] = JevOsQuant.Sum(left);
-            output[c + 1] = JevOsQuant.Sum(right);
+            output[c] = TranslationQuant.Sum(left);
+            output[c + 1] = TranslationQuant.Sum(right);
         }
         ct.ThrowIfCancellationRequested();
     }
@@ -47,7 +46,7 @@ internal static class TranslationQ6
         {
             if ((k & 1023) == 0) ct.ThrowIfCancellationRequested();
             var block = weights.Slice(pos, 210);
-            var d = Vector256.Create(JevOsQuant.Scale(block[208..]));
+            var d = Vector256.Create(TranslationQuant.Scale(block[208..]));
             for (int half = 0; half < 2; half++)
                 Group<Panel>(block, half, d, ref output[k + half * 128], default);
         }

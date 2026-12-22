@@ -9,5 +9,6 @@
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Onnx/Maomi.LLM.Runtime.Onnx.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.JevEmbed/Maomi.LLM.Runtime.Embedding.JevEmbed.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Jev.JevOS/Maomi.LLM.Runtime.Jev.JevOS.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Jev.JevOS.Q4/Maomi.LLM.Runtime.Jev.JevOS.Q4.csproj" />
   </ItemGroup>
 </Project>

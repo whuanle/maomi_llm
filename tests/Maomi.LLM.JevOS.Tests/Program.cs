@@ -1,49 +1,39 @@
 using System.Diagnostics;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Extensibility;
+#if JEVOS_Q4
+using Maomi.LLM.Runtime.Models.Jev.JevOS.Q4;
+
+namespace Maomi.LLM.JevOS.Q4.Tests;
+#else
 using Maomi.LLM.Runtime.Models.Jev.JevOS;
 
 namespace Maomi.LLM.JevOS.Tests;
+#endif
 
-internal static class Program
+public static class ModelTests
 {
     private static int _checks;
     private static void Check(bool value, string message) { if (!value) throw new InvalidDataException(message); _checks++; }
-    public static int Main(string[] args)
+    public static int Run(string path, string suite, Dictionary<string, string> options)
     {
-        try { return Run(args); }
-        catch (Exception error) { Console.Error.WriteLine($"FAIL {error}"); return 1; }
-    }
-    private static int Run(string[] args)
-    {
-        Dictionary<string, string> options = new(StringComparer.Ordinal);
-        if (args.Length % 2 != 0) throw new ArgumentException("Options need values.");
-        for (int i = 0; i < args.Length; i += 2)
-            if (args[i] is not ("--suite" or "--model" or "--reference" or "--decision-reference" or "--json") || !options.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Unknown or duplicate option.");
-        string suite = options.GetValueOrDefault("--suite", "all");
-        if (suite == "quant-bench") { QuantTests.Run(true); return 0; }
-        if (suite is not ("all" or "smoke" or "tokenizer" or "reference" or "resources" or "decisions" or "compatibility" or "inference" or "kernels" or "prefix-long" or "batch" or "reference-nofma" or "reference-parallel")) throw new ArgumentException("Unknown suite.");
-        if (suite is "all" or "kernels") { Q8Tests.Run(); QuantTests.Run(false); MultiRowTests.Run(); }
-        if (suite == "kernels") return 0;
-        string path = options.GetValueOrDefault("--model", "G:/models/maomi-bench/jevos-v4/jevos-v4-q8_0.gguf");
-        bool mixed;
-        string expectedSha;
-        using (var file = File.OpenRead(path))
-        {
-            mixed = file.Length == 619289312;
-            expectedSha = mixed ? JevOsRuntime.Q4ModelSha256 : JevOsRuntime.ModelSha256;
-            Check(mixed || file.Length == 942872288, "Model length");
-            Check(Convert.ToHexStringLower(SHA256.HashData(file)) == expectedSha, "Model SHA256");
-        }
+        _checks = 0;
+        const string expectedSha = JevOsRuntime.ModelSha256;
+#if JEVOS_Q4
+        const string referenceFile = "artifacts/jevos-reference/reference-q4.json";
+        const string inferenceFile = referenceFile;
+        const string decisionsFile = "artifacts/jevos-reference/decision-q4.json";
+#else
+        const string referenceFile = "artifacts/jevos-reference/reference.json";
+        const string inferenceFile = "artifacts/jevos-reference/reference-full.json";
+        const string decisionsFile = "artifacts/jevos-reference/decision-reference.json";
+#endif
         if (suite == "inference")
         {
-            InferenceTests.Run(path, options.GetValueOrDefault("--reference", mixed
-                ? "artifacts/jevos-reference/reference-q4.json" : "artifacts/jevos-reference/reference-full.json"),
-                expectedSha).GetAwaiter().GetResult();
+            InferenceTests.Run(path, options.GetValueOrDefault("--reference", inferenceFile), expectedSha).GetAwaiter().GetResult();
             return 0;
         }
         bool parallel = suite is "reference-parallel" or "reference-nofma" or "batch";
@@ -77,7 +67,7 @@ internal static class Program
                 }
                 if (suite is "all" or "reference" or "reference-nofma" or "reference-parallel")
                 {
-                    using var reference = JsonDocument.Parse(File.ReadAllBytes(options.GetValueOrDefault("--reference", mixed ? "artifacts/jevos-reference/reference-q4.json" : "artifacts/jevos-reference/reference.json")));
+                    using var reference = JsonDocument.Parse(File.ReadAllBytes(options.GetValueOrDefault("--reference", referenceFile)));
                     Check(reference.RootElement.GetProperty("modelSha256").GetString() == expectedSha, "Reference checkpoint differs");
                     foreach (var row in reference.RootElement.GetProperty("cases").EnumerateArray())
                     {
@@ -105,10 +95,13 @@ internal static class Program
                         results.Add(new(name, actual.NoLogit, actual.YesLogit, actual.YesProbability, logitError, probabilityError, maxTrace, minCosine));
                     }
                 }
-                if (suite is "all" or "batch") BatchTests(session);
+                if (suite is "all" or "batch")
+                {
+                    BatchTests(session);
+                    HeaderTests(session);
+                }
                 if (suite is "all" or "decisions")
-                    _checks += DecisionTests.Run(session, options.GetValueOrDefault("--decision-reference",
-                        mixed ? "artifacts/jevos-reference/decision-q4.json" : "artifacts/jevos-reference/decision-reference.json"), expectedSha);
+                    _checks += DecisionTests.Run(session, options.GetValueOrDefault("--decision-reference", decisionsFile), expectedSha);
                 if (suite == "prefix-long") _checks += DecisionTests.LongPrefix(session);
                 if (suite is "all" or "resources" or "reference-nofma" or "reference-parallel") ResourceTests(loader, model, session);
             }
@@ -118,7 +111,7 @@ internal static class Program
         }
         Check(loader.Budget.ReservedBytes == 0 && loader.Budget.ActiveSessions == 0 && scheduler.ActiveCompute == 0 && scheduler.QueuedOperations == 0, "Final resource leak");
         if (suite is "all" or "compatibility")
-            _checks += CompatibilityTests.Run(mixed ? Path.Combine(Path.GetDirectoryName(path)!, "jevos-v4-q8_0.gguf") : path);
+            _checks += CompatibilityTests.Run(path);
         var report = new TestReport(_checks, results.ToArray(), loader.Budget.ReservedBytes, loader.Budget.ActiveSessions, scheduler.ActiveCompute, scheduler.QueuedOperations);
         if (options.TryGetValue("--json", out var output)) File.WriteAllText(output, JsonSerializer.Serialize(report, TestJsonContext.Default.TestReport));
         Console.WriteLine($"PASS {_checks} checks; resources zero");
@@ -151,6 +144,30 @@ internal static class Program
         try { session.RunBatch([longer, longer], stop.Token); throw new InvalidDataException("Cancellation ignored"); }
         catch (OperationCanceledException) { }
         Check(session.RunBatch(items).SequenceEqual(reference), "Cancelled group leaves no state");
+    }
+
+    private static void HeaderTests(JevOsSession session)
+    {
+        int[] header = session.TokenizePrompt("<s><evidence>\n");
+        Check(header.Length == 4, "Unexpected evidence header");
+        foreach (int length in new[] { 4, 5, 6, 8, 15, 16, 17, 64, 67, 68, 69, 73, 74, 99, 100, 101, 181, 182, 185, 186, 512 })
+        {
+            int[] ids = new int[length];
+            header.CopyTo(ids, 0);
+            for (int i = header.Length; i < length; i++) ids[i] = 100 + i;
+            Compare(ids);
+        }
+        Compare(session.TokenizePrompt("<s><evidence>\n\nDifferent whitespace"));
+        Compare(session.TokenizePrompt("<s><evidence> Different separator"));
+
+        void Compare(int[] ids)
+        {
+            var full = session.RunTokens(ids, captureDiagnostics: true);
+            var actual = session.RunTokens(ids);
+            Check(actual.PromptTokens == ids.Length && actual.NoLogit == full.NoLogit &&
+                actual.YesLogit == full.YesLogit && actual.YesProbability == full.YesProbability,
+                $"Header changed logits for {ids.Length} tokens");
+        }
     }
 
     private static void ResourceTests(ModelLoader loader, LoadedModel model, JevOsSession session)

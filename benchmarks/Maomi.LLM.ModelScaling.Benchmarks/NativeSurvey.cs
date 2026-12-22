@@ -191,6 +191,7 @@ internal static class NativeSurvey
         M2M100TranslationResult { ForcedEos: false } r => (r.SourceTokenCount, r.GeneratedTokenCount),
         DecisionResult r => (r.ComputedTokens, 0),
         Maomi.LLM.Runtime.Models.Jev.JevOS.JevOsResult r => (r.PromptTokens, 0),
+        Maomi.LLM.Runtime.Models.Jev.JevOS.Q4.JevOsResult r => (r.PromptTokens, 0),
         Maomi.LLM.Runtime.Models.Jev.JevOS.V5.JevOsResult r => (r.PromptTokens, 0),
         JevResult => (0, 0),
         _ => throw new InvalidDataException("Unexpected or truncated output")

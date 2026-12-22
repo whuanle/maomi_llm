@@ -4,14 +4,16 @@ if(Test-Path -LiteralPath $OutputRoot){throw 'Use a fresh CLI test directory.'}
 New-Item -ItemType Directory -Path $OutputRoot | Out-Null
 $cases=@(
     @{profile='jevos-v4';model='G:/models/maomi-bench/jevos-v4/jevos-v4-q8_0.gguf'}
+    @{profile='jevos-v4-q4';model='G:/models/maomi-bench/jevos-v4/jevos-v4-q4_k_m.gguf'}
     @{profile='jevos-v5';model='G:/models/maomi-bench/jevos-v5/jevos-v5-q8_0.gguf'}
     @{profile='verdict-small';model='G:/models/maomi-bench/verdict-small/model.safetensors'}
     @{profile='watt-flash';model='G:/models/maomi-bench/watt-flash-0.1/model.safetensors'}
 )
+$operations = @('tokenize','choose','score','noul')
 $results=[Collections.Generic.List[object]]::new()
 foreach($native in @($false,$true)){
     foreach($case in $cases){
-        foreach($operation in @('tokenize','choose','score','noul')){
+        foreach($operation in $operations){
             $request=@{operation=$operation;state='I was billed twice. Please refund the duplicate payment.';instructions='Classify the request.';text='Hello.';levels=@('negative','neutral','positive');candidates=@('billing','technical');options=@(@{label='billing';description='Payments and refunds'},@{label='technical';description='Errors and outages'})}
             $name=('{0}-{1}-{2}' -f $native,$case.profile,$operation)
             $file=Join-Path $OutputRoot ($name+'.input.json')
@@ -42,6 +44,7 @@ foreach($native in @($false,$true)){
         $results.Add([ordered]@{native=$native;operation=$mode;exit=$exit})
     }
 }
-if(@($results|Where-Object {$_.Contains('taskId')}|ForEach-Object {$_['taskId']}|Sort-Object -Unique).Count -ne 32){throw 'Task identities must be unique.'}
+$expectedTasks = 2 * $cases.Count * $operations.Count
+if(@($results|Where-Object {$_.Contains('taskId')}|ForEach-Object {$_['taskId']}|Sort-Object -Unique).Count -ne $expectedTasks){throw 'Task identities must be unique.'}
 $results|ConvertTo-Json -Depth 4|Set-Content (Join-Path $OutputRoot 'results.json')
-Write-Output "PASS 42 CLI cases: 32 real operations plus cancel, timeout, unsupported and nonseekable input/model in JIT/AOT."
+Write-Output "PASS $($results.Count) CLI cases with $expectedTasks real operations plus cancel, timeout, unsupported and nonseekable input/model in JIT/AOT."

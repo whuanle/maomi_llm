@@ -7,3 +7,9 @@ The solution and central pack now register this consumer and all decision module
 Build/restore uses the local migration feed, a fresh package cache, and an isolated artifacts path. Actual commands and hashes are recorded in `docs/migrations/Maomi.LLM.Runtime.Jev.JevOS.md`. Run from the repository root so `artifacts/jevos-reference/reference.json` is available. Windows x64 AOT is also executed; it does not inherit portable or Linux qualification.
 
 Current commands and exact payload bindings are in docs/models/community-decision-integration-2026-12-09.md.
+
+For v4 Q4_K_M, set the MSBuild property `JevOsQ4` to `true` during restore, build and publish with a separate artifacts directory. This configuration references only the Q4 model package and uses `artifacts/jevos-reference/reference-q4.json` for the numeric probe. The default build references the v4 Q8_0 package.
+
+Pass the checkpoint and independent reference file as the first and second command-line arguments to override the default paths.
+
+Run `./tools/jevos-reference/package_consumer.ps1 -JevOsQ4` from the repository root to pack and verify v4 Q4_K_M in an isolated directory. Pass `-Reference <path>` to use an existing reference file for that checkpoint. Omit `-JevOsQ4` for v4 Q8_0.

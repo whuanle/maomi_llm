@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
   <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><Description>Pure C# CPU inference for Watt Flash 0.1 decision tasks with GGUF or Safetensors.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
   <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime.Decision.Common/Maomi.LLM.Runtime.Decision.Common.csproj" /><None Include="README.md" Pack="true" PackagePath="/" /><None Include="Notices/*" Pack="true" PackagePath="Notices/" TargetPath="Notices/WattFlash/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 </Project>

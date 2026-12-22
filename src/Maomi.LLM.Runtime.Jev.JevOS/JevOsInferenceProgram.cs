@@ -1,11 +1,7 @@
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Inference;
 
-#if JEVOS_V5
-namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
-#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
-#endif
 
 /// <summary>Production Core task program for the fixed JevOS profile. No legacy sessions or persistent KV.</summary>
 public sealed class JevOsInferenceProgram : InferenceProgram<JevOsRequest, JevOsOutput>

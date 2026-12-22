@@ -1,9 +1,10 @@
 # JevOS 专项验收
 
-端到端测试使用模型包的公开会话。独立的 `kernels` 测试通过源码链接检查私有 Q8 解码器，无需加载权重。
+端到端测试使用模型包的公开会话。v4 Q8_0 和 v4 Q4_K_M 各自编译同一组公开 API 测试，按模型文件长度和 SHA-256 选择对应的测试入口。独立的 `kernels` 测试链接两个包的实际 Q8、Q4_K、Q6_K 解码代码，无需加载权重。
 
 ```powershell
 dotnet build tests/Maomi.LLM.JevOS.Tests -c Release --artifacts-path artifacts/jevos-test-build
+dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.JevOS.Tests.dll --suite profiles
 dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.JevOS.Tests.dll --suite kernels
 dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.JevOS.Tests.dll --suite prefix-long
 dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.JevOS.Tests.dll --suite tokenizer
@@ -12,7 +13,18 @@ dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.Je
 dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.JevOS.Tests.dll --suite resources
 dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.JevOS.Tests.dll --suite compatibility
 dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.JevOS.Tests.dll --suite inference
+$q4 = 'G:/models/maomi-bench/jevos-v4/jevos-v4-q4_k_m.gguf'
+dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.JevOS.Tests.dll --model $q4 --suite inference
+dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.JevOS.Tests.dll --model $q4 --suite reference-parallel
+dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.JevOS.Tests.dll --model $q4 --suite int8
+dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.JevOS.Tests.dll --model $q4 --suite int8 --reference artifacts/jevos-reference/reference-q4.json --json artifacts/jevos-test-build/int8-results.json
 ```
+
+`--suite int8` 默认使用 v4 Q4_K_M 权重，分别验证单线程和四线程、批处理重排、共享候选前缀、取消重试、资源释放，以及同一模型上普通会话和 INT8 会话的并发隔离。启用 INT8 需 .NET 10 及以上版本、AVX2、AVX-VNNI 和 FMA。硬件缺少必要指令时，测试验证三个公开入口抛出 `PlatformNotSupportedException` 后结束。可在单独的进程中设置 `DOTNET_EnableAVXVNNI=0` 验证此分支。
+
+传入 `--reference` 可逐条核对独立 Python 参考的输入 token，统计 INT8 最大 logit 误差、最大和平均概率绝对误差、以 0.5 为阈值的二元判定翻转数。`--json` 保存每题的结果与误差。INT8 的误差统计用于评估激活量化的影响，普通 Q4 路径仍按 `reference-parallel` 原有阈值验收。
+
+`--suite profiles` 检查 v4 Q8、v4 Q4 和 v5 Q8 各自的 Inspect 和 Load。三个包均应接受各自权重，拒绝另外两个文件并释放资源。默认权重根目录为 `G:/models/maomi-bench`，显式指定 `--model` 时以权重文件目录的父目录为根目录。
 
 `--suite all` 顺序运行 kernels、smoke、tokenizer、reference、decisions、resources 和 compatibility。`--suite inference` 单独检查队列、取消、并发以及 Choose 和 Score 与逐条推理的概率一致性。`--suite prefix-long` 单独验证公共前缀超过缓存上限时的完整计算。默认 `--model` 是 `G:/models/maomi-bench/jevos-v4/jevos-v4-q8_0.gguf`。模型测试先检查真实文件完整 SHA。`--json` 保存数值参考结果。
 
@@ -22,6 +34,8 @@ dotnet artifacts/jevos-test-build/bin/Maomi.LLM.JevOS.Tests/release/Maomi.LLM.Je
 & artifacts/community-reference/venv/Scripts/python.exe tools/jevos-reference/tokenizer_generate.py
 & artifacts/community-reference/venv/Scripts/python.exe tools/jevos-reference/freeze.py --corpus --output artifacts/jevos-reference/reference-full.json
 & artifacts/community-reference/venv/Scripts/python.exe tools/jevos-reference/decision_freeze.py
+& artifacts/community-reference/venv/Scripts/python.exe tools/jevos-reference/freeze.py --q4 --corpus
+& artifacts/community-reference/venv/Scripts/python.exe tools/jevos-reference/decision_freeze.py --q4
 ```
 
 需要 Python3.12 / PyTorch / NumPy / tokenizers / gguf==0.19.0，固定原始文件和上游source资产见 [协议](../../docs/models/jevos-v4-reference.md)。不能用C#结果回写参考。`tokenizer_generate.py`固定Unicode表/HF参考，上游3054摘要对齐后保存范围内fixture；原始超长输入不删成假通过，而以本模块limit明确拒绝。

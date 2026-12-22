@@ -63,11 +63,18 @@ Invoke-RestMethod http://localhost:8080/v1/translations -Headers $headers -Metho
 | /v1/embeddings | bge-small-zh-v1.5 | `input` | model、vector |
 | /v1/translations | qingyi-mt-140m | `input`、`source`、`target`，如 en 和 zh | text |
 | /v1/classifications | verdict-small | `input`、`labels` 字符串数组 | label、confidence |
-| /v1/decisions | jevos-v4 | `evidence`、`question` | answer、yesProbability |
+| /v1/decisions | jevos-v4 / jevos-v4-q4 / jevos-v5 | `evidence`、`question` | answer、yesProbability |
 | /v1/vision/detect | 本地 YOLO 包目录名 | `image`，可选 `confidence`、`iou` | `boxes` 数组，元素含 x、y、width、height、classId、className、confidence |
 | /v1/ocr/line | pp-ocrv6-tiny-rec-gguf-f16 | `image`，裁好的文字行 | text、confidence |
 | /v1/ocr/detect | pp-ocrv6-tiny-det-onnx | `image`，正向页面 | 文字框数组，含 x、y、width、height、score |
 | /v1/ocr/document | indra-ocr | `image` | text、termination |
+
+JevOS 根据模型 ID 加载对应的量化包。`jevos-v4` 和 `jevos-v5` 分别使用 v4、v5 的 Q8_0 权重，`jevos-v4-q4` 使用 v4 的 Q4_K_M 权重。
+
+```powershell
+$body = @{ model = 'jevos-v4-q4'; evidence = 'The store is closed on Sundays.'; question = 'Is the store open on Sunday?' } | ConvertTo-Json
+Invoke-RestMethod http://localhost:8080/v1/decisions -Headers $headers -Method Post -ContentType application/json -Body $body
+```
 
 在「整页识别」下启用 [Indra OCR](../Maomi.LLM.Runtime.Ocr.Indra/README.md) 后，以上三个 OCR 接口都可使用 `model = 'indra-ocr'`。整页接口逐行返回以换行符分隔的纯文本，`termination` 为 `Completed`。输入应为正向横排图片。
 
