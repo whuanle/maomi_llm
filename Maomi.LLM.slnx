@@ -21,6 +21,7 @@
     <Project Path="src/Maomi.LLM.Runtime.Ocr.PpOcrV3/Maomi.LLM.Runtime.Ocr.PpOcrV3.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Ocr.PpOcrV5/Maomi.LLM.Runtime.Ocr.PpOcrV5.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
+    <Project Path="src/Maomi.LLM.Runtime.Jev.JevOS.Q4/Maomi.LLM.Runtime.Jev.JevOS.Q4.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Jev.JevOS.V5/Maomi.LLM.Runtime.Jev.JevOS.V5.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Decision.WattFlash/Maomi.LLM.Runtime.Decision.WattFlash.csproj" />
     <Project Path="src/Maomi.LLM.Runtime.Decision.VerdictSmall/Maomi.LLM.Runtime.Decision.VerdictSmall.csproj" />
@@ -78,6 +79,7 @@
     <Project Path="tests/Maomi.LLM.Runtime.Embedding.Tests/Maomi.LLM.Runtime.Embedding.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Runtime.Tests/Maomi.LLM.Runtime.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.JevEmbed.Tests/Maomi.LLM.JevEmbed.Tests.csproj" />
+    <Project Path="tests/Maomi.LLM.JevOS.Q4.Tests/Maomi.LLM.JevOS.Q4.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.JevOS.Tests/Maomi.LLM.JevOS.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Ocr.PublicConsumer/Maomi.LLM.Ocr.PublicConsumer.csproj" />
     <Project Path="tests/Maomi.LLM.RealModel.Tests/Maomi.LLM.RealModel.Tests.csproj" />
@@ -93,6 +95,7 @@
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Maomi.LLM.Yolo.Video.Benchmarks/Maomi.LLM.Yolo.Video.Benchmarks.csproj" />
     <Project Path="benchmarks/Maomi.LLM.Ocr.Demo/Maomi.LLM.Ocr.Demo.csproj" />
+    <Project Path="benchmarks/Maomi.LLM.Decision.Latency/Maomi.LLM.Decision.Latency.csproj" />
     <Project Path="benchmarks/Maomi.LLM.CommunityDecision.Benchmarks/Maomi.LLM.CommunityDecision.Benchmarks.csproj" />
     <Project Path="benchmarks/Maomi.LLM.Core.Benchmarks/Maomi.LLM.Core.Benchmarks.csproj" />
     <Project Path="benchmarks/Maomi.LLM.Benchmarks/Maomi.LLM.Benchmarks.csproj" />

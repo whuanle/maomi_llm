@@ -3,10 +3,15 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>$(MaomiAppFramework)</TargetFramework>
     <IsPackable>false</IsPackable>
+    <!-- Keep background collections outside the per-thread zero-allocation measurements. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Decision.Common/Maomi.LLM.Runtime.Decision.Common.csproj" />
     <Compile Include="../../src/Maomi.LLM.Runtime.Decision.WattFlash/WattAttention.cs" Link="WattAttention.cs" />
+    <Compile Include="../../src/Maomi.LLM.Runtime.Decision.WattFlash/WattDot.cs" Link="WattDot.cs" />
+    <Compile Include="../../src/Maomi.LLM.Runtime.Decision.WattFlash/WattElementwise.cs" Link="WattElementwise.cs" />
+    <Compile Include="../../src/Maomi.LLM.Runtime.Decision.VerdictSmall/VerdictActivation.cs" Link="VerdictActivation.cs" />
     <Compile Include="../../src/Maomi.LLM.Runtime.Decision.VerdictSmall/VerdictAttention.cs" Link="VerdictAttention.cs" />
   </ItemGroup>
 </Project>

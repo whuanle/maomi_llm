@@ -24,6 +24,7 @@ using Maomi.LLM.Runtime.Models.Translation.Plamo;
 using Maomi.LLM.Runtime.Models.Translation.QingYi;
 using Maomi.LLM.Runtime.Models.Vision.Yolo;
 using V4 = Maomi.LLM.Runtime.Models.Jev.JevOS;
+using Q4 = Maomi.LLM.Runtime.Models.Jev.JevOS.Q4;
 using V5 = Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
 
 namespace Maomi.LLM.Web;
@@ -49,7 +50,8 @@ internal sealed record Adapter(string Task, Func<string, CancellationToken, obje
         "hy-mt3-1.8b" => new("translations", HunyuanTranslationRuntime.Load),
         "plamo-3-translate-0.8b" => new("translations", PlamoTranslationRuntime.Load),
         "small100" => new("translations", M2M100TranslationRuntime.Load),
-        "jevos-v4" or "jevos-v4-q4" => new("decisions", V4.JevOsRuntime.Load),
+        "jevos-v4" => new("decisions", V4.JevOsRuntime.Load),
+        "jevos-v4-q4" => new("decisions", Q4.JevOsRuntime.Load),
         "jevos-v5" => new("decisions", V5.JevOsRuntime.Load),
         "verdict-small" => new("classifications", VerdictSmallRuntime.Load),
         "watt-flash-0.1" => new("classifications", WattFlashRuntime.Load),
@@ -126,6 +128,11 @@ internal static class Inference
                 if (m is ModelHandle<V4.JevOsSession> v4)
                 {
                     var result = V4.JevOsRuntime.Run(v4, evidence, question, ct);
+                    return new Decision(result.Answer, result.YesProbability);
+                }
+                if (m is ModelHandle<Q4.JevOsSession> q4)
+                {
+                    var result = Q4.JevOsRuntime.Run(q4, evidence, question, ct);
                     return new Decision(result.Answer, result.YesProbability);
                 }
                 var answer = V5.JevOsRuntime.Run((ModelHandle<V5.JevOsSession>)m, evidence, question, ct);

@@ -1,0 +1,130 @@
+{
+  "seed": 20261305,
+  "poolSize": 44,
+  "cases": [
+    {
+      "id": "routing-technical-6",
+      "language": "en",
+      "evidence": "The download stops with an error code.",
+      "question": "Did the download finish without an error?",
+      "truth": false
+    },
+    {
+      "id": "emotion-1-0",
+      "language": "en",
+      "evidence": "I am a little annoyed about this delay.",
+      "question": "Is the customer furious about the delay?",
+      "truth": false
+    },
+    {
+      "id": "routing-billing-0",
+      "language": "en",
+      "evidence": "I was charged twice for the same order.",
+      "question": "Does the customer report multiple charges for a single order?",
+      "truth": true
+    },
+    {
+      "id": "routing-billing-4",
+      "language": "en",
+      "evidence": "You billed the wrong credit card.",
+      "question": "Was the wrong card used for billing?",
+      "truth": true
+    },
+    {
+      "id": "routing-zh-billing-2",
+      "language": "zh",
+      "evidence": "退款还没有到账。",
+      "question": "客户是否已经收到退款？",
+      "truth": false
+    },
+    {
+      "id": "routing-zh-billing-1",
+      "language": "zh",
+      "evidence": "请为我开具增值税发票。",
+      "question": "客户的要求是取消订单吗？",
+      "truth": false
+    },
+    {
+      "id": "routing-zh-shipping-2",
+      "language": "zh",
+      "evidence": "物流单号查询不到。",
+      "question": "用户反映的是无法查询物流信息吗？",
+      "truth": true
+    },
+    {
+      "id": "routing-zh-technical-0",
+      "language": "zh",
+      "evidence": "软件登录时闪退。",
+      "question": "软件是在登录阶段崩溃的吗？",
+      "truth": true
+    },
+    {
+      "id": "routing-shipping-5",
+      "language": "en",
+      "evidence": "The package was lost in transit.",
+      "question": "Was this shipment delivered intact?",
+      "truth": false
+    },
+    {
+      "id": "routing-zh-billing-0",
+      "language": "zh",
+      "evidence": "同一个订单被扣了两次钱。",
+      "question": "客户是否反映同一笔订单出现了重复扣款？",
+      "truth": true
+    }
+  ],
+  "warmup": [
+    {
+      "id": "warm1",
+      "evidence": "The museum is open on Sundays.",
+      "question": "Is the museum open on Sunday?",
+      "truth": true,
+      "language": "en"
+    },
+    {
+      "id": "warm2",
+      "evidence": "图书馆今天闭馆维修。",
+      "question": "图书馆今天对外开放吗？",
+      "truth": false,
+      "language": "zh"
+    }
+  ],
+  "orders": [
+    [
+      1,
+      0,
+      2,
+      3,
+      9,
+      5,
+      8,
+      4,
+      7,
+      6
+    ],
+    [
+      3,
+      7,
+      5,
+      4,
+      6,
+      1,
+      9,
+      8,
+      2,
+      0
+    ],
+    [
+      7,
+      0,
+      4,
+      9,
+      3,
+      2,
+      8,
+      5,
+      1,
+      6
+    ]
+  ]
+}

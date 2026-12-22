@@ -2,11 +2,7 @@ using System.Text;
 using Maomi.LLM.Runtime.Inference;
 using Maomi.LLM.Runtime.Execution;
 
-#if JEVOS_V5
-namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
-#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
-#endif
 
 /// <summary>Synchronous compatibility facade over one Core inference session. No persistent KV.</summary>
 public sealed partial class JevOsSession : IDisposable, IAsyncDisposable
@@ -76,13 +72,14 @@ public sealed partial class JevOsSession : IDisposable, IAsyncDisposable
         finally { if (_ownsRuntime) await _runtime.DisposeAsync().ConfigureAwait(false); }
     }
     private static readonly UTF8Encoding Utf8 = new(false, true);
+    internal const string EvidenceHeader = "<s><evidence>\n";
     public static string BuildPrompt(string evidence, string question)
     {
         ArgumentNullException.ThrowIfNull(evidence); ArgumentNullException.ThrowIfNull(question);
         if (evidence.Length > JevOsRuntime.MaximumInputUtf8Bytes || question.Length > JevOsRuntime.MaximumInputUtf8Bytes)
             throw new EngineException(EngineError.InputLimitExceeded, "Input exceeds JevOS byte limit.", "input");
         if (evidence.Contains("</evidence>", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Evidence must not contain a closing evidence tag.", nameof(evidence));
-        const string first = "<s><evidence>\n", middle = "\n</evidence>\n\nQuestion: ", last = "\nAnswer:";
+        const string first = EvidenceHeader, middle = "\n</evidence>\n\nQuestion: ", last = "\nAnswer:";
         int bytes;
         try { bytes = checked(Utf8.GetByteCount(evidence) + Utf8.GetByteCount(question) + first.Length + middle.Length + last.Length); }
         catch (EncoderFallbackException error) { throw new ArgumentException("Input contains invalid UTF-16.", nameof(evidence), error); }

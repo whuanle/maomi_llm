@@ -18,7 +18,7 @@ separate RoPE positions and attention boundaries. A larger total is split
 between prompts. All answers commit together. No prompt data is retained
 across calls. Choose and Score retain their existing prefix reuse policy.
 
-The CLI accepts the following decision input with either JevOS profile.
+The CLI accepts the following decision input with the `jevos-v4` profile.
 The answer list is in `output.batch`. Single decisions keep their original JSON shape.
 
 ```json
@@ -33,15 +33,15 @@ The answer list is in `output.batch`. Single decisions keep their original JSON 
 
 ## CPU execution
 
-The AVX2/FMA projection computes three token rows and four columns at once. The 4608-wide down projection reuses slices of 768 values while retaining all eight accumulation lanes. FFN workers consume 16 up columns at a time directly in their own gate slice. AVX2 attention groups four keys after prefix transfer, with independent FP64 dot products and a causal limit per query. Short queries retain the original attention path. See the v4 measurements and v5 checks（本地资料）.
+The AVX2/FMA projection computes three token rows and four columns at once. For 12 or more rows, it processes up to 72 rows per block for the 4608-wide down projection and 180 rows for narrower matrices. FFN workers fold 16 up columns into their own gate slice. For 64 or more query rows, four query heads share each K/V load and process blocks of up to 32 rows in descending order of causal length. Each row retains its own causal limit and FP64 accumulation order.
 
-Use `JevOsRuntime.CreateEngineOptions() with { MaxCpuConcurrency = 4 }` to let the session factories use spare CPU permits for large AVX2 projections. Each projection uses at most four threads including the caller. The default budget of one and the standalone `JevOsInferenceProgram(kernels)` constructor keep serial execution.
+`JevOsRuntime.Load` and `CreateEngineOptions()` default to `Math.Min(4, Environment.ProcessorCount)` CPU permits per scheduler. Use `JevOsRuntime.CreateEngineOptions() with { MaxCpuConcurrency = 1 }` with a model loader for serial execution. The session factories borrow spare permits for large projections. A standalone `JevOsInferenceProgram(kernels)` stays serial. On Windows 11 hybrid CPUs the model temporarily prefers performance cores during synchronous compute when the process has unrestricted affinity and the host has no selected CPU sets.
 
-Independent pure C# CPU module for the frozen **JevOS v4 Q8_0 and Q4_K_M binary decision** profiles. Depends only on `Maomi.LLM.Runtime`; register `JevOsRuntime.Adapter` explicitly. The existing event-model `Maomi.LLM.Runtime.Jev` is a separate package.
+Independent pure C# CPU module for the frozen **JevOS v4 Q8_0 binary decision** profile. Depends only on `Maomi.LLM.Runtime`; register `JevOsRuntime.Adapter` explicitly. The existing event-model `Maomi.LLM.Runtime.Jev` is a separate package.
 
 This package owns its schema, tokenizer, forward computation and result conversion. Its production `JevOsInferenceProgram` uses Core-owned task identities, exclusive sessions, CPU admission, scratch, deadlines, cancellation and cleanup. It does not accept arbitrary Llama checkpoints, other K-quant mixtures, JevEmbed Qwen2/Qwen3, or event JEV files. Initial input limit: 512 prompt tokens and 32768 UTF-8 bytes. No silent truncation, generation, persistent KV cache or external inference backend.
 
-The v4 Q4_K_M checkpoint uses 102 Q4_K matrices, 18 Q6_K matrices, the Q8_0 head and 35 FP32 vectors. Load it through the same adapter and session API. The profile checks tensor names, dimensions and the exact per-layer type map. Verify the file against `JevOsRuntime.Q4ModelSha256` separately for checkpoint identity. V5 remains Q8_0 only. See the mixed-precision validation and performance report（本地资料）.
+All quantized matrices use Q8_0. For the v4 Q4_K_M checkpoint install `Maomi.LLM.Runtime.Jev.JevOS.Q4` and use `Maomi.LLM.Runtime.Models.Jev.JevOS.Q4`. Verify the asset against `JevOsRuntime.ModelSha256` separately for checkpoint identity.
 
 Use only qualified results recorded with the exact checkpoint and runtime build. Third-party protocol/tokenizer notices are packaged under `Notices/`.
 
@@ -80,6 +80,4 @@ if (completed.Status == Maomi.LLM.Runtime.Inference.InferenceTaskStatus.Complete
 
 The original six synchronous methods keep their call signatures and run the same program. `CreateJevOsSession()` owns one private Core runtime; `CreateJevOsSession(runtime)` shares a caller-owned runtime. Dispose drains active work and leaves the shared CPU scheduler owned by the host. The facade now implements `IDisposable`/`IAsyncDisposable` directly instead of deriving from legacy `ModelSession`, avoiding a second lease/workspace/session gate. Idle sessions are lightweight; workspace budget failures may occur on tasks. Tokenize requests zero workspace. Forward scratch is bounded by the prompt length. The final measured Core reuses idle worker scratch during automatic admission maintenance; explicit trimming or runtime disposal returns it. See the migration report（本地资料） for compatibility details, measured overhead and Core improvement requests.
 
-[Protocol and limits](../../docs/models/jevos-v4-reference.md) · Qualification and measured performance（本地资料） · [Dedicated ben](../../benchmarks/Maomi.LLM.JevOS.Benchmarks/README.md).
-
-Central integration: explicit jevos-v4 CLI routing, solution/pack/package-only verification and exact Core version pinning are implemented. Tokenize declares zero workspace and at least 2 MiB input-dependent bounded state. Budget refusal now precedes operation construction; bounded failure metadata restores parameter/Disposed categories and ObjectName in the synchronous facade. See docs/models/community-decision-integration-2026-12-09.md for actual new-version evidence.
+[Protocol and limits](../../docs/models/jevos-v4-reference.md) · Qualification and measured performance（本地资料） · [Dedicated benchmark](../../benchmarks/Maomi.LLM.JevOS.Benchmarks/README.md).

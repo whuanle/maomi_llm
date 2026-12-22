@@ -1,17 +1,20 @@
-param([Parameter(Mandatory)][string]$JitDll,[Parameter(Mandatory)][string]$NativeExe,[Parameter(Mandatory)][string]$OutputRoot)
+param([Parameter(Mandatory)][string]$JitDll,[Parameter(Mandatory)][string]$NativeExe,[Parameter(Mandatory)][string]$OutputRoot,
+    [switch]$RequireInt8)
 $ErrorActionPreference='Stop'
 if(Test-Path -LiteralPath $OutputRoot){throw 'Use a fresh CLI test directory.'}
 New-Item -ItemType Directory -Path $OutputRoot | Out-Null
 $cases=@(
     @{profile='jevos-v4';model='G:/models/maomi-bench/jevos-v4/jevos-v4-q8_0.gguf'}
+    @{profile='jevos-v4-q4';model='G:/models/maomi-bench/jevos-v4/jevos-v4-q4_k_m.gguf'}
     @{profile='jevos-v5';model='G:/models/maomi-bench/jevos-v5/jevos-v5-q8_0.gguf'}
     @{profile='verdict-small';model='G:/models/maomi-bench/verdict-small/model.safetensors'}
     @{profile='watt-flash';model='G:/models/maomi-bench/watt-flash-0.1/model.safetensors'}
 )
+$operations = @('tokenize','choose','score','noul')
 $results=[Collections.Generic.List[object]]::new()
 foreach($native in @($false,$true)){
     foreach($case in $cases){
-        foreach($operation in @('tokenize','choose','score','noul')){
+        foreach($operation in $operations){
             $request=@{operation=$operation;state='I was billed twice. Please refund the duplicate payment.';instructions='Classify the request.';text='Hello.';levels=@('negative','neutral','positive');candidates=@('billing','technical');options=@(@{label='billing';description='Payments and refunds'},@{label='technical';description='Errors and outages'})}
             $name=('{0}-{1}-{2}' -f $native,$case.profile,$operation)
             $file=Join-Path $OutputRoot ($name+'.input.json')
@@ -26,6 +29,27 @@ foreach($native in @($false,$true)){
             $results.Add([ordered]@{native=$native;profile=$case.profile;operation=$operation;exit=$exit;taskId=$value.taskId})
         }
     }
+    $file = Join-Path $OutputRoot 'int8.input.json'
+    @{ operation = 'run'; state = 'The store is closed on Sundays.'; instructions = 'Is the store open on Sunday?' } |
+        ConvertTo-Json | Set-Content -LiteralPath $file -Encoding utf8NoBOM
+    $q4 = $cases | Where-Object profile -eq 'jevos-v4-q4'
+    $arguments = @('decision', '--profile', $q4.profile, '--model', $q4.model,
+        '--input', $file, '--int8-activations', 'true')
+    $output = if ($native) { & $NativeExe @arguments 2>&1 } else { dotnet $JitDll @arguments 2>&1 }
+    $exit = $LASTEXITCODE
+    $output | Set-Content (Join-Path $OutputRoot "$native-int8.output.json")
+    $value = "$output" | ConvertFrom-Json
+    if ($exit -eq 0) {
+        # The same prompt produces 0.000910895 on the default Q4 path.
+        $probability = $value.output.binary.yesProbability
+        if ($value.status -ne 'Completed' -or $null -eq $probability -or
+            [Math]::Abs($probability - 0.0008964254) -gt 0.000001) {
+            throw "Unexpected Q4 INT8 result: $output"
+        }
+    } elseif ($RequireInt8 -or $exit -ne 3 -or $value.code -ne 'UnsupportedInstructionSet') {
+        throw "Unexpected Q4 INT8 failure ($exit): $output"
+    }
+    $results.Add([ordered]@{native=$native; profile=$q4.profile; operation='int8'; exit=$exit})
     $file=Join-Path $OutputRoot 'cancel.input.json'
     @{operation='noul';state='Hello.';instructions='Is this a greeting?'}|ConvertTo-Json|Set-Content $file
     foreach($mode in @('cancel','timeout','unsupported','nonseekable','nonseekable-model')){
@@ -42,6 +66,7 @@ foreach($native in @($false,$true)){
         $results.Add([ordered]@{native=$native;operation=$mode;exit=$exit})
     }
 }
-if(@($results|Where-Object {$_.Contains('taskId')}|ForEach-Object {$_['taskId']}|Sort-Object -Unique).Count -ne 32){throw 'Task identities must be unique.'}
+$expectedTasks = 2 * $cases.Count * $operations.Count
+if(@($results|Where-Object {$_.Contains('taskId')}|ForEach-Object {$_['taskId']}|Sort-Object -Unique).Count -ne $expectedTasks){throw 'Task identities must be unique.'}
 $results|ConvertTo-Json -Depth 4|Set-Content (Join-Path $OutputRoot 'results.json')
-Write-Output "PASS 42 CLI cases: 32 real operations plus cancel, timeout, unsupported and nonseekable input/model in JIT/AOT."
+Write-Output "PASS $($results.Count) CLI cases with $expectedTasks real operations plus cancel, timeout, unsupported and nonseekable input/model in JIT/AOT."

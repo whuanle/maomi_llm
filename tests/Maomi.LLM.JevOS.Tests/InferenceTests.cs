@@ -3,9 +3,15 @@ using System.Text.Json;
 using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Inference;
+#if JEVOS_Q4
+using Maomi.LLM.Runtime.Models.Jev.JevOS.Q4;
+
+namespace Maomi.LLM.JevOS.Q4.Tests;
+#else
 using Maomi.LLM.Runtime.Models.Jev.JevOS;
 
 namespace Maomi.LLM.JevOS.Tests;
+#endif
 
 // External public consumer: no friend access, injected model state, or independent reference rewrites.
 internal static class InferenceTests
@@ -28,6 +34,7 @@ internal static class InferenceTests
         using var scheduler = loader.CpuScheduler;
         using (var model = loader.Load(path))
         {
+            await ConcurrentHeader(model);
             await ConcurrentResults(loader, model, referencePath, expectedSha);
             await QueueAndLifecycle(loader, model);
             await CompositeYield(loader, model);
@@ -39,6 +46,25 @@ internal static class InferenceTests
         Console.WriteLine($"INFERENCE PASS {_checks} checks; resources zero; DynamicCode={System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported}");
         return _checks;
     }
+    private static async Task ConcurrentHeader(LoadedModel model)
+    {
+        await using var runtime = model.CreateInferenceRuntime(new() { WorkerCount = 2, MaxSessions = 2 });
+        await using var left = model.CreateJevOsInferenceSession(runtime);
+        await using var right = model.CreateJevOsInferenceSession(runtime);
+        string first = JevOsSession.BuildPrompt("The door is closed.", "Is the door open?");
+        string second = JevOsSession.BuildPrompt("包裹已于昨天签收。", "快递已经送到了吗？");
+        var a = left.Submit(JevOsRequest.RunPrompt(first));
+        var b = right.Submit(JevOsRequest.RunPrompt(second));
+        var x = (await Finish(a)).Output!.Binary!;
+        var y = (await Finish(b)).Output!.Binary!;
+        var again = left.Submit(JevOsRequest.RunPrompt(second));
+        var other = right.Submit(JevOsRequest.RunPrompt(first));
+        Check((await Finish(again)).Output!.Binary == y && (await Finish(other)).Output!.Binary == x,
+            "Concurrent header initialization changes results across sessions");
+        Check(left.Snapshot.CachedTokenCount == 0 && right.Snapshot.CachedTokenCount == 0,
+            "Fixed template must not populate session KV");
+    }
+
     private static async Task ConcurrentResults(ModelLoader loader, LoadedModel model, string referencePath, string expectedSha)
     {
         await using var runtime = model.CreateInferenceRuntime(new() { WorkerCount = 2, MaxQueuedTasks = 4, MaxSessions = 4 });

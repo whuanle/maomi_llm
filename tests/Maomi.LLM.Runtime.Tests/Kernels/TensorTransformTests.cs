@@ -502,8 +502,12 @@ internal static class TensorTransformTests
                 1, false, cancellation.Token);
         });
         AssertEx.True(started.Wait(TimeSpan.FromSeconds(10)));
-        AssertEx.True(SpinWait.SpinUntil(
-            () => Volatile.Read(ref largeOutput[0]) != 77f, TimeSpan.FromSeconds(30)));
+        // SpinUntil eventually sleeps for a timer tick, longer than the entire
+        // write pass on some hosts. Observe its first store without that delay.
+        var wait = System.Diagnostics.Stopwatch.StartNew();
+        while (Volatile.Read(ref largeOutput[0]) == 77f && wait.Elapsed < TimeSpan.FromSeconds(30))
+            Thread.SpinWait(64);
+        AssertEx.True(Volatile.Read(ref largeOutput[0]) != 77f);
         cancellation.Cancel();
         AssertEx.Throws<OperationCanceledException>(() => largeAxisRun.GetAwaiter().GetResult());
         AssertEx.Equal(77f, Volatile.Read(ref largeOutput[^1]));

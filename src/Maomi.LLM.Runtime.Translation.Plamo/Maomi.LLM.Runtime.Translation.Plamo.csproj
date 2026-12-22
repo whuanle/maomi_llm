@@ -23,8 +23,8 @@
     <Compile Include="../Maomi.LLM.Runtime.Translation/TranslationQ6.cs" Link="Shared/TranslationQ6.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Translation/QuantProjection.cs" Link="Shared/QuantProjection.cs" />
     <Compile Include="../ModelKernels/JevPanel.cs" Link="Shared/JevPanel.cs" />
-    <Compile Include="../Maomi.LLM.Runtime.Jev.JevOS/JevOsQuant.cs" Link="Shared/JevOsQuant.cs" />
-    <Compile Include="../Maomi.LLM.Runtime.Jev.JevOS/JevOsQ8.cs" Link="Shared/JevOsQ8.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Translation/TranslationQuant.cs" Link="Shared/TranslationQuant.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Translation/TranslationQ8.cs" Link="Shared/TranslationQ8.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Translation/Bf16Projection.cs" Link="Shared/Bf16Projection.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Translation/TranslationActivations.cs" Link="Shared/TranslationActivations.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Translation/HeadValues.cs" Link="Shared/HeadValues.cs" />

@@ -3,8 +3,10 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>$(MaomiAppFramework)</TargetFramework>
     <IsPackable>false</IsPackable>
+    <DefineConstants Condition="'$(JevOsQ4)' == 'true'">$(DefineConstants);JEVOS_Q4</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Maomi.LLM.Runtime.Jev.JevOS" Version="[$(MaomiPackageVersion)]" />
+    <PackageReference Condition="'$(JevOsQ4)' != 'true'" Include="Maomi.LLM.Runtime.Jev.JevOS" Version="[$(MaomiPackageVersion)]" />
+    <PackageReference Condition="'$(JevOsQ4)' == 'true'" Include="Maomi.LLM.Runtime.Jev.JevOS.Q4" Version="[$(MaomiPackageVersion)]" />
   </ItemGroup>
 </Project>

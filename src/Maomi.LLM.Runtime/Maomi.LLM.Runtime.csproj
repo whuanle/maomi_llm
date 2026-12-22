@@ -11,6 +11,7 @@
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Embedding.MiniLM" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Jev" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Jev.JevOS" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Jev.JevOS.Q4" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Jev.JevOS.V5" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PpOcrV4" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.Hunyuan" />

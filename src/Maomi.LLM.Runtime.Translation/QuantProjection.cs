@@ -6,7 +6,6 @@ using Maomi.LLM.Runtime.Inference;
 using Maomi.LLM.Runtime.Formats.Gguf;
 using Maomi.LLM.Runtime.Kernels;
 using Maomi.LLM.Runtime.Kernels.Scalar;
-using Maomi.LLM.Runtime.Models.Jev.JevOS;
 
 namespace Maomi.LLM.Runtime.Models.Translation;
 
@@ -44,18 +43,18 @@ internal sealed class QuantProjection(CpuScheduler scheduler, int threads, CpuKe
 {
     internal void Embed(InferenceContext context, int slot, int id, Span<float> output, CancellationToken ct)
     {
-        int bytes = JevOsQuant.RowBytes(type, output.Length);
+        int bytes = TranslationQuant.RowBytes(type, output.Length);
         context.WithTensorBytes(slot, (long)id * bytes, bytes, static (w, s) =>
             s.Owner.Decode(w, s.Output, s.Token), new State(this, default, output, 1, ct));
     }
 
     private void Decode(ReadOnlySpan<byte> weights, Span<float> output, CancellationToken ct) =>
-        JevOsQuant.Decode(cpu, type, weights, output, ct);
+        TranslationQuant.Decode(cpu, type, weights, output, ct);
 
     internal void Project(InferenceContext context, int slot, ReadOnlySpan<float> input,
         Span<float> output, int rows, CancellationToken ct)
     {
-        int bytes = checked(JevOsQuant.RowBytes(type, input.Length / rows) * (output.Length / rows));
+        int bytes = checked(TranslationQuant.RowBytes(type, input.Length / rows) * (output.Length / rows));
         context.WithTensorBytes(slot, 0, bytes, static (w, s) =>
             s.Owner.Run(w, s.Input, s.Output, s.Rows, s.Token), new State(this, input, output, rows, ct));
     }
@@ -77,7 +76,7 @@ internal sealed class QuantProjection(CpuScheduler scheduler, int threads, CpuKe
             input.Length / rows is not (1536 or 2048 or 6144) || output.Length % rows != 0 ||
             output.Length / rows < 4 || input.Overlaps(output) || weights.Overlaps(MemoryMarshal.AsBytes(output)))
             throw new ArgumentException("Invalid quantized projection.");
-        int rowBytes = JevOsQuant.RowBytes(type, input.Length / rows);
+        int rowBytes = TranslationQuant.RowBytes(type, input.Length / rows);
         int columns = output.Length / rows;
         if (weights.Length != (long)rowBytes * columns) throw new ArgumentException("Invalid weight length.");
         if (TryRun(weights, input, output, rows, rowBytes, ct, minimumMacs: 2048 * 512)) return;
@@ -98,7 +97,7 @@ internal sealed class QuantProjection(CpuScheduler scheduler, int threads, CpuKe
             else TranslationQ4.Project(weights, input, output[..count], ct);
             return;
         }
-        if (rows == 1 && (type == 12 || (count & 1) == 0) && JevOsQuant.TrySingle(cpu, type, weights, input, output, count, ct)) return;
+        if (rows == 1 && (type == 12 || (count & 1) == 0) && TranslationQuant.TrySingle(cpu, type, weights, input, output, count, ct)) return;
         // Each four-column panel reuses the input. Cap the active rows
         // near 1.125–1.406 MiB, keeping triples intact and avoiding tiny tails.
         int width = input.Length / rows;
@@ -159,7 +158,7 @@ internal sealed class QuantizedGate(CpuScheduler scheduler, int threads, QuantPr
         if (rows is < 1 or > 513 || input.Length % rows != 0 || input.Length / rows is not (1536 or 2048))
             throw new ArgumentException("Invalid quantized gate input.");
         if (AvailableWorkers < 2) return false;
-        int bytes = checked(JevOsQuant.RowBytes(type, input.Length / rows) * Columns);
+        int bytes = checked(TranslationQuant.RowBytes(type, input.Length / rows) * Columns);
         bool used = false;
         context.WithTensorBytes(gate, 0, bytes, static (weights, s) =>
         {
@@ -191,7 +190,7 @@ internal sealed class QuantizedGate(CpuScheduler scheduler, int threads, QuantPr
     {
         if (rows is < 1 or > 513 || input.Length % rows != 0 || input.Length / rows is not (1536 or 2048) ||
             output.Length != rows * Columns || temporary.Length != output.Length || gate.Length != up.Length ||
-            gate.Length != JevOsQuant.RowBytes(type, input.Length / rows) * Columns ||
+            gate.Length != TranslationQuant.RowBytes(type, input.Length / rows) * Columns ||
             temporary.Overlaps(output) || input.Overlaps(temporary) || input.Overlaps(output) ||
             gate.Overlaps(MemoryMarshal.AsBytes(output)) || up.Overlaps(MemoryMarshal.AsBytes(output)) ||
             up.Overlaps(MemoryMarshal.AsBytes(temporary)) || gate.Overlaps(MemoryMarshal.AsBytes(temporary)))

@@ -30,8 +30,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../ModelKernels/JevPanel.cs" Link="Shared/JevPanel.cs" />
-    <Compile Include="../Maomi.LLM.Runtime.Jev.JevOS/JevOsQuant.cs" Link="Shared/JevOsQuant.cs" />
-    <Compile Include="../Maomi.LLM.Runtime.Jev.JevOS/JevOsQ8.cs" Link="Shared/JevOsQ8.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Translation/TranslationQuant.cs" Link="Shared/TranslationQuant.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Translation/TranslationQ8.cs" Link="Shared/TranslationQ8.cs" />
     <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Translation/Net8Callbacks.cs" Link="Shared/Net8Callbacks.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Translation/Bf16Batch.cs" Link="Shared/Bf16Batch.cs" />
