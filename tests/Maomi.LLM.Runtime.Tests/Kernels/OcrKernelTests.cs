@@ -10,6 +10,8 @@ internal static class OcrKernelTests
     internal static IReadOnlyList<TestCase> All { get; } =
     [
         new("row-mean-ordered-sums-and-tails", OrderedMeans),
+        new("v4-compact-pointwise-exact-tail-cancel", CompactPointwiseTests.Exact),
+        new("v4-squeeze-packed-exact-tail-cancel", CompactPointwiseTests.Gates),
         new("clipped-swish-graph-fusion-trace-prefix", ClippedSwishTests.Graph),
         new("clipped-swish-bitwise-alias-and-cancel", ClippedSwishTests.Buffers),
         new("depthwise-swish-graph-branch-trace-prefix", ClippedSwishTests.DepthwiseGraph),

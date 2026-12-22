@@ -43,6 +43,18 @@ public sealed class PpOcrV6Detector : IDisposable
         }
     }
 
+    private void RunMap(CancellationToken ct)
+    {
+#if NET9_0_OR_GREATER
+        if (_loader.Kernels.UsesFp32Fma && _model.Graph.Steps[^1].Operation == "Sigmoid")
+        {
+            _session.RunWithSigmoidConsumer(_input, _map, ForegroundSigmoid.Run, ct);
+            return;
+        }
+#endif
+        _session.Run(_input, _map, ct);
+    }
+
     /// <summary>Detect horizontal text regions without recognizing their contents.</summary>
     public IReadOnlyList<PpOcrV6Box> Detect(in ImageView page, CancellationToken cancellationToken = default)
     {
@@ -79,7 +91,7 @@ public sealed class PpOcrV6Detector : IDisposable
                     _input[dst + 2 * plane] = red[bgr[src + 2]];
                 }
             }
-            _session.Run(_input, _map, cancellationToken);
+            RunMap(cancellationToken);
             return Extract(width, height, page.Width, page.Height, cancellationToken);
         }
     }

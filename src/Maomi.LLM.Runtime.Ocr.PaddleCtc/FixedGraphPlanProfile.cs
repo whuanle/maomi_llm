@@ -113,7 +113,7 @@ internal sealed partial class FixedGraphPlanProfile : ValidatedModelProfile
             for (int i = 0; i < characters.Length; i++) { ct.ThrowIfCancellationRequested(); characters[i] = (string)_characters.Items[i].Value; }
         }
         var slots = new GraphSlots(context, graph.Folded);
-        var region = _layout.End > 0 ? new ChannelsLastPlan(graph, _layout, slots, ct) : null;
+        var region = _layout.End > 0 ? new ChannelsLastPlan(graph, _layout, slots, ct, _definition.CompactMinimumChannels) : null;
         return new(graph, characters, CtcProjection.Create(graph, slots, ct), region);
     }
     internal static FixedGraphPlanProfile? Validate(ModelValidationContext context, PaddleCtcDefinition definition, CancellationToken ct)

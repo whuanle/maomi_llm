@@ -139,15 +139,15 @@ internal static class Inference
                 return new Decision(answer.Answer, answer.YesProbability);
             })).Produces<Decision>().WithSummary("根据证据回答是非问题");
 
-        api.MapPost("/ocr/line", (ImageRequest request, ModelService models, CancellationToken ct) =>
-            models.Run(request.Model, "ocr/line", ct, m =>
+        api.MapPost("/ocr/line", (ImageRequest request, ModelService models, HttpContext context, CancellationToken ct) =>
+            models.RunOcr(request.Model, "ocr/line", context, m =>
             {
                 var line = ((IOcrRecognitionSession)m).Recognize(Decode(request, ct), ct);
                 return new Line(line.Text, line.MeanConfidence);
-            })).Produces<Line>().WithSummary("识别单行文字，image 为图片的 Base64 编码");
+            })).Produces<Line>().Produces(429).Produces(504).WithSummary("识别单行文字，image 为图片的 Base64 编码");
 
-        api.MapPost("/ocr/detect", (ImageRequest request, ModelService models, CancellationToken ct) =>
-            models.Run(request.Model, "ocr/detect", ct, m =>
+        api.MapPost("/ocr/detect", (ImageRequest request, ModelService models, HttpContext context, CancellationToken ct) =>
+            models.RunOcr(request.Model, "ocr/detect", context, m =>
             {
                 var image = Decode(request, ct);
                 if (m is IndraReader indra)
@@ -155,7 +155,7 @@ internal static class Inference
                         .Select(b => new PpOcrV6Box(b.X, b.Y, b.Width, b.Height, b.Score)).ToArray();
                 return ((PpOcrV6Detector)m).Detect(image.AsView(), ct).ToArray();
             }))
-            .Produces<PpOcrV6Box[]>().WithSummary("检测文字区域，返回原图像素坐标");
+            .Produces<PpOcrV6Box[]>().Produces(429).Produces(504).WithSummary("检测文字区域，返回原图像素坐标");
 
         api.MapPost("/ocr/document", (ImageRequest request, ModelService models, CancellationToken ct) =>
             models.Run(request.Model, "ocr/document", ct, m =>

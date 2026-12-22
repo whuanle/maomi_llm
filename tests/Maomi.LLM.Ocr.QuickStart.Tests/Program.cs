@@ -8,6 +8,9 @@ using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
 
 if (args is ["v6-page", var root])
 {
+#if NET9_0_OR_GREATER
+    ForegroundTests.Check();
+#endif
     V6PageTests.Run(root);
     return;
 }

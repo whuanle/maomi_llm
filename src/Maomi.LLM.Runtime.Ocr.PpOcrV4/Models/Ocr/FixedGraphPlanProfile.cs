@@ -48,11 +48,13 @@ internal sealed class FixedGraphPlanProfile : ValidatedModelProfile
         if (characters is not null) for (int i = 0; i < characters.Length; i++) { ct.ThrowIfCancellationRequested(); characters[i] = (string)_characters!.Items[i].Value; }
         if (Profile == Rec && CtcProjection.Reservation(graph) != ProjectionAllowanceBytes)
             throw new InvalidDataException("Frozen projection dimensions changed.");
-        var region = _layout.End > 0 ? new ChannelsLastPlan(graph, _layout, context, ct) : null;
-        if (Profile == Rec && region is null)
+        var region = _layout.End > 0 ? new ChannelsLastPlan(graph, _layout, context, ct, compactMinimumChannels: 64, compactMaximumPixels: 4096) : null;
+        if (Profile == Rec)
         {
+            // The seven pointwise operations are layout independent. Only the
+            // strict NCHW convolution needs compact-column scratch planning.
             ClippedSwish.Prepare(graph, context, ct);
-            graph.PreparePointwise(ct);
+            if (region is null) graph.PreparePointwise(ct);
         }
         return new FixedGraphConstants(graph, characters, Profile == Rec ? CtcProjection.Create(graph, context, ct) : null, region);
     }
@@ -144,7 +146,7 @@ internal sealed class FixedGraphPlanProfile : ValidatedModelProfile
                 ValidateCharacters(characters!, ct);
             }
             FixedGraph graph = Compile(json, profile, ct);
-            var layout = profile == Rec && context.Kernels.UsesFp32Fma ? ChannelsLastPlan.Inspect(graph) : default;
+            var layout = profile == Rec && context.Kernels.UsesFp32Fma ? ChannelsLastPlan.Inspect(graph, Squeeze.Packing) : default;
             return new(profile, json, slots.ToArray(), graph.Plan.PeakWorkspaceBytes, characters, layout);
         }
         catch (Exception e) when (e is JsonException or InvalidDataException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException or ArgumentException)

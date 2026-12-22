@@ -1,6 +1,5 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Kernels;
 
@@ -10,21 +9,37 @@ namespace Maomi.LLM.Runtime.Models.Ocr.PaddleCtc;
 /// All activation offsets remain those of the validated graph.</summary>
 internal sealed class ChannelsLastPlan
 {
-    private readonly record struct Layer(PackedConvolution Convolution, float[] Bias);
+    private readonly record struct Layer(PackedConvolution Convolution, float[] Bias, bool Compact);
     private readonly record struct Affine(float Offset, float Scale, float Shift);
     private readonly record struct ErfGate(float Divisor, float Offset);
     private readonly ErfGate?[] _erfGates;
     private readonly Layer?[] _layers;
+    private readonly IGate?[]? _gates;
+
+    internal interface IGate
+    {
+        void Run(ReadOnlySpan<float> x, Span<float> y, CancellationToken ct);
+    }
+
+    internal interface IGateFactory
+    {
+        ulong Bytes(int inputs, int outputs);
+        IGate Pack(ReadOnlySpan<float> weights, int inputs, float[] bias, CancellationToken ct);
+    }
+
     private readonly Affine?[] _activations;
     internal int End => _layers.Length - 1;
-    internal readonly record struct Layout(int End, ulong ConstantBytes, int TraceBytes);
+    internal readonly record struct Layout(int End, ulong ConstantBytes, int TraceBytes, IGateFactory? Gates = null);
 
-    internal static Layout Inspect(FixedGraph g)
+    internal static Layout Inspect(FixedGraph g) => Inspect(g, null);
+
+    internal static Layout Inspect(FixedGraph g, IGateFactory? gates)
     {
         int end = Array.FindIndex(g.Nodes, n => n.Op == FixedOp.AveragePool);
         if (end < 1 || g.Nodes[0].Op != FixedOp.Conv) return default;
         int trace = 0;
         ulong bytes = 512 + 64UL * (uint)(end + 1);
+        if (gates != null) bytes += 64UL + (ulong)(end + 1) * 8;
         var last = g.Nodes[end];
         if (last.Kernel is not [2 or 3, 2] || !last.Strides.AsSpan().SequenceEqual(last.Kernel) ||
             last.Pads is not [0, 0, 0, 0])
@@ -59,7 +74,11 @@ internal sealed class ChannelsLastPlan
                         !node.Pads.AsSpan().SequenceEqual([pad, pad, pad, pad]) ||
                         y[2] != (x[2] - 1) / node.Strides[0] + 1 || y[3] != (x[3] - 1) / node.Strides[1] + 1)
                         return default;
-                    if (x is [1, _, 1, 1] && k == 1) continue; // Both layouts coincide in squeeze gates.
+                    if (x is [1, _, 1, 1] && k == 1)
+                    {
+                        if (gates != null && !depthwise) bytes = checked(bytes + gates.Bytes(x[1], y[1]));
+                        continue;
+                    }
                     if (k == 1 && node.Strides is not [1, 1]) return default;
                     int count = PackedConvolution.PackedElements(x[1], y[1], k, depthwise);
                     bytes = checked(bytes + 256UL + (ulong)(count + y[1]) * sizeof(float));
@@ -99,13 +118,18 @@ internal sealed class ChannelsLastPlan
                 default: return default;
             }
         }
-        return new(end, bytes, trace);
+        return new(end, bytes, trace, gates);
     }
 
     internal ChannelsLastPlan(FixedGraph g, Layout layout, GraphSlots context, CancellationToken ct)
+        : this(g, layout, context, ct, 0) { }
+
+    internal ChannelsLastPlan(FixedGraph g, Layout layout, GraphSlots context, CancellationToken ct,
+        int compactMinimumChannels, int compactMaximumPixels = 2048)
     {
         _erfGates = new ErfGate?[layout.End + 1];
         _layers = new Layer?[layout.End + 1];
+        if (layout.Gates != null) _gates = new IGate?[layout.End + 1];
         _activations = new Affine?[layout.End + 1];
         for (int i = 0; i < layout.End; i++)
         {
@@ -113,7 +137,18 @@ internal sealed class ChannelsLastPlan
             var n = g.Nodes[i];
             if (n.Op != FixedOp.Conv) continue;
             var input = g.Values[n.Inputs[0]].Shape;
-            if (input is [1, _, 1, 1] && g.Values[n.Inputs[1]].Shape[2] == 1) continue;
+            if (input is [1, _, 1, 1] && g.Values[n.Inputs[1]].Shape[2] == 1)
+            {
+                if (layout.Gates == null || n.Groups != 1) continue;
+                var weights = g.Values[n.Inputs[1]];
+                var initial = g.Values[n.Inputs[2]];
+                var offsets = new float[initial.Elements];
+                context.WithTensorBytes(initial.TensorSlot, 0, initial.Elements * 4, static (data, dest) =>
+                    MemoryMarshal.Cast<byte, float>(data).CopyTo(dest), offsets);
+                context.WithTensorBytes(weights.TensorSlot, 0, weights.Elements * 4, (data, _) =>
+                    _gates![i] = layout.Gates.Pack(MemoryMarshal.Cast<byte, float>(data), input[1], offsets, ct), 0);
+                continue;
+            }
             var w = g.Values[n.Inputs[1]];
             var b = g.Values[n.Inputs[2]];
             PackedConvolution? kernel = null;
@@ -123,7 +158,12 @@ internal sealed class ChannelsLastPlan
             float[] bias = new float[b.Elements];
             context.WithTensorBytes(b.TensorSlot, 0, checked(b.Elements * 4), static (data, dest) =>
                 MemoryMarshal.Cast<byte, float>(data).CopyTo(dest), bias);
-            _layers[i] = new(kernel!, bias);
+            // A root lifetime includes every alias created by view operations.
+            bool canCompact = compactMinimumChannels > 0 && w.Shape[2] == 1 && input[1] >= compactMinimumChannels &&
+                input[2] * input[3] >= 120 && input[2] * input[3] <= compactMaximumPixels &&
+                g.Plan.Buffers.Any(buffer => buffer.Offset == g.Offsets[n.Inputs[0]] &&
+                    buffer.Lifetime.LastOperation == i);
+            _layers[i] = new(kernel!, bias, canCompact);
             if (i + 4 < layout.End && CanFuseErf(g, i))
             {
                 float divisor = context.Scalar(g.Values[g.Nodes[i + 1].Inputs[1]]);
@@ -178,7 +218,7 @@ internal sealed class ChannelsLastPlan
     }
 
     internal bool Execute(int i, FixedGraph g, FixedGraphExecutor executor, Span<byte> arena,
-        bool trace, CancellationToken ct, out int skip)
+        bool trace, CancellationToken ct, out int skip, int length = int.MaxValue)
     {
         skip = 0;
         var n = g.Nodes[i];
@@ -198,8 +238,25 @@ internal sealed class ChannelsLastPlan
             skip = 4;
             return true;
         }
+        if (!trace && _gates?[i] is { } squeeze)
+        {
+            squeeze.Run(executor.Buffer(arena, n.Inputs[0]), executor.Buffer(arena, n.Output), ct);
+            return true;
+        }
         if (_layers[i] is { } layer)
         {
+            if (!trace && layer.Compact)
+            {
+                var next = g.Nodes[i + 1];
+                // Only a closed activation chain consuming this convolution can move before expansion.
+                var swish = next.Inputs[0] == n.Output && g.Graph.Consumers[n.Output] == 1 &&
+                    i + ClippedSwish.Length < length && i + ClippedSwish.Length <= End ? next.Activation : null;
+                if (swish != null) skip = ClippedSwish.Length;
+                CompactPointwise.Run(executor.Kernels, layer.Convolution, executor.Buffer(arena, n.Inputs[0]), layer.Bias,
+                    executor.Buffer(arena, n.Output), shape[1], ct, swish,
+                    swish == null ? default : executor.Buffer(arena, g.Nodes[i + skip].Output));
+                return true;
+            }
             layer.Convolution.Run(executor.Kernels, executor.Buffer(arena, n.Inputs[0]), layer.Bias,
                 executor.Buffer(arena, n.Output), shape[2], shape[3], n.Strides[0], n.Strides[1], i == 0, ct);
             return true;

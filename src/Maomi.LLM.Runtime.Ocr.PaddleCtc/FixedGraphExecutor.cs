@@ -47,7 +47,7 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
             var node = g.Nodes[i];
             ct.ThrowIfCancellationRequested();
             if (region is not null && i <= region.End &&
-                region.Execute(i, g, this, arena, trace is not null, ct, out int skip))
+                region.Execute(i, g, this, arena, trace is not null, ct, out int skip, length))
             {
                 i += skip;
             }
@@ -60,7 +60,7 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
                 i += ClippedSwish.Length;
                 continue;
             }
-            else if (node.Activation is { } activation && trace is null && region is null &&
+            else if (node.Activation is { } activation && trace is null &&
                 cpu.Mode == CpuKernelMode.Avx2 && i + ClippedSwish.Length <= length)
             {
                 i += ClippedSwish.Length - 1;

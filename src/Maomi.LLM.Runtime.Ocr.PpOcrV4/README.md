@@ -2,6 +2,12 @@
 
 Use `using var ocr = PpOcrV4Runtime.Load(path);` for a single reusable recognition session. Install `Maomi.LLM.Runtime.Ocr.Helper` and import `Maomi.LLM.Runtime.Models.Ocr` to call `ocr.Recognize("line.png").Text`.
 
+## Opt into FP32 accumulation
+
+For the fixed v4 recognition graph, use `using var ocr = PpOcrV4Runtime.LoadFp32(path);` to select the FP32 accumulation policy. With an explicit loader, set `CpuKernels = new() { AllowFp32Accumulation = true }` on the options before loading weights. Supported AVX2/FMA machines can reuse packed HWC weights across sessions. The default `Load` keeps the original accumulation policy. Floating point scores may differ between policies. The optimized path checks all channel bits before coalescing adjacent identical pixels and restores their original positions after any fused pointwise activation. The fixed v4 squeeze gates share about 1.14 MiB of extra packed weights per model. Their accumulation stays in double precision. Tracing retains the individual graph outputs.
+
+The model expects a line fitting 320 × 48. The [CPU study](../../benchmarks/OcrCpu/README.md) uses an explicit resize for wider inputs and reports errors by width. It leaves the public image policy unchanged.
+
 ## Parallel recognition of independent text lines
 
 For already cropped lines, reuse a batch across calls. Set the loader's CPU budget explicitly. Its default is one. Each worker reserves one session and about 3.33 MiB of controlled memory for the pinned recognition model. All workers share one set of model weights.

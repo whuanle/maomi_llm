@@ -9,6 +9,10 @@ public static class PpOcrV4Runtime
     /// <summary>Loads a model for sequential text-line recognition. Dispose the returned session when finished.</summary>
     public static IOcrRecognitionSession Load(string path, CancellationToken cancellationToken = default)
         => OwnedRecognitionSession.Load(path, Adapter, CreatePpOcrV4RecSession, cancellationToken);
+    /// <summary>Opt into FP32 accumulation and packed HWC convolution on AVX2/FMA CPUs.
+    /// Results may differ from Load. Unsupported CPUs retain the portable implementation.</summary>
+    public static IOcrRecognitionSession LoadFp32(string path, CancellationToken cancellationToken = default)
+        => OwnedRecognitionSession.Load(path, Adapter, CreatePpOcrV4RecSession, cancellationToken, fp32: true);
     public static PpOcrV4RecSession CreatePpOcrV4RecSession(this LoadedModel model) => PpOcrV4RecSession.Create(model);
     /// <summary>Creates a reusable batch with one session per worker, bounded by the model's CPU scheduler.</summary>
     public static PpOcrV4RecBatch CreatePpOcrV4RecBatch(this LoadedModel model, int workers,

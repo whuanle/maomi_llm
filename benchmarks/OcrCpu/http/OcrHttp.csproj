@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsAotCompatible>false</IsAotCompatible>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <OcrRoot Condition="'$(OcrRoot)' == ''">../../..</OcrRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Runner/LineFit.cs" Link="LineFit.cs" />
+    <ProjectReference Include="$(OcrRoot)/src/Maomi.LLM.Runtime.Ocr.Helper/Maomi.LLM.Runtime.Ocr.Helper.csproj" />
+    <ProjectReference Include="$(OcrRoot)/src/Maomi.LLM.Runtime.Ocr.PpOcrV4/Maomi.LLM.Runtime.Ocr.PpOcrV4.csproj" />
+    <ProjectReference Include="$(OcrRoot)/src/Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
+  </ItemGroup>
+</Project>
