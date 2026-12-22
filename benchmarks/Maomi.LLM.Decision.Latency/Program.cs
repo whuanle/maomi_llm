@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Models.Decision;
@@ -43,6 +44,9 @@ string file = name switch
     _ => throw new ArgumentException("Unknown model.")
 };
 string path = Path.Combine(args[3], file);
+string sha256;
+using (var stream = File.OpenRead(path))
+    sha256 = Convert.ToHexStringLower(SHA256.HashData(stream));
 if (name == "v5")
 {
     using var model = threads == 0 ? V5.JevOsRuntime.Load(path) :
@@ -131,7 +135,7 @@ void Measure(Func<Item, (double probability, int? tokens)> run, Func<string, int
             meta.Add(new { row.id, prompt, tokens = tokenize(prompt) });
         }
     }
-    Console.WriteLine(JsonSerializer.Serialize(new { name, threads, file, records, meta, allocatedBytes, cpuMs, peakBytes }));
+    Console.WriteLine(JsonSerializer.Serialize(new { name, threads, file, sha256, records, meta, allocatedBytes, cpuMs, peakBytes }));
 }
 
 record Item(string id, string evidence, string question);

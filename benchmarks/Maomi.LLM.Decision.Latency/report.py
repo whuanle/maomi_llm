@@ -6,6 +6,8 @@ import math
 import statistics
 from pathlib import Path
 
+from community_report import require_same_gguf
+
 parser = argparse.ArgumentParser()
 parser.add_argument("results", type=Path)
 parser.add_argument("--baseline", type=Path)
@@ -42,7 +44,9 @@ def read(folder, engine, model, threads):
 
 
 def compare(result, other):
-    if result.get("file") and other.get("file") and result["file"] != other["file"]:
+    if result["name"] in ("v4", "v5", "q4", "q4-int8"):
+        require_same_gguf(result, other)
+    elif result.get("file") and other.get("file") and result["file"] != other["file"]:
         raise ValueError("Model file mismatch")
     if result.get("meta") and other.get("meta") and result["meta"] != other["meta"]:
         raise ValueError("Prompt or token mismatch")

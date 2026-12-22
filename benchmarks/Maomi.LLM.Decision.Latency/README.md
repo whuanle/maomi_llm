@@ -2,6 +2,8 @@
 
 [JevOS v4 Q4_K_M 启用 INT8 激活后的 100 题复测与精度验证](COMMUNITY-100-Q4-INT8.md)
 
+新测量在计时前读取权重并记录 SHA-256。JevOS 对照脚本会核对 GGUF 路径和摘要。历史 JSON 缺少摘要时，请用当前工具重新测量双方。
+
 [五个模型包独立调度后的 100 题复测](COMMUNITY-100-SPLIT.md)
 
 [100 题长输入优化复测](COMMUNITY-100-TUNED.md) · [优化后逐题数据](community-100-tuned.csv)

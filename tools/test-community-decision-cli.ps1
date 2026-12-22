@@ -1,4 +1,5 @@
-param([Parameter(Mandatory)][string]$JitDll,[Parameter(Mandatory)][string]$NativeExe,[Parameter(Mandatory)][string]$OutputRoot)
+param([Parameter(Mandatory)][string]$JitDll,[Parameter(Mandatory)][string]$NativeExe,[Parameter(Mandatory)][string]$OutputRoot,
+    [switch]$RequireInt8)
 $ErrorActionPreference='Stop'
 if(Test-Path -LiteralPath $OutputRoot){throw 'Use a fresh CLI test directory.'}
 New-Item -ItemType Directory -Path $OutputRoot | Out-Null
@@ -28,6 +29,27 @@ foreach($native in @($false,$true)){
             $results.Add([ordered]@{native=$native;profile=$case.profile;operation=$operation;exit=$exit;taskId=$value.taskId})
         }
     }
+    $file = Join-Path $OutputRoot 'int8.input.json'
+    @{ operation = 'run'; state = 'The store is closed on Sundays.'; instructions = 'Is the store open on Sunday?' } |
+        ConvertTo-Json | Set-Content -LiteralPath $file -Encoding utf8NoBOM
+    $q4 = $cases | Where-Object profile -eq 'jevos-v4-q4'
+    $arguments = @('decision', '--profile', $q4.profile, '--model', $q4.model,
+        '--input', $file, '--int8-activations', 'true')
+    $output = if ($native) { & $NativeExe @arguments 2>&1 } else { dotnet $JitDll @arguments 2>&1 }
+    $exit = $LASTEXITCODE
+    $output | Set-Content (Join-Path $OutputRoot "$native-int8.output.json")
+    $value = "$output" | ConvertFrom-Json
+    if ($exit -eq 0) {
+        # The same prompt produces 0.000910895 on the default Q4 path.
+        $probability = $value.output.binary.yesProbability
+        if ($value.status -ne 'Completed' -or $null -eq $probability -or
+            [Math]::Abs($probability - 0.0008964254) -gt 0.000001) {
+            throw "Unexpected Q4 INT8 result: $output"
+        }
+    } elseif ($RequireInt8 -or $exit -ne 3 -or $value.code -ne 'UnsupportedInstructionSet') {
+        throw "Unexpected Q4 INT8 failure ($exit): $output"
+    }
+    $results.Add([ordered]@{native=$native; profile=$q4.profile; operation='int8'; exit=$exit})
     $file=Join-Path $OutputRoot 'cancel.input.json'
     @{operation='noul';state='Hello.';instructions='Is this a greeting?'}|ConvertTo-Json|Set-Content $file
     foreach($mode in @('cancel','timeout','unsupported','nonseekable','nonseekable-model')){

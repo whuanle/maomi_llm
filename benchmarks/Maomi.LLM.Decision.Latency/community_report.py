@@ -21,6 +21,18 @@ DETAIL = [
 ]
 
 
+def require_same_gguf(left, right):
+    digest = left.get("sha256")
+    if (
+        left["file"] != right["file"]
+        or not isinstance(digest, str)
+        or len(digest) != 64
+        or any(char not in "0123456789abcdef" for char in digest)
+        or digest != right.get("sha256")
+    ):
+        raise ValueError("Missing or mismatched GGUF identity. Rerun both measurements.")
+
+
 def check_plan(plan):
     cases = {r["id"]: r for r in plan["cases"]}
     labels = Counter((r["source"], r["truth"]) for r in cases.values())
@@ -171,8 +183,8 @@ def main():
         engine = "torch" if name in ("verdict", "watt") else "llama"
         for ref_name in ("verdict", "verdict-batch") if name == "verdict" else (name,):
             ref = load(args.results, engine, ref_name, args.threads, plan, cases)
-            if engine == "llama" and ref["file"] != data["file"]:
-                raise ValueError("GGUF mismatch")
+            if engine == "llama":
+                require_same_gguf(data, ref)
             add_case_results(table, engine, ref)
             groups = [
                 compare(rows, ref["records"], cases, lo, hi)

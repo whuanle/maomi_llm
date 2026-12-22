@@ -71,6 +71,17 @@ for ($i=0;$i -lt 5;$i++) {
         if ($a -is [string] -or $a.Count -ne $pair[2] -or ($a -join ',') -cne ($e -join ',')) { throw "Step $i $($pair[0]) parity/array failure" }
     }
 }
+foreach ($case in @(
+    @{ Profile = 'jevos-v4-q4'; Mode = 'invalid'; Code = 'InvalidArgument' }
+    @{ Profile = 'jevos-v4'; Mode = 'true'; Code = 'UnsupportedProfile' }
+    @{ Profile = 'watt-flash'; Mode = 'false'; Code = 'UnsupportedProfile' }
+)) {
+    $result = Invoke-Cli @('decision', '--profile', $case.Profile, '--model', 'missing.gguf',
+        '--input', 'missing.json', '--int8-activations', $case.Mode) 2 0
+    if (($result.Err | ConvertFrom-Json).code -ne $case.Code) {
+        throw "Unexpected activation argument error for $($case.Profile): $($result.Err)"
+    }
+}
 $one = (Get-Content (Join-Path $root 'tests/fixtures/jev/events.jsonl'))[0]
 $f = '0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0'
 foreach ($case in @(@('bad-json','{'),@('root-array','[]'),@('root-string','"x"'),@('root-null','null'),@('features-null','{"features":null,"name":""}'),@('features-string','{"features":"x","name":""}'),@('feature-string',('{"features":["1",'+($f.Substring(2))+'],"name":""}')),@('feature-null',('{"features":[null,'+($f.Substring(2))+'],"name":""}')),@('fraction',('{"features":[1.5,'+($f.Substring(2))+'],"name":""}')),@('name-number',('{"features":['+$f+'],"name":1}')),@('name-null',('{"features":['+$f+'],"name":null}')),@('unicode',('{"features":['+$f+'],"name":"\uD800"}')),@('duplicate',('{"features":['+$f+'],"name":"","name":""}')),@('empty',''))) {

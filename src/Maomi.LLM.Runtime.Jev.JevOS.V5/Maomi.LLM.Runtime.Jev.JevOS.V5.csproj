@@ -10,6 +10,6 @@
   <ItemGroup>
     <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
     <None Include="README.md" Pack="true" PackagePath="/" />
-    <None Include="Notices/*" Pack="true" PackagePath="Notices/" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Notices/*" Pack="true" PackagePath="Notices/" TargetPath="Notices/JevOS.V5/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

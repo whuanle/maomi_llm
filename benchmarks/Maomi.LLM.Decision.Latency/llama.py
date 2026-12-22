@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import socket
 import statistics
@@ -30,6 +31,10 @@ def benchmark(name, threads):
     mode = "pinned"
     process.cpu_affinity(options.cpus[:threads])
     data = json.loads((here / f"maomi-{name}-{threads}-{mode}.json").read_text("utf8"))
+    with (options.weights / data["file"]).open("rb") as weights:
+        digest = hashlib.file_digest(weights, "sha256").hexdigest()
+    if digest != data.get("sha256"):
+        raise ValueError(f"Missing or mismatched GGUF SHA-256 for {name}")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -140,7 +145,7 @@ def benchmark(name, threads):
             records = [infer(row["id"], row["round"]) for row in data["records"]]
             (here / f"llama-{name}-{threads}-{mode}.json").write_text(
                 json.dumps(
-                    dict(name=name, threads=threads, file=data["file"], records=records)
+                    dict(name=name, threads=threads, file=data["file"], sha256=digest, records=records)
                 ),
                 encoding="utf8",
             )
