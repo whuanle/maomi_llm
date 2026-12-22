@@ -138,7 +138,14 @@ public sealed class PackedLinear
     {
         ct.ThrowIfCancellationRequested();
         if (m == 0 || n == 0) return;
-        for (int j = 0; j < n;)
+        // Only amortize expansion on wide projections. The inner dimension
+        // cap bounds the work between cancellation checks to one 4x8 tile.
+        int j = 0;
+        if (packed && m == Rows && n >= 256 && k is > 0 and <= 256 &&
+            y.Length - Rows * n >= 2 * Rows * k && cpu.UsesFma && !cpu.UsesFp32Fma &&
+            Avx2.IsSupported && Fma.IsSupported)
+            j = ProjectPanels(a, weights, bias, y, k, n, cpu.AllowAvx512, ct);
+        for (; j < n;)
         {
             int width = Math.Min(Width, n - j);
             int stride = packed ? width : n;
@@ -181,6 +188,66 @@ public sealed class PackedLinear
             }
             j += width;
         }
+    }
+
+    // Reuse four expanded inputs over all complete eight-column panels.
+    // The caller supplies the temporary region after the four logit rows.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static int ProjectPanels(ReadOnlySpan<float> a, ReadOnlySpan<float> weights,
+        ReadOnlySpan<float> bias, Span<float> y, int k, int n, bool wide, CancellationToken ct)
+    {
+        var expanded = MemoryMarshal.Cast<float, double>(y[(Rows * n)..]);
+        ref double src = ref MemoryMarshal.GetReference(expanded);
+        for (int i = 0; i < Rows * k; i += 4)
+            Avx.ConvertToVector256Double(Vector128.Create(a.Slice(i, 4))).StoreUnsafe(ref src, (nuint)i);
+
+        ref float w = ref MemoryMarshal.GetReference(weights);
+        int j = 0;
+        for (; j <= n - Width; j += Width)
+        {
+            ct.ThrowIfCancellationRequested();
+            ref float panel = ref Unsafe.Add(ref w, j * k);
+            if (wide && Avx512F.IsSupported)
+            {
+                var a0 = Vector512<double>.Zero; var a1 = a0; var a2 = a0; var a3 = a0;
+                for (int p = 0; p < k; p++)
+                {
+                    var v = Avx512F.ConvertToVector512Double(Vector256.LoadUnsafe(ref panel, (nuint)(p * Width)));
+                    a0 = Avx512F.FusedMultiplyAdd(Vector512.Create(Unsafe.Add(ref src, p)), v, a0);
+                    a1 = Avx512F.FusedMultiplyAdd(Vector512.Create(Unsafe.Add(ref src, p + k)), v, a1);
+                    a2 = Avx512F.FusedMultiplyAdd(Vector512.Create(Unsafe.Add(ref src, p + 2 * k)), v, a2);
+                    a3 = Avx512F.FusedMultiplyAdd(Vector512.Create(Unsafe.Add(ref src, p + 3 * k)), v, a3);
+                }
+                var b = Avx512F.ConvertToVector512Double(Vector256.Create(bias.Slice(j, Width)));
+                Avx512F.ConvertToVector256Single(a0 + b).CopyTo(y[j..]);
+                Avx512F.ConvertToVector256Single(a1 + b).CopyTo(y[(n + j)..]);
+                Avx512F.ConvertToVector256Single(a2 + b).CopyTo(y[(2 * n + j)..]);
+                Avx512F.ConvertToVector256Single(a3 + b).CopyTo(y[(3 * n + j)..]);
+            }
+            else
+            {
+                var lo0 = Vector256<double>.Zero; var hi0 = lo0;
+                var lo1 = Vector256<double>.Zero; var hi1 = lo1;
+                var lo2 = Vector256<double>.Zero; var hi2 = lo2;
+                var lo3 = Vector256<double>.Zero; var hi3 = lo3;
+                for (int p = 0; p < k; p++)
+                {
+                    var left = Avx.ConvertToVector256Double(Vector128.LoadUnsafe(ref panel, (nuint)(p * Width)));
+                    var right = Avx.ConvertToVector256Double(Vector128.LoadUnsafe(ref panel, (nuint)(p * Width + 4)));
+                    Accumulate<Fused>(ref lo0, ref hi0, left, right, Vector256.Create(Unsafe.Add(ref src, p)));
+                    Accumulate<Fused>(ref lo1, ref hi1, left, right, Vector256.Create(Unsafe.Add(ref src, p + k)));
+                    Accumulate<Fused>(ref lo2, ref hi2, left, right, Vector256.Create(Unsafe.Add(ref src, p + 2 * k)));
+                    Accumulate<Fused>(ref lo3, ref hi3, left, right, Vector256.Create(Unsafe.Add(ref src, p + 3 * k)));
+                }
+                var b0 = Avx.ConvertToVector256Double(Vector128.Create(bias.Slice(j, 4)));
+                var b1 = Avx.ConvertToVector256Double(Vector128.Create(bias.Slice(j + 4, 4)));
+                Store(y[j..], lo0 + b0, hi0 + b1);
+                Store(y[(n + j)..], lo1 + b0, hi1 + b1);
+                Store(y[(2 * n + j)..], lo2 + b0, hi2 + b1);
+                Store(y[(3 * n + j)..], lo3 + b0, hi3 + b1);
+            }
+        }
+        return j;
     }
 
     private readonly struct EightRows;
@@ -249,6 +316,8 @@ public sealed class PackedLinear
     private readonly struct Fused;
     private readonly struct Separate;
 
+    // One OCR projection invokes this microkernel thousands of times per line.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Tile<T>(ReadOnlySpan<float> a, ReadOnlySpan<float> w, ReadOnlySpan<float> b,
         Span<float> y, int k, int n, int stride, CancellationToken ct) where T : struct
     {
@@ -280,7 +349,13 @@ public sealed class PackedLinear
     private static void Accumulate<T>(ref Vector256<double> lo, ref Vector256<double> hi,
         Vector256<double> left, Vector256<double> right, float value) where T : struct
     {
-        var x = Avx.ConvertToVector256Double(Vector128.Create(value));
+        Accumulate<T>(ref lo, ref hi, left, right, Avx.ConvertToVector256Double(Vector128.Create(value)));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Accumulate<T>(ref Vector256<double> lo, ref Vector256<double> hi,
+        Vector256<double> left, Vector256<double> right, Vector256<double> x) where T : struct
+    {
         lo = typeof(T) == typeof(Fused) && Fma.IsSupported ? Fma.MultiplyAdd(x, left, lo) : lo + x * left;
         hi = typeof(T) == typeof(Fused) && Fma.IsSupported ? Fma.MultiplyAdd(x, right, hi) : hi + x * right;
     }

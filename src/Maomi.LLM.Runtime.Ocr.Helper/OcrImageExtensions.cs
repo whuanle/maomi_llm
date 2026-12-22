@@ -1,6 +1,6 @@
 namespace Maomi.LLM.Runtime.Models.Ocr;
 
-/// <summary>Recognizes a single text line using a reusable synchronous OCR session.</summary>
+/// <summary>Convenience APIs for synchronous OCR sessions.</summary>
 public static class OcrImageExtensions
 {
     public static OcrRecResult Recognize(this IOcrRecognitionSession session, string imagePath,

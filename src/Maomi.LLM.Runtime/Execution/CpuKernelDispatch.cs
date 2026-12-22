@@ -17,6 +17,7 @@ public sealed partial class CpuKernelDispatch
     public bool UsesFp32Fma => AllowFp32Accumulation && UsesFma && Mode == CpuKernelMode.Avx2 && Avx2.IsSupported && Fma.IsSupported;
     public CpuKernelMode Mode { get; }
     public bool UsesFma { get; }
+    internal bool AllowAvx512 { get; private init; }
     public static CpuKernelDispatch Prepare(CpuKernelOptions? options = null) => Prepare(options ?? new(), Avx2.IsSupported, Fma.IsSupported);
     // Test-only capability seam, not a mutable runtime override.
     internal static CpuKernelDispatch Prepare(CpuKernelOptions options, bool avx2, bool fma)
@@ -25,7 +26,10 @@ public sealed partial class CpuKernelDispatch
         if (options.Mode == CpuKernelMode.Avx2 && !avx2) throw new EngineException(EngineError.UnsupportedInstructionSet, "AVX2 was required but is unavailable.", "cpu.avx2");
         bool useAvx = options.Mode != CpuKernelMode.Scalar && avx2;
         if (options.Fma == FmaMode.Required && (!useAvx || !fma)) throw new EngineException(EngineError.UnsupportedInstructionSet, "FMA was required but is unavailable for the selected kernel mode.", "cpu.fma");
-        return new(useAvx ? CpuKernelMode.Avx2 : CpuKernelMode.Scalar, useAvx && fma && options.Fma != FmaMode.Disabled, options.AllowFp32Accumulation);
+        return new(useAvx ? CpuKernelMode.Avx2 : CpuKernelMode.Scalar, useAvx && fma && options.Fma != FmaMode.Disabled, options.AllowFp32Accumulation)
+        {
+            AllowAvx512 = options.Mode == CpuKernelMode.Auto && useAvx && Avx512F.IsSupported
+        };
     }
     public int DotI8(ReadOnlySpan<sbyte> left, ReadOnlySpan<sbyte> right)
     {

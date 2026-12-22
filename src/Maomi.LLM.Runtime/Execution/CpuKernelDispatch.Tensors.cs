@@ -19,7 +19,7 @@ public sealed partial class CpuKernelDispatch
         Span<float> output, ReadOnlySpan<int> outputShape, ReadOnlySpan<int> strides, ReadOnlySpan<int> pads,
         ReadOnlySpan<int> dilations, int groups, CancellationToken ct = default)
         => ConvolutionKernels.Conv(input, inputShape, weights, weightShape, bias, output, outputShape,
-            strides, pads, dilations, groups, ct, Mode, UsesFma, UsesFp32Fma);
+            strides, pads, dilations, groups, ct, Mode, UsesFma, UsesFp32Fma, AllowAvx512);
 
     /// <summary>Broadcast two dense tensors, including scalars and channel planes.</summary>
     public void Binary(ReadOnlySpan<float> a, ReadOnlySpan<int> sa, ReadOnlySpan<float> b, ReadOnlySpan<int> sb,

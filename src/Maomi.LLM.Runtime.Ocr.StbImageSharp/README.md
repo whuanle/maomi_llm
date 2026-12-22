@@ -1,5 +1,9 @@
 # Maomi.LLM.Runtime.Ocr.StbImageSharp
 
+The package ID is retained for compatibility and forwards its public API to
+`Maomi.LLM.Runtime.Ocr.Helper`. New applications should install the Helper package directly.
+Image loading uses the Skia-backed `Maomi.LLM.Image` decoder; StbImageSharp is no longer a dependency.
+
 安装本扩展包和对应的模型包，例如 `Maomi.LLM.Runtime.Ocr.PpOcrV6`。准备好 PP-OCRv6 Tiny 的 GGUF 模型和一张单行文字图片。
 
 ```csharp
