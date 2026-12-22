@@ -102,6 +102,7 @@ PLAN.md
 /docs/*
 !/docs/README.md
 !/docs/model-package-architecture.md
+!/docs/model-cpu-optimization.md
 !/docs/runtime-modules.md
 !/docs/runtime-ocr-cpu-architecture.md
 !/docs/runtime-sessions-tasks-kv.md
