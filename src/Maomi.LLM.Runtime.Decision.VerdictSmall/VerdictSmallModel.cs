@@ -36,9 +36,11 @@ internal readonly ref struct VerdictSmallModel(InferenceContext context, CpuKern
         const int H = 384, F = 1536;
         int traceLength = sequences[0].Length * H;
         var math = new CpuDecisionMath(_context, kernels);
-        var projection = new VerdictProjection(_context, kernels, scheduler);
+        var projection = new VerdictProjection(_context, kernels, scheduler, constants);
         var attention = kernels.Mode == CpuKernelMode.Avx2 && scheduler is { MaxConcurrency: > 1 } &&
             (sequences.Length > 1 || n >= 32) ? new VerdictAttentionWorkers(scheduler, kernels) : null;
+        var normalization = kernels.Mode == CpuKernelMode.Avx2 && scheduler is { MaxConcurrency: > 1 } && n >= 96
+            ? new VerdictNormalizationWorkers(scheduler, kernels.UsesFp32Fma) : null;
         int block = n * H;
         var scratch = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(arena);
         // The score row moves to the stack so its arena space can align all six blocks.
@@ -66,7 +68,7 @@ internal readonly ref struct VerdictSmallModel(InferenceContext context, CpuKern
         for (int row = 0; row < n; row++)
             CpuDecisionMath.Add(x.Slice(row * H, H), norm[..H], ct);
         math.Embeddings(profile.Slot("embeddings.position_embeddings.weight"), positions, norm, H, 512, ct);
-        AddAndNormalize(x, norm, norm, constants.Vector(profile.Slot("embeddings.LayerNorm.weight")),
+        AddAndNormalize(normalization, x, norm, norm, constants.Vector(profile.Slot("embeddings.LayerNorm.weight")),
             constants.Vector(profile.Slot("embeddings.LayerNorm.bias")), ct);
         // Swap the two live buffers after each normalization. Both slots stay
         // outside the projection and feed-forward scratch.
@@ -106,11 +108,11 @@ internal readonly ref struct VerdictSmallModel(InferenceContext context, CpuKern
                 }
             }
             projection.Project(slots.AttentionOutput.Weight, attended, projected, n, H, H, constants.Vector(slots.AttentionOutput.Bias), ct);
-            AddAndNormalize(x, projected, norm, constants.Vector(slots.AttentionNorm.Weight), constants.Vector(slots.AttentionNorm.Bias), ct);
+            AddAndNormalize(normalization, x, projected, norm, constants.Vector(slots.AttentionNorm.Weight), constants.Vector(slots.AttentionNorm.Bias), ct);
             swap = x; x = norm; norm = swap;
             projection.Project(slots.Intermediate.Weight, x, ff, n, H, F, constants.Vector(slots.Intermediate.Bias), ct, activate: true);
             projection.Project(slots.Output.Weight, ff, norm, n, F, H, constants.Vector(slots.Output.Bias), ct);
-            AddAndNormalize(x, norm, norm, constants.Vector(slots.OutputNorm.Weight), constants.Vector(slots.OutputNorm.Bias), ct);
+            AddAndNormalize(normalization, x, norm, norm, constants.Vector(slots.OutputNorm.Weight), constants.Vector(slots.OutputNorm.Bias), ct);
             swap = x; x = norm; norm = swap;
             if (layer == 0) Capture(traces, "block0", x[..traceLength]);
         }
@@ -135,7 +137,7 @@ internal readonly ref struct VerdictSmallModel(InferenceContext context, CpuKern
         ct.ThrowIfCancellationRequested();
     }
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private void AddAndNormalize(Span<float> input, ReadOnlySpan<float> residual, Span<float> output,
+    private void AddAndNormalize(VerdictNormalizationWorkers? workers, Span<float> input, ReadOnlySpan<float> residual, Span<float> output,
         ReadOnlySpan<float> weight, ReadOnlySpan<float> bias, CancellationToken ct)
     {
         const int width = 384;
@@ -146,6 +148,20 @@ internal readonly ref struct VerdictSmallModel(InferenceContext context, CpuKern
             return;
         }
 
+        if (workers?.TryRun(input, residual, output, weight, bias, ct) != true)
+            NormalizeRows(input, residual, output, weight, bias, ct, kernels.UsesFp32Fma);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    internal static void NormalizeRows(Span<float> input, ReadOnlySpan<float> residual, Span<float> output,
+        ReadOnlySpan<float> weight, ReadOnlySpan<float> bias, CancellationToken ct, bool fp32)
+    {
+        if (fp32)
+        {
+            NormalizeFloat(input, residual, output, weight, bias, ct);
+            return;
+        }
+        const int width = 384;
         // Interleave four independent rows. Preserve the order of the FP64 reductions
         // and finish reading each residual before its storage is reused for output.
         int rows = input.Length / width;
@@ -199,6 +215,48 @@ internal readonly ref struct VerdictSmallModel(InferenceContext context, CpuKern
                         throw new ArithmeticException("Kernel result exceeds finite F32 range.");
                     result.CopyTo(dest[i..]);
                 }
+            }
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void NormalizeFloat(Span<float> input, ReadOnlySpan<float> residual, Span<float> output,
+        ReadOnlySpan<float> weight, ReadOnlySpan<float> bias, CancellationToken ct)
+    {
+        const int width = 384;
+        for (int start = 0; start < input.Length; start += width)
+        {
+            ct.ThrowIfCancellationRequested();
+            // Read the entire residual before reusing it as the destination.
+            var row = input.Slice(start, width);
+            var sum = Vector256<float>.Zero;
+            for (int i = 0; i < width; i += 8)
+            {
+                var value = Vector256.Create(row[i..]) + Vector256.Create(residual[(start + i)..]);
+                value.CopyTo(row[i..]);
+                sum += value;
+            }
+            var mean = Vector256.Create(Vector256.Sum(sum) / width);
+            var variance = Vector256<float>.Zero;
+            for (int i = 0; i < width; i += 8)
+            {
+                var centered = Vector256.Create(row[i..]) - mean;
+                variance = Fma.MultiplyAdd(centered, centered, variance);
+            }
+            float divisor = MathF.Sqrt(Vector256.Sum(variance) / width + 1e-12f);
+            if (!float.IsFinite(divisor))
+            {
+                CpuDecisionMath.Norm(row, output.Slice(start, width), weight, bias, 1, width, 1e-12f, ct);
+                continue;
+            }
+            var inverse = Vector256.Create(1f / divisor);
+            for (int i = 0; i < width; i += 8)
+            {
+                var normalized = (Vector256.Create(row[i..]) - mean) * inverse;
+                var result = Fma.MultiplyAdd(normalized, Vector256.Create(weight[i..]), Vector256.Create(bias[i..]));
+                if (!Vector256.LessThanAll(Vector256.Abs(result), Vector256.Create(float.PositiveInfinity)))
+                    throw new ArithmeticException("Kernel result exceeds finite F32 range.");
+                result.CopyTo(output[(start + i)..]);
             }
         }
     }

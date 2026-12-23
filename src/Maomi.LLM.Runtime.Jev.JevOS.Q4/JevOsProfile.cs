@@ -7,7 +7,7 @@ using Maomi.LLM.Runtime.Formats.Gguf;
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS.Q4;
 
 internal sealed class JevOsProfile(GgufTensorInfo[] tensors, string[] tokens, string[] merges, int[] types)
-    : ValidatedModelProfile(tensors, 96 * 1024 * 1024 + JevOsConstants.HeaderFloats * sizeof(float) + 128, JevOsBuffers.Bytes + 16 * 1024 * 1024UL)
+    : ValidatedModelProfile(tensors, 96 * 1024 * 1024 + 2 * JevOsConstants.HeaderFloats * sizeof(float) + 128, JevOsBuffers.Bytes + 16 * 1024 * 1024UL)
 {
     internal readonly string[] Tokens = tokens, Merges = merges;
     internal readonly int[] Types = types;

@@ -18,7 +18,9 @@ Score 使用 `"operation":"score","levels":["negative","neutral","positive"]`；
 
 JevOS 的 `--profile` 与权重一一对应。v4 Q8_0 用 `jevos-v4`，v5 Q8_0 用 `jevos-v5`，v4 Q4_K_M 用 `jevos-v4-q4`。原来通过 v4 包加载 Q4 的 C# 调用方请切换到 [JevOS.Q4 包](../../src/Maomi.LLM.Runtime.Jev.JevOS.Q4/README.md)和 `Maomi.LLM.Runtime.Models.Jev.JevOS.Q4` 命名空间。
 
-Q4 默认使用浮点激活。下面的命令显式选择 INT8 激活，要求 .NET 10 及以上版本、AVX2、FMA 和 AVX-VNNI。输出概率可能变化，临界结果会按原精度重算。详见[性能与精度实测](../../benchmarks/Maomi.LLM.Decision.Latency/COMMUNITY-100-Q4-INT8.md)。
+三个 JevOS 入口均默认使用浮点激活。v4、v5 的 Q8_0 也支持 `--int8-activations true`，CLI 在推理期间按需打包。常驻服务可以通过 C# 的 `JevOsRuntime.LoadWithInt8Activations(path, prepackWeights: true)` 在加载时预打包，每份模型额外保存 472.5 MiB。Q8 使用 [0.44, 0.56] 的重算区间，Q4 使用 [0.475, 0.525]。参见 [Q8 速度与内存复测](../../benchmarks/Maomi.LLM.Decision.Latency/COMMUNITY-100-Q8-INT8.md)。
+
+下面的命令显式选择 INT8 激活，要求 .NET 10 及以上版本、AVX2、FMA 和 AVX-VNNI。输出概率可能变化，临界结果会按原精度重算。详见[性能与精度实测](../../benchmarks/Maomi.LLM.Decision.Latency/COMMUNITY-100-Q4-INT8.md)。
 
 ```powershell
 @{ operation = 'run'; state = 'The train is late.'; instructions = 'Is the train on time?' } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM jevos-input.json

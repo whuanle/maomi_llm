@@ -36,8 +36,8 @@ if (name == "lengths")
 var plan = JsonSerializer.Deserialize<Plan>(File.ReadAllText(args[2]))!;
 string file = name switch
 {
-    "v4" => "jevos-v4/jevos-v4-q8_0.gguf",
-    "v5" => "jevos-v5/jevos-v5-q8_0.gguf",
+    "v4" or "v4-int8" or "v4-packed" => "jevos-v4/jevos-v4-q8_0.gguf",
+    "v5" or "v5-int8" or "v5-packed" => "jevos-v5/jevos-v5-q8_0.gguf",
     "q4" or "q4-int8" => "jevos-v4/jevos-v4-q4_k_m.gguf",
     "verdict" => "verdict-small/model.safetensors",
     "watt" => "watt-flash-0.1/model.safetensors",
@@ -47,11 +47,16 @@ string path = Path.Combine(args[3], file);
 string sha256;
 using (var stream = File.OpenRead(path))
     sha256 = Convert.ToHexStringLower(SHA256.HashData(stream));
-if (name == "v5")
+long loading = Stopwatch.GetTimestamp();
+if (name is "v5" or "v5-int8" or "v5-packed")
 {
-    using var model = threads == 0 ? V5.JevOsRuntime.Load(path) :
-        ModelHandle<V5.JevOsSession>.Load(path, V5.JevOsRuntime.CreateEngineOptions() with { MaxCpuConcurrency = threads },
-            new(V5.JevOsRuntime.Adapter), V5.JevOsRuntime.CreateJevOsSession);
+    bool packed = name == "v5-packed";
+    bool int8 = packed || name == "v5-int8";
+    var adapter = packed ? V5.JevOsRuntime.PackedInt8Adapter : int8 ? V5.JevOsRuntime.Int8Adapter : V5.JevOsRuntime.Adapter;
+    using var model = threads == 0
+        ? (int8 ? V5.JevOsRuntime.LoadWithInt8Activations(path, prepackWeights: packed) : V5.JevOsRuntime.Load(path))
+        : ModelHandle<V5.JevOsSession>.Load(path, V5.JevOsRuntime.CreateEngineOptions() with { MaxCpuConcurrency = threads },
+            new(adapter), V5.JevOsRuntime.CreateJevOsSession);
     Measure(row =>
     {
         var answer = model.Session.Run(row.evidence, row.question);
@@ -71,11 +76,15 @@ else if (name is "q4" or "q4-int8")
         return (answer.YesProbability, answer.PromptTokens);
     }, prompt => model.Session.TokenizePrompt(prompt), Q4.JevOsSession.BuildPrompt);
 }
-else if (name == "v4")
+else if (name is "v4" or "v4-int8" or "v4-packed")
 {
-    using var model = threads == 0 ? V4.JevOsRuntime.Load(path) :
-        ModelHandle<V4.JevOsSession>.Load(path, V4.JevOsRuntime.CreateEngineOptions() with { MaxCpuConcurrency = threads },
-            new(V4.JevOsRuntime.Adapter), V4.JevOsRuntime.CreateJevOsSession);
+    bool packed = name == "v4-packed";
+    bool int8 = packed || name == "v4-int8";
+    var adapter = packed ? V4.JevOsRuntime.PackedInt8Adapter : int8 ? V4.JevOsRuntime.Int8Adapter : V4.JevOsRuntime.Adapter;
+    using var model = threads == 0
+        ? (int8 ? V4.JevOsRuntime.LoadWithInt8Activations(path, prepackWeights: packed) : V4.JevOsRuntime.Load(path))
+        : ModelHandle<V4.JevOsSession>.Load(path, V4.JevOsRuntime.CreateEngineOptions() with { MaxCpuConcurrency = threads },
+            new(adapter), V4.JevOsRuntime.CreateJevOsSession);
     Measure(row =>
     {
         var answer = model.Session.Run(row.evidence, row.question);
@@ -110,7 +119,14 @@ void Measure(Func<Item, (double probability, int? tokens)> run, Func<string, int
     var records = new List<object>(plan.cases.Length * plan.orders.Length);
     var meta = new List<object>();
     using var process = Process.GetCurrentProcess();
-    foreach (var row in plan.warmup) run(row);
+    double loadMs = Stopwatch.GetElapsedTime(loading).TotalMilliseconds;
+    var warmupMs = new List<double>();
+    foreach (var row in plan.warmup)
+    {
+        long started = Stopwatch.GetTimestamp();
+        run(row);
+        warmupMs.Add(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+    }
     var cpuStart = process.TotalProcessorTime;
     long allocated = GC.GetTotalAllocatedBytes(true);
     for (int round = 0; round < plan.orders.Length; round++)
@@ -126,7 +142,9 @@ void Measure(Func<Item, (double probability, int? tokens)> run, Func<string, int
     }
     long allocatedBytes = GC.GetTotalAllocatedBytes(true) - allocated;
     double cpuMs = (process.TotalProcessorTime - cpuStart).TotalMilliseconds;
+    process.Refresh();
     long peakBytes = process.PeakWorkingSet64;
+    long privateBytes = process.PrivateMemorySize64;
     if (tokenize != null)
     {
         foreach (var row in plan.warmup.Concat(plan.cases))
@@ -135,7 +153,7 @@ void Measure(Func<Item, (double probability, int? tokens)> run, Func<string, int
             meta.Add(new { row.id, prompt, tokens = tokenize(prompt) });
         }
     }
-    Console.WriteLine(JsonSerializer.Serialize(new { name, threads, file, sha256, records, meta, allocatedBytes, cpuMs, peakBytes }));
+    Console.WriteLine(JsonSerializer.Serialize(new { name, threads, file, sha256, records, meta, allocatedBytes, cpuMs, peakBytes, privateBytes, loadMs, warmupMs }));
 }
 
 record Item(string id, string evidence, string question);

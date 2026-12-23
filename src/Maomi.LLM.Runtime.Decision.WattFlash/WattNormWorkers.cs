@@ -4,7 +4,7 @@ namespace Maomi.LLM.Runtime.Models.Decision.WattFlash;
 
 // A row's residual is consumed before its normalization result overwrites
 // the output. This also covers Wo, where output and residual are identical.
-internal sealed class WattNormWorkers(CpuScheduler scheduler)
+internal sealed class WattNormWorkers(CpuScheduler scheduler, bool fp32)
     : SpareCpuWork(scheduler, Math.Min(4, scheduler.MaxConcurrency))
 {
     private const int Width = 384;
@@ -18,7 +18,7 @@ internal sealed class WattNormWorkers(CpuScheduler scheduler)
         int degree = AvailableWorkers;
         if (degree < 2 || input.Length < 96 * Width)
         {
-            WattElementwise.Norm(input, output, gamma, ct, residual);
+            WattElementwise.Norm(input, output, gamma, ct, residual, fp32);
             return;
         }
         if (input.Length % Width != 0 || output.Length != input.Length || residual.Length != input.Length ||
@@ -57,7 +57,7 @@ internal sealed class WattNormWorkers(CpuScheduler scheduler)
             int start = row * Width;
             int size = Math.Min(_rows - row, batch) * Width;
             WattElementwise.Norm(new((float*)_input + start, size), new((float*)_output + start, size),
-                new((float*)_gamma, Width), _token, new((float*)_residual + start, size));
+                new((float*)_gamma, Width), _token, new((float*)_residual + start, size), fp32);
         }
     }
 }

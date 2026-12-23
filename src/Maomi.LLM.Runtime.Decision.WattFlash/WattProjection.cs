@@ -12,7 +12,7 @@ internal readonly ref struct WattProjection(InferenceContext context, CpuKernelD
     private readonly InferenceContext _context = context;
     private readonly CpuDecisionMath _fallback = new(context, kernels, kernels.UsesFma ? null : scheduler);
     private readonly Workers? _workers = scheduler is { MaxConcurrency: > 1 } && kernels.UsesFma
-        ? new Workers(scheduler) : null;
+        ? new Workers(scheduler, kernels.UsesFp32Fma) : null;
 
     internal bool FusesGelu => kernels.UsesFma && Fma.IsSupported && Avx2.IsSupported;
 
@@ -35,22 +35,23 @@ internal readonly ref struct WattProjection(InferenceContext context, CpuKernelD
                 throw new ArgumentException("Invalid Watt projection weights.");
             if (request.Parallel?.Run(weights, request) == true) return;
             ProjectColumns(weights, request.Input, request.Output, request.Rows, request.Columns,
-                request.Columns, request.Token);
-        }, new Request(input, output, rows, columns, rowBytes, ct, _workers));
+                request.Columns, request.Token, request.Fp32);
+        }, new Request(input, output, rows, columns, rowBytes, ct, _workers, kernels.UsesFp32Fma));
         WattElementwise.Finite(output, ct);
     }
 
     internal readonly ref struct Request(ReadOnlySpan<float> input, Span<float> output, int rows, int columns,
-        int rowBytes, CancellationToken ct, Workers? workers)
+        int rowBytes, CancellationToken ct, Workers? workers, bool fp32)
     {
         internal readonly ReadOnlySpan<float> Input = input;
         internal readonly Span<float> Output = output;
         internal readonly int Rows = rows, Columns = columns, RowBytes = rowBytes;
         internal readonly CancellationToken Token = ct;
         internal readonly Workers? Parallel = workers;
+        internal readonly bool Fp32 = fp32;
     }
 
-    internal sealed class Workers(CpuScheduler scheduler) : ParallelProjection(scheduler, Math.Min(4, scheduler.MaxConcurrency))
+    internal sealed class Workers(CpuScheduler scheduler, bool fp32) : ParallelProjection(scheduler, Math.Min(4, scheduler.MaxConcurrency))
     {
         internal bool Run(ReadOnlySpan<byte> weights, Request request)
             => TryRun(weights, request.Input, request.Output, request.Rows, request.RowBytes, request.Token);
@@ -63,13 +64,13 @@ internal readonly ref struct WattProjection(InferenceContext context, CpuKernelD
 
         protected override void ProjectColumns(ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,
             Span<float> output, int rows, int stride, int count, CancellationToken ct)
-            => WattProjection.ProjectColumns(weights, input, output, rows, stride, count, ct);
+            => WattProjection.ProjectColumns(weights, input, output, rows, stride, count, ct, fp32);
     }
 
     [SkipLocalsInit]
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void ProjectColumns(ReadOnlySpan<byte> weights, ReadOnlySpan<float> input, Span<float> output,
-        int rows, int stride, int columns, CancellationToken ct)
+        int rows, int stride, int columns, CancellationToken ct, bool fp32)
     {
         int width = input.Length / rows;
         // ParallelProjection passes a suffix starting at the first owned column.
@@ -78,24 +79,25 @@ internal readonly ref struct WattProjection(InferenceContext context, CpuKernelD
         if (start < 0 || columns <= 0 || start + columns > stride || (columns | start) % 16 != 0 ||
             weights.Length != columns * width * 2 && weights.Length != columns * width * 4)
             throw new ArgumentException("Invalid Watt projection shard.");
-        int panelBytes = weights.Length / columns * 4;
-        bool bf16 = panelBytes == 8 * width;
-        // Reuse four decoded columns across every token. Align the stack panel
-        // to a cache line so a vector never straddles a line.
-        Span<float> buffer = stackalloc float[bf16 ? 4 * width + 15 : 0];
+        int panelColumns = width == 384 ? 16 : 8;
+        int panelBytes = weights.Length / columns * panelColumns;
+        bool bf16 = panelBytes == 2 * panelColumns * width;
+        // Reuse three input rows over several four-column tiles. The decoded
+        // BF16 panel is 24 KiB for width 384 and 36 KiB for width 1152.
+        Span<float> buffer = stackalloc float[bf16 ? panelColumns * width + 15 : 0];
         Span<float> decoded = buffer;
         if (bf16)
         {
             unsafe
             {
                 nuint address = (nuint)Unsafe.AsPointer(ref MemoryMarshal.GetReference(buffer));
-                decoded = buffer.Slice((int)((64 - (address & 63)) & 63) / 4, 4 * width);
+                decoded = buffer.Slice((int)((64 - (address & 63)) & 63) / 4, panelColumns * width);
             }
         }
-        for (int col = 0; col < columns; col += 4)
+        for (int col = 0; col < columns; col += panelColumns)
         {
             ct.ThrowIfCancellationRequested();
-            var panel = weights.Slice(col / 4 * panelBytes, panelBytes);
+            var panel = weights.Slice(col / panelColumns * panelBytes, panelBytes);
             scoped ReadOnlySpan<float> floats = MemoryMarshal.Cast<byte, float>(panel);
             if (bf16)
             {
@@ -115,7 +117,8 @@ internal readonly ref struct WattProjection(InferenceContext context, CpuKernelD
             {
                 row = Math.Min(row, rows - 3);
                 if ((row & 63) < 3) ct.ThrowIfCancellationRequested();
-                WattDot.Tile(in MemoryMarshal.GetReference(floats), in input[row * width], ref output[row * stride + col], width, stride);
+                for (int j = 0; j < panelColumns; j += 4)
+                    WattDot.Tile(in floats[j * width], in input[row * width], ref output[row * stride + col + j], width, stride);
                 row += 3;
             }
         }
@@ -129,7 +132,8 @@ internal readonly ref struct WattProjection(InferenceContext context, CpuKernelD
                 ct.ThrowIfCancellationRequested();
                 var values = output.Slice(row * stride, count);
                 WattElementwise.Finite(values, ct);
-                WattElementwise.Gelu(values);
+                if (fp32) WattElementwise.GeluFloat(values);
+                else WattElementwise.Gelu(values);
             }
         }
     }

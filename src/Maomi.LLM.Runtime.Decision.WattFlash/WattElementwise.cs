@@ -36,10 +36,15 @@ internal static class WattElementwise
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Norm(Span<float> input, Span<float> output, ReadOnlySpan<float> gamma, CancellationToken ct,
-        ReadOnlySpan<float> residual = default)
+        ReadOnlySpan<float> residual = default, bool fp32 = false)
     {
         const int width = 384;
         Finite(gamma, ct);
+        if (fp32)
+        {
+            NormFloat(input, output, gamma, residual, ct);
+            return;
+        }
         // Interleave independent rows while retaining the exact double-precision
         // sum and variance order within each row, including the short final group.
         int rows = input.Length / width;
@@ -97,6 +102,76 @@ internal static class WattElementwise
         Finite(output, ct);
     }
 
+    // In FP32 mode accumulate each row in SIMD lanes. Finish reading the
+    // residual before writing normalized output, since those spans can alias.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void NormFloat(Span<float> input, Span<float> output, ReadOnlySpan<float> gamma,
+        ReadOnlySpan<float> residual, CancellationToken ct)
+    {
+        const int width = 384;
+        for (int start = 0; start < input.Length; start += width)
+        {
+            ct.ThrowIfCancellationRequested();
+            var row = input.Slice(start, width);
+            var sum = Vector256<float>.Zero;
+            if (residual.IsEmpty)
+            {
+                for (int i = 0; i < width; i += 8)
+                    sum += Vector256.Create(row[i..]);
+            }
+            else
+            {
+                var add = residual.Slice(start, width);
+                for (int i = 0; i < width; i += 8)
+                {
+                    var value = Vector256.Create(row[i..]) + Vector256.Create(add[i..]);
+                    value.CopyTo(row[i..]);
+                    sum += value;
+                }
+            }
+            var mean = Vector256.Create(Vector256.Sum(sum) / width);
+            var variance = Vector256<float>.Zero;
+            for (int i = 0; i < width; i += 8)
+            {
+                var centered = Vector256.Create(row[i..]) - mean;
+                variance = Fma.MultiplyAdd(centered, centered, variance);
+            }
+            float squaredDeviation = Vector256.Sum(variance);
+            if (!float.IsFinite(squaredDeviation))
+            {
+                // A finite row can overflow FP32 accumulation. Reuse the
+                // strict reduction on the already-updated residual stream.
+                Norm(row, output.Slice(start, width), gamma, ct);
+                continue;
+            }
+            float scale = 1f / MathF.Sqrt(squaredDeviation / width + 1e-5f);
+            for (int i = 0; i < width; i += 8)
+            {
+                var centered = Vector256.Create(row[i..]) - mean;
+                (centered * scale * Vector256.Create(gamma[i..])).CopyTo(output[(start + i)..]);
+            }
+        }
+        Finite(output, ct);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    internal static void GeluFloat(Span<float> row)
+    {
+        for (int i = 0; i < row.Length; i += 8)
+        {
+            var x = Vector256.Create(row[i..]);
+            var z = Vector256.Abs(x) * 0.70710678f;
+            var t = Vector256<float>.One / Fma.MultiplyAdd(z, Vector256.Create(.3275911f), Vector256<float>.One);
+            var poly = Fma.MultiplyAdd(Vector256.Create(1.061405429f), t, Vector256.Create(-1.453152027f));
+            poly = Fma.MultiplyAdd(poly, t, Vector256.Create(1.421413741f));
+            poly = Fma.MultiplyAdd(poly, t, Vector256.Create(-.284496736f));
+            poly = Fma.MultiplyAdd(poly, t, Vector256.Create(.254829592f));
+            var erfc = poly * t * ExpFloat(-z * z);
+            var tail = Avx.BlendVariable(Vector256.Create(2f) - erfc, erfc, x);
+            (x * .5f * tail).CopyTo(row[i..]);
+        }
+    }
+
     // Match TransformerKernels.GeluErf coefficients and round only the final result.
     // Select zero explicitly for signed zero and keep negative underflow in the tail.
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -117,6 +192,28 @@ internal static class WattElementwise
             gelu.CopyTo(row[i..]);
         }
     }
+
+    // Model FP32 policy only. Reduce nonpositive inputs to +/- ln(2)/2
+    // and build 2^k from the normal FP32 exponent. Mask underflow to zero.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Vector256<float> ExpFloat(Vector256<float> x)
+    {
+        // Preserve NaNs for the final finite check instead of masking
+        // invalid scores as underflow. Negative infinity maps to zero.
+        var k = Avx.RoundToNearestInteger(x * 1.44269504f);
+        var r = Fma.MultiplyAddNegated(k, Vector256.Create(.693359375f), x);
+        r = Fma.MultiplyAddNegated(k, Vector256.Create(-.00021219444f), r);
+        var bits = Avx2.ShiftLeftLogical(Avx.ConvertToVector256Int32(k) + Vector256.Create(127), 23);
+        var poly = Vector256.Create(1f / 720);
+        poly = Fma.MultiplyAdd(poly, r, Vector256.Create(1f / 120));
+        poly = Fma.MultiplyAdd(poly, r, Vector256.Create(1f / 24));
+        poly = Fma.MultiplyAdd(poly, r, Vector256.Create(1f / 6));
+        poly = Fma.MultiplyAdd(poly, r, Vector256.Create(0.5f));
+        poly = Fma.MultiplyAdd(poly, r, Vector256<float>.One);
+        poly = Fma.MultiplyAdd(poly, r, Vector256<float>.One);
+        return Vector256.AndNot(poly * bits.AsSingle(), Vector256.LessThan(k, Vector256.Create(-126f)));
+    }
+
     // Reduce x = k * ln(2) + r to |r| <= ln(2)/2. The degree-13
     // Taylor remainder on this interval is below 6e-18.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

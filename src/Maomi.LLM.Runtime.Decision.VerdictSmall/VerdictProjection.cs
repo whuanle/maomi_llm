@@ -9,7 +9,7 @@ using Maomi.LLM.Runtime.Kernels.Scalar;
 
 namespace Maomi.LLM.Runtime.Models.Decision.VerdictSmall;
 
-internal readonly ref struct VerdictProjection(InferenceContext context, CpuKernelDispatch cpu, CpuScheduler? scheduler)
+internal readonly ref struct VerdictProjection(InferenceContext context, CpuKernelDispatch cpu, CpuScheduler? scheduler, DecisionModelConstants constants)
 {
     private readonly InferenceContext _context = context;
     private readonly Columns? _parallel = cpu.Mode == CpuKernelMode.Avx2 && scheduler is { MaxConcurrency: > 1 }
@@ -44,14 +44,16 @@ internal readonly ref struct VerdictProjection(InferenceContext context, CpuKern
         {
             if (weights.Overlaps(MemoryMarshal.AsBytes(state.Output)))
                 throw new ArgumentException("Aliased Verdict projection weights.");
+            if (state.Panels is not null)
+                weights = state.Panels.Get(state.Slot, weights, state.Input.Length / state.Rows, state.Token);
             if (state.Parallel?.TryProject(weights, state.Input, state.Output, state.Rows, state.Bias, state.Activate, state.Token) == true) return;
             Multiply(state.Cpu, weights, state.Input, state.Output, state.Rows, state.Output.Length / state.Rows, state.Token);
-            Finish(state.Output, state.Bias, state.Rows, state.Bias.Length, state.Activate, state.Cpu.UsesFma, state.Token);
-        }, new State(cpu, _parallel, input, output, bias, rows, activate, ct));
+            Finish(state.Output, state.Bias, state.Rows, state.Bias.Length, state.Activate, state.Cpu, state.Token);
+        }, new State(slot, rows >= 6 && cpu.UsesFp32Fma ? VerdictPanels.For(constants) : null, cpu, _parallel, input, output, bias, rows, activate, ct));
     }
 
     private static void Finish(Span<float> output, ReadOnlySpan<float> bias, int rows, int stride,
-        bool activate, bool useFma, CancellationToken ct)
+        bool activate, CpuKernelDispatch cpu, CancellationToken ct)
     {
         int columns = bias.Length;
         for (int start = 0; start < rows * stride; start += stride)
@@ -65,7 +67,9 @@ internal readonly ref struct VerdictProjection(InferenceContext context, CpuKern
                     throw new EngineException(EngineError.InvalidModelSchema, "Nonfinite model computation.", "weights");
                 result.CopyTo(row[i..]);
             }
-            if (activate) VerdictActivation.Gelu(row, useFma, ct);
+            if (!activate) continue;
+            if (cpu.UsesFp32Fma) VerdictActivation.GeluFloat(row, ct);
+            else VerdictActivation.Gelu(row, cpu.UsesFma, ct);
         }
     }
 
@@ -102,7 +106,7 @@ internal readonly ref struct VerdictProjection(InferenceContext context, CpuKern
             // this owner's first column, with the original row stride.
             int column = rows * stride - output.Length;
             var bias = new ReadOnlySpan<float>((float*)_bias, stride).Slice(column, count);
-            Finish(output, bias, rows, stride, _activate, cpu.UsesFma, ct);
+            Finish(output, bias, rows, stride, _activate, cpu, ct);
         }
     }
 
@@ -123,6 +127,11 @@ internal readonly ref struct VerdictProjection(InferenceContext context, CpuKern
             weights.Length != columns * width * sizeof(float) || output.Length < (rows - 1) * stride + columns)
             throw new ArgumentException("Invalid Verdict projection partition.");
         var matrix = MemoryMarshal.Cast<byte, float>(weights);
+        if (rows >= 6 && cpu.UsesFp32Fma)
+        {
+            VerdictPanels.Multiply(matrix, input, output, rows, width, stride, ct);
+            return;
+        }
         // A 512-row FFN input spans 3 MiB. Reuse a 720 KiB block across
         // the worker's columns before reading the next part of the sequence.
         int block = width == 1536 ? 120 : rows;
@@ -144,9 +153,11 @@ internal readonly ref struct VerdictProjection(InferenceContext context, CpuKern
         }
     }
 
-    internal readonly ref struct State(CpuKernelDispatch cpu, Columns? parallel, ReadOnlySpan<float> input,
+    internal readonly ref struct State(int slot, VerdictPanels? panels, CpuKernelDispatch cpu, Columns? parallel, ReadOnlySpan<float> input,
         Span<float> output, ReadOnlySpan<float> bias, int rows, bool activate, CancellationToken ct)
     {
+        internal readonly int Slot = slot;
+        internal readonly VerdictPanels? Panels = panels;
         internal readonly ReadOnlySpan<float> Bias = bias;
         internal readonly bool Activate = activate;
         internal readonly CpuKernelDispatch Cpu = cpu;

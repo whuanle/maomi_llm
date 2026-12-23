@@ -12,6 +12,12 @@ services:
     environment:
       MAOMI_ADMIN_KEY: ${MAOMI_ADMIN_KEY:?Set MAOMI_ADMIN_KEY}
       MAOMI_API_KEY: ${MAOMI_API_KEY:-}
+      MAOMI_DECISION_CPU:
+      MAOMI_DECISION_WORKERS:
+      MAOMI_DECISION_QUEUE:
+      MAOMI_DECISION_QUEUE_MS:
+      MAOMI_DECISION_INT8:
+      MAOMI_DECISION_PREPACK:
     volumes:
       - maomi-data:/app/data
     restart: unless-stopped

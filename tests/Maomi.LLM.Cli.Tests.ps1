@@ -73,7 +73,9 @@ for ($i=0;$i -lt 5;$i++) {
 }
 foreach ($case in @(
     @{ Profile = 'jevos-v4-q4'; Mode = 'invalid'; Code = 'InvalidArgument' }
-    @{ Profile = 'jevos-v4'; Mode = 'true'; Code = 'UnsupportedProfile' }
+    @{ Profile = 'jevos-v4'; Mode = 'invalid'; Code = 'InvalidArgument' }
+    @{ Profile = 'jevos-v5'; Mode = 'invalid'; Code = 'InvalidArgument' }
+    @{ Profile = 'verdict-small'; Mode = 'true'; Code = 'UnsupportedProfile' }
     @{ Profile = 'watt-flash'; Mode = 'false'; Code = 'UnsupportedProfile' }
 )) {
     $result = Invoke-Cli @('decision', '--profile', $case.Profile, '--model', 'missing.gguf',

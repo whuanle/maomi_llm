@@ -29,6 +29,46 @@ internal static class VerdictActivation
         }
     }
 
+    // Same erf polynomial as Gelu, evaluated in eight FP32 lanes.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    internal static void GeluFloat(Span<float> values, CancellationToken ct)
+    {
+        for (int i = 0; i < values.Length; i += 8)
+        {
+            if ((i & 255) == 0) ct.ThrowIfCancellationRequested();
+            var x = Vector256.Create(values[i..]);
+            var z = Vector256.Abs(x) * .70710678f;
+            var t = Vector256<float>.One / Fma.MultiplyAdd(z, Vector256.Create(.3275911f), Vector256<float>.One);
+            var exp = ExpFloat(-z * z);
+            var poly = Fma.MultiplyAdd(Vector256.Create(1.061405429f), t, Vector256.Create(-1.453152027f));
+            poly = Fma.MultiplyAdd(poly, t, Vector256.Create(1.421413741f));
+            poly = Fma.MultiplyAdd(poly, t, Vector256.Create(-.284496736f));
+            poly = Fma.MultiplyAdd(poly, t, Vector256.Create(.254829592f));
+            var erfc = poly * t * exp;
+            var tail = Avx.BlendVariable(Vector256.Create(2f) - erfc, erfc, x);
+            (x * .5f * tail).CopyTo(values[i..]);
+        }
+    }
+
+    // Model FP32 policy only. Reduce nonpositive inputs to +/- ln(2)/2
+    // and build 2^k from the normal FP32 exponent. Mask underflow to zero.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Vector256<float> ExpFloat(Vector256<float> x)
+    {
+        var k = Avx.RoundToNearestInteger(x * 1.44269504f);
+        var r = Fma.MultiplyAddNegated(k, Vector256.Create(.693359375f), x);
+        r = Fma.MultiplyAddNegated(k, Vector256.Create(-.00021219444f), r);
+        var bits = Avx2.ShiftLeftLogical(Avx.ConvertToVector256Int32(k) + Vector256.Create(127), 23);
+        var poly = Vector256.Create(1f / 720);
+        poly = Fma.MultiplyAdd(poly, r, Vector256.Create(1f / 120));
+        poly = Fma.MultiplyAdd(poly, r, Vector256.Create(1f / 24));
+        poly = Fma.MultiplyAdd(poly, r, Vector256.Create(1f / 6));
+        poly = Fma.MultiplyAdd(poly, r, Vector256.Create(0.5f));
+        poly = Fma.MultiplyAdd(poly, r, Vector256<float>.One);
+        poly = Fma.MultiplyAdd(poly, r, Vector256<float>.One);
+        return Vector256.AndNot(poly * bits.AsSingle(), Vector256.LessThan(k, Vector256.Create(-126f)));
+    }
+
     // Reduce x = k * ln(2) + r to |r| <= ln(2)/2. The degree-13
     // Taylor remainder on this interval is below 6e-18.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

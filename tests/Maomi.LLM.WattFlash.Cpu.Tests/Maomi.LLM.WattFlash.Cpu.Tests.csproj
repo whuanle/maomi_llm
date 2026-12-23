@@ -13,5 +13,7 @@
     <Compile Include="../../src/Maomi.LLM.Runtime.Decision.WattFlash/WattElementwise.cs" Link="WattElementwise.cs" />
     <Compile Include="../../src/Maomi.LLM.Runtime.Decision.VerdictSmall/VerdictActivation.cs" Link="VerdictActivation.cs" />
     <Compile Include="../../src/Maomi.LLM.Runtime.Decision.VerdictSmall/VerdictAttention.cs" Link="VerdictAttention.cs" />
+    <Compile Include="../../src/Maomi.LLM.Runtime.Decision.VerdictSmall/VerdictPanels.cs" Link="VerdictPanels.cs" />
+    <Compile Include="../../src/Maomi.LLM.Runtime.Decision.VerdictSmall/VerdictSmallDefinition.cs" Link="VerdictSmallDefinition.cs" />
   </ItemGroup>
 </Project>

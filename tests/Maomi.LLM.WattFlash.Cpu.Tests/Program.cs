@@ -46,6 +46,17 @@ foreach (int[] lengths in new int[][] { [2, 13], [2, 1, 13], [3, 15, 2], [16], [
     if (allocated != 0) throw new InvalidDataException($"Warm allocation of {allocated} bytes at n={n}, FMA={cpu.UsesFma}, local={local}.");
     if (!MemoryMarshal.AsBytes(expected.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(actual.AsSpan())))
         throw new InvalidDataException($"Parity failed at {n} tokens, local={local}, fma={cpu.UsesFma}.");
+    // State queries after row zero are dead in the final layer. All other
+    // rows must still see the complete state keys and values.
+    Array.Fill(actual, float.NaN);
+    if (!WattAttention.TryRun(cpu, q, k, v, actual, work, positions, segments, local, default, lastLayer: true))
+        throw new InvalidDataException("Unexpected fallback for final-layer attention.");
+    for (int i = 0; i < size; i++)
+    {
+        bool skipped = i >= hidden && i < hidden * lengths[0];
+        if (skipped ? !float.IsNaN(actual[i]) : BitConverter.SingleToInt32Bits(actual[i]) != BitConverter.SingleToInt32Bits(expected[i]))
+            throw new InvalidDataException($"Incorrect final-layer attention at {i} (n={n}).");
+    }
     if (n >= 128)
     {
         // Long-input workers split a head across two query ranges. Each
@@ -140,6 +151,67 @@ foreach (int n in new[] { 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 23, 24
 }
 Console.WriteLine($"PASS {passed} exact Verdict attention cases, {fallback} fallback cases.");
 
+var verdictFast = CpuKernelDispatch.Prepare(new() { AllowFp32Accumulation = true });
+if (verdictFast.UsesFp32Fma)
+{
+    // Exercise overlapping final query/key panels and the smallest workspace
+    // available to one head when four workers are busy.
+    foreach (int n in new[] { 4, 7, 13, 31, 32, 33, 37, 49, 63, 97, 257, 511, 512 })
+    {
+        int size = n * hidden;
+        var q = Input(size);
+        var k = Input(size);
+        var v = Input(size);
+        var expected = new float[size];
+        var actual = new float[size];
+        var work = new float[size];
+        if (!VerdictAttention.TryRun(CpuKernelDispatch.Prepare(), q, k, v, expected, work, n, default) ||
+            !VerdictAttention.TryRun(verdictFast, q, k, v, actual, work, n, default))
+            throw new InvalidDataException("Expected Verdict attention dispatch.");
+        for (int i = 0; i < size; i++)
+            if (!float.IsFinite(actual[i]) || MathF.Abs(actual[i] - expected[i]) > 2e-6f)
+                throw new InvalidDataException($"Verdict FP32 attention differs at n={n}, i={i}.");
+        Array.Fill(expected, float.NaN);
+        Parallel.For(0, 4, part => VerdictAttention.RunHeads(verdictFast, q, k, v, expected,
+            work.AsSpan(part * size / 4, size / 4), n, part * 3, 3, default));
+        if (!actual.AsSpan().SequenceEqual(expected))
+            throw new InvalidDataException($"Verdict FP32 attention partition differs at {n}.");
+        q[0] = float.NaN;
+        try
+        {
+            VerdictAttention.TryRun(verdictFast, q, k, v, actual, work, n, default);
+            throw new InvalidDataException("Verdict FP32 missed nonfinite scores.");
+        }
+        catch (Maomi.LLM.Runtime.EngineException ex) when (ex.Code == Maomi.LLM.Runtime.EngineError.InvalidModelSchema) { }
+    }
+
+    foreach (int width in new[] { 384, 1536 })
+    {
+        const int rows = 13, columns = 32, stride = 384;
+        var matrix = Input(columns * width);
+        var panel = new float[matrix.Length];
+        var input = Input(rows * width);
+        var output = Enumerable.Repeat(float.NaN, rows * stride).ToArray();
+        VerdictPanels.Pack(matrix, panel, width, width, columns, default);
+        VerdictPanels.Multiply(panel, input, output.AsSpan(stride - columns), rows, width, stride, default);
+        for (int row = 0; row < rows; row++)
+        {
+            for (int col = 0; col < stride - columns; col++)
+                if (!float.IsNaN(output[row * stride + col]))
+                    throw new InvalidDataException("Verdict panel crossed column boundary.");
+            for (int col = 0; col < columns; col++)
+            {
+                float value = 0;
+                for (int k = 0; k < width; k++)
+                    value = MathF.FusedMultiplyAdd(matrix[col * width + k], input[row * width + k], value);
+                if (output[(row + 1) * stride - columns + col] != value)
+                    throw new InvalidDataException("Verdict panel dot product mismatch.");
+            }
+        }
+    }
+    Console.WriteLine("PASS Verdict FP32 attention, partial panels, partitions and projection.");
+}
+
 if (CpuKernelDispatch.Prepare().Mode == CpuKernelMode.Avx2)
 {
     var finite = Enumerable.Repeat(-float.MaxValue, 1032).ToArray();
@@ -187,4 +259,76 @@ if (CpuKernelDispatch.Prepare().Mode == CpuKernelMode.Avx2)
     if (!MemoryMarshal.AsBytes(reference.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(activations.AsSpan())))
         throw new InvalidDataException("Watt GELU differs from the scalar reference.");
     Console.WriteLine("PASS Watt layer norm and GELU bitwise parity.");
+}
+
+var wattFp32 = CpuKernelDispatch.Prepare(new() { AllowFp32Accumulation = true });
+if (wattFp32.UsesFp32Fma)
+{
+    static void CheckWattClose(float[] expected, float[] actual, string stage)
+    {
+        for (int i = 0; i < expected.Length; i++)
+            if (!float.IsFinite(actual[i]) || Math.Abs(expected[i] - actual[i]) > 2e-6f)
+                throw new InvalidDataException($"Watt FP32 {stage} mismatch at {i}: {expected[i]} vs {actual[i]}.");
+    }
+
+    // Include a tail, two local-window boundaries and separate question segments.
+    const int state = 131, n = state + 7 + 11;
+    int size = n * hidden;
+    var positions = Enumerable.Range(0, state + 7).Concat(Enumerable.Range(state, 11)).ToArray();
+    var segments = new int[n];
+    segments.AsSpan(state, 7).Fill(1);
+    segments.AsSpan(state + 7).Fill(2);
+    var q = Input(size);
+    var k = Input(size);
+    var v = Input(3 * size - 2 * hidden);
+    var work = new float[size];
+    foreach (bool local in new[] { true, false })
+    {
+        var expected = new float[size];
+        var actual = new float[size];
+        if (!WattAttention.TryRun(CpuKernelDispatch.Prepare(), q, k, v, expected, work, positions, segments, local, default) ||
+            !WattAttention.TryRun(wattFp32, q, k, v, actual, work, positions, segments, local, default))
+            throw new InvalidDataException("Expected Watt attention dispatch.");
+        CheckWattClose(expected, actual, "attention");
+        Array.Fill(expected, float.NaN);
+        for (int half = 0; half < 2; half++)
+            WattAttention.RunHeads(wattFp32, q, k, v, 3 * hidden, expected, work, segments, state, 0, 6, local, default, half);
+        if (!actual.AsSpan().SequenceEqual(expected))
+            throw new InvalidDataException("Watt FP32 partition changed attention output.");
+    }
+
+    var gamma = Input(hidden);
+    foreach (bool fused in new[] { false, true })
+    {
+        var x = Input(5 * hidden);
+        x[hidden] = float.MaxValue;
+        x[hidden + 1] = -float.MaxValue;
+        var actual = Input(x.Length);
+        var combined = (float[])x.Clone();
+        if (fused)
+            for (int i = 0; i < combined.Length; i++) combined[i] += actual[i];
+        var expected = new float[x.Length];
+        WattElementwise.Norm(combined, expected, gamma, default);
+        WattElementwise.Norm(x, actual, gamma, default, fused ? actual : default, fp32: true);
+        CheckWattClose(expected, actual, "normalization");
+        if (!combined.AsSpan().SequenceEqual(x))
+            throw new InvalidDataException("Watt FP32 residual changed.");
+    }
+
+    var values = Input(1152);
+    for (int i = 0; i < values.Length; i++) values[i] *= 20;
+    values[0] = float.MaxValue;
+    values[1] = -float.MaxValue;
+    var gelu = new float[values.Length];
+    TransformerKernels.GeluErf(values, gelu);
+    WattElementwise.GeluFloat(values);
+    CheckWattClose(gelu, values, "GELU");
+    q[0] = float.NaN;
+    try
+    {
+        WattAttention.TryRun(wattFp32, q, k, v, new float[size], work, positions, segments, false, default);
+        throw new InvalidDataException("Watt FP32 ignored a NaN attention score.");
+    }
+    catch (Maomi.LLM.Runtime.EngineException error) when (error.Code == Maomi.LLM.Runtime.EngineError.InvalidModelSchema) { }
+    Console.WriteLine("PASS Watt FP32 global/local attention, partitions, normalization and GELU.");
 }

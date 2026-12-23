@@ -16,6 +16,7 @@ public static class WattFlashRuntime
     {
         MaxControlledBytes = 2L * 1024 * 1024 * 1024,
         MaxSessions = 4,
+        CpuKernels = new() { AllowFp32Accumulation = true },
         MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount),
         SafetensorsConfigFile = WattFlashDefinition.NativeConfigFile
     };

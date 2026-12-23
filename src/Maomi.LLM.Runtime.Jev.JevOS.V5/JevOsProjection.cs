@@ -35,30 +35,37 @@ internal static class JevOsProjection
         {
             Columns(cpu, weights.Slice(col * rowBytes, chunk * rowBytes), input, up, panel,
                 rows, chunk, chunk, rowBytes, ct);
-            for (int row = 0; row < rows; row++)
+            FoldGate(cpu, output[col..], up, rows, stride, ct);
+        }
+    }
+
+    internal static void FoldGate(CpuKernelDispatch cpu, Span<float> output, ReadOnlySpan<float> up,
+        int rows, int stride, CancellationToken ct)
+    {
+        const int chunk = 16;
+        for (int row = 0; row < rows; row++)
+        {
+            if ((row & 15) == 0) ct.ThrowIfCancellationRequested();
+            var gate = output.Slice(row * stride, chunk);
+            var values = up.Slice(row * chunk, chunk);
+            if (cpu.Mode == CpuKernelMode.Avx2 && Avx2.IsSupported)
             {
-                if ((row & 15) == 0) ct.ThrowIfCancellationRequested();
-                var gate = output.Slice(row * stride + col, chunk);
-                var values = up.Slice(row * chunk, chunk);
-                if (cpu.Mode == CpuKernelMode.Avx2 && Avx2.IsSupported)
+                for (int i = 0; i < chunk; i += 8)
                 {
-                    for (int i = 0; i < chunk; i += 8)
-                    {
-                        var scale = Vector256.Create(values[i..]);
-                        if (Vector256.IsFinite(scale).AsInt32() != Vector256<int>.AllBitsSet)
-                            throw new EngineException(EngineError.InvalidModelSchema, "Nonfinite model computation.", "weights");
-                        var x = Vector256.Create(gate[i..]);
-                        (Vector256.Create(Silu(x.GetLower(), cpu.UsesFma), Silu(x.GetUpper(), cpu.UsesFma)) * scale).CopyTo(gate[i..]);
-                    }
-                    continue;
-                }
-                for (int i = 0; i < chunk; i++)
-                {
-                    if (!float.IsFinite(values[i]))
+                    var scale = Vector256.Create(values[i..]);
+                    if (Vector256.IsFinite(scale).AsInt32() != Vector256<int>.AllBitsSet)
                         throw new EngineException(EngineError.InvalidModelSchema, "Nonfinite model computation.", "weights");
-                    double x = gate[i], exp = Math.Exp(-Math.Abs(x));
-                    gate[i] = (float)(x >= 0 ? x / (1 + exp) : x * exp / (1 + exp)) * values[i];
+                    var x = Vector256.Create(gate[i..]);
+                    (Vector256.Create(Silu(x.GetLower(), cpu.UsesFma), Silu(x.GetUpper(), cpu.UsesFma)) * scale).CopyTo(gate[i..]);
                 }
+                continue;
+            }
+            for (int i = 0; i < chunk; i++)
+            {
+                if (!float.IsFinite(values[i]))
+                    throw new EngineException(EngineError.InvalidModelSchema, "Nonfinite model computation.", "weights");
+                double x = gate[i], exp = Math.Exp(-Math.Abs(x));
+                gate[i] = (float)(x >= 0 ? x / (1 + exp) : x * exp / (1 + exp)) * values[i];
             }
         }
     }

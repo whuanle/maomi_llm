@@ -17,7 +17,7 @@ internal static class WattAttention
 
     internal static bool TryRun(CpuKernelDispatch cpu, ReadOnlySpan<float> q, ReadOnlySpan<float> k,
         ReadOnlySpan<float> v, Span<float> output, Span<float> work, ReadOnlySpan<int> positions,
-        ReadOnlySpan<int> segments, bool local, CancellationToken ct)
+        ReadOnlySpan<int> segments, bool local, CancellationToken ct, bool lastLayer = false)
     {
         int n = segments.Length;
         if (cpu.Mode != CpuKernelMode.Avx2 || !Avx2.IsSupported || n is < 16 or > 8192 ||
@@ -41,16 +41,26 @@ internal static class WattAttention
             if (positions[i] != position++) return false;
         }
 
-        RunHeads(cpu, q, k, v, 3 * Hidden, output, work, segments, state, 0, Heads, local, ct);
-        CpuDecisionMath.Finite(output, ct);
+        RunHeads(cpu, q, k, v, 3 * Hidden, output, work, segments, state, 0, Heads, local, ct, lastLayer: lastLayer);
+        CheckOutput(output, state, lastLayer, ct);
         return true;
+    }
+
+    internal static void CheckOutput(ReadOnlySpan<float> output, int state, bool lastLayer, CancellationToken ct)
+    {
+        if (lastLayer)
+        {
+            WattElementwise.Finite(output[..Hidden], ct);
+            output = output[(state * Hidden)..];
+        }
+        WattElementwise.Finite(output, ct);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void RunHeads(CpuKernelDispatch cpu, ReadOnlySpan<float> q, ReadOnlySpan<float> k,
         ReadOnlySpan<float> v, int valueStride, Span<float> output, Span<float> work, ReadOnlySpan<int> segments,
         int state, int firstHead, int headCount, bool local, CancellationToken ct,
-        int queryHalf = -1)
+        int queryHalf = -1, bool lastLayer = false)
     {
         int n = segments.Length;
         int size = n * Width;
@@ -83,6 +93,9 @@ internal static class WattAttention
                 int middle = first + ((limit - first) / 6) * 3;
                 int begin = queryHalf == 1 ? middle : first;
                 int stop = queryHalf == 0 ? middle : limit;
+                // Only state row zero survives the final layer's compaction.
+                // Keep all state keys and values for every question segment.
+                if (lastLayer && start == 0) stop = Math.Min(stop, 1);
                 for (int row = begin; row < stop; row += batch)
                 {
                     ct.ThrowIfCancellationRequested();
@@ -117,16 +130,26 @@ internal static class WattAttention
                     for (int i = 0; i < rows; i += 3)
                     {
                         int group = Math.Min(3, rows - i);
+                        bool fast = cpu.UsesFp32Fma && group == 3;
+                        var tile = dots.Slice(i * count, group * count);
                         for (int r = 0; r < group; r++)
                         {
                             int center = row + i + r - lo;
                             int from = local ? Math.Max(0, center - Radius) : 0;
                             int to = local ? Math.Min(count, center + Radius + 1) : count;
-                            Normalize(dots.Slice((i + r) * count, count), weights.Slice(r * count, count), from, to, fma, ct);
+                            var scoresRow = tile.Slice(r * count, count);
+                            if (fast)
+                            {
+                                scoresRow[..from].Clear();
+                                Softmax(scoresRow[from..to]);
+                                scoresRow[to..].Clear();
+                            }
+                            else Normalize(scoresRow, weights.Slice(r * count, count), from, to, fma, ct);
                         }
                         var dest = output[((start + row - first + i) * Hidden + head * Width)..];
                         var data = values.Slice(lo * Width, count * Width);
-                        if (group == 3) ReduceThree(data, weights, count, dest, ct);
+                        if (fast) ReduceFloat(data, tile, count, dest, ct);
+                        else if (group == 3) ReduceThree(data, weights, count, dest, ct);
                         else
                             for (int r = 0; r < group; r++)
                                 ReduceOne(data, weights.Slice(r * count, count), dest[(r * Hidden)..], ct);
@@ -135,6 +158,92 @@ internal static class WattAttention
                 start = end;
             }
         }
+    }
+
+    // Each Watt head has 64 values. Reuse each 32-value half for three
+    // independent queries with a common window of keys and zero masked weights.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void ReduceFloat(ReadOnlySpan<float> values, ReadOnlySpan<float> scores,
+        int n, Span<float> output, CancellationToken ct)
+    {
+        ref float a = ref MemoryMarshal.GetReference(scores);
+        ref float b = ref Unsafe.Add(ref a, n);
+        ref float c = ref Unsafe.Add(ref b, n);
+        for (int d = 0; d < Width; d += 32)
+        {
+            ref float data = ref Unsafe.Add(ref MemoryMarshal.GetReference(values), d);
+            var dest = output[d..];
+            Vector256<float> a0 = default, a1 = default, a2 = default, a3 = default;
+            Vector256<float> b0 = default, b1 = default, b2 = default, b3 = default;
+            Vector256<float> c0 = default, c1 = default, c2 = default, c3 = default;
+            for (nuint j = 0; j < (nuint)n; j++)
+            {
+                if ((j & 255) == 0) ct.ThrowIfCancellationRequested();
+                var wa = Vector256.Create(Unsafe.Add(ref a, j));
+                var wb = Vector256.Create(Unsafe.Add(ref b, j));
+                var wc = Vector256.Create(Unsafe.Add(ref c, j));
+                var x = Vector256.LoadUnsafe(ref data, j * Width);
+                a0 = Fma.MultiplyAdd(wa, x, a0);
+                b0 = Fma.MultiplyAdd(wb, x, b0);
+                c0 = Fma.MultiplyAdd(wc, x, c0);
+                x = Vector256.LoadUnsafe(ref data, j * Width + 8);
+                a1 = Fma.MultiplyAdd(wa, x, a1);
+                b1 = Fma.MultiplyAdd(wb, x, b1);
+                c1 = Fma.MultiplyAdd(wc, x, c1);
+                x = Vector256.LoadUnsafe(ref data, j * Width + 16);
+                a2 = Fma.MultiplyAdd(wa, x, a2);
+                b2 = Fma.MultiplyAdd(wb, x, b2);
+                c2 = Fma.MultiplyAdd(wc, x, c2);
+                x = Vector256.LoadUnsafe(ref data, j * Width + 24);
+                a3 = Fma.MultiplyAdd(wa, x, a3);
+                b3 = Fma.MultiplyAdd(wb, x, b3);
+                c3 = Fma.MultiplyAdd(wc, x, c3);
+            }
+            StoreFloat(dest, a0, a1, a2, a3);
+            StoreFloat(dest[Hidden..], b0, b1, b2, b3);
+            StoreFloat(dest[(2 * Hidden)..], c0, c1, c2, c3);
+        }
+    }
+
+    private static void StoreFloat(Span<float> dest, Vector256<float> a, Vector256<float> b,
+        Vector256<float> c, Vector256<float> d)
+    {
+        a.CopyTo(dest);
+        b.CopyTo(dest[8..]);
+        c.CopyTo(dest[16..]);
+        d.CopyTo(dest[24..]);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void Softmax(Span<float> scores)
+    {
+        const float scale = 0.125f;
+        var maximum = Vector256.Create(float.NegativeInfinity);
+        int i = 0;
+        for (; i <= scores.Length - 8; i += 8)
+            maximum = Avx.Max(maximum, Vector256.Create(scores[i..]));
+        var half = Sse.Max(maximum.GetLower(), maximum.GetUpper());
+        half = Sse.Max(half, Sse.Shuffle(half, half, 0x4e));
+        float max = MathF.Max(half[0], half[1]);
+        for (; i < scores.Length; i++) max = MathF.Max(max, scores[i]);
+
+        var sum = Vector256<float>.Zero;
+        i = 0;
+        for (; i <= scores.Length - 8; i += 8)
+        {
+            var x = (Vector256.Create(scores[i..]) - Vector256.Create(max)) * scale;
+            var e = WattElementwise.ExpFloat(x);
+            e.CopyTo(scores[i..]);
+            sum += e;
+        }
+        float total = Vector256.Sum(sum);
+        for (; i < scores.Length; i++)
+            total += scores[i] = MathF.Exp((scores[i] - max) * scale);
+        float inverse = 1 / total;
+        i = 0;
+        for (; i <= scores.Length - 8; i += 8)
+            (Vector256.Create(scores[i..]) * inverse).CopyTo(scores[i..]);
+        for (; i < scores.Length; i++) scores[i] *= inverse;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]

@@ -18,7 +18,7 @@ internal sealed class ModelService : BackgroundService
         public object? Handle;
         // A fresh generation on each enable prevents queued requests from
         // being forwarded to a newly loaded model after a disable.
-        public CancellationTokenSource? OcrWaiting;
+        public CancellationTokenSource? Waiting;
         public bool HasFiles(string directory) => Info.Files.All(f =>
             new FileInfo(Path.Combine(directory, Info.Id, f.Path)) is { Exists: true } file && file.Length == f.Bytes);
 
@@ -28,9 +28,9 @@ internal sealed class ModelService : BackgroundService
         {
             lock (this)
             {
-                OcrWaiting?.Cancel();
-                OcrWaiting?.Dispose();
-                OcrWaiting = null;
+                Waiting?.Cancel();
+                Waiting?.Dispose();
+                Waiting = null;
             }
             // The lifecycle caller holds one permit. All pending requests were
             // cancelled above. Drain in-flight leases before releasing the model.
@@ -57,8 +57,11 @@ internal sealed class ModelService : BackgroundService
     private readonly OcrDispatcher _ocr;
     private readonly ILogger<ModelService> _log;
 
-    public ModelService(IConfiguration config, ILogger<ModelService> log)
+    private readonly DecisionDispatcher _decisions;
+
+    public ModelService(IConfiguration config, ILogger<ModelService> log, DecisionDispatcher decisions)
     {
+        _decisions = decisions;
         _log = log;
         _ocr = new(config);
         var root = Path.GetFullPath(config["MAOMI_DATA"] ?? Path.Combine(AppContext.BaseDirectory, "data"));
@@ -66,7 +69,7 @@ internal sealed class ModelService : BackgroundService
         _models = Path.Combine(root, "models");
         foreach (var info in ModelCatalog.All.OrderBy(m => m.TotalBytes))
         {
-            if (info.Kind != ModelKind.Ready || Adapter.Find(info.Id) is not { } adapter) continue;
+            if (info.Kind != ModelKind.Ready || (decisions.Find(info.Id) ?? Adapter.Find(info.Id)) is not { } adapter) continue;
             var slot = new Slot(info, adapter, root, info.Id == "pp-ocrv6-tiny-det-onnx" ? _ocr.TinySessions : 1);
             _slots.Add(info.Id, slot);
             bool enabled = File.Exists(slot.Marker);
@@ -95,7 +98,7 @@ internal sealed class ModelService : BackgroundService
             if (action == "disable")
             {
                 File.Delete(slot.Marker);
-                slot.OcrWaiting?.Cancel();
+                slot.Waiting?.Cancel();
             }
             slot.Status = state with { State = action == "disable" ? "unloading" : "queued", Error = null,
                 AutoStart = action != "disable" && state.AutoStart };
@@ -134,8 +137,8 @@ internal sealed class ModelService : BackgroundService
                 if (!File.Exists(slot.Marker)) File.WriteAllText(slot.Marker, slot.Info.Revision);
                 lock (slot)
                 {
-                    if (slot.Info.Id.StartsWith("pp-ocr", StringComparison.Ordinal))
-                        slot.OcrWaiting = new();
+                    if (slot.Handle is LoadedModel || slot.Info.Id.StartsWith("pp-ocr", StringComparison.Ordinal))
+                        slot.Waiting = new();
                     slot.Status = slot.Status with { State = "active", AutoStart = true };
                 }
             }
@@ -165,8 +168,8 @@ internal sealed class ModelService : BackgroundService
         CancellationToken unloaded;
         lock (slot)
         {
-            if (slot.Status.State != "active" || slot.OcrWaiting is null) return Task.FromResult(Results.Conflict());
-            unloaded = slot.OcrWaiting.Token;
+            if (slot.Status.State != "active" || slot.Waiting is null) return Task.FromResult(Results.Conflict());
+            unloaded = slot.Waiting.Token;
         }
         return _ocr.Run(context, slot.Gate, unloaded, task == "ocr/detect" && slot.Parallelism == 1,
             () => Execute(slot.Parallelism > 1), slot.Parallelism > 1 ? () => Execute(false) : null);
@@ -183,6 +186,28 @@ internal sealed class ModelService : BackgroundService
         FormatException or EngineException { Code: EngineError.InputLimitExceeded or EngineError.LimitExceeded };
 
     private static IResult BadInput() => Results.BadRequest(new ApiError("请检查输入内容、长度和模型支持的参数。"));
+
+    public async Task<IResult> RunDecision<T>(string id, string task, HttpContext context, bool valid,
+        Func<DecisionDispatcher, LoadedModel, Task<T>> run)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return Results.BadRequest();
+        if (!_slots.TryGetValue(id, out var slot)) return Results.NotFound();
+        if (!slot.Adapter.Supports(task)) return Results.BadRequest();
+        if (!valid) return BadInput();
+        LoadedModel model;
+        CancellationToken unloaded;
+        lock (slot)
+        {
+            if (slot.Status.State != "active" || slot.Handle is not LoadedModel loaded || slot.Waiting is null)
+                return Results.Conflict();
+            model = loaded;
+            unloaded = slot.Waiting.Token;
+        }
+        // Waiting holds no session. Once admitted, the runtime lease keeps this
+        // exact mapping alive through completion even if disable races with it.
+        try { return await _decisions.Run(context, unloaded, () => run(_decisions, model)); }
+        catch (Exception ex) when (InvalidInput(ex)) { return BadInput(); }
+    }
 
     public Task<IResult> Run<T>(string id, string task, CancellationToken token, Func<object, T> run) =>
         RunAsync(id, task, token, model => ValueTask.FromResult(run(model)));
@@ -207,7 +232,7 @@ internal sealed class ModelService : BackgroundService
     {
         _queue.Writer.TryComplete();
         foreach (var slot in _slots.Values)
-            lock (slot) slot.OcrWaiting?.Cancel();
+            lock (slot) slot.Waiting?.Cancel();
         await base.StopAsync(cancellationToken);
         foreach (var slot in _slots.Values)
         {

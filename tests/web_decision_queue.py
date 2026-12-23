@@ -1,0 +1,191 @@
+"""Exercise the live Web queue with isolated copies of two catalog models."""
+
+import argparse
+import http.client
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from pathlib import Path
+
+DECIDE = "/v1/decisions"
+CAPACITY = "/admin/decisions/capacity"
+MODELS = ("jevos-v4", "verdict-small")
+
+
+@contextmanager
+def server(dll, models, timeout_ms):
+    with tempfile.TemporaryDirectory(prefix="maomi-decisions-") as folder:
+        root = Path(folder)
+        (root / "enabled").mkdir()
+        for name in MODELS:
+            shutil.copytree(models / name, root / "models" / name)
+            (root / "enabled" / name).touch()
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        admin, api = secrets.token_hex(24), secrets.token_hex(24)
+        env = dict(
+            os.environ,
+            MAOMI_DATA=folder,
+            MAOMI_ADMIN_KEY=admin,
+            MAOMI_API_KEY=api,
+            MAOMI_DECISION_CPU="1",
+            MAOMI_DECISION_WORKERS="1",
+            MAOMI_DECISION_QUEUE="2",
+            MAOMI_DECISION_QUEUE_MS=str(timeout_ms),
+            MAOMI_DECISION_INT8="0",
+            MAOMI_DECISION_PREPACK="0",
+            ASPNETCORE_URLS=f"http://127.0.0.1:{port}",
+            Logging__LogLevel__Default="Error",
+            DOTNET_TieredCompilation="0",
+        )
+
+        def request(path, body=None, key=admin, leave_open=False):
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=40)
+            data = None if body is None else json.dumps(body)
+            conn.request(
+                "GET" if body is None else "POST",
+                path,
+                data,
+                {"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+            )
+            if leave_open:
+                return conn
+            try:
+                res = conn.getresponse()
+                raw = res.read()
+                return res.status, json.loads(raw) if raw else None, res.headers
+            finally:
+                conn.close()
+
+        proc = subprocess.Popen(["dotnet", dll], env=env)
+        try:
+            for _ in range(400):
+                if proc.poll() is not None:
+                    raise RuntimeError("Test server exited")
+                try:
+                    if len(request("/v1/models")[1]) == 2:
+                        break
+                except OSError:
+                    pass
+                time.sleep(0.1)
+            else:
+                raise TimeoutError(
+                    "Expected local jevos-v4 and verdict-small catalog files"
+                )
+            assert request(CAPACITY, key=api)[0] == 401
+            yield request
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+            proc.wait(timeout=15)
+
+
+def wait_for(call, **expected):
+    deadline = time.monotonic() + 10
+    while True:
+        stats = call(CAPACITY)[1]
+        assert (
+            stats["peakCompute"] <= 1 and stats["running"] <= 1 and stats["queued"] <= 2
+        )
+        if all(stats[k] == v for k, v in expected.items()):
+            return stats
+        if time.monotonic() > deadline:
+            raise TimeoutError((expected, stats))
+        time.sleep(0.005)
+
+
+def question(index, length=1):
+    return dict(
+        model="jevos-v4",
+        evidence=" Snow." * length,
+        question=f"Was there snow on day {index}?",
+    )
+
+
+def check_busy(result):
+    status, _, headers = result
+    assert status == 429 and headers["Retry-After"] == "1"
+    return float(headers["X-Maomi-Queue-Ms"])
+
+
+def exercise(call, pool):
+    assert call(DECIDE, question(1))[0] == 200
+    first = pool.submit(call, DECIDE, question(2, 220))
+    wait_for(call, activeCompute=1)
+    pending = call(DECIDE, question(3), leave_open=True)
+    wait_for(call, queued=1)
+    classify = dict(
+        model="verdict-small",
+        input="Refund this payment.",
+        labels=["billing", "product"],
+    )
+    second = pool.submit(call, "/v1/classifications", classify)
+    wait_for(call, queued=2)
+    check_busy(call(DECIDE, question(4)))
+    assert call(DECIDE, dict(question(5), evidence=""))[0] == 400
+    pending.close()
+    wait_for(call, queued=1)
+    third = pool.submit(call, DECIDE, question(6))
+    wait_for(call, queued=2)
+    assert first.result()[0] == 200
+    status, answer, headers = second.result()
+    assert status == 200 and answer["label"] in classify["labels"]
+    status, answer, later = third.result()
+    assert status == 200 and "yesProbability" in answer
+    assert (
+        float(headers["X-Maomi-Queue-Ms"]) > 0 and float(later["X-Maomi-Queue-Ms"]) > 0
+    )
+    wait_for(call, running=0, queued=0, rejected=1, expired=0)
+
+    active = call(DECIDE, question(7, 219), leave_open=True)
+    wait_for(call, activeCompute=1)
+    active.close()
+    wait_for(call, running=0, activeCompute=0)
+    assert call(DECIDE, question(8))[0] == 200
+
+    running = pool.submit(call, DECIDE, question(9, 218))
+    wait_for(call, activeCompute=1)
+    waiting = pool.submit(call, DECIDE, question(10))
+    wait_for(call, queued=1)
+    assert call("/admin/models/jevos-v4/disable", {})[0] == 202
+    assert waiting.result()[0] == 409
+    assert call(DECIDE, question(11))[0] == 409
+    assert running.result()[0] == 200
+    print(
+        "PASS shared queue, overload, disconnect, cancellation, reuse and unload",
+        wait_for(call, running=0, queued=0, activeCompute=0),
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("dll", type=Path)
+    parser.add_argument(
+        "models", type=Path, help="Catalog root containing jevos-v4 and verdict-small"
+    )
+    args = parser.parse_args()
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        with server(args.dll, args.models, 30000) as call:
+            exercise(call, pool)
+        with server(args.dll, args.models, 100) as call:
+            running = pool.submit(call, DECIDE, question(12, 215))
+            wait_for(call, activeCompute=1)
+            assert check_busy(call(DECIDE, question(13))) >= 90
+            assert running.result()[0] == 200
+            assert call(DECIDE, question(14))[0] == 200
+            print(
+                "PASS timeout and recovery",
+                wait_for(call, queued=0, running=0, expired=1),
+            )
+
+
+if __name__ == "__main__":
+    main()
