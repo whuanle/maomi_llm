@@ -30,8 +30,8 @@ internal static class DecisionCommand
         bool int8 = false;
         if (options.TryGetValue("--int8-activations", out var activationMode))
         {
-            if (profile != "jevos-v4-q4")
-                throw new CliInputException("UnsupportedProfile", "--int8-activations requires --profile jevos-v4-q4.", 2);
+            if (!jev)
+                throw new CliInputException("UnsupportedProfile", "--int8-activations requires a JevOS profile.", 2);
             if (!bool.TryParse(activationMode, out int8))
                 throw new CliInputException("InvalidArgument", "--int8-activations expects true or false.", 2);
         }
@@ -78,7 +78,8 @@ internal static class DecisionCommand
                 "score" => V4.JevOsRequest.Score(Text("state"), instructions, Strings("levels")),
                 _ => V4.JevOsRequest.Run(Text("state"), instructions)
             };
-            return await Execute(path, V4.JevOsRuntime.CreateEngineOptions(), V4.JevOsRuntime.Adapter, request,
+            return await Execute(path, V4.JevOsRuntime.CreateEngineOptions(),
+                int8 ? V4.JevOsRuntime.Int8Adapter : V4.JevOsRuntime.Adapter, request,
                 static (m,r) => V4.JevOsRuntime.CreateJevOsInferenceSession(m,r), static (w,v) => JsonSerializer.Serialize(w,v,CliJsonContext.Default.JevV4Output), submission, options, cancellation.Token);
         }
         if (profile == "jevos-v4-q4")
@@ -119,7 +120,8 @@ internal static class DecisionCommand
                 "score" => V5.JevOsRequest.Score(Text("state"), instructions, Strings("levels")),
                 _ => V5.JevOsRequest.Run(Text("state"), instructions)
             };
-            return await Execute(path, V5.JevOsRuntime.CreateEngineOptions(), V5.JevOsRuntime.Adapter, request,
+            return await Execute(path, V5.JevOsRuntime.CreateEngineOptions(),
+                int8 ? V5.JevOsRuntime.Int8Adapter : V5.JevOsRuntime.Adapter, request,
                 static (m,r) => V5.JevOsRuntime.CreateJevOsInferenceSession(m,r), static (w,v) => JsonSerializer.Serialize(w,v,CliJsonContext.Default.JevV5Output), submission, options, cancellation.Token);
         }
         DecisionWork work;

@@ -1,5 +1,12 @@
 # JevOS 专项验收
 
+Q8_0 的 `--suite v4-int8` 和 `--suite v5-int8` 验证单线程按需打包、四线程预打包、批量与单题一致性、临界判定复算、1 和 512 token 边界、固定头缓存、内存预算和指令集拒绝。可传入对应模型的 `--reference` 和 `--json` 比较独立参考。将下列命令中的文件路径改为本地权重目录。
+
+```powershell
+dotnet run -c Release --project tests/Maomi.LLM.JevOS.Tests -- --suite v4-int8 --model G:/models/maomi-bench/jevos-v4/jevos-v4-q8_0.gguf
+dotnet run -c Release --project tests/Maomi.LLM.JevOS.Tests -- --suite v5-int8 --model G:/models/maomi-bench/jevos-v5/jevos-v5-q8_0.gguf
+```
+
 端到端测试使用模型包的公开会话。v4 Q8_0 和 v4 Q4_K_M 各自编译同一组公开 API 测试，按模型文件长度和 SHA-256 选择对应的测试入口。独立的 `kernels` 测试链接两个包的实际 Q8、Q4_K、Q6_K 解码代码，无需加载权重。
 
 ```powershell

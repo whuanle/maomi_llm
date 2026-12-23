@@ -1,5 +1,11 @@
 # 决策模型 CPU 单请求延迟 · 2026-12-21
 
+[Verdict、Watt 与 JevOS Q4 的四核并发优化复测](CONCURRENCY-OPTIMIZED.md) · [前后对照](concurrency-optimized.csv)
+
+[多用户 HTTP 并发、CPU 限额和排队实测](CONCURRENCY.md) · [各配置汇总](concurrency.csv)
+
+[JevOS Q8_0 的 INT8 激活、预打包与五个模型包回归](COMMUNITY-100-Q8-INT8.md) · [300 次逐请求数据](community-100-q8-int8.csv)
+
 [JevOS v4 Q4_K_M 启用 INT8 激活后的 100 题复测与精度验证](COMMUNITY-100-Q4-INT8.md)
 
 新测量在计时前读取权重并记录 SHA-256。JevOS 对照脚本会核对 GGUF 路径和摘要。历史 JSON 缺少摘要时，请用当前工具重新测量双方。

@@ -51,9 +51,9 @@ internal readonly ref struct JevOsModel(InferenceContext scope, CpuKernelDispatc
         if (ids.Length is < 1 or > JevOsRuntime.MaximumPromptTokens) throw new EngineException(EngineError.InputLimitExceeded, "Prompt must contain 1..512 tokens.", "tokens");
         for (int i = 0; i < ids.Length; i++) if ((uint)ids[i] >= JevOsProfile.Vocab) throw new ArgumentOutOfRangeException(nameof(ids));
         int total = ids.Length, past = prefix is { Ready: true } ? prefix.Count : 0;
-        int header = int8 == null && !diagnostics && prefix == null && lengths.IsEmpty && kernels.Mode == CpuKernelMode.Avx2 && kernels.UsesFma
+        int header = !diagnostics && prefix == null && lengths.IsEmpty && kernels.Mode == CpuKernelMode.Avx2 && kernels.UsesFma
             ? constants.MatchHeader(ids) : 0;
-        float[]? prepared = header == 0 ? null : constants.HeaderInputs;
+        float[]? prepared = header == 0 ? null : constants.GetHeader(int8 != null);
         float[]? preparing = header > 0 && prepared == null ? new float[JevOsConstants.HeaderFloats] : null;
         int skip = prepared == null ? 0 : header;
         int n = total - past;
@@ -117,7 +117,7 @@ internal readonly ref struct JevOsModel(InferenceContext scope, CpuKernelDispatc
             else if (int8 != null && !lastLayer)
             {
                 // K and V still consume the original normalized rows. Q heads are unused until RoPE.
-                var packed = JevOsInt8Projection.Pack(normalized, JevOsBuffers.At(arena, 5, total, queries), ct);
+                var packed = JevOsInt8Projection.Pack(normalized[(skip * H)..], JevOsBuffers.At(arena, 5, total, queries), ct);
                 Project(b + 1, packed, q, queries, weightTile, ct, packedInt8: true);
             }
             else Project(b + 1, normalized[^(queries * H)..], q, queries, weightTile, ct);
@@ -174,7 +174,7 @@ internal readonly ref struct JevOsModel(InferenceContext scope, CpuKernelDispatc
         if (lengths.IsEmpty)
         {
             var result = Classify(hidden[^H..], total, constants, traces, ct);
-            if (preparing != null) constants.PublishHeader(preparing);
+            if (preparing != null) constants.PublishHeader(int8 != null, preparing);
             return result;
         }
         for (int i = 0; i < lengths.Length; i++)

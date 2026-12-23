@@ -63,8 +63,9 @@ internal readonly ref struct WattFlashModel(InferenceContext context, CpuKernelD
         bool vectorize = kernels.Mode == CpuKernelMode.Avx2 && Vector256.IsHardwareAccelerated;
         var attention = vectorize && scheduler is { MaxConcurrency: > 1 } && n >= 16
             ? new WattAttentionWorkers(scheduler, kernels) : null;
+        bool fp32 = kernels.UsesFp32Fma;
         var normalization = vectorize && scheduler is { MaxConcurrency: > 1 } && n >= 96
-            ? new WattNormWorkers(scheduler) : null;
+            ? new WattNormWorkers(scheduler, fp32) : null;
         var layers = Layers.GetValue(profile, BindLayers);
         for (int layer = 0; layer < layers.Length; layer++)
         {
@@ -74,16 +75,17 @@ internal readonly ref struct WattFlashModel(InferenceContext context, CpuKernelD
             projection.Project(slots.Qkv, norm, qkv, n, H, 3 * H, ct);
             Rotate(qkv, q, k, layout.Positions, constants.Cos, constants.Sin, ct);
             // QKV has consumed the normalized input. The next Norm overwrites this scratch.
-            if (attention?.TryRun(scratch, layout, layer % 3 != 0, ct) != true &&
+            bool lastLayer = layer == layers.Length - 1;
+            if (attention?.TryRun(scratch, layout, layer % 3 != 0, ct, lastLayer) != true &&
                 !WattAttention.TryRun(kernels, q, k, qkv[(2 * H)..], attended, norm,
-                layout.Positions, layout.Segments, layer % 3 != 0, ct))
+                layout.Positions, layout.Segments, layer % 3 != 0, ct, lastLayer))
                 CpuDecisionMath.Attention(q, H, k, H, qkv[(2 * H)..], 3 * H, attended, scores, n, 6, 64,
                     layout.Positions, layout.Segments, layer % 3 != 0, ct, kernels);
             // After the last attention, every remaining operation is row-local.
             // Keep row zero for the minimum 3-row tile, all option markers
             // and the last row when diagnostics need it. Marker indices rise,
             // so compaction can only overwrite already-consumed rows.
-            if (layer == layers.Length - 1)
+            if (lastLayer)
             {
                 int keep = 1;
                 foreach (int[] markers in layout.Markers)
@@ -110,7 +112,7 @@ internal readonly ref struct WattFlashModel(InferenceContext context, CpuKernelD
             }
             projection.Project(slots.AttentionOutput, attended, projected, n, H, H, ct);
             if (normalization != null) normalization.Run(x, norm, constants.Vector(slots.MlpNorm), projected, ct);
-            else if (vectorize) WattElementwise.Norm(x, norm, constants.Vector(slots.MlpNorm), ct, projected);
+            else if (vectorize) WattElementwise.Norm(x, norm, constants.Vector(slots.MlpNorm), ct, projected, fp32);
             else
             {
                 CpuDecisionMath.Add(x, projected, ct);
@@ -144,7 +146,7 @@ internal readonly ref struct WattFlashModel(InferenceContext context, CpuKernelD
             if (normalization != null && layer + 1 < layers.Length)
                 normalization.Run(x, norm, constants.Vector(layers[layer + 1].AttentionNorm), norm, ct);
             else if (vectorize && layer + 1 < layers.Length)
-                WattElementwise.Norm(x, norm, constants.Vector(layers[layer + 1].AttentionNorm), ct, norm);
+                WattElementwise.Norm(x, norm, constants.Vector(layers[layer + 1].AttentionNorm), ct, norm, fp32);
             else CpuDecisionMath.Add(x, norm, ct);
             if (layer == 0) Capture(traces, "block0", x);
         }

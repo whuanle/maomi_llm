@@ -44,7 +44,7 @@ if __name__ == "__main__":
     parser.add_argument("weights", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--questions", type=Path, default=HERE / "questions.json")
-    parser.add_argument("--models", nargs="+", choices=MODELS + ["q4-int8"], default=MODELS)
+    parser.add_argument("--models", nargs="+", choices=MODELS + ["q4-int8", "v4-int8", "v5-int8", "v4-packed", "v5-packed"], default=MODELS)
     parser.add_argument(
         "--threads", nargs="+", type=int, choices=[0, 1, 4], default=[1, 4, 0]
     )

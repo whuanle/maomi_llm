@@ -32,24 +32,30 @@ foreach($native in @($false,$true)){
     $file = Join-Path $OutputRoot 'int8.input.json'
     @{ operation = 'run'; state = 'The store is closed on Sundays.'; instructions = 'Is the store open on Sunday?' } |
         ConvertTo-Json | Set-Content -LiteralPath $file -Encoding utf8NoBOM
-    $q4 = $cases | Where-Object profile -eq 'jevos-v4-q4'
-    $arguments = @('decision', '--profile', $q4.profile, '--model', $q4.model,
-        '--input', $file, '--int8-activations', 'true')
-    $output = if ($native) { & $NativeExe @arguments 2>&1 } else { dotnet $JitDll @arguments 2>&1 }
-    $exit = $LASTEXITCODE
-    $output | Set-Content (Join-Path $OutputRoot "$native-int8.output.json")
-    $value = "$output" | ConvertFrom-Json
-    if ($exit -eq 0) {
-        # The same prompt produces 0.000910895 on the default Q4 path.
-        $probability = $value.output.binary.yesProbability
-        if ($value.status -ne 'Completed' -or $null -eq $probability -or
-            [Math]::Abs($probability - 0.0008964254) -gt 0.000001) {
-            throw "Unexpected Q4 INT8 result: $output"
-        }
-    } elseif ($RequireInt8 -or $exit -ne 3 -or $value.code -ne 'UnsupportedInstructionSet') {
-        throw "Unexpected Q4 INT8 failure ($exit): $output"
+    # These reference probabilities differ from the default activation path.
+    $expectedInt8 = @{
+        'jevos-v4' = 0.0015369078
+        'jevos-v4-q4' = 0.0008964254
+        'jevos-v5' = 0.0019468294
     }
-    $results.Add([ordered]@{native=$native; profile=$q4.profile; operation='int8'; exit=$exit})
+    foreach ($case in $cases | Where-Object { $expectedInt8.ContainsKey($_.profile) }) {
+        $arguments = @('decision', '--profile', $case.profile, '--model', $case.model,
+            '--input', $file, '--int8-activations', 'true')
+        $output = if ($native) { & $NativeExe @arguments 2>&1 } else { dotnet $JitDll @arguments 2>&1 }
+        $exit = $LASTEXITCODE
+        $output | Set-Content (Join-Path $OutputRoot "$native-$($case.profile)-int8.output.json")
+        $value = "$output" | ConvertFrom-Json
+        if ($exit -eq 0) {
+            $probability = $value.output.binary.yesProbability
+            if ($value.status -ne 'Completed' -or $null -eq $probability -or
+                [Math]::Abs($probability - $expectedInt8[$case.profile]) -gt 0.000001) {
+                throw "Unexpected $($case.profile) INT8 result: $output"
+            }
+        } elseif ($RequireInt8 -or $exit -ne 3 -or $value.code -ne 'UnsupportedInstructionSet') {
+            throw "Unexpected $($case.profile) INT8 failure ($exit): $output"
+        }
+        $results.Add([ordered]@{native=$native; profile=$case.profile; operation='int8'; exit=$exit})
+    }
     $file=Join-Path $OutputRoot 'cancel.input.json'
     @{operation='noul';state='Hello.';instructions='Is this a greeting?'}|ConvertTo-Json|Set-Content $file
     foreach($mode in @('cancel','timeout','unsupported','nonseekable','nonseekable-model')){
@@ -69,4 +75,4 @@ foreach($native in @($false,$true)){
 $expectedTasks = 2 * $cases.Count * $operations.Count
 if(@($results|Where-Object {$_.Contains('taskId')}|ForEach-Object {$_['taskId']}|Sort-Object -Unique).Count -ne $expectedTasks){throw 'Task identities must be unique.'}
 $results|ConvertTo-Json -Depth 4|Set-Content (Join-Path $OutputRoot 'results.json')
-Write-Output "PASS $($results.Count) CLI cases with $expectedTasks real operations plus cancel, timeout, unsupported and nonseekable input/model in JIT/AOT."
+Write-Output "PASS $($results.Count) CLI cases with $expectedTasks attributed operations plus INT8, cancel, timeout, unsupported and nonseekable input/model in JIT/AOT."

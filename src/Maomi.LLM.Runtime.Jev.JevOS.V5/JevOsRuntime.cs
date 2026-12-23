@@ -8,6 +8,19 @@ public static class JevOsRuntime
 {
     internal static readonly JevOsAdapter Instance = new();
     public static ModelAdapter Adapter => Instance;
+
+    /// <summary>Approximate INT8 activations with on-demand Q8_0 weight packing.</summary>
+    public static ModelAdapter Int8Adapter { get; } = new JevOsAdapter(ProjectionMode.Int8);
+
+    /// <summary>Reuse 472.5 MiB of immutable INT8 weight panels across sessions of this model.</summary>
+    public static ModelAdapter PackedInt8Adapter { get; } = new JevOsAdapter(ProjectionMode.PackedInt8);
+
+    /// <summary>Requires .NET 10+, AVX2, FMA and AVX-VNNI. Probabilities can differ from Load.</summary>
+    public static ModelHandle<JevOsSession> LoadWithInt8Activations(string path, bool prepackWeights = false,
+        CancellationToken cancellationToken = default)
+        => ModelHandle<JevOsSession>.Load(path, CreateEngineOptions(),
+            new(prepackWeights ? PackedInt8Adapter : Int8Adapter), CreateJevOsSession, cancellationToken);
+
     public static ModelHandle<JevOsSession> Load(string path, CancellationToken cancellationToken = default)
         => ModelHandle<JevOsSession>.Load(path, CreateEngineOptions(), new(Adapter), CreateJevOsSession, cancellationToken);
 
@@ -39,14 +52,19 @@ public static class JevOsRuntime
     {
         ArgumentNullException.ThrowIfNull(model); ArgumentNullException.ThrowIfNull(runtime);
         if (options?.KvCacheLayout is not null) throw new ArgumentException("JevOS does not retain cross-request KV.", nameof(options));
-        return runtime.CreateSession(model, Adapter, new JevOsInferenceProgram(model.Kernels, model.CpuScheduler), options);
+        var adapter = model.Descriptor.ValidatedProfile is JevOsProfile profile ? profile.Adapter : Adapter;
+        return runtime.CreateSession(model, adapter, new JevOsInferenceProgram(model.Kernels, model.CpuScheduler), options);
     }
 }
 
-internal sealed class JevOsAdapter() : ModelAdapter<JevOsProfile, JevOsConstants>("llama", 8 * 1024 * 1024, 512)
+internal enum ProjectionMode { Float, Int8, PackedInt8 }
+
+internal sealed class JevOsAdapter(ProjectionMode mode = ProjectionMode.Float) : ModelAdapter<JevOsProfile, JevOsConstants>("llama", 8 * 1024 * 1024, 512)
 {
+    internal ProjectionMode Mode { get; } = mode;
+
     protected override JevOsProfile? Validate(ModelValidationContext context, CancellationToken cancellationToken) =>
-        JevOsProfile.Validate(context, cancellationToken);
+        JevOsProfile.Validate(context, cancellationToken, this);
     protected override JevOsConstants BuildConstants(JevOsProfile profile, ModelLoadContext context, CancellationToken cancellationToken) =>
         JevOsConstants.Build(profile, context, cancellationToken);
 }

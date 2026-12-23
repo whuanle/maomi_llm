@@ -15,6 +15,7 @@ var adminKey = builder.Configuration["MAOMI_ADMIN_KEY"];
 var apiKey = builder.Configuration["MAOMI_API_KEY"];
 if (string.IsNullOrWhiteSpace(adminKey))
     throw new InvalidOperationException("Set MAOMI_ADMIN_KEY before starting the service.");
+builder.Services.AddSingleton<DecisionDispatcher>();
 builder.Services.AddSingleton<ModelService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ModelService>());
 builder.Services.AddSingleton<YoloModelService>();
@@ -78,6 +79,8 @@ var api = app.MapGroup("/v1").WithMetadata(new Access(AdminOnly: false)).WithTag
 admin.MapGet("/models", (ModelService models) => models.List(false)).WithSummary("可部署的模型及下载进度");
 admin.MapPost("/models/{id}/{action}", (string id, string action, ModelService models) => models.Enqueue(id, action))
     .Produces(202).Produces(404).Produces(409).WithSummary("download 下载，enable 下载并加载，disable 卸载并停用");
+admin.MapGet("/decisions/capacity", (DecisionDispatcher dispatcher) => dispatcher.Snapshot())
+    .WithSummary("决策和分类的共享 CPU 额度、排队及拒绝计数");
 admin.MapYoloVideoLive();
 api.MapGet("/models", (ModelService models) => models.List(true)).WithSummary("列出已启用的模型");
 api.MapInference();

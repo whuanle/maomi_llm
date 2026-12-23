@@ -38,6 +38,41 @@ docker compose up -d --no-build
 
 默认端口绑定到本机。远程使用时建议通过 HTTPS 反向代理接入，限制管理路径的来源。需要直接绑定指定网卡时设置 `MAOMI_BIND`。页面、文档和 `/health` 可匿名读取。管理员密钥可管理和调用模型，独立的 API 密钥只可推理和列出已启用模型。未配置管理员密钥时服务拒绝启动。
 
+## 决策与分类的并发配置
+
+`POST /v1/decisions` 的三个 JevOS 模型与 `POST /v1/classifications` 的 Verdict Small、Watt Flash 0.1 共用一个进程内队列和 CPU 调度器。每个请求使用独立会话。同一份只读模型权重可同时处理不同用户的输入。进程内使用 8 GiB 的受控内存预算，包含映射权重、模型常量和工作区。实际工作集还受文件页驻留和应用自身开销影响。
+
+| 环境变量 | 默认值 | 作用 |
+|---|---|---|
+| `MAOMI_DECISION_CPU` | 可用逻辑处理器数减 1，限制在 1–4 | 同时参与决策计算的线程上限，含算子辅助线程。可配置为 1 至进程可用逻辑处理器数 |
+| `MAOMI_DECISION_WORKERS` | 2，至多为 CPU 额度 | 同时执行的请求数，取值 1 至 CPU 额度 |
+| `MAOMI_DECISION_QUEUE` | 16 | 两个接口合计可等待的请求数，范围 0–4096，设为 0 时繁忙即拒绝 |
+| `MAOMI_DECISION_QUEUE_MS` | 5000 | 从申请执行名额起计算的最长排队时间，范围 1–600000 毫秒，开始推理后结束计时 |
+| `MAOMI_DECISION_INT8` | 0 | 设为 1 时三个 JevOS 模型显式使用 INT8 激活，需要 AVX2、FMA、AVX-VNNI，概率可能改变 |
+| `MAOMI_DECISION_PREPACK` | 0 | 使用 INT8 时设为 1，加载两个 Q8 模型时每个额外保存 472.5 MiB 的面板 |
+
+例如，部署在有其他业务的主机时，可将以下变量传给 Web 进程或在运行 Compose 前设置。启用 INT8 前先用业务标签和阈值验证[概率偏差](../../benchmarks/Maomi.LLM.Decision.Latency/COMMUNITY-100-Q8-INT8.md)。
+
+```powershell
+$env:MAOMI_DECISION_CPU = '4'
+$env:MAOMI_DECISION_WORKERS = '4'
+$env:MAOMI_DECISION_QUEUE = '16'
+$env:MAOMI_DECISION_QUEUE_MS = '5000'
+$env:MAOMI_DECISION_INT8 = '1'
+```
+
+只有一个请求时，投影和注意力可借用空闲计算名额。多个请求同时执行时，它们共享同一上限。等待采用先进先出，出队后才创建推理会话并申请工作区。每个请求独立返回，完成顺序取决于计算量。队列按请求排序，单个调用方可以占用多个等待名额。多个 Web 副本各自拥有一套额度。进程总 CPU 还包括 HTTP、GC、模型加载和其他模型任务。需要整进程硬限制时，可为容器设置 CPU 配额。
+
+队列满、超时或受控内存不足时返回 429 和 `Retry-After: 1`。客户端应受自身截止时间约束，至少等待指定秒数并加入随机延迟后再重试。客户端断开时取消排队或正在执行的任务。停用模型后等待中的请求返回 409，已取得租约的推理可以完成。响应头 `X-Maomi-Queue-Ms` 给出等待毫秒数。
+
+使用管理员密钥查看当前容量和进程启动以来的统计。
+
+```powershell
+Invoke-RestMethod http://localhost:8080/admin/decisions/capacity -Headers @{ Authorization = "Bearer $env:MAOMI_ADMIN_KEY" }
+```
+
+`activeCompute / cpuLimit`、`running / workers` 和 `queued / queueLimit` 分别表示计算、请求和等待名额的使用情况。`peakCompute` 记录参与计算的峰值线程数。`rejected` 统计队列满或预算不足，`expired` 单独统计等候超时。持续积压时结合等待时间和每秒成功请求数调整容量，扩大队列只能缓冲短时突发。[五模型 HTTP 压测与复现步骤](../../benchmarks/Maomi.LLM.Decision.Latency/CONCURRENCY.md)
+
 ## 调用示例
 
 ```powershell
@@ -106,7 +141,7 @@ Invoke-RestMethod http://localhost:8080/v1/vision/detect -Headers $headers -Meth
 
 `confidence` 和 `iou` 可省略，默认分别为 0.25 和 0.45；两者都必须位于 `[0,1]`。成功响应为 `{ "boxes": [...] }`，其中 `x`、`y`、`width` 和 `height` 是原图坐标。只加载启动时通过校验的固定形状 ONNX 导出，运行时不读取 `.pt`、不调用 Python、不下载或更新模型。配置目录中未通过元数据、图结构或完整性校验的模型保留为失败状态，对应模型 ID 返回 409；完全未注册的 ID 返回 404。每个模型一次只接受一个检测请求，繁忙时返回 429，每次请求使用独立会话；所有本地 YOLO 模型共享 4-session 预算，跨模型共享资源耗尽时新请求同样返回 429。
 
-管理接口为 `GET /admin/models` 和 `POST /admin/models/{id}/{action}`。操作可选 `download`、`enable`、`disable`，只作用于内置清单模型。202 表示已排队，通过管理列表查看进度和失败原因。模型推理请求采用逐模型单次进入，繁忙时并发请求返回 429；YOLO 每次推理使用独立会话。400 表示输入或任务不匹配，401 表示密钥不符合要求，404 表示未知模型或路径，409 表示未启用、YOLO 本地包加载失败或操作冲突。健康检查只反映进程可用性，应用启动时请通过模型列表确认所需清单模型已加载。
+管理接口为 `GET /admin/models` 和 `POST /admin/models/{id}/{action}`。操作可选 `download`、`enable`、`disable`，只作用于内置清单模型。202 表示已排队，通过管理列表查看进度和失败原因。决策和分类接口使用共享的有界队列。其他内置清单模型逐模型单次进入，繁忙时返回 429。YOLO 每次推理使用独立会话。400 表示输入或任务不匹配，401 表示密钥不符合要求，404 表示未知模型或路径，409 表示未启用、YOLO 本地包加载失败或操作冲突。健康检查只反映进程可用性，应用启动时请通过模型列表确认所需清单模型已加载。
 
 ## 权重与数据卷
 

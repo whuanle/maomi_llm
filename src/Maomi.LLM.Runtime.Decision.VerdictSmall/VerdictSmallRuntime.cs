@@ -15,6 +15,7 @@ public static class VerdictSmallRuntime
     public static EngineOptions CreateEngineOptions() => new()
     {
         MaxControlledBytes = 2L * 1024 * 1024 * 1024,
+        CpuKernels = new() { AllowFp32Accumulation = true },
         MaxSessions = 4,
         MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount)
     };

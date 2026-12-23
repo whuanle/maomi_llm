@@ -12,13 +12,18 @@ internal sealed class JevOsInt8Projection(CpuScheduler scheduler, CpuKernelDispa
     private const int PanelBytes = JevOsQ4Packing.GroupBytes;
     private bool _foldGate;
 
-    internal static void RequireSupport(CpuKernelDispatch cpu)
+    internal static bool Supported(CpuKernelDispatch cpu)
     {
 #if NET10_0_OR_GREATER
-        if (cpu.Mode == CpuKernelMode.Avx2 && cpu.UsesFma && Avx2.IsSupported && Fma.IsSupported && AvxVnni.IsSupported)
-            return;
+        return cpu.Mode == CpuKernelMode.Avx2 && cpu.UsesFma && Avx2.IsSupported && Fma.IsSupported && AvxVnni.IsSupported;
+#else
+        return false;
 #endif
-        throw new PlatformNotSupportedException("JevOS Q4 with INT8 activations requires .NET 10+, AVX-VNNI, AVX2 and FMA.");
+    }
+
+    internal static void RequireSupport(CpuKernelDispatch cpu)
+    {
+        if (!Supported(cpu)) throw new PlatformNotSupportedException("JevOS Q4 with INT8 activations requires .NET 10+, AVX-VNNI, AVX2 and FMA.");
     }
 
     // The dispatcher pins float spans. The encoded rows occupy ten float slots
@@ -97,36 +102,33 @@ internal sealed class JevOsInt8Projection(CpuScheduler scheduler, CpuKernelDispa
             byte* c = row + 2 < rows ? b + pitch : a;
             Vector256<float> y0 = default, y1 = default, y2 = default;
             Vector256<float> z0 = default, z1 = default, z2 = default;
+            byte* w = weights;
+            byte* v = w + groups * PanelBytes;
             for (int g = 0; g < groups; g++)
             {
-                byte* w = weights + g * PanelBytes;
-                byte* v = w + groups * PanelBytes;
                 Vector256<int> s0 = default, s1 = default, s2 = default;
                 Vector256<int> t0 = default, t1 = default, t2 = default;
-                for (int k = 0; k < 32; k += 4)
-                {
-                    var lo = Avx.LoadVector256(w + k * 8);
-                    var hi = Avx.LoadVector256(v + k * 8);
-                    var x = Vector256.Create(*(int*)(a + k)).AsSByte();
-                    s0 = AvxVnni.MultiplyWideningAndAdd(s0, lo, x);
-                    t0 = AvxVnni.MultiplyWideningAndAdd(t0, hi, x);
-                    x = Vector256.Create(*(int*)(b + k)).AsSByte();
-                    s1 = AvxVnni.MultiplyWideningAndAdd(s1, lo, x);
-                    t1 = AvxVnni.MultiplyWideningAndAdd(t1, hi, x);
-                    x = Vector256.Create(*(int*)(c + k)).AsSByte();
-                    s2 = AvxVnni.MultiplyWideningAndAdd(s2, lo, x);
-                    t2 = AvxVnni.MultiplyWideningAndAdd(t2, hi, x);
-                }
-                var scale = Avx.LoadVector256((float*)(w + 256));
-                var minimum = Avx.LoadVector256((float*)(w + 288));
-                y0 = Accumulate(y0, s0, scale, minimum, a);
-                y1 = Accumulate(y1, s1, scale, minimum, b);
-                y2 = Accumulate(y2, s2, scale, minimum, c);
-                scale = Avx.LoadVector256((float*)(v + 256));
-                minimum = Avx.LoadVector256((float*)(v + 288));
-                z0 = Accumulate(z0, t0, scale, minimum, a);
-                z1 = Accumulate(z1, t1, scale, minimum, b);
-                z2 = Accumulate(z2, t2, scale, minimum, c);
+                // Unroll all eight broadcasts so AVX-VNNI uses constant offsets.
+                Dot4(w, v, a, b, c, 0, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+                Dot4(w, v, a, b, c, 4, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+                Dot4(w, v, a, b, c, 8, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+                Dot4(w, v, a, b, c, 12, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+                Dot4(w, v, a, b, c, 16, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+                Dot4(w, v, a, b, c, 20, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+                Dot4(w, v, a, b, c, 24, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+                Dot4(w, v, a, b, c, 28, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+                var lowScale = Avx.LoadVector256((float*)(w + 256));
+                var lowMinimum = Avx.LoadVector256((float*)(w + 288));
+                var highScale = Avx.LoadVector256((float*)(v + 256));
+                var highMinimum = Avx.LoadVector256((float*)(v + 288));
+                y0 = Accumulate(y0, s0, lowScale, lowMinimum, a);
+                z0 = Accumulate(z0, t0, highScale, highMinimum, a);
+                y1 = Accumulate(y1, s1, lowScale, lowMinimum, b);
+                z1 = Accumulate(z1, t1, highScale, highMinimum, b);
+                y2 = Accumulate(y2, s2, lowScale, lowMinimum, c);
+                z2 = Accumulate(z2, t2, highScale, highMinimum, c);
+                w += PanelBytes;
+                v += PanelBytes;
                 a += JevOsActivations.GroupBytes;
                 b += JevOsActivations.GroupBytes;
                 c += JevOsActivations.GroupBytes;
@@ -145,6 +147,24 @@ internal sealed class JevOsInt8Projection(CpuScheduler scheduler, CpuKernelDispa
                 Avx.Store(target + 2 * stride + 8, z2);
             }
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe void Dot4(byte* w, byte* v, byte* a, byte* b, byte* c, int k,
+        ref Vector256<int> s0, ref Vector256<int> s1, ref Vector256<int> s2,
+        ref Vector256<int> t0, ref Vector256<int> t1, ref Vector256<int> t2)
+    {
+        var lo = Avx.LoadVector256(w + k * 8);
+        var hi = Avx.LoadVector256(v + k * 8);
+        var x = Vector256.Create(*(int*)(a + k)).AsSByte();
+        s0 = AvxVnni.MultiplyWideningAndAdd(s0, lo, x);
+        t0 = AvxVnni.MultiplyWideningAndAdd(t0, hi, x);
+        x = Vector256.Create(*(int*)(b + k)).AsSByte();
+        s1 = AvxVnni.MultiplyWideningAndAdd(s1, lo, x);
+        t1 = AvxVnni.MultiplyWideningAndAdd(t1, hi, x);
+        x = Vector256.Create(*(int*)(c + k)).AsSByte();
+        s2 = AvxVnni.MultiplyWideningAndAdd(s2, lo, x);
+        t2 = AvxVnni.MultiplyWideningAndAdd(t2, hi, x);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

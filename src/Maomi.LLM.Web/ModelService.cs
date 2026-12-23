@@ -15,6 +15,7 @@ internal sealed class ModelService : BackgroundService
         public volatile ModelStatus Status = new(info.Id, adapter.Task, Path.GetExtension(info.Entry)[1..],
             info.TotalBytes, "missing");
         public object? Handle;
+        public CancellationTokenSource? QueueStop;
         public bool HasFiles(string directory) => Info.Files.All(f =>
             new FileInfo(Path.Combine(directory, Info.Id, f.Path)) is { Exists: true } file && file.Length == f.Bytes);
 
@@ -22,8 +23,15 @@ internal sealed class ModelService : BackgroundService
 
         public async ValueTask Unload()
         {
-            var handle = Handle;
-            Handle = null;
+            object? handle;
+            lock (this)
+            {
+                QueueStop?.Cancel();
+                QueueStop?.Dispose();
+                QueueStop = null;
+                handle = Handle;
+                Handle = null;
+            }
             if (handle is IAsyncDisposable asyncOwner) await asyncOwner.DisposeAsync();
             else if (handle is IDisposable owner) owner.Dispose();
         }
@@ -36,15 +44,18 @@ internal sealed class ModelService : BackgroundService
     private readonly string _models;
     private readonly ILogger<ModelService> _log;
 
-    public ModelService(IConfiguration config, ILogger<ModelService> log)
+    private readonly DecisionDispatcher _decisions;
+
+    public ModelService(IConfiguration config, ILogger<ModelService> log, DecisionDispatcher decisions)
     {
+        _decisions = decisions;
         _log = log;
         var root = Path.GetFullPath(config["MAOMI_DATA"] ?? Path.Combine(AppContext.BaseDirectory, "data"));
         Directory.CreateDirectory(Path.Combine(root, "enabled"));
         _models = Path.Combine(root, "models");
         foreach (var info in ModelCatalog.All.OrderBy(m => m.TotalBytes))
         {
-            if (info.Kind != ModelKind.Ready || Adapter.Find(info.Id) is not { } adapter) continue;
+            if (info.Kind != ModelKind.Ready || (decisions.Find(info.Id) ?? Adapter.Find(info.Id)) is not { } adapter) continue;
             var slot = new Slot(info, adapter, root);
             _slots.Add(info.Id, slot);
             bool enabled = File.Exists(slot.Marker);
@@ -70,7 +81,11 @@ internal sealed class ModelService : BackgroundService
                 (action == "disable" && !state.AutoStart) || (action == "download" && state.AutoStart))
                 return Results.Conflict();
             // A queued download can take minutes. Persist the revocation before acknowledging it.
-            if (action == "disable") File.Delete(slot.Marker);
+            if (action == "disable")
+            {
+                File.Delete(slot.Marker);
+                slot.QueueStop?.Cancel();
+            }
             slot.Status = state with { State = action == "disable" ? "unloading" : "queued", Error = null,
                 AutoStart = action != "disable" && state.AutoStart };
             if (!_queue.Writer.TryWrite((slot, action))) return Results.StatusCode(503);
@@ -104,7 +119,11 @@ internal sealed class ModelService : BackgroundService
                 slot.Status = slot.Status with { State = "loading" };
                 slot.Handle = slot.Adapter.Load(file.EntryPath, stoppingToken);
                 if (!File.Exists(slot.Marker)) File.WriteAllText(slot.Marker, slot.Info.Revision);
-                slot.Status = slot.Status with { State = "active", AutoStart = true };
+                lock (slot)
+                {
+                    if (slot.Handle is LoadedModel) slot.QueueStop = new();
+                    slot.Status = slot.Status with { State = "active", AutoStart = true };
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
             catch (Exception ex)
@@ -120,6 +139,34 @@ internal sealed class ModelService : BackgroundService
                 slot.Status = slot.Status with { State = "failed", Error = message, AutoStart = File.Exists(slot.Marker) };
             }
             finally { slot.Gate.Release(); }
+        }
+    }
+
+    private static IResult InvalidInput() => Results.BadRequest(new ApiError("请检查输入内容、长度和模型支持的参数。"));
+
+    public async Task<IResult> RunDecision<T>(string id, string task, HttpContext context, bool valid,
+        Func<DecisionDispatcher, LoadedModel, Task<T>> run)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return Results.BadRequest();
+        if (!_slots.TryGetValue(id, out var slot)) return Results.NotFound();
+        if (!slot.Adapter.Supports(task)) return Results.BadRequest();
+        if (!valid) return InvalidInput();
+        LoadedModel model;
+        CancellationToken unloaded;
+        lock (slot)
+        {
+            if (slot.Status.State != "active" || slot.Handle is not LoadedModel loaded || slot.QueueStop is null)
+                return Results.Conflict();
+            model = loaded;
+            unloaded = slot.QueueStop.Token;
+        }
+        // Waiting holds no session. Once admitted, the runtime lease keeps this
+        // exact mapping alive through completion even if disable races with it.
+        try { return await _decisions.Run(context, unloaded, () => run(_decisions, model)); }
+        catch (Exception ex) when (ex is ArgumentException or InvalidDataException or FormatException or
+            EngineException { Code: EngineError.InputLimitExceeded or EngineError.LimitExceeded })
+        {
+            return InvalidInput();
         }
     }
 
@@ -141,7 +188,7 @@ internal sealed class ModelService : BackgroundService
         catch (Exception ex) when (ex is ArgumentException or InvalidDataException or FormatException or
             EngineException { Code: EngineError.InputLimitExceeded or EngineError.LimitExceeded })
         {
-            return Results.BadRequest(new ApiError("请检查输入内容、长度和模型支持的参数。"));
+            return InvalidInput();
         }
         finally { slot.Gate.Release(); }
     }

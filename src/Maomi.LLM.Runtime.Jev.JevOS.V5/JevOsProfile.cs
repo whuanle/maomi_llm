@@ -6,16 +6,18 @@ using Maomi.LLM.Runtime.Formats.Gguf;
 
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
 
-internal sealed class JevOsProfile(GgufTensorInfo[] tensors, string[] tokens, string[] merges, int[] types)
-    : ValidatedModelProfile(tensors, 96 * 1024 * 1024 + JevOsConstants.HeaderFloats * sizeof(float) + 128, JevOsBuffers.Bytes + 16 * 1024 * 1024UL)
+internal sealed class JevOsProfile(GgufTensorInfo[] tensors, string[] tokens, string[] merges, int[] types, JevOsAdapter adapter)
+    : ValidatedModelProfile(tensors, 96 * 1024 * 1024 + JevOsConstants.HeaderFloats * sizeof(float) + 128
+        + (adapter.Mode == ProjectionMode.PackedInt8 ? JevOsPackedWeights.Reservation : 0UL), JevOsBuffers.Bytes + 16 * 1024 * 1024UL)
 {
+    internal JevOsAdapter Adapter { get; } = adapter;
     internal readonly string[] Tokens = tokens, Merges = merges;
     internal readonly int[] Types = types;
     internal const int Hidden = 1536, FeedForward = 4608, Layers = 17, Heads = 16, KvHeads = 2, HeadWidth = 128, Vocab = 130560;
     internal const float RmsEpsilon = 1e-6f;
     internal const double RopeBase = 5000000;
     internal int RowBytes(int slot) => checked((int)(Tensors[slot].ByteLength!.Value / Tensors[slot].Dimensions[1]));
-    internal static JevOsProfile? Validate(ModelValidationContext context, CancellationToken ct)
+    internal static JevOsProfile? Validate(ModelValidationContext context, CancellationToken ct, JevOsAdapter adapter)
     {
         var doc = context.Document; var issues = context.Diagnostics; int before = issues.Count;
         string? Text(string key) => doc.Metadata.TryGetValue(key, out var v) && v.Type == GgufValueType.String ? (string)v.Value : null;
@@ -29,6 +31,12 @@ internal sealed class JevOsProfile(GgufTensorInfo[] tensors, string[] tokens, st
         {
             issues.Add(EngineError.UnsupportedProfile, "general.file_type", null,
                 "This package requires JevOS v5 Q8_0.");
+            return null;
+        }
+        if (adapter.Mode != ProjectionMode.Float && !JevOsInt8Projection.Supported(context.Kernels))
+        {
+            issues.Add(EngineError.UnsupportedInstructionSet, "cpu", null,
+                "JevOS Q8 with INT8 activations requires .NET 10+, AVX2, FMA and AVX-VNNI.");
             return null;
         }
         foreach (var (key, expected) in new (string, uint)[]
@@ -68,7 +76,7 @@ internal sealed class JevOsProfile(GgufTensorInfo[] tensors, string[] tokens, st
         if (merges is null) Invalid("tokenizer.ggml.merges");
         if (types is null) Invalid("tokenizer.ggml.token_type");
         ct.ThrowIfCancellationRequested();
-        return issues.Count == before ? new(bindings, tokens!, merges!, types!) : null;
+        return issues.Count == before ? new(bindings, tokens!, merges!, types!, adapter) : null;
     }
     private sealed record Spec(string Name, uint Type, ulong[] Shape);
     private static List<Spec> Specs()

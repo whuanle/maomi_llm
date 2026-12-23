@@ -18,6 +18,7 @@ internal static class Program
         for (int i = 0; i < args.Length; i += 2)
             if (args[i] is not ("--suite" or "--model" or "--reference" or "--decision-reference" or "--json") || !options.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Unknown or duplicate option.");
         string suite = options.GetValueOrDefault("--suite", "all");
+        if (suite is "v4-int8" or "v5-int8") { Q8ActivationTests.Run(options, suite == "v5-int8"); return 0; }
         if (suite == "int8") { Int8Tests.Run(options); return 0; }
         if (suite == "quant-bench") { QuantTests.Run(true); return 0; }
         if (suite == "profiles") { ProfileTests.Run(options.GetValueOrDefault("--model")); return 0; }

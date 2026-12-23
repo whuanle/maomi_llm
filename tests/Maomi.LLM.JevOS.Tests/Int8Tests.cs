@@ -79,7 +79,12 @@ internal static class Int8Tests
                     CheckCancellation(int8, expected[0]);
                     CheckResults(normal, ordinary);
                     if (options.TryGetValue("--reference", out string? reference))
-                        Compare(int8, reference, options.GetValueOrDefault("--json"));
+                        Compare(reference, options.GetValueOrDefault("--json"), JevOsRuntime.ModelSha256,
+                            prompt => int8.TokenizePrompt(prompt), prompt =>
+                            {
+                                var value = int8.RunPrompt(prompt);
+                                return new(value.NoLogit, value.YesLogit, value.YesProbability, value.PromptTokens);
+                            });
                 }
                 Check(!int8.InferenceSession.Snapshot.Busy && int8.InferenceSession.Snapshot.CachedTokenCount == 0,
                     "INT8 inference state after completion");
@@ -187,10 +192,13 @@ internal static class Int8Tests
         Check(session.Run(Inputs[0].Evidence, Inputs[0].Question) == expected, "Reuse after cancellation");
     }
 
-    private static void Compare(JevOsSession session, string reference, string? output)
+    internal readonly record struct Prediction(float NoLogit, float YesLogit, double YesProbability, int PromptTokens);
+
+    internal static void Compare(string reference, string? output, string sha256,
+        Func<string, int[]> tokenize, Func<string, Prediction> run)
     {
         using var document = JsonDocument.Parse(File.ReadAllBytes(reference));
-        Check(document.RootElement.GetProperty("modelSha256").GetString() == JevOsRuntime.ModelSha256,
+        Check(document.RootElement.GetProperty("modelSha256").GetString() == sha256,
             "Wrong reference checkpoint");
         var results = new List<Int8Comparison>();
         foreach (var row in document.RootElement.GetProperty("cases").EnumerateArray())
@@ -198,15 +206,15 @@ internal static class Int8Tests
             string prompt = row.GetProperty("prompt").GetString()!;
             string id = row.GetProperty("id").GetString()!;
             var ids = row.GetProperty("tokens").EnumerateArray().Select(v => v.GetInt32()).ToArray();
-            Check(session.TokenizePrompt(prompt).SequenceEqual(ids), $"INT8 input tokens differ for {id}");
-            var actual = session.RunPrompt(prompt);
+            Check(tokenize(prompt).SequenceEqual(ids), $"INT8 input tokens differ for {id}");
+            var actual = run(prompt);
             var logits = row.GetProperty("logits");
             double error = Math.Max(Math.Abs(actual.NoLogit - logits[0].GetDouble()), Math.Abs(actual.YesLogit - logits[1].GetDouble()));
             double expected = row.GetProperty("yesProbability").GetDouble();
             Check(double.IsFinite(error) && actual.YesProbability is >= 0 and <= 1 && actual.PromptTokens == ids.Length,
                 $"Invalid INT8 result for {id}");
             results.Add(new(id, actual.NoLogit, actual.YesLogit, actual.YesProbability, expected, error,
-                Math.Abs(actual.YesProbability - expected), actual.Answer != (expected >= .5)));
+                Math.Abs(actual.YesProbability - expected), (actual.YesProbability >= .5) != (expected >= .5)));
         }
         Check(results.Count > 0, "Empty INT8 reference");
         Console.WriteLine($"INT8 reference {results.Count} cases, maxLogit={results.Max(r => r.MaxLogitError):G7}, " +

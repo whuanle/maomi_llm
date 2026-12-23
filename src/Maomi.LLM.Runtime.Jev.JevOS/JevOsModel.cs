@@ -16,10 +16,44 @@ internal readonly ref struct JevOsModel(InferenceContext scope, CpuKernelDispatc
     internal JevOsResult Forward(JevOsConstants constants, Span<byte> arena, ReadOnlySpan<int> ids, bool diagnostics, JevOsPrefix? prefix, CancellationToken ct,
         ReadOnlySpan<int> lengths = default, Span<JevOsResult> results = default)
     {
+        var int8 = constants.Int8;
+        var result = ForwardCore(constants, arena, ids, diagnostics, prefix, ct, lengths, results, int8);
+        if (int8 == null) return result;
+
+        // Quantization noise can change a binary decision close to the boundary.
+        // Replay only the uncertain prompts, without reusing any INT8 prefix state.
+        if (lengths.IsEmpty)
+        {
+            if (!NeedsReplay(result)) return result;
+            ct.ThrowIfCancellationRequested();
+            return ForwardCore(constants, arena, ids, diagnostics, null, ct, default, default, null);
+        }
+        int offset = 0;
+        for (int i = 0; i < lengths.Length; i++)
+        {
+            if (NeedsReplay(results[i]))
+            {
+                ct.ThrowIfCancellationRequested();
+                results[i] = ForwardCore(constants, arena, ids.Slice(offset, lengths[i]), false, null, ct,
+                    default, default, null);
+            }
+            offset += lengths[i];
+        }
+        return results[0];
+    }
+
+    private static bool NeedsReplay(JevOsResult result) => result.YesProbability is >= 0.44 and <= 0.56;
+
+    private JevOsResult ForwardCore(JevOsConstants constants, Span<byte> arena, ReadOnlySpan<int> ids, bool diagnostics,
+        JevOsPrefix? prefix, CancellationToken ct, ReadOnlySpan<int> lengths, Span<JevOsResult> results,
+        JevOsPackedWeights? int8)
+    {
         if (ids.Length is < 1 or > JevOsRuntime.MaximumPromptTokens) throw new EngineException(EngineError.InputLimitExceeded, "Prompt must contain 1..512 tokens.", "tokens");
         for (int i = 0; i < ids.Length; i++) if ((uint)ids[i] >= JevOsProfile.Vocab) throw new ArgumentOutOfRangeException(nameof(ids));
         int total = ids.Length, past = prefix is { Ready: true } ? prefix.Count : 0;
-        int header = !diagnostics && prefix == null && lengths.IsEmpty && kernels.Mode == CpuKernelMode.Avx2 && kernels.UsesFma
+        // Cached activations belong to this model's selected precision. A full
+        // precision replay must recompute the entire input, including its header.
+        int header = ReferenceEquals(int8, constants.Int8) && !diagnostics && prefix == null && lengths.IsEmpty && kernels.Mode == CpuKernelMode.Avx2 && kernels.UsesFma
             ? constants.MatchHeader(ids) : 0;
         float[]? prepared = header == 0 ? null : constants.HeaderInputs;
         float[]? preparing = header > 0 && prepared == null ? new float[JevOsConstants.HeaderFloats] : null;
@@ -82,6 +116,12 @@ internal readonly ref struct JevOsModel(InferenceContext scope, CpuKernelDispatc
                 }
                 Project(b + 1, tail, q, queries, weightTile, ct);
             }
+            else if (int8 != null && !lastLayer)
+            {
+                // K/V still require the original input. Borrow the idle query head buffer.
+                var encoded = JevOsActivations.Encode(normalized[^(queries * H)..], JevOsBuffers.At(arena, 5, total, queries), ct);
+                ProjectInt8(int8, b + 1, encoded, q, queries, ct);
+            }
             else Project(b + 1, normalized[^(queries * H)..], q, queries, weightTile, ct);
             Project(b + 2, normalized, k, n, weightTile, ct);
             Project(b + 3, normalized, v, n, weightTile, ct);
@@ -113,15 +153,28 @@ internal readonly ref struct JevOsModel(InferenceContext scope, CpuKernelDispatc
             }
             var projected = JevOsBuffers.At(arena, 10, total, queries);
             var residual = lengths.IsEmpty ? hidden[^(queries * H)..] : hidden[..(queries * H)];
-            Project(b + 4, merged, projected, queries, weightTile, ct);
+            if (int8 != null && !lastLayer)
+                ProjectInt8(int8, b + 4, JevOsActivations.Encode(merged, attended, ct), projected, queries, ct);
+            else
+                Project(b + 4, merged, projected, queries, weightTile, ct);
             Add(residual, projected, ct);
             normalized = normalized[..(queries * H)];
             Rms(residual, constants.Norms.AsSpan((2 + 2 * layer) * H, H), normalized, queries, ct);
             var gate = JevOsBuffers.At(arena, 11, total, queries);
-            Project(b + 6, normalized, gate, queries, weightTile, ct);
-            // Each column shard consumes its up values immediately in the matching gate.
-            Project(b + 7, normalized, gate, queries, weightTile, ct, foldGate: true);
-            Project(b + 8, gate, projected, queries, weightTile, ct); Add(residual, projected, ct);
+            if (int8 != null && !lastLayer)
+            {
+                var encoded = JevOsActivations.Encode(normalized, normalized, ct);
+                ProjectInt8(int8, b + 6, encoded, gate, queries, ct);
+                ProjectInt8(int8, b + 7, encoded, gate, queries, ct, foldGate: true);
+                ProjectInt8(int8, b + 8, JevOsActivations.Encode(gate, gate, ct), projected, queries, ct);
+            }
+            else
+            {
+                Project(b + 6, normalized, gate, queries, weightTile, ct);
+                Project(b + 7, normalized, gate, queries, weightTile, ct, foldGate: true);
+                Project(b + 8, gate, projected, queries, weightTile, ct);
+            }
+            Add(residual, projected, ct);
             if (layer == 0 && traces is not null) { traces.Add("block0-first", Array.AsReadOnly(hidden[..H].ToArray())); traces.Add("block0-last", Array.AsReadOnly(hidden[^H..].ToArray())); }
         }
         if (lengths.IsEmpty)
@@ -176,6 +229,27 @@ internal readonly ref struct JevOsModel(InferenceContext scope, CpuKernelDispatc
         return new(logits[0], logits[1], delta >= 0 ? 1 / (1 + e) : e / (1 + e), tokens,
             traces is null ? null : new System.Collections.ObjectModel.ReadOnlyDictionary<string, IReadOnlyList<float>>(traces));
     }
+    private void ProjectInt8(JevOsPackedWeights matrices, int slot, ReadOnlySpan<float> input,
+        Span<float> output, int rows, CancellationToken ct, bool foldGate = false)
+    {
+        int columns = output.Length / rows;
+        var state = new Projection(kernels, input, output, default, rows, columns, foldGate, ct, parallel);
+        if (matrices[slot] is { } packed)
+            ApplyInt8(packed, state, true);
+        else
+            context.WithTensorBytes(slot, 0, checked((int)context.Profile.Tensors[slot].ByteLength!.Value),
+                static (weights, args) => ApplyInt8(weights, args, false), state);
+        Finite(output, ct);
+    }
+
+    private static void ApplyInt8(ReadOnlySpan<byte> weights, Projection state, bool packed)
+    {
+        if (state.Parallel?.TryProjectInt8(weights, state.Input, state.Output, state.Rows, state.FoldGate, packed, state.Token) == true)
+            return;
+        JevOsInt8Projection.Run(state.Kernels, weights, state.Input, state.Output, state.Rows,
+            state.Outputs, state.Outputs, state.FoldGate, packed, state.Token);
+    }
+
     private void Project(int slot, ReadOnlySpan<float> input, Span<float> output, int rows, Span<float> weightTile,
         CancellationToken ct, bool foldGate = false)
     {

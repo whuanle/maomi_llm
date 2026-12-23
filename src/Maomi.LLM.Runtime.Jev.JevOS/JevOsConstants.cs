@@ -17,6 +17,7 @@ internal sealed class JevOsConstants(JevOsTokenizer tokenizer, float[] norms, fl
     internal float[]? HeaderInputs => Volatile.Read(ref _headerInputs);
     internal void PublishHeader(float[] inputs) => Interlocked.CompareExchange(ref _headerInputs, inputs, null);
 
+    internal JevOsPackedWeights? Int8 { get; private set; }
     private JevOsTokenizer? _tokenizer = tokenizer;
     internal JevOsTokenizer Tokenizer => _tokenizer ?? throw new EngineException(EngineError.Disposed, "JevOS constants are disposed.", "constants");
     internal float[] Norms { get; private set; } = norms;
@@ -27,7 +28,7 @@ internal sealed class JevOsConstants(JevOsTokenizer tokenizer, float[] norms, fl
         ct.ThrowIfCancellationRequested();
         var tokenizer = new JevOsTokenizer(profile.Tokens, profile.Merges, profile.Types);
         ct.ThrowIfCancellationRequested();
-        // Only 35 small RMS vectors are retained; all dense matrices stay mapped and encoded.
+        // The default path keeps dense matrices mapped and encoded.
         float[] norms = new float[(1 + 2 * JevOsProfile.Layers) * JevOsProfile.Hidden];
         for (int i = 0; i < 1 + 2 * JevOsProfile.Layers; i++)
         {
@@ -45,7 +46,10 @@ internal sealed class JevOsConstants(JevOsTokenizer tokenizer, float[] norms, fl
         float[] cos = new float[JevOsRuntime.MaximumPromptTokens * 64], sin = new float[cos.Length];
         for (int p = 0; p < JevOsRuntime.MaximumPromptTokens; p++) for (int d = 0; d < 64; d++)
         { ct.ThrowIfCancellationRequested(); double angle = p / Math.Pow(JevOsProfile.RopeBase, d / 64d); cos[p * 64 + d] = (float)Math.Cos(angle); sin[p * 64 + d] = (float)Math.Sin(angle); }
-        return new(tokenizer, norms, cos, sin);
+        return new(tokenizer, norms, cos, sin)
+        {
+            Int8 = profile.Adapter.Mode == ProjectionMode.Float ? null : new JevOsPackedWeights(profile, context, ct)
+        };
     }
-    public override void Dispose() { _tokenizer = null; _headerInputs = null; Norms = []; Cos = []; Sin = []; }
+    public override void Dispose() { Int8 = null; _tokenizer = null; _headerInputs = null; Norms = []; Cos = []; Sin = []; }
 }

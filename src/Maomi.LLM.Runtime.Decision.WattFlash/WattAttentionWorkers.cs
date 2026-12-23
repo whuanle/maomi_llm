@@ -12,10 +12,10 @@ internal sealed class WattAttentionWorkers(CpuScheduler scheduler, CpuKernelDisp
     private int _state;
     private nint _arena;
     private int _next, _partitions;
-    private bool _local;
+    private bool _local, _lastLayer;
     private CancellationToken _token;
 
-    internal unsafe bool TryRun(Span<float> scratch, WattLayout layout, bool local, CancellationToken ct)
+    internal unsafe bool TryRun(Span<float> scratch, WattLayout layout, bool local, CancellationToken ct, bool lastLayer)
     {
         int degree = AvailableWorkers;
         if (degree < 2) return false;
@@ -38,6 +38,7 @@ internal sealed class WattAttentionWorkers(CpuScheduler scheduler, CpuKernelDisp
             _state = state;
             _token = ct;
             _local = local;
+            _lastLayer = lastLayer;
             // Each long-input worker owns one full head and half of a
             // second head. A quarter of QKV gives 288 scratch floats per
             // token, above the 210 needed for one packed attention head.
@@ -52,7 +53,7 @@ internal sealed class WattAttentionWorkers(CpuScheduler scheduler, CpuKernelDisp
                 Exit();
             }
         }
-        WattElementwise.Finite(arena[(6 * block)..], ct);
+        WattAttention.CheckOutput(arena[(6 * block)..], state, lastLayer, ct);
         return true;
     }
 
@@ -76,14 +77,14 @@ internal sealed class WattAttentionWorkers(CpuScheduler scheduler, CpuKernelDisp
             if (_partitions == 3)
             {
                 WattAttention.RunHeads(cpu, q, k, v, Hidden, output, work,
-                    segments, _state, 2 * part, 2, _local, _token);
+                    segments, _state, 2 * part, 2, _local, _token, lastLayer: _lastLayer);
                 continue;
             }
 
             WattAttention.RunHeads(cpu, q, k, v, Hidden, output, work,
-                segments, _state, part, 1, _local, _token);
+                segments, _state, part, 1, _local, _token, lastLayer: _lastLayer);
             WattAttention.RunHeads(cpu, q, k, v, Hidden, output, work,
-                segments, _state, 4 + part / 2, 1, _local, _token, queryHalf: part % 2);
+                segments, _state, 4 + part / 2, 1, _local, _token, queryHalf: part % 2, lastLayer: _lastLayer);
         }
     }
 }

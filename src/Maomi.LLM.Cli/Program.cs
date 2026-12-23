@@ -19,7 +19,7 @@ try
         return await RunJevCommand.RunAsync(args[1], args[3], cancellation.Token);
     if (args.Length > 0 && args[0] == "decision") return await DecisionCommand.RunAsync(args[1..], cancellation.Token);
     Console.Error.WriteLine("Usage: maomi inspect <file> [--json] | run-jev <gguf> --events <jsonl> | decision --profile <jevos-v4|jevos-v4-q4|jevos-v5|verdict-small|watt-flash> --model <path> --input <json> [--int8-activations <true|false>] [--request-id <id>] [--timeout-ms <ms>] [--cancel-after-ms <ms>] [--sha256 <digest>]");
-    Console.Error.WriteLine("  --int8-activations true enables approximate INT8 activations for jevos-v4-q4 only (default false). Requires .NET 10+, AVX-VNNI, AVX2 and FMA.");
+    Console.Error.WriteLine("  --int8-activations true enables approximate INT8 activations for jevos-v4, jevos-v4-q4 and jevos-v5 (default false). Requires .NET 10+, AVX-VNNI, AVX2 and FMA.");
     return 2;
 }
 catch (OperationCanceledException) { return Fail("Cancelled", "Operation cancelled.", 5); }

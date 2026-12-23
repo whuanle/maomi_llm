@@ -1,3 +1,4 @@
+using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Formats.Gguf;
 using Maomi.LLM.Runtime.Inference;
@@ -10,6 +11,13 @@ public static class JevOsRuntime
     public static ModelAdapter Adapter => Instance;
     public static ModelHandle<JevOsSession> Load(string path, CancellationToken cancellationToken = default)
         => ModelHandle<JevOsSession>.Load(path, CreateEngineOptions(), new(Adapter), CreateJevOsSession, cancellationToken);
+
+    /// <summary>Check the selected CPU policy before loading a model for INT8 sessions.</summary>
+    public static bool SupportsInt8Activations(CpuKernelDispatch cpu)
+    {
+        ArgumentNullException.ThrowIfNull(cpu);
+        return JevOsInt8Projection.Supported(cpu);
+    }
 
     /// <summary>Use signed 8-bit activations for Q4_K projections. Probabilities can differ from Load.</summary>
     public static ModelHandle<JevOsSession> LoadWithInt8Activations(string path, CancellationToken cancellationToken = default)

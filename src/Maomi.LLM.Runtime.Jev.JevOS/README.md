@@ -1,5 +1,21 @@
 # Maomi.LLM.Runtime.Jev.JevOS
 
+## INT8 activations and optional weight prepacking
+
+Use the original Q8_0 GGUF on .NET 10 or later with AVX2, FMA and AVX-VNNI. The model validates the CPU policy before packing. `Load` uses floating-point activations. The following entry point selects approximate INT8 activations.
+
+```csharp
+using Maomi.LLM.Runtime.Models.Jev.JevOS;
+
+using var model = JevOsRuntime.LoadWithInt8Activations(
+    @"models\jevos-v4\jevos-v4-q8_0.gguf", prepackWeights: true);
+var result = model.Run("The train is late.", "Is the train on time?");
+```
+
+Omit `prepackWeights` to pack each panel on demand. In long-lived services, setting it to `true` builds 472.5 MiB of immutable panels once per loaded model. The loader reserves these bytes plus 16 KiB of overhead before building the panels. All sessions on that model share the same panels. When using `ModelLoader`, select one adapter at load time (`Int8Adapter` or `PackedInt8Adapter`) and use the usual session factory. The CLI uses on-demand packing with `--profile jevos-v4 --int8-activations true`.
+
+Both INT8 modes use the same arithmetic. They keep floating-point activations for K/V, the final block and classification. When the initial Yes probability falls in [0.44, 0.56], the affected prompt runs again with floating-point activations. This empirical guard can increase latency near the boundary. Other inputs may still change probability or decision.
+
 ## Independent binary decisions
 
 ```csharp
