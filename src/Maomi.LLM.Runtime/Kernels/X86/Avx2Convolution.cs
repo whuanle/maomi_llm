@@ -6,7 +6,7 @@ using System.Runtime.Intrinsics.X86;
 namespace Maomi.LLM.Runtime.Kernels.X86;
 
 /// <summary>Direct NCHW convolution of one batch element and group. Weights are OIHW.
-/// Callers select this path when AVX2 is available. No input packing or heap scratch.</summary>
+/// Callers select this path when AVX2 is available. Packed tiles use caller-provided scratch.</summary>
 internal static class Avx2Convolution
 {
     private static void Validate(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
@@ -36,16 +36,17 @@ internal static class Avx2Convolution
 
     /// <summary>Unit-stride 1x1 convolution without padding.</summary>
     public static void Pointwise(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
-        ReadOnlySpan<float> bias, Span<float> output, int plane, CancellationToken ct = default, bool useFma = true)
+        ReadOnlySpan<float> bias, Span<float> output, int plane, CancellationToken ct = default,
+        bool useFma = true, bool allowWide = false)
     {
         if (useFma && Fma.IsSupported)
-            Pointwise<Fused>(input, weights, bias, output, plane, ct);
+            Pointwise<Fused>(input, weights, bias, output, plane, ct, allowWide);
         else
-            Pointwise<Separate>(input, weights, bias, output, plane, ct);
+            Pointwise<Separate>(input, weights, bias, output, plane, ct, false);
     }
 
     private static void Pointwise<T>(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
-        ReadOnlySpan<float> bias, Span<float> output, int plane, CancellationToken ct) where T : struct
+        ReadOnlySpan<float> bias, Span<float> output, int plane, CancellationToken ct, bool allowWide) where T : struct
     {
         if (plane <= 0 || input.Length % plane != 0 || output.Length % plane != 0)
             throw new ArgumentException("Convolution plane mismatch.");
@@ -53,93 +54,389 @@ internal static class Avx2Convolution
         Validate(input, weights, bias, output, inputs, outputs, 1);
         ct.ThrowIfCancellationRequested();
         ref float src = ref MemoryMarshal.GetReference(input);
-        ref float w = ref MemoryMarshal.GetReference(weights);
 
         // Four output channels share the same three widened input vectors. Each
         // accumulator belongs to four adjacent pixels and is rounded only on store.
         int tiledOutputs = outputs / 4 * 4;
         int tiledPixels = plane / 12 * 12;
+        // Expand each weight only once when reused for at least eight tiles.
+        // Keep the stack buffer bounded to 16 KiB even for very wide convolutions.
+        Span<double> scales = inputs <= 512 && plane >= 96 && tiledOutputs != 0
+            ? stackalloc double[4 * inputs] : default;
         for (int o = 0; o < tiledOutputs; o += 4)
         {
-            ref float w0 = ref Unsafe.Add(ref w, o * inputs);
-            ref float w1 = ref Unsafe.Add(ref w0, inputs);
-            ref float w2 = ref Unsafe.Add(ref w1, inputs);
-            ref float w3 = ref Unsafe.Add(ref w2, inputs);
-            for (int x = 0; x < tiledPixels; x += 12)
+            var rows = weights.Slice(o * inputs, 4 * inputs);
+            if (scales.IsEmpty)
+                PointwiseBlock<T, float, float>(ref src, rows, bias, output, plane, o, ct);
+            else
             {
-                ct.ThrowIfCancellationRequested();
-                var a0 = Vector256.Create(bias.IsEmpty ? 0d : bias[o]);
-                var b0 = a0;
-                var c0 = a0;
-                var a1 = Vector256.Create(bias.IsEmpty ? 0d : bias[o + 1]);
-                var b1 = a1;
-                var c1 = a1;
-                var a2 = Vector256.Create(bias.IsEmpty ? 0d : bias[o + 2]);
-                var b2 = a2;
-                var c2 = a2;
-                var a3 = Vector256.Create(bias.IsEmpty ? 0d : bias[o + 3]);
-                var b3 = a3;
-                var c3 = a3;
-                int pixel = x;
-                for (int i = 0; i < inputs; i++, pixel += plane)
-                {
-                    if ((i & 255) == 255) ct.ThrowIfCancellationRequested();
-                    var a = LoadFour(ref src, pixel);
-                    var b = LoadFour(ref src, pixel + 4);
-                    var c = LoadFour(ref src, pixel + 8);
-                    var scale0 = Avx.ConvertToVector256Double(Vector128.Create(Unsafe.Add(ref w0, i)));
-                    a0 = AddProduct<T>(a0, a, scale0);
-                    b0 = AddProduct<T>(b0, b, scale0);
-                    c0 = AddProduct<T>(c0, c, scale0);
-                    var scale1 = Avx.ConvertToVector256Double(Vector128.Create(Unsafe.Add(ref w1, i)));
-                    a1 = AddProduct<T>(a1, a, scale1);
-                    b1 = AddProduct<T>(b1, b, scale1);
-                    c1 = AddProduct<T>(c1, c, scale1);
-                    var scale2 = Avx.ConvertToVector256Double(Vector128.Create(Unsafe.Add(ref w2, i)));
-                    a2 = AddProduct<T>(a2, a, scale2);
-                    b2 = AddProduct<T>(b2, b, scale2);
-                    c2 = AddProduct<T>(c2, c, scale2);
-                    var scale3 = Avx.ConvertToVector256Double(Vector128.Create(Unsafe.Add(ref w3, i)));
-                    a3 = AddProduct<T>(a3, a, scale3);
-                    b3 = AddProduct<T>(b3, b, scale3);
-                    c3 = AddProduct<T>(c3, c, scale3);
-                }
-                Store12(output[(o * plane + x)..], a0, b0, c0);
-                Store12(output[((o + 1) * plane + x)..], a1, b1, c1);
-                Store12(output[((o + 2) * plane + x)..], a2, b2, c2);
-                Store12(output[((o + 3) * plane + x)..], a3, b3, c3);
+                for (int j = 0; j < scales.Length; j += 4)
+                    LoadFour(ref MemoryMarshal.GetReference(rows), j).CopyTo(scales[j..]);
+                if (allowWide && Avx512F.IsSupported && plane % 48 == 0)
+                    PointwiseBlock512(ref src, scales, bias, output, plane, o, ct);
+                else
+                    PointwiseBlock<T, double, float>(ref src, scales, bias, output, plane, o, ct);
             }
         }
         if (tiledPixels != plane || tiledOutputs != outputs)
+            PointwiseTail<T>(input, weights, bias, output, plane, tiledOutputs, tiledPixels, ct);
+        ct.ThrowIfCancellationRequested();
+    }
+
+    internal static bool TryPackedPointwise(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
+        ReadOnlySpan<float> bias, Span<float> output, int plane, Span<byte> scratch,
+        bool allowWide, CancellationToken ct, int width = 0)
+    {
+        if (!TryPackedPointwiseCompact(input, weights, bias, output, plane, scratch, allowWide, ct,
+            width, out int start, out int skip)) return false;
+        if (skip != 0) ExpandRows(output, width, start, skip, ct);
+        ct.ThrowIfCancellationRequested();
+        return true;
+    }
+
+    // A following elementwise operation can consume the compact prefix directly.
+    // Each row stores width - skip values. Repeat column start - 1 after activation.
+    // Convert one panel of contiguous OIHW rows and one spatial tile at a time.
+    // The tile is shared by all four-channel groups in the panel. No persistent
+    // model copy or stack expansion is required.
+    // Compile the long SIMD loops at full optimization on first use. Otherwise
+    // concurrent OCR sessions can spend the first batch in instrumented code.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    internal static bool TryPackedPointwiseCompact(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
+        ReadOnlySpan<float> bias, Span<float> output, int plane, Span<byte> scratch,
+        bool allowWide, CancellationToken ct, int width, out int start, out int skip)
+    {
+        start = skip = 0;
+        if (!Avx2.IsSupported || !Fma.IsSupported || plane < 96 || plane % 12 != 0 ||
+            input.Length % plane != 0 || output.Length % plane != 0)
+            return false;
+        int inputs = input.Length / plane, outputs = output.Length / plane;
+        if (inputs is < 32 or > 512 || outputs < 64 || outputs % 4 != 0) return false;
+        bool wide = allowWide && Avx512F.IsSupported && plane % 48 == 0;
+        int maxTile = wide ? 48 : 12;
+        Span<double> buffer = MemoryMarshal.Cast<byte, double>(scratch);
+        if (buffer.Length < (64 + maxTile) * inputs) return false;
+        Validate(input, weights, bias, output, inputs, outputs, 1);
+        if (scratch.Overlaps(MemoryMarshal.AsBytes(input)) || scratch.Overlaps(MemoryMarshal.AsBytes(output)) ||
+            scratch.Overlaps(MemoryMarshal.AsBytes(weights)) || scratch.Overlaps(MemoryMarshal.AsBytes(bias)))
+            throw new ArgumentException("Pointwise scratch overlaps an operand.");
+        ct.ThrowIfCancellationRequested();
+        int sourcePlane = plane;
+        if (width is >= 16 and <= 512 && plane % width == 0)
         {
-            for (int o = 0; o < outputs; o++)
+            int height = plane / width;
+            // Wide panels can finish with up to three AVX2 tiles instead of
+            // retaining redundant columns to complete a 48-pixel tile.
+            skip = RepeatedColumns(input, width, height, 12, out start, ct);
+            plane -= skip * height;
+        }
+        int kept = width - skip;
+        int panel = Math.Min(240, buffer.Length / inputs - maxTile) / 4 * 4;
+        var scales = buffer[(maxTile * inputs)..];
+        ref double packed = ref MemoryMarshal.GetReference(buffer);
+        ref float src = ref MemoryMarshal.GetReference(input);
+        for (int first = 0; first < outputs; first += panel)
+        {
+            int count = Math.Min(panel, outputs - first);
+            ref float w = ref Unsafe.Add(ref MemoryMarshal.GetReference(weights), first * inputs);
+            for (int j = 0; j < count * inputs; j += 4)
             {
-                double initial = bias.IsEmpty ? 0 : bias[o];
-                int x = o < tiledOutputs ? tiledPixels : 0;
-                for (; x <= plane - 4; x += 4)
+                if ((j & 4095) == 0) ct.ThrowIfCancellationRequested();
+                LoadFour(ref w, j).StoreUnsafe(ref MemoryMarshal.GetReference(scales), (nuint)j);
+            }
+            for (int x = 0; x < plane;)
+            {
+                int tile = wide && plane - x >= 48 ? 48 : 12;
+                // Map a compact tile to contiguous runs of the original plane.
+                // Each gap starts at start + row * kept in compact coordinates.
+                for (int offset = 0; offset < tile;)
                 {
-                    ct.ThrowIfCancellationRequested();
-                    var sum = Vector256.Create(initial);
+                    int pos = x + offset;
+                    int length = tile - offset;
+                    if (skip != 0)
+                    {
+                        int gaps = pos < start ? 0 : 1 + (pos - start) / kept;
+                        length = Math.Min(length, start + gaps * kept - pos);
+                        pos += gaps * skip;
+                    }
                     for (int i = 0; i < inputs; i++)
                     {
-                        if ((i & 255) == 255) ct.ThrowIfCancellationRequested();
-                        sum = AddProduct<T>(sum, LoadFour(ref src, i * plane + x), Vector256.Create((double)weights[o * inputs + i]));
+                        ref float p = ref Unsafe.Add(ref src, i * sourcePlane + pos);
+                        int j = 0;
+                        for (; j <= length - 4; j += 4)
+                            LoadFour(ref p, j).StoreUnsafe(ref packed, (nuint)(i * tile + offset + j));
+                        for (; j < length; j++)
+                            Unsafe.Add(ref packed, i * tile + offset + j) = Unsafe.Add(ref p, j);
                     }
-                    Avx.ConvertToVector128Single(sum).CopyTo(output[(o * plane + x)..]);
+                    offset += length;
                 }
-                for (; x < plane; x++)
+                for (int o = 0; o < count; o += 4)
                 {
-                    double sum = initial;
-                    for (int i = 0; i < inputs; i++)
-                    {
-                        if ((i & 255) == 0) ct.ThrowIfCancellationRequested();
-                        sum += (double)input[i * plane + x] * weights[o * inputs + i];
-                    }
-                    output[o * plane + x] = (float)sum;
+                    var rows = scales.Slice(o * inputs, 4 * inputs);
+                    if (tile == 48)
+                        PointwiseBlock512(ref packed, rows, bias, output, plane, first + o, ct, x);
+                    else
+                        PointwiseBlock<Fused, double, double>(ref packed, rows, bias, output, plane, first + o, ct, x);
                 }
+                x += tile;
             }
         }
         ct.ThrowIfCancellationRequested();
+        return true;
+    }
+
+    // Padding in short OCR lines often leaves a constant horizontal run in
+    // every feature row. The values can differ across rows and channels.
+    // A 1x1 kernel can evaluate a repeated column once, provided ALL channels
+    // match bit for bit (including signed zero). Only the first row is a hint.
+    internal static int RepeatedColumns(ReadOnlySpan<float> input, int width, int height, int tile,
+        out int start, CancellationToken ct)
+    {
+        var bits = MemoryMarshal.Cast<float, int>(input);
+        int longest = 0;
+        start = 0;
+        for (int i = 1, run = 0; i < width; i++)
+        {
+            run = bits[i] == bits[i - 1] ? run + 1 : 0;
+            if (run > longest)
+            {
+                longest = run;
+                start = i - run + 1;
+            }
+        }
+        // Keep complete SIMD tiles and avoid moving data for short runs.
+        while (longest >= 8 && longest * height % tile != 0) longest--;
+        if (longest < 8) return 0;
+        int rows = bits.Length / width;
+        for (int row = 0; row < rows; row++)
+        {
+            if ((row & 63) == 0) ct.ThrowIfCancellationRequested();
+            int pos = row * width + start;
+            if (bits.Slice(pos, longest).ContainsAnyExcept(bits[pos - 1])) return 0;
+        }
+        return longest;
+    }
+
+    // The compact result occupies a prefix of the destination. Expand from
+    // the end and move each suffix first so unread results cannot be lost.
+    private static void ExpandRows(Span<float> output, int width, int start, int skip, CancellationToken ct)
+    {
+        int kept = width - skip;
+        int from = output.Length / width * kept;
+        for (int r = output.Length / width - 1; r >= 0; r--)
+        {
+            if ((r & 63) == 0) ct.ThrowIfCancellationRequested();
+            from -= kept;
+            var row = output.Slice(r * width, width);
+            output.Slice(from + start, kept - start).CopyTo(row[(start + skip)..]);
+            output.Slice(from, start).CopyTo(row);
+            row.Slice(start, skip).Fill(row[start - 1]);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<double> LoadPointwise4<TInput>(ref TInput p, int index) where TInput : unmanaged
+        => typeof(TInput) == typeof(double)
+            ? Vector256.LoadUnsafe(ref Unsafe.As<TInput, double>(ref p), (nuint)index)
+            : LoadFour(ref Unsafe.As<TInput, float>(ref p), index);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector512<double> LoadPointwise8<TInput>(ref TInput p, int index) where TInput : unmanaged
+        => typeof(TInput) == typeof(double)
+            ? Vector512.LoadUnsafe(ref Unsafe.As<TInput, double>(ref p), (nuint)index)
+            : Avx512F.ConvertToVector512Double(Vector256.LoadUnsafe(ref Unsafe.As<TInput, float>(ref p), (nuint)index));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<double> Broadcast<TWeight>(ref TWeight row, int i) where TWeight : unmanaged
+        => typeof(TWeight) == typeof(double)
+            ? Vector256.Create(Unsafe.As<TWeight, double>(ref Unsafe.Add(ref row, i)))
+            : Avx.ConvertToVector256Double(Vector128.Create(Unsafe.As<TWeight, float>(ref Unsafe.Add(ref row, i))));
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void PointwiseBlock<T, TWeight, TInput>(ref TInput src, ReadOnlySpan<TWeight> rows,
+        ReadOnlySpan<float> bias, Span<float> output, int plane, int o, CancellationToken ct, int start = 0)
+        where T : struct where TWeight : unmanaged where TInput : unmanaged
+    {
+        int inputs = rows.Length / 4;
+        int tiledPixels = typeof(TInput) == typeof(double) ? start + 12 : plane / 12 * 12;
+        ref TWeight w0 = ref MemoryMarshal.GetReference(rows);
+        ref TWeight w1 = ref Unsafe.Add(ref w0, inputs);
+        ref TWeight w2 = ref Unsafe.Add(ref w1, inputs);
+        ref TWeight w3 = ref Unsafe.Add(ref w2, inputs);
+        for (int x = start; x < tiledPixels; x += 12)
+        {
+            ct.ThrowIfCancellationRequested();
+            var a0 = Vector256.Create(bias.IsEmpty ? 0d : bias[o]);
+            var b0 = a0;
+            var c0 = a0;
+            var a1 = Vector256.Create(bias.IsEmpty ? 0d : bias[o + 1]);
+            var b1 = a1;
+            var c1 = a1;
+            var a2 = Vector256.Create(bias.IsEmpty ? 0d : bias[o + 2]);
+            var b2 = a2;
+            var c2 = a2;
+            var a3 = Vector256.Create(bias.IsEmpty ? 0d : bias[o + 3]);
+            var b3 = a3;
+            var c3 = a3;
+            nint pixel = typeof(TInput) == typeof(double) ? 0 : x;
+            for (int i = 0; i < inputs; i++, pixel += typeof(TInput) == typeof(double) ? 12 : plane)
+            {
+                if ((i & 255) == 255) ct.ThrowIfCancellationRequested();
+                ref TInput p = ref Unsafe.Add(ref src, pixel);
+                var a = LoadPointwise4(ref p, 0);
+                var b = LoadPointwise4(ref p, 4);
+                var c = LoadPointwise4(ref p, 8);
+                var scale0 = Broadcast(ref w0, i);
+                a0 = AddProduct<T>(a0, a, scale0);
+                b0 = AddProduct<T>(b0, b, scale0);
+                c0 = AddProduct<T>(c0, c, scale0);
+                var scale1 = Broadcast(ref w1, i);
+                a1 = AddProduct<T>(a1, a, scale1);
+                b1 = AddProduct<T>(b1, b, scale1);
+                c1 = AddProduct<T>(c1, c, scale1);
+                var scale2 = Broadcast(ref w2, i);
+                a2 = AddProduct<T>(a2, a, scale2);
+                b2 = AddProduct<T>(b2, b, scale2);
+                c2 = AddProduct<T>(c2, c, scale2);
+                var scale3 = Broadcast(ref w3, i);
+                a3 = AddProduct<T>(a3, a, scale3);
+                b3 = AddProduct<T>(b3, b, scale3);
+                c3 = AddProduct<T>(c3, c, scale3);
+            }
+            Store12(output[(o * plane + x)..], a0, b0, c0);
+            Store12(output[((o + 1) * plane + x)..], a1, b1, c1);
+            Store12(output[((o + 2) * plane + x)..], a2, b2, c2);
+            Store12(output[((o + 3) * plane + x)..], a3, b3, c3);
+        }
+    }
+
+    // Four channels by 48 pixels. The 512-bit path only handles complete
+    // blocks with pre-expanded weights and keeps the same per-pixel summation.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void PointwiseBlock512<TInput>(ref TInput src, ReadOnlySpan<double> rows,
+        ReadOnlySpan<float> bias, Span<float> output, int plane, int o, CancellationToken ct, int start = 0) where TInput : unmanaged
+    {
+        int inputs = rows.Length / 4;
+        ref double w = ref MemoryMarshal.GetReference(rows);
+        int end = typeof(TInput) == typeof(double) ? start + 48 : plane;
+        for (int x = start; x < end; x += 48)
+        {
+            ct.ThrowIfCancellationRequested();
+            var a0 = Vector512.Create(bias.IsEmpty ? 0d : bias[o]);
+            var b0 = a0;
+            var c0 = a0;
+            var d0 = a0;
+            var e0 = a0;
+            var f0 = a0;
+            var a1 = Vector512.Create(bias.IsEmpty ? 0d : bias[o + 1]);
+            var b1 = a1;
+            var c1 = a1;
+            var d1 = a1;
+            var e1 = a1;
+            var f1 = a1;
+            var a2 = Vector512.Create(bias.IsEmpty ? 0d : bias[o + 2]);
+            var b2 = a2;
+            var c2 = a2;
+            var d2 = a2;
+            var e2 = a2;
+            var f2 = a2;
+            var a3 = Vector512.Create(bias.IsEmpty ? 0d : bias[o + 3]);
+            var b3 = a3;
+            var c3 = a3;
+            var d3 = a3;
+            var e3 = a3;
+            var f3 = a3;
+            nint pixel = typeof(TInput) == typeof(double) ? 0 : x;
+            for (int i = 0; i < inputs; i++, pixel += typeof(TInput) == typeof(double) ? 48 : plane)
+            {
+                if ((i & 255) == 255) ct.ThrowIfCancellationRequested();
+                ref TInput p = ref Unsafe.Add(ref src, pixel);
+                var a = LoadPointwise8(ref p, 0);
+                var b = LoadPointwise8(ref p, 8);
+                var c = LoadPointwise8(ref p, 16);
+                var d = LoadPointwise8(ref p, 24);
+                var e = LoadPointwise8(ref p, 32);
+                var f = LoadPointwise8(ref p, 40);
+                var k0 = Vector512.Create(Unsafe.Add(ref w, i));
+                a0 = Avx512F.FusedMultiplyAdd(a, k0, a0);
+                b0 = Avx512F.FusedMultiplyAdd(b, k0, b0);
+                c0 = Avx512F.FusedMultiplyAdd(c, k0, c0);
+                d0 = Avx512F.FusedMultiplyAdd(d, k0, d0);
+                e0 = Avx512F.FusedMultiplyAdd(e, k0, e0);
+                f0 = Avx512F.FusedMultiplyAdd(f, k0, f0);
+                var k1 = Vector512.Create(Unsafe.Add(ref w, inputs + i));
+                a1 = Avx512F.FusedMultiplyAdd(a, k1, a1);
+                b1 = Avx512F.FusedMultiplyAdd(b, k1, b1);
+                c1 = Avx512F.FusedMultiplyAdd(c, k1, c1);
+                d1 = Avx512F.FusedMultiplyAdd(d, k1, d1);
+                e1 = Avx512F.FusedMultiplyAdd(e, k1, e1);
+                f1 = Avx512F.FusedMultiplyAdd(f, k1, f1);
+                var k2 = Vector512.Create(Unsafe.Add(ref w, 2 * inputs + i));
+                a2 = Avx512F.FusedMultiplyAdd(a, k2, a2);
+                b2 = Avx512F.FusedMultiplyAdd(b, k2, b2);
+                c2 = Avx512F.FusedMultiplyAdd(c, k2, c2);
+                d2 = Avx512F.FusedMultiplyAdd(d, k2, d2);
+                e2 = Avx512F.FusedMultiplyAdd(e, k2, e2);
+                f2 = Avx512F.FusedMultiplyAdd(f, k2, f2);
+                var k3 = Vector512.Create(Unsafe.Add(ref w, 3 * inputs + i));
+                a3 = Avx512F.FusedMultiplyAdd(a, k3, a3);
+                b3 = Avx512F.FusedMultiplyAdd(b, k3, b3);
+                c3 = Avx512F.FusedMultiplyAdd(c, k3, c3);
+                d3 = Avx512F.FusedMultiplyAdd(d, k3, d3);
+                e3 = Avx512F.FusedMultiplyAdd(e, k3, e3);
+                f3 = Avx512F.FusedMultiplyAdd(f, k3, f3);
+            }
+            Store48(output[(o * plane + x)..], a0, b0, c0, d0, e0, f0);
+            Store48(output[((o + 1) * plane + x)..], a1, b1, c1, d1, e1, f1);
+            Store48(output[((o + 2) * plane + x)..], a2, b2, c2, d2, e2, f2);
+            Store48(output[((o + 3) * plane + x)..], a3, b3, c3, d3, e3, f3);
+        }
+    }
+
+    private static void Store48(Span<float> output, Vector512<double> a, Vector512<double> b,
+        Vector512<double> c, Vector512<double> d, Vector512<double> e, Vector512<double> f)
+    {
+        Avx512F.ConvertToVector256Single(a).CopyTo(output);
+        Avx512F.ConvertToVector256Single(b).CopyTo(output[8..]);
+        Avx512F.ConvertToVector256Single(c).CopyTo(output[16..]);
+        Avx512F.ConvertToVector256Single(d).CopyTo(output[24..]);
+        Avx512F.ConvertToVector256Single(e).CopyTo(output[32..]);
+        Avx512F.ConvertToVector256Single(f).CopyTo(output[40..]);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void PointwiseTail<T>(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
+        ReadOnlySpan<float> bias, Span<float> output, int plane, int tiledOutputs, int tiledPixels,
+        CancellationToken ct) where T : struct
+    {
+        int inputs = input.Length / plane, outputs = output.Length / plane;
+        ref float src = ref MemoryMarshal.GetReference(input);
+        for (int o = 0; o < outputs; o++)
+        {
+            double initial = bias.IsEmpty ? 0 : bias[o];
+            int x = o < tiledOutputs ? tiledPixels : 0;
+            for (; x <= plane - 4; x += 4)
+            {
+                ct.ThrowIfCancellationRequested();
+                var sum = Vector256.Create(initial);
+                for (int i = 0; i < inputs; i++)
+                {
+                    if ((i & 255) == 255) ct.ThrowIfCancellationRequested();
+                    sum = AddProduct<T>(sum, LoadFour(ref src, i * plane + x), Vector256.Create((double)weights[o * inputs + i]));
+                }
+                Avx.ConvertToVector128Single(sum).CopyTo(output[(o * plane + x)..]);
+            }
+            for (; x < plane; x++)
+            {
+                double sum = initial;
+                for (int i = 0; i < inputs; i++)
+                {
+                    if ((i & 255) == 0) ct.ThrowIfCancellationRequested();
+                    sum += (double)input[i * plane + x] * weights[o * inputs + i];
+                }
+                output[o * plane + x] = (float)sum;
+            }
+        }
     }
 
     private static void Store12(Span<float> output, Vector256<double> a, Vector256<double> b, Vector256<double> c)
@@ -281,6 +578,7 @@ internal static class Avx2Convolution
 
     // Ten independent double vectors cover one full row. Shift the two edge
     // loads in registers and preserve the accumulator for the missing tap.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Horizontal40<T>(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
         ReadOnlySpan<float> bias, Span<float> output, int height, int inputs, int outputs, CancellationToken ct)
         where T : struct
@@ -332,6 +630,131 @@ internal static class Avx2Convolution
         ct.ThrowIfCancellationRequested();
     }
 
+    private readonly struct MaskEdges;
+    private readonly struct Width80;
+    private readonly struct Width56;
+    private readonly struct Width40;
+
+    // Called after the grouped Conv shape and overlap checks. Compare every
+    // row of every channel once. A run of r+1 identical inputs gives r-4
+    // redundant outputs: two columns at each end still see other samples.
+    internal static void Depthwise5x5(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
+        ReadOnlySpan<float> bias, Span<float> output, int height, int outputHeight,
+        int strideY, CancellationToken ct)
+    {
+        int repeated = RepeatedColumns(input, 80, height, 1, out int first, ct);
+        int gap = first + 2;
+        int channels = weights.Length / 25;
+        for (int channel = 0; channel < channels; channel++)
+        {
+            var x = input.Slice(channel * height * 80, height * 80);
+            var w = weights.Slice(channel * 25, 25);
+            var y = output.Slice(channel * outputHeight * 80, outputHeight * 80);
+            float initial = bias.IsEmpty ? 0f : bias[channel];
+            // Multiplying padded zeros by finite weights only adds signed
+            // zeros. Keep explicit edge masks when this could change a sum.
+            if (!float.IsFinite(initial) || BitConverter.SingleToInt32Bits(initial) == int.MinValue || !Finite25(w))
+                Depthwise80<Fused, MaskEdges>(x, w, initial, y, height, strideY, ct);
+            else if (repeated >= 44)
+                Depthwise80<Fused, Width40>(x, w, initial, y, height, strideY, ct, gap);
+            else if (repeated >= 28)
+                Depthwise80<Fused, Width56>(x, w, initial, y, height, strideY, ct, gap);
+            else
+                Depthwise80<Fused, Width80>(x, w, initial, y, height, strideY, ct);
+        }
+    }
+
+    private static bool Finite25(ReadOnlySpan<float> weights)
+    {
+        var limit = Vector256.Create(float.PositiveInfinity);
+        for (int i = 0; i < 24; i += 8)
+            if (!Vector256.LessThanAll(Vector256.Abs(Vector256.Create(weights.Slice(i, 8))), limit))
+                return false;
+        return float.IsFinite(weights[24]);
+    }
+
+    // One group of a 5x5 depthwise convolution. The JIT specializes this loop
+    // for two 40-pixel blocks, two 28-pixel blocks or one 40-pixel block.
+    // The masked variant also handles exceptional weights and signed zero.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void Depthwise80<T, TWidth>(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
+        double initial, Span<float> output, int height, int strideY, CancellationToken ct, int gap = 0)
+        where T : struct where TWidth : struct
+    {
+        int width = typeof(TWidth) == typeof(Width40) ? 40 : typeof(TWidth) == typeof(Width56) ? 56 : 80;
+        int block = width == 56 ? 28 : 40;
+        int skip = 80 - width;
+        const int pitch = 84;
+        Span<double> ring = stackalloc double[5 * pitch];
+        ring.Clear();
+        ref double cache = ref MemoryMarshal.GetReference(ring);
+        ref float source = ref MemoryMarshal.GetReference(input);
+        int loaded = 0;
+        for (int y = 0; y < output.Length / 80; y++)
+        {
+            ct.ThrowIfCancellationRequested();
+            int top = y * strideY - 2;
+            int end = Math.Min(height, top + 5);
+            for (; loaded < end; loaded++)
+            {
+                int start = loaded % 5 * pitch + 2;
+                // The five retained samples around gap - 1 are identical.
+                // Moving the cut back by up to three samples keeps the same
+                // compact row and lets both loops convert four at a time.
+                int split = gap & ~3;
+                for (int x = 0; x < split; x += 4)
+                    LoadFour(ref source, loaded * 80 + x).StoreUnsafe(ref cache, (nuint)(start + x));
+                for (int x = split; x < width; x += 4)
+                    LoadFour(ref source, loaded * 80 + x + skip).StoreUnsafe(ref cache, (nuint)(start + x));
+            }
+            for (int half = 0; half < width; half += block)
+            {
+                var a0 = Vector256.Create(initial);
+                var a1 = a0; var a2 = a0; var a3 = a0; var a4 = a0;
+                var a5 = a0; var a6 = a0; var a7 = a0; var a8 = a0; var a9 = a0;
+                for (int row = Math.Max(0, top); row < end; row++)
+                {
+                    ref double line = ref Unsafe.Add(ref cache, row % 5 * pitch + half);
+                    int k = (row - top) * 5;
+                    for (int dx = 0; dx < 5; dx++)
+                    {
+                        ref double p = ref Unsafe.Add(ref line, dx);
+                        var w = Vector256.Create((double)weights[k + dx]);
+                        var left = AddProduct<T>(a0, Vector256.LoadUnsafe(ref p), w);
+                        a0 = typeof(TWidth) == typeof(MaskEdges) && half == 0 && dx < 2
+                            ? (dx == 0 ? Avx.Blend(left, a0, 3) : Avx.Blend(left, a0, 1)) : left;
+                        a1 = AddProduct<T>(a1, Vector256.LoadUnsafe(ref p, 4), w);
+                        a2 = AddProduct<T>(a2, Vector256.LoadUnsafe(ref p, 8), w);
+                        a3 = AddProduct<T>(a3, Vector256.LoadUnsafe(ref p, 12), w);
+                        a4 = AddProduct<T>(a4, Vector256.LoadUnsafe(ref p, 16), w);
+                        a5 = AddProduct<T>(a5, Vector256.LoadUnsafe(ref p, 20), w);
+                        a6 = AddProduct<T>(a6, Vector256.LoadUnsafe(ref p, 24), w);
+                        if (block == 40)
+                        {
+                            a7 = AddProduct<T>(a7, Vector256.LoadUnsafe(ref p, 28), w);
+                            a8 = AddProduct<T>(a8, Vector256.LoadUnsafe(ref p, 32), w);
+                            var right = AddProduct<T>(a9, Vector256.LoadUnsafe(ref p, 36), w);
+                            a9 = typeof(TWidth) == typeof(MaskEdges) && half == 40 && dx > 2
+                                ? (dx == 4 ? Avx.Blend(right, a9, 12) : Avx.Blend(right, a9, 8)) : right;
+                        }
+                    }
+                }
+                var dst = output.Slice(y * 80 + half, block);
+                Store12(dst, a0, a1, a2);
+                Store12(dst[12..], a3, a4, a5);
+                Avx.ConvertToVector128Single(a6).CopyTo(dst[24..]);
+                if (block == 40) Store12(dst[28..], a7, a8, a9);
+            }
+            if (skip != 0)
+            {
+                var row = output.Slice(y * 80, 80);
+                row.Slice(gap, width - gap).CopyTo(row[(gap + skip)..]);
+                row.Slice(gap, skip).Fill(row[gap - 1]);
+            }
+        }
+        ct.ThrowIfCancellationRequested();
+    }
+
     /// <summary>Unit dilation with stride 1 or 2. Output dimensions determine
     /// trailing padding. Samples outside the input are omitted from the sum.</summary>
     public static void Spatial(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
@@ -347,6 +770,7 @@ internal static class Avx2Convolution
                 kernelHeight, kernelWidth, strideY, strideX, padTop, padLeft, ct);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Spatial<T>(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
         ReadOnlySpan<float> bias, Span<float> output, int height, int width, int outputHeight, int outputWidth,
         int kernelHeight, int kernelWidth, int strideY, int strideX, int padTop, int padLeft,
@@ -363,6 +787,13 @@ internal static class Avx2Convolution
         int kernelSize = kernelHeight * kernelWidth;
         Validate(input, weights, bias, output, inputs, outputs, kernelSize);
         ct.ThrowIfCancellationRequested();
+
+        if (inputs == 1 && outputs == 1 && kernelHeight == 5 && kernelWidth == 5 &&
+            width == 80 && outputWidth == 80 && strideX == 1 && padLeft == 2 && padTop == 2)
+        {
+            Depthwise80<T, MaskEdges>(input, weights, bias.IsEmpty ? 0d : bias[0], output, height, strideY, ct);
+            return;
+        }
 
         if (kernelHeight == 1 && kernelWidth == 3 && height == outputHeight && width == 40 &&
             outputWidth == width && strideY == 1 && strideX == 1 && padTop == 0 && padLeft == 1)

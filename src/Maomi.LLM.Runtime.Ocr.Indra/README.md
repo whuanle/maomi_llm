@@ -4,7 +4,7 @@
 
 ## 下载和识别
 
-引用本仓库同一版本的 `Maomi.LLM.Models`、`Maomi.LLM.Runtime.Ocr.Indra` 和 `Maomi.LLM.Runtime.Ocr.StbImageSharp`。已有 Gray8 或 RGB24 像素的调用方可直接使用 `ImageView`，省去图片解码包。
+引用本仓库同一版本的 `Maomi.LLM.Models`、`Maomi.LLM.Runtime.Ocr.Indra` 和 `Maomi.LLM.Runtime.Ocr.Helper`。已有 Gray8 或 RGB24 像素的调用方可直接使用 `ImageView`，省去图片解码包。
 
 ```csharp
 using Maomi.LLM.Models;

@@ -1,8 +1,4 @@
-#if JEVOS_V5
-namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
-#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
-#endif
 
 public sealed partial class JevOsSession
 {

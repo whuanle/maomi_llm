@@ -2,13 +2,23 @@ using System.Text.Json;
 using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Inference;
+#if JEVOS_Q4
+using Maomi.LLM.Runtime.Models.Jev.JevOS.Q4;
+const string checkpoint = "G:/models/maomi-bench/jevos-v4/jevos-v4-q4_k_m.gguf";
+const string referenceFile = "artifacts/jevos-reference/reference-q4.json";
+#else
 using Maomi.LLM.Runtime.Models.Jev.JevOS;
+const string checkpoint = "G:/models/maomi-bench/jevos-v4/jevos-v4-q8_0.gguf";
+const string referenceFile = "artifacts/jevos-reference/reference.json";
+#endif
 
 // Intentionally package-only. This assembly has no ProjectReference or Core friend identity.
-string modelPath = args.Length == 0 ? "G:/models/maomi-bench/jevos-v4/jevos-v4-q8_0.gguf" : args[0];
+string modelPath = args.Length == 0 ? checkpoint : args[0];
 var loader = new ModelLoader(JevOsRuntime.CreateEngineOptions(), adapters: new ModelAdapterRegistry(JevOsRuntime.Adapter));
 using var scheduler = loader.CpuScheduler;
-using var reference = JsonDocument.Parse(File.ReadAllBytes("artifacts/jevos-reference/reference.json"));
+using var reference = JsonDocument.Parse(File.ReadAllBytes(args.Length > 1 ? args[1] : referenceFile));
+if (reference.RootElement.GetProperty("modelSha256").GetString() != JevOsRuntime.ModelSha256)
+    throw new InvalidDataException("Reference and package target different checkpoints.");
 JsonElement row = reference.RootElement.GetProperty("cases")[0];
 string prompt = row.GetProperty("prompt").GetString()!;
 using (var model = loader.Load(modelPath))

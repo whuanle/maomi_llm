@@ -11,7 +11,7 @@
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Decision.*/*.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Jev*/*.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Translation.*/*.csproj" />
-    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.StbImageSharp/*.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.Helper/Maomi.LLM.Runtime.Ocr.Helper.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PaddleCtc/*.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV*/*.csproj" />
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Onnx/*.csproj" />

@@ -7,6 +7,11 @@ namespace Maomi.LLM.Image;
 /// <summary>Converts interleaved 8-bit model pixel formats without changing image geometry.</summary>
 public static class ImageConverter
 {
+    private static readonly Vector256<byte> LeadingAlphaMask =
+        Vector256.Create(0x000000ffu).AsByte();
+    private static readonly Vector256<byte> TrailingAlphaMask =
+        Vector256.Create(0xff000000u).AsByte();
+
     public static int PackedByteCount(int width, int height, ImagePixelFormat format)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
@@ -73,6 +78,13 @@ public static class ImageConverter
 
         if (TryDiscardAlpha(in source, destination, destinationStride, destinationFormat,
             cancellationToken))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return;
+        }
+
+        if (TryConvertOpaqueToGray(in source, destination, destinationStride,
+            destinationFormat, cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
             return;
@@ -209,11 +221,8 @@ public static class ImageConverter
         {
             cancellationToken.ThrowIfCancellationRequested();
             ReadOnlySpan<byte> inputRow = source.Pixels.Slice(y * source.StrideBytes, source.Width * 4);
-            for (int offset = alphaOffset; offset < inputRow.Length; offset += 4)
-            {
-                if (inputRow[offset] != 255)
-                    return false;
-            }
+            if (!IsRowOpaque(inputRow, alphaOffset))
+                return false;
 
             Span<byte> outputRow = destination.Slice(y * destinationStride, source.Width * 3);
             Vector128<byte> mask = Vector128.Create(x86Mask);
@@ -226,6 +235,99 @@ public static class ImageConverter
                 MemoryMarshal.Write(outputRow.Slice(pixel * 3), output);
             }
             ConvertRow(inputRow.Slice(simdPixels * 4), outputRow.Slice(simdPixels * 3),
+                source.Width - simdPixels, source.Format, destinationFormat, default);
+        }
+        return true;
+    }
+
+    internal static bool IsRowOpaque(ReadOnlySpan<byte> row, byte alphaOffset)
+    {
+        int offset = 0;
+        if (Avx2.IsSupported && row.Length >= 32)
+        {
+            Vector256<byte> alphaMask = alphaOffset == 0
+                ? LeadingAlphaMask
+                : TrailingAlphaMask;
+            int completeBytes = row.Length & ~31;
+            for (; offset < completeBytes; offset += 32)
+            {
+                Vector256<byte> pixels = MemoryMarshal.Read<Vector256<byte>>(row.Slice(offset));
+                if (Avx2.MoveMask(Avx2.CompareEqual(Avx2.And(pixels, alphaMask), alphaMask)) != -1)
+                    return false;
+            }
+        }
+
+        offset += alphaOffset;
+        for (; offset < row.Length; offset += 4)
+        {
+            if (row[offset] != 255)
+                return false;
+        }
+        return true;
+    }
+
+    private static bool TryConvertOpaqueToGray(in ImageView source, Span<byte> destination,
+        int destinationStride, ImagePixelFormat destinationFormat,
+        CancellationToken cancellationToken)
+    {
+        if (!IsFourChannel(source.Format) || destinationFormat != ImagePixelFormat.Gray8 ||
+            source.Width < 4 || !Sse2.IsSupported || !Ssse3.IsSupported)
+            return false;
+
+        Span<int> sourceChannels = stackalloc int[4];
+        ChannelOffsets(source.Format, sourceChannels);
+        Span<byte> redMaskBytes = stackalloc byte[16];
+        Span<byte> greenMaskBytes = stackalloc byte[16];
+        Span<byte> blueMaskBytes = stackalloc byte[16];
+        redMaskBytes.Fill(0xff);
+        greenMaskBytes.Fill(0xff);
+        blueMaskBytes.Fill(0xff);
+        for (int pixel = 0; pixel < 4; pixel++)
+        {
+            redMaskBytes[pixel] = (byte)(pixel * 4 + sourceChannels[0]);
+            greenMaskBytes[pixel] = (byte)(pixel * 4 + sourceChannels[1]);
+            blueMaskBytes[pixel] = (byte)(pixel * 4 + sourceChannels[2]);
+        }
+
+        Vector128<byte> redMask = Vector128.Create(redMaskBytes);
+        Vector128<byte> greenMask = Vector128.Create(greenMaskBytes);
+        Vector128<byte> blueMask = Vector128.Create(blueMaskBytes);
+        Vector128<ushort> redWeight = Vector128.Create((ushort)77);
+        Vector128<ushort> greenWeight = Vector128.Create((ushort)150);
+        Vector128<ushort> blueWeight = Vector128.Create((ushort)29);
+        Vector128<ushort> rounding = Vector128.Create((ushort)128);
+        Vector128<byte> zero = Vector128<byte>.Zero;
+        byte alphaOffset = (byte)sourceChannels[3];
+        int simdPixels = source.Width / 4 * 4;
+        for (int y = 0; y < source.Height; y++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ReadOnlySpan<byte> inputRow = source.Pixels.Slice(y * source.StrideBytes,
+                source.Width * 4);
+            if (!IsRowOpaque(inputRow, alphaOffset))
+                return false;
+
+            Span<byte> outputRow = destination.Slice(y * destinationStride, source.Width);
+            for (int pixel = 0; pixel < simdPixels; pixel += 4)
+            {
+                Vector128<byte> input = MemoryMarshal.Read<Vector128<byte>>(
+                    inputRow.Slice(pixel * 4));
+                Vector128<ushort> red = Sse2.UnpackLow(Ssse3.Shuffle(input, redMask), zero)
+                    .AsUInt16();
+                Vector128<ushort> green = Sse2.UnpackLow(Ssse3.Shuffle(input, greenMask), zero)
+                    .AsUInt16();
+                Vector128<ushort> blue = Sse2.UnpackLow(Ssse3.Shuffle(input, blueMask), zero)
+                    .AsUInt16();
+                Vector128<ushort> gray = Sse2.Add(
+                    Sse2.Add(Sse2.MultiplyLow(red, redWeight),
+                        Sse2.MultiplyLow(green, greenWeight)),
+                    Sse2.Add(Sse2.MultiplyLow(blue, blueWeight), rounding));
+                Vector128<byte> packed = Sse2.PackUnsignedSaturate(
+                    Sse2.ShiftRightLogical(gray, 8).AsInt16(), Vector128<short>.Zero).AsByte();
+                MemoryMarshal.Write(outputRow.Slice(pixel), packed.AsUInt32().ToScalar());
+            }
+
+            ConvertRow(inputRow.Slice(simdPixels * 4), outputRow.Slice(simdPixels),
                 source.Width - simdPixels, source.Format, destinationFormat, default);
         }
         return true;
@@ -282,7 +384,7 @@ public static class ImageConverter
         }
     }
 
-    private static byte Composite(byte color, byte background, byte alpha) =>
+    internal static byte Composite(byte color, byte background, byte alpha) =>
         (byte)((color * alpha + background * (255 - alpha) + 127) / 255);
 
     private static bool IsFourChannel(ImagePixelFormat format) => format is

@@ -13,17 +13,37 @@ public sealed class WattFlashProgram(CpuKernelDispatch kernels) : InferenceProgr
     public override long OperationStateBytes => 32 * 1024 * 1024;
     public override int GetWorkspaceBytes(DecisionWork input) => input.Request is null ? 0 : ScratchBytes(Capacity(input.Request));
     public override long GetOperationStateBytes(DecisionWork input) => input.Request is null ? input.TokenizerStateBytes : OperationStateBytes;
-    // UTF8 bytes upper-bound tokenizer IDs; field clipping caps the query contribution.
     private static int Capacity(DecisionRequest request)
     {
-        int tokens = 3 + System.Text.Encoding.UTF8.GetByteCount(request.State); // BPE may add an initial Metaspace ID.
+        // BOS, EOS and an optional initial Metaspace ID.
+        int legacyRows = 3 + System.Text.Encoding.UTF8.GetByteCount(request.State);
+        int tokens = legacyRows + request.State.AsSpan().Count('\n');
         foreach (var question in request.Questions)
         {
-            tokens += Math.Min(256, 32 + System.Text.Encoding.UTF8.GetByteCount(question.Instructions)) + 1;
-            foreach (var option in question.Options) tokens += 1 + Math.Min(64, 32 + System.Text.Encoding.UTF8.GetByteCount(option.Label) + System.Text.Encoding.UTF8.GetByteCount(option.Description ?? ""));
+            // The pinned BPE merges the prefix through the colon into 3 IDs
+            // (choice, score) or 4 (noul). A trailing space starts a new word.
+            int length = System.Text.Encoding.UTF8.GetByteCount(question.Instructions);
+            tokens += Math.Min(256, 5 + length + question.Instructions.AsSpan().Count('\n')) + 1;
+            legacyRows += Math.Min(256, 32 + length) + 1;
+            foreach (var option in question.Options)
+            {
+                string description = option.Description ?? "";
+                int bytes = System.Text.Encoding.UTF8.GetByteCount(option.Label) + System.Text.Encoding.UTF8.GetByteCount(description);
+                // Choice adds a leading space and optionally ": ". Score and
+                // Noul also render level numbers or default descriptions.
+                int extra = question.Kind == DecisionKind.Choice ? (description.Length == 0 ? 1 : 3) : 32;
+                int lineFeeds = option.Label.AsSpan().Count('\n') + description.AsSpan().Count('\n');
+                tokens += 1 + Math.Min(64, extra + bytes + lineFeeds);
+                legacyRows += 1 + Math.Min(64, 32 + bytes);
+            }
         }
-        return Math.Min(8192, Math.Max(1, tokens));
+        // LF is the only single-byte special token. Its next plain segment
+        // can add a Metaspace ID, exceeding the old UTF-8 byte estimate.
+        // Only round up for arena reuse when the old budget covers it.
+        int rows = tokens >= legacyRows ? tokens : Math.Min(legacyRows, (tokens + 63) & ~63);
+        return Math.Min(8192, rows);
     }
+
     public override long GetInputBytes(DecisionWork input) { ArgumentNullException.ThrowIfNull(input); return input.InputBytes; }
     private readonly CpuScheduler? _scheduler;
     internal WattFlashProgram(LoadedModel model) : this(model.Kernels) => _scheduler = model.CpuScheduler;

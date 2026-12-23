@@ -8,6 +8,9 @@ public sealed record PaddleCtcDefinition(string Architecture, string Profile, st
     /// <summary>Permit a validated channels-last backbone when the host opts into FP32.</summary>
     public bool SupportsChannelsLast { get; init; }
 
+    // Opt-in per pinned profile. Zero keeps the original dense input layout.
+    internal int CompactMinimumChannels { get; init; }
+
     internal PaddleSource? Source { get; init; }
 
     internal void Validate()

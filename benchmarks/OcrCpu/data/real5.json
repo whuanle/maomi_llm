@@ -1,0 +1,102 @@
+[
+  {
+    "path": "Real5-OmniDocBench-Illumination/eastmoney_bef4bcf5f2faff08a78d49945e4ac8983320f367c450720c87ab8cc6ed5726e4.pdf_1.jpg",
+    "sha256": "171e5e80207146ef58d87e600ed69d4a27ceeb4bbbf85743f444e0f19d0843de"
+  },
+  {
+    "path": "Real5-OmniDocBench-Scanning/jiaocaineedrop_jiaocai_needrop_en_1249.jpg",
+    "sha256": "51b34c128ad0c2265186b84eecdf6ec34ab435f1cde01421ba0fe33efea55c75"
+  },
+  {
+    "path": "Real5-OmniDocBench-Screen-Photography/jiaocaineedrop_jiaocai_needrop_en_1381.jpg",
+    "sha256": "43251a1b71f1831e200eff5913052a2790ee99c8966496d02c843f131df49a96"
+  },
+  {
+    "path": "Real5-OmniDocBench-Skew/docstructbench_llm-raw-scihub-o.O-j.1365-2818.2003.01210.x.pdf_7.jpg",
+    "sha256": "c5fce4f5bbdfe61ec223f091d21196099bad85b64dbdbd86b315ead7ad3a0dbf"
+  },
+  {
+    "path": "Real5-OmniDocBench-Warping/docstructbench_llm-raw-scihub-o.O-j.jcp.2010.12.006.pdf_5.jpg",
+    "sha256": "f038668dc40e9b8b9e380c3c392661791bb261dadeda2aa62dc05160c2e46f27"
+  },
+  {
+    "path": "Real5-OmniDocBench-Illumination/notes_1ba14cb325bc448f7201b20502ecf2b5_33.jpg",
+    "sha256": "58af67038eac5326f8575db004f5c05977474b4dd28a2e4e40e581ab97e74aa6"
+  },
+  {
+    "path": "Real5-OmniDocBench-Scanning/jiaocaineedrop_jiaocai_needrop_en_1719.jpg",
+    "sha256": "de801406f121b24132a64c6646d961e0c87d9463de076c0fa985825bab854c94"
+  },
+  {
+    "path": "Real5-OmniDocBench-Screen-Photography/notes_9e951846094758afac08c620144e3a76_17.jpg",
+    "sha256": "139ac3a4e6c59b81711d5b82bf13eb2bb1de041862b6108eb5583a44b2814a2f"
+  },
+  {
+    "path": "Real5-OmniDocBench-Skew/jiaocaineedrop_jiaocai_needrop_en_1776.jpg",
+    "sha256": "fed0ce8504866c28df99dd2e7e79c7ce878657b99f3ae4f0bf5d7ca129618bb9"
+  },
+  {
+    "path": "Real5-OmniDocBench-Warping/newspaper_b95d1d8eb0d756cc94a5d8b5db3cf69b_1.jpg",
+    "sha256": "abf38481539c1db64639b50bb13d4813f171e8ca2d77fb641c5daf731a8030a7"
+  },
+  {
+    "path": "Real5-OmniDocBench-Illumination/eastmoney_7f55aa1223310144165074707803522240cf20120b15f5d78fdf61eb4dcefba3.pdf_2.jpg",
+    "sha256": "60539c151a09d84ed9391bbde8628629568ad0f2d069403acf83de810118251a"
+  },
+  {
+    "path": "Real5-OmniDocBench-Scanning/eastmoney_1885ca41425d245551f3482457304f78b48186bff625fa91e675eaf6bba5229f.pdf_0.jpg",
+    "sha256": "457e052b4c134a79c8cabdef86228934c089d216558c24f53da197e15c4100dc"
+  },
+  {
+    "path": "Real5-OmniDocBench-Screen-Photography/notes_1ba14cb325bc448f7201b20502ecf2b5_31.jpg",
+    "sha256": "2788114be7620854f13609746b84ee52a51cca20b024236f63b47f832b214f1a"
+  },
+  {
+    "path": "Real5-OmniDocBench-Skew/notes_f7f010b78016aeebd76e56d9283eb67f_116.jpg",
+    "sha256": "94937a9a7ea7b3b26c115be528941a8a07ddef0bf6d2045ee25e5a26d7565d2e"
+  },
+  {
+    "path": "Real5-OmniDocBench-Warping/yanbaopptmerge_c75b0a56d8f1b31d04fbe97f776244f25f5238f6cada15fb4007f8bfb17bdf9f.pdf_1.jpg",
+    "sha256": "02dc19889078cf505526f647bbffda77005e57dff2af5147d3b0dbe555f9e394"
+  },
+  {
+    "path": "Real5-OmniDocBench-Illumination/docstructbench_dianzishu_zhongwenzaixian-o.O-61571259.pdf_239.jpg",
+    "sha256": "6b4bb78d94e7b2cb76e9edd3eff3f88e3c97d6d01eae89b26a519de1aa3d5f46"
+  },
+  {
+    "path": "Real5-OmniDocBench-Scanning/eastmoney_dcf347592d4160dffacffdf00a9c39aa75cf9859205a7543c283d1df8bb14f90.pdf_1.jpg",
+    "sha256": "e81f39974ef372947200f43a05805dab2f8a16440dba9a829278c34dc3cb8eb4"
+  },
+  {
+    "path": "Real5-OmniDocBench-Screen-Photography/newspaper_9729b78cbf9f2820b9f257fff7e3171b_1.jpg",
+    "sha256": "0365deb07d21d2dddaf2144cd2cca7f8c549cb737810c66cb9bda63125f8f1c6"
+  },
+  {
+    "path": "Real5-OmniDocBench-Skew/newspaper_b615618f3cdb0f2c13ffb5865dea799c_1.jpg",
+    "sha256": "e77d6e5cd93f36ae7642149a16ac4be5a70e66b14b9df760466ac29b8336b384"
+  },
+  {
+    "path": "Real5-OmniDocBench-Warping/notes_1ba14cb325bc448f7201b20502ecf2b5_79.jpg",
+    "sha256": "14c4c97506139759e4f25f5047b3f6af6b20f5c135ae37f2ec26ae1d02c05baa"
+  },
+  {
+    "path": "Real5-OmniDocBench-Illumination/docstructbench_llm-raw-the-eye-o.O-Attitudes_Towards_Rainwater_Harvesting_1999.pdf_5.jpg",
+    "sha256": "144991f4b93deb58c9cccf523581931096da306d217eb0f2cbe45a7efb2d3fb0"
+  },
+  {
+    "path": "Real5-OmniDocBench-Scanning/eastmoney_8e0ecdad6ea6edd7014a328fa79e4b69230c1b4f82cc031dd247c3c1c39744cf.pdf_11.jpg",
+    "sha256": "1c736803bcfffda43d8029673cebd4e6c4ce3cea89b8cb79131289200fc5bbf7"
+  },
+  {
+    "path": "Real5-OmniDocBench-Screen-Photography/yanbaopptmerge_yanbaoPPT_4570.jpg",
+    "sha256": "548a8850efbd61ae32b9c33b89fbac9c7db541f35346754b6deefab7eb0d46f0"
+  },
+  {
+    "path": "Real5-OmniDocBench-Skew/jiaocaineedrop_jiaocai_needrop_en_1959.jpg",
+    "sha256": "e907b986f28760a87a4ce047d5b8bd02ce5e81f0a2fe1eaf556ddf43c71fdcf4"
+  },
+  {
+    "path": "Real5-OmniDocBench-Warping/docstructbench_dianzishu_zhongwenzaixian-o.O-60482015.pdf_56.jpg",
+    "sha256": "98bf84f7f353cd894bd705621c236425aa3a0a6a77127ac9eb37d4bd7ee49688"
+  }
+]

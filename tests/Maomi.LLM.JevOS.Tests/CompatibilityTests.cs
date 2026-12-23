@@ -4,9 +4,15 @@ using System.Text;
 using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Formats.Gguf;
+#if JEVOS_Q4
+using Maomi.LLM.Runtime.Models.Jev.JevOS.Q4;
+
+namespace Maomi.LLM.JevOS.Q4.Tests;
+#else
 using Maomi.LLM.Runtime.Models.Jev.JevOS;
 
 namespace Maomi.LLM.JevOS.Tests;
+#endif
 
 /// <summary>Public-consumer refusal and rollback checks against one private checkpoint copy.</summary>
 internal static class CompatibilityTests
@@ -79,7 +85,8 @@ internal static class CompatibilityTests
             Schema("block count", index.Metadata["llama.block_count"].Value, U32(18), "llama.block_count");
             Schema("head count", index.Metadata["llama.attention.head_count"].Value, U32(12), "llama.attention.head_count");
             Schema("rope base", index.Metadata["llama.rope.freq_base"].Value, U32(BitConverter.SingleToUInt32Bits(10000)), "llama.rope.freq_base");
-            Schema("file quantization", index.Metadata["general.file_type"].Value, U32(2), "general.file_type");
+            Patch(copy, index.Metadata["general.file_type"].Value, U32(2), () =>
+                Refused(loader, copy, "file quantization", EngineError.UnsupportedProfile, "general.file_type", FormatStatus.Valid, SupportStatus.Supported));
             Patch(copy, index.Metadata["general.quantization_version"].Value, U32(3), () =>
             {
                 Refused(loader, copy, "quantization version", EngineError.InvalidModelSchema, "general.quantization_version", FormatStatus.Valid, SupportStatus.Supported);
@@ -154,11 +161,16 @@ internal static class CompatibilityTests
                 Console.WriteLine("COMPATIBILITY resident admission budget: PASS");
             }
 
-            string q4 = Path.Combine(Path.GetDirectoryName(modelPath)!, "jevos-v4-q4_k_m.gguf");
-            Check(Hash(q4) == JevOsRuntime.Q4ModelSha256, "Q4 checkpoint differs");
-            Check(loader.Inspect(q4).Capability.Compute == SupportStatus.Supported, "Q4 profile");
-            Empty(loader, "mixed Inspect");
-            Schema("Q8 mislabeled as Q4_K_M", index.Metadata["general.file_type"].Value, U32(15), "token_embd.weight");
+#if JEVOS_Q4
+            const uint otherType = 7;
+            const uint wrongEmbedding = 2;
+#else
+            const uint otherType = 15;
+            const uint wrongEmbedding = 12;
+#endif
+            Patch(copy, index.Metadata["general.file_type"].Value, U32(otherType), () =>
+                Refused(loader, copy, "other quantization label", EngineError.UnsupportedProfile, "general.file_type", FormatStatus.Valid, SupportStatus.Supported));
+            Schema("wrong embedding type", index.Tensors["token_embd.weight"].Type, U32(wrongEmbedding), "token_embd.weight");
             Schema("wrong K-quant layer", index.Tensors["blk.0.attn_v.weight"].Type, U32(12), "blk.0.attn_v.weight");
             string eventFixture = FindFixture();
             Refused(loader, eventFixture, "event JEV wrong adapter", EngineError.UnsupportedArchitecture, "general.architecture", FormatStatus.Valid, SupportStatus.Unsupported);

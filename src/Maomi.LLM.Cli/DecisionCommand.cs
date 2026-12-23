@@ -8,6 +8,7 @@ using Maomi.LLM.Runtime.Models.Decision;
 using Maomi.LLM.Runtime.Models.Decision.VerdictSmall;
 using Maomi.LLM.Runtime.Models.Decision.WattFlash;
 using V4 = Maomi.LLM.Runtime.Models.Jev.JevOS;
+using Q4 = Maomi.LLM.Runtime.Models.Jev.JevOS.Q4;
 using V5 = Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
 
 namespace Maomi.LLM.Cli;
@@ -19,15 +20,24 @@ internal static class DecisionCommand
         Dictionary<string, string> options = new(StringComparer.Ordinal);
         if (args.Length % 2 != 0) throw new ArgumentException("Decision options need values.");
         for (int i = 0; i < args.Length; i += 2)
-            if (args[i] is not ("--profile" or "--model" or "--input" or "--request-id" or "--timeout-ms" or "--cancel-after-ms" or "--sha256") || !options.TryAdd(args[i], args[i + 1]))
+            if (args[i] is not ("--profile" or "--model" or "--input" or "--request-id" or "--timeout-ms" or "--cancel-after-ms" or "--sha256" or "--int8-activations") || !options.TryAdd(args[i], args[i + 1]))
                 throw new ArgumentException("Unknown or duplicate decision option.");
         string Required(string key) => options.TryGetValue(key, out string? value) ? value : throw new ArgumentException("Missing " + key);
         string profile = Required("--profile"), path = Required("--model");
-        if (profile is not ("jevos-v4" or "jevos-v5" or "verdict-small" or "watt-flash")) throw new CliInputException("UnsupportedProfile", "Use an explicit supported decision profile.", 2);
+        bool jev = profile is "jevos-v4" or "jevos-v4-q4" or "jevos-v5";
+        if (!jev && profile is not ("verdict-small" or "watt-flash"))
+            throw new CliInputException("UnsupportedProfile", "Use an explicit supported decision profile.", 2);
+        bool int8 = false;
+        if (options.TryGetValue("--int8-activations", out var activationMode))
+        {
+            if (profile != "jevos-v4-q4")
+                throw new CliInputException("UnsupportedProfile", "--int8-activations requires --profile jevos-v4-q4.", 2);
+            if (!bool.TryParse(activationMode, out int8))
+                throw new CliInputException("InvalidArgument", "--int8-activations expects true or false.", 2);
+        }
         using var input = ReadInput(Required("--input"));
         var root = input.RootElement;
         string operation = root.GetProperty("operation").GetString() ?? throw new ArgumentException("Operation is required.");
-        bool jev = profile is "jevos-v4" or "jevos-v5";
         if (jev ? operation is not ("choose" or "score" or "noul" or "run" or "run-batch" or "run-prompt" or "run-tokens" or "tokenize") : operation is not ("choose" or "score" or "noul" or "run" or "tokenize"))
             throw new CliInputException("UnsupportedOperation", "Operation is unsupported for the selected profile.", 2);
         var submission = new InferenceSubmissionOptions
@@ -70,6 +80,32 @@ internal static class DecisionCommand
             };
             return await Execute(path, V4.JevOsRuntime.CreateEngineOptions(), V4.JevOsRuntime.Adapter, request,
                 static (m,r) => V4.JevOsRuntime.CreateJevOsInferenceSession(m,r), static (w,v) => JsonSerializer.Serialize(w,v,CliJsonContext.Default.JevV4Output), submission, options, cancellation.Token);
+        }
+        if (profile == "jevos-v4-q4")
+        {
+            var request = operation switch
+            {
+                "tokenize" => Q4.JevOsRequest.TokenizePrompt(Text("text")),
+                "run-batch" => Q4.JevOsRequest.RunBatch(BatchItems()),
+                "run-prompt" => Q4.JevOsRequest.RunPrompt(Text("prompt")),
+                "run-tokens" => Q4.JevOsRequest.RunTokens(root.GetProperty("tokens").EnumerateArray().Select(x => x.GetInt32()).ToArray()),
+                "choose" => Q4.JevOsRequest.Choose(Text("state"), instructions, Strings("candidates")),
+                "score" => Q4.JevOsRequest.Score(Text("state"), instructions, Strings("levels")),
+                _ => Q4.JevOsRequest.Run(Text("state"), instructions)
+            };
+            InferenceSession<Q4.JevOsRequest, Q4.JevOsOutput> CreateSession(LoadedModel model, InferenceRuntime runtime)
+            {
+                if (!int8) return Q4.JevOsRuntime.CreateJevOsInferenceSession(model, runtime);
+                try { return Q4.JevOsRuntime.CreateJevOsInt8InferenceSession(model, runtime, null); }
+                catch (PlatformNotSupportedException error)
+                {
+                    throw new CliInputException(nameof(EngineError.UnsupportedInstructionSet), error.Message,
+                        ExitCodes.For(EngineError.UnsupportedInstructionSet));
+                }
+            }
+            return await Execute(path, Q4.JevOsRuntime.CreateEngineOptions(), Q4.JevOsRuntime.Adapter, request, CreateSession,
+                static (writer, value) => JsonSerializer.Serialize(writer, value, CliJsonContext.Default.JevV4Q4Output),
+                submission, options, cancellation.Token);
         }
         if (profile == "jevos-v5")
         {

@@ -9,7 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
-    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.StbImageSharp/Maomi.LLM.Runtime.Ocr.StbImageSharp.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.Helper/Maomi.LLM.Runtime.Ocr.Helper.csproj" />
     <ProjectReference Include="$(SimdRoot)/src/Sdcb.SimdPaddleOCR/Sdcb.SimdPaddleOCR.csproj" />
   </ItemGroup>
 </Project>

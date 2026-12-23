@@ -23,10 +23,10 @@
     <DefineConstants>$(DefineConstants);BGE_PARITY</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(CheckBgeParity)' == 'true' and '$(UseOnnxPackage)' != 'true'">
-    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.Bge/Maomi.LLM.Runtime.Embedding.Bge.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.Bert/Maomi.LLM.Runtime.Embedding.Bert.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(CheckBgeParity)' == 'true' and '$(UseOnnxPackage)' == 'true'">
-    <PackageReference Include="Maomi.LLM.Runtime.Embedding.Bge" Version="[$(MaomiPackageVersion)]" />
+    <PackageReference Include="Maomi.LLM.Runtime.Embedding.Bert" Version="[$(MaomiPackageVersion)]" />
   </ItemGroup>
   <ItemGroup>
     <None Update="Fixtures/*.onnx" CopyToOutputDirectory="PreserveNewest" />

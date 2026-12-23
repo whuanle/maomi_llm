@@ -25,6 +25,7 @@ using Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
 using Maomi.LLM.Runtime.Models.Translation.M2M100;
 using Maomi.LLM.Runtime.Models.Translation.Plamo;
 using V4 = Maomi.LLM.Runtime.Models.Jev.JevOS.JevOsRuntime;
+using Q4 = Maomi.LLM.Runtime.Models.Jev.JevOS.Q4.JevOsRuntime;
 using V5 = Maomi.LLM.Runtime.Models.Jev.JevOS.V5.JevOsRuntime;
 
 bool survey = args is [_, "--survey", ..];
@@ -60,6 +61,11 @@ foreach (var (name, adapter) in new[] { ("jevembed-kalm-mini", JevEmbedRuntime.Q
 Run("jevos-v4", "jevos-v4/jevos-v4-q8_0.gguf", V4.Adapter,
     m => V4.CreateJevOsSession(m), s => s.Run(evidence, question),
     r => Decision(r.NoLogit, r.YesLogit, r.YesProbability, r.PromptTokens));
+// The default inventory already covers Q4 through the extra-format probe.
+if (selected.Contains("jevos-v4-q4") || (!survey && args.Length == 2))
+    Run("jevos-v4-q4", "jevos-v4/jevos-v4-q4_k_m.gguf", Q4.Adapter,
+        m => Q4.CreateJevOsSession(m), s => s.Run(evidence, question),
+        r => Decision(r.NoLogit, r.YesLogit, r.YesProbability, r.PromptTokens));
 Run("jevos-v5", "jevos-v5/jevos-v5-q8_0.gguf", V5.Adapter,
     m => V5.CreateJevOsSession(m), s => s.Run(evidence, question),
     r => Decision(r.NoLogit, r.YesLogit, r.YesProbability, r.PromptTokens));

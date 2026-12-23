@@ -84,6 +84,7 @@ internal static class OcrRecTests
             finally { inference.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
             Require(loader.Budget.ReservedBytes==0&&loader.Budget.ActiveSessions==0&&loader.CpuScheduler.ActiveCompute==0,"Recognition cleanup.");
         }
+        Batch(context, modelPath, fixtureRoot, cases);
         Lifecycle(context,modelPath,fixtureRoot,cases[0]); DictionaryMutations(context,modelPath);
         TaskLifecycle(context,modelPath,fixtureRoot,cases[0]).GetAwaiter().GetResult();
     }
@@ -107,6 +108,82 @@ internal static class OcrRecTests
     {try{action();throw new InvalidDataException("Expected engine rejection.");}catch(EngineException e){Require(e.Code==code,$"Expected {code}, got {e.Code}.");}}
     private static void Cancel(Action action)
     {try{action();throw new InvalidDataException("Expected cancellation.");}catch(OperationCanceledException){}}
+    private static void Batch(RealAssetContext context, string path, string root, JsonElement[] cases)
+    {
+        var loader = ModuleComposition.CreateLoader(new()
+        {
+            MaxControlledBytes = 256 << 20, MaxCpuConcurrency = 4, MaxSessions = 3
+        });
+        using var model = loader.Load(path);
+        var budget = loader.Budget;
+        long resident = budget.ReservedBytes;
+        Reject(() => model.CreatePpOcrV4RecBatch(4), EngineError.BudgetExceeded);
+        Cancel(() => model.CreatePpOcrV4RecBatch(2, new(true)));
+        try
+        {
+            using var invalid = model.CreatePpOcrV4RecBatch(5);
+            throw new InvalidDataException("Worker count exceeded the CPU budget.");
+        }
+        catch (ArgumentOutOfRangeException) { }
+        Require(budget.ActiveSessions == 0 && budget.ReservedBytes == resident, "Batch construction leaked.");
+
+        var images = new PpOcrV4ImageSnapshot[cases.Length];
+        var expected = new OcrRecResult[cases.Length];
+        using (var single = model.CreatePpOcrV4RecSession())
+        for (int i = 0; i < cases.Length; i++)
+        {
+            var e = cases[i];
+            var raw = File.ReadAllBytes(RealAssetContext.Resolve(root, e.GetProperty("path").GetString()!));
+            var view = new ImageView(raw, e.GetProperty("width").GetInt32(), e.GetProperty("height").GetInt32(),
+                e.GetProperty("stride_bytes").GetInt32(), e.GetProperty("pixel_format").GetString() == "Gray8"
+                    ? ImagePixelFormat.Gray8 : ImagePixelFormat.Rgb24);
+            images[i] = PpOcrV4ImageSnapshot.CopyFrom(in view);
+            expected[i] = single.Run(in view);
+        }
+        using var batch = model.CreatePpOcrV4RecBatch(3);
+        Require(batch.WorkerCount == 3 && budget.ActiveSessions == 3 && batch.Run(Array.Empty<PpOcrV4ImageSnapshot>()).Length == 0,
+            "Batch session count or empty input.");
+        var actual = batch.Run(images);
+        for (int i = 0; i < images.Length; i++)
+            Require(actual[i].Text == expected[i].Text && actual[i].CharacterIds.SequenceEqual(expected[i].CharacterIds)
+                && actual[i].Probabilities.SequenceEqual(expected[i].Probabilities)
+                && actual[i].MeanConfidence == expected[i].MeanConfidence, $"Batch output mismatch at {i}.");
+
+        using var stop = new CancellationTokenSource();
+        Cancel(() => batch.Run(images.Length, (i, token) =>
+        {
+            if (i == 0) stop.Cancel();
+            return images[i].View;
+        }, stop.Token));
+        try
+        {
+            batch.Run(images.Length, (i, _) => i == 1 ? throw new IOException("injected") : images[i].View);
+            throw new InvalidDataException("Batch reader failure was lost.");
+        }
+        catch (IOException e) when (e.Message == "injected") { }
+        Require(loader.CpuScheduler.ActiveCompute == 0 && loader.CpuScheduler.ParallelOperations == 0,
+            "Batch returned before joining workers.");
+        loader.CpuScheduler.Execute(token =>
+        {
+            var nested = batch.Run(images.AsMemory(0, 2), token);
+            Require(nested.Length == 2 && nested[1].Text == expected[1].Text, "Nested batch lost work.");
+        });
+        var seen = new int[images.Length];
+        batch.ForEach(images.Length, (i, _) => images[i].View, (i, result) =>
+        {
+            Interlocked.Increment(ref seen[i]);
+            if (i != 0) return;
+            Reject(() => batch.Run(images), EngineError.SessionBusy);
+            batch.Dispose();
+        });
+        Require(seen.All(n => n == 1), "Concurrent delivery lost or repeated a line.");
+        try { batch.Run(images); throw new InvalidDataException("Batch accepted work after disposal."); }
+        catch (ObjectDisposedException) { }
+        Require(budget.ReservedBytes == resident && budget.ActiveSessions == 0 && loader.CpuScheduler.ActiveCompute == 0,
+            "Batch failed to return reserved resources.");
+        context.Output.WriteLine("PASS ocr-rec batch order=12 formats=2 rollback cancellation recovery nested busy dispose");
+    }
+
     private static void Lifecycle(RealAssetContext context,string path,string root,JsonElement e)
     {
         byte[] raw=File.ReadAllBytes(RealAssetContext.Resolve(root,e.GetProperty("path").GetString()!));

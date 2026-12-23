@@ -1,7 +1,11 @@
 using System.Text.Json;
 using Maomi.LLM.Runtime;
 
+#if JEVOS_Q4
+namespace Maomi.LLM.JevOS.Q4.Tests;
+#else
 namespace Maomi.LLM.JevOS.Tests;
+#endif
 
 // Accepts the real tokenizer/session entry point so the same fixtures can exercise a packaged public consumer.
 internal static class TokenizerTests

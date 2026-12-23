@@ -1,7 +1,13 @@
 using System.Text.Json;
+#if JEVOS_Q4
+using Maomi.LLM.Runtime.Models.Jev.JevOS.Q4;
+
+namespace Maomi.LLM.JevOS.Q4.Tests;
+#else
 using Maomi.LLM.Runtime.Models.Jev.JevOS;
 
 namespace Maomi.LLM.JevOS.Tests;
+#endif
 
 internal static class DecisionTests
 {

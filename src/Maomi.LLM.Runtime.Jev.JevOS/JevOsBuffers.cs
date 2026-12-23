@@ -1,10 +1,6 @@
 using System.Runtime.InteropServices;
 
-#if JEVOS_V5
-namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
-#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
-#endif
 
 internal static class JevOsBuffers
 {
@@ -22,6 +18,15 @@ internal static class JevOsBuffers
         if ((uint)rows > (uint)capacity) throw new ArgumentOutOfRangeException(nameof(rows));
         return MemoryMarshal.Cast<byte, float>(bytes).Slice(capacity * Offsets[slot], rows * Widths[slot]);
     }
-    internal static Span<float> Scores(Span<byte> bytes, int rows) => MemoryMarshal.Cast<byte, float>(bytes).Slice(rows * Width, rows);
+    // Give both the activations and the weight tile a common 32-byte boundary.
+    // Attention uses the tile as its score buffer between projections.
+    internal static unsafe Span<byte> Align(Span<byte> bytes, int rows)
+    {
+        int padding;
+        fixed (byte* start = bytes) padding = (int)(-(nint)start & 31);
+        int size = (rows * Width + TileFloats) * sizeof(float);
+        return bytes.Slice(padding <= bytes.Length - size ? padding : 0, size);
+    }
+    internal static Span<float> Scores(Span<byte> bytes, int rows) => WeightTile(bytes)[..rows];
     internal static Span<float> WeightTile(Span<byte> bytes) => MemoryMarshal.Cast<byte, float>(bytes)[^TileFloats..];
 }

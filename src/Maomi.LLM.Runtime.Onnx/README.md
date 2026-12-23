@@ -20,7 +20,7 @@ session.Run(input, output);
 
 ## 多输入词元图
 
-已验证的两个原始图使用不同的取向量方式。MiniLM 对有效词元做均值池化。BGE-small-en-v1.5 使用 CLS 向量，需按查询或文档选择输入前缀。配合同版本的 Maomi.LLM.Runtime.Embedding.Bge，可使用 `BgeTextProcessor` 从原始文本生成输入并归一化输出。两个包由宿主组合，不相互依赖。
+已验证的两个原始图使用不同的取向量方式。MiniLM 对有效词元做均值池化。BGE-small-en-v1.5 使用 CLS 向量，需按查询或文档选择输入前缀。配合同版本的 `Maomi.LLM.Runtime.Embedding.Bert`，可使用 `BgeTextProcessor` 从原始文本生成输入并归一化输出。两个包由宿主组合，不相互依赖。
 
 以下示例使用 sentence-transformers/all-MiniLM-L6-v2 的原版 `onnx/model.onnx`。先加载一次权重，在创建会话时指定批量大小和序列长度。重复使用同一形状的会话，可省去再次编译的开销。
 

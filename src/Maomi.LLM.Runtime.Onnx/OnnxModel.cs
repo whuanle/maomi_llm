@@ -150,7 +150,10 @@ public sealed class OnnxSession : IDisposable
         if (plan.WorkerBytes(loader) != 0) _work = new(loader.CpuScheduler);
     }
 
-    internal readonly ref struct Request(OnnxSession session, ReadOnlySpan<float> source, Span<float> destination)
+    internal delegate void SigmoidConsumer(ReadOnlySpan<float> logits, Span<float> output, CancellationToken ct);
+
+    internal readonly ref struct Request(OnnxSession session, ReadOnlySpan<float> source, Span<float> destination,
+        SigmoidConsumer? consumer = null)
     {
         private readonly ReadOnlySpan<float> input = source;
         private readonly Span<float> output = destination;
@@ -158,6 +161,18 @@ public sealed class OnnxSession : IDisposable
         {
             ct.ThrowIfCancellationRequested();
             input.CopyTo(session._scratch.AsSpan(session._model.Graph.Offsets[0] / 4, input.Length));
+            if (consumer != null)
+            {
+                // The caller consumes the final Sigmoid inside CPU admission. Keep
+                // all preceding nodes and their original scratch lifetimes intact.
+                var graph = session._model.Graph;
+                int last = graph.Steps.Count - 1;
+                session._plan!.Execute(session._loader.Kernels, session._scratch, ct, last, session._work);
+                int offset = graph.Offsets[graph.Steps[last].Inputs[0]] / sizeof(float);
+                consumer(session._scratch.AsSpan(offset, output.Length), output, ct);
+                ct.ThrowIfCancellationRequested();
+                return;
+            }
             session._plan!.Execute(session._loader.Kernels, session._scratch, ct, work: session._work);
             ct.ThrowIfCancellationRequested();
             session._scratch.AsSpan(session._model.Graph.Offsets[session._model.Graph.Output] / 4,
@@ -166,6 +181,20 @@ public sealed class OnnxSession : IDisposable
     }
 
     public void Run(ReadOnlySpan<float> input, Span<float> output, CancellationToken cancellationToken = default)
+        => RunCore(input, output, null, cancellationToken);
+
+    internal void RunWithSigmoidConsumer(ReadOnlySpan<float> input, Span<float> output,
+        SigmoidConsumer consumer, CancellationToken cancellationToken)
+    {
+        var g = _model.Graph;
+        if (g.Steps.Count == 0 || g.Steps[^1] is not { Operation: nameof(Op.Sigmoid), Inputs: [int id] } end ||
+            end.Output != g.Output || g.Offsets[id] < 0 || g.Tensors[id].Elements != _model.Output.Elements)
+            throw new InvalidOperationException("Expected a terminal Sigmoid with an activation input.");
+        RunCore(input, output, consumer, cancellationToken);
+    }
+
+    private void RunCore(ReadOnlySpan<float> input, Span<float> output,
+        SigmoidConsumer? consumer, CancellationToken cancellationToken)
     {
         int state = Interlocked.CompareExchange(ref _state, 1, 0);
         ObjectDisposedException.ThrowIf(state == 2, this);
@@ -174,7 +203,7 @@ public sealed class OnnxSession : IDisposable
         {
             if (input.Length != _model.Input.Elements || output.Length != _model.Output.Elements)
                 throw new ArgumentException("ONNX input or output size mismatch.");
-            _loader.CpuScheduler.Execute(new Request(this, input, output), static (r, ct) => r.Run(ct), cancellationToken);
+            _loader.CpuScheduler.Execute(new Request(this, input, output, consumer), static (r, ct) => r.Run(ct), cancellationToken);
         }
         finally { Volatile.Write(ref _state, 0); }
     }

@@ -4,14 +4,10 @@ using System.Text;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Formats.Gguf;
 
-#if JEVOS_V5
-namespace Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
-#else
 namespace Maomi.LLM.Runtime.Models.Jev.JevOS;
-#endif
 
 internal sealed class JevOsProfile(GgufTensorInfo[] tensors, string[] tokens, string[] merges, int[] types)
-    : ValidatedModelProfile(tensors, 96 * 1024 * 1024, JevOsBuffers.Bytes + 16 * 1024 * 1024UL)
+    : ValidatedModelProfile(tensors, 96 * 1024 * 1024 + JevOsConstants.HeaderFloats * sizeof(float) + 128, JevOsBuffers.Bytes + 16 * 1024 * 1024UL)
 {
     internal readonly string[] Tokens = tokens, Merges = merges;
     internal readonly int[] Types = types;
@@ -29,17 +25,19 @@ internal sealed class JevOsProfile(GgufTensorInfo[] tensors, string[] tokens, st
         void Invalid(string key) => issues.Add(EngineError.InvalidModelSchema, key, null, $"Expected the frozen JevOS {version} binary tensor profile.");
         if (Text("general.basename") != "jevos" || Text("general.version") != version || Text("jev.prompt_version") != "binary")
         { issues.Add(EngineError.UnsupportedProfile, "jev.prompt_version", null, $"Only JevOS {version} binary decisions are implemented by this package."); return null; }
-        bool mixed = false;
-#if JEVOS_V4
-        mixed = Number("general.file_type", 15);
-#endif
+        if (!Number("general.file_type", 7))
+        {
+            issues.Add(EngineError.UnsupportedProfile, "general.file_type", null,
+                "This package requires JevOS v4 Q8_0.");
+            return null;
+        }
         foreach (var (key, expected) in new (string, uint)[]
         {
             ("llama.block_count", Layers), ("llama.embedding_length", Hidden), ("llama.feed_forward_length", FeedForward),
             ("llama.attention.head_count", Heads), ("llama.attention.head_count_kv", KvHeads),
             ("llama.attention.key_length", HeadWidth), ("llama.attention.value_length", HeadWidth),
             ("llama.vocab_size", Vocab), ("llama.rope.dimension_count", HeadWidth), ("llama.context_length", 131072),
-            ("general.quantization_version", 2), ("general.file_type", mixed ? 15u : 7u), ("tokenizer.ggml.bos_token_id", 0),
+            ("general.quantization_version", 2), ("tokenizer.ggml.bos_token_id", 0),
             ("tokenizer.ggml.eos_token_id", 1), ("tokenizer.ggml.unknown_token_id", 130074), ("tokenizer.ggml.padding_token_id", 1)
         }) if (!Number(key, expected)) Invalid(key);
         if (!Real("llama.rope.freq_base", (float)RopeBase)) Invalid("llama.rope.freq_base");
@@ -53,7 +51,7 @@ internal sealed class JevOsProfile(GgufTensorInfo[] tensors, string[] tokens, st
             if (key.StartsWith("llama.", StringComparison.Ordinal) && !knownLlamaKeys.Contains(key)) Invalid(key);
         foreach (var (key, expected) in new[] { ("tokenizer.ggml.add_bos_token", true), ("tokenizer.ggml.add_sep_token", false) })
             if (!doc.Metadata.TryGetValue(key, out var value) || value.Type != GgufValueType.Bool || (bool)value.Value != expected) Invalid(key);
-        var specs = Specs(mixed);
+        var specs = Specs();
         GgufTensorInfo[] bindings = new GgufTensorInfo[specs.Count];
         if (doc.Tensors.Count != specs.Count || !doc.HasCompleteTensorRanges) Invalid("tensors");
         for (int i = 0; i < specs.Count; i++)
@@ -73,20 +71,18 @@ internal sealed class JevOsProfile(GgufTensorInfo[] tensors, string[] tokens, st
         return issues.Count == before ? new(bindings, tokens!, merges!, types!) : null;
     }
     private sealed record Spec(string Name, uint Type, ulong[] Shape);
-    private static List<Spec> Specs(bool mixed)
+    private static List<Spec> Specs()
     {
-        uint dense = mixed ? 12u : 8u;
+        const uint dense = 8;
         List<Spec> s = [new("token_embd.weight", dense, [Hidden, Vocab]), new("output_norm.weight", 0, [Hidden]), new("output.weight", 8, [Hidden, Vocab])];
         for (int l = 0; l < Layers; l++)
         {
             string p = $"blk.{l}.";
-            // Only these V and down projections are Q6_K in the v4 Q4_K_M release.
-            uint sensitive = mixed && l is 0 or 1 or 4 or 7 or 10 or 13 or 14 or 15 or 16 ? 14u : dense;
             s.AddRange([new(p + "attn_norm.weight", 0, [Hidden]), new(p + "attn_q.weight", dense, [Hidden, Heads * HeadWidth]),
-                new(p + "attn_k.weight", dense, [Hidden, KvHeads * HeadWidth]), new(p + "attn_v.weight", sensitive, [Hidden, KvHeads * HeadWidth]),
+                new(p + "attn_k.weight", dense, [Hidden, KvHeads * HeadWidth]), new(p + "attn_v.weight", dense, [Hidden, KvHeads * HeadWidth]),
                 new(p + "attn_output.weight", dense, [Heads * HeadWidth, Hidden]), new(p + "ffn_norm.weight", 0, [Hidden]),
                 new(p + "ffn_gate.weight", dense, [Hidden, FeedForward]), new(p + "ffn_up.weight", dense, [Hidden, FeedForward]),
-                new(p + "ffn_down.weight", sensitive, [FeedForward, Hidden])]);
+                new(p + "ffn_down.weight", dense, [FeedForward, Hidden])]);
         }
         return s;
     }

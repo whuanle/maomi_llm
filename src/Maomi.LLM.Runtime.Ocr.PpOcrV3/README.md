@@ -1,6 +1,6 @@
 # Maomi.LLM.Runtime.Ocr.PpOcrV3
 
-Use `using var ocr = PpOcrV3Runtime.Load(path);` for a single reusable recognition session. Install `Maomi.LLM.Runtime.Ocr.StbImageSharp` and import `Maomi.LLM.Runtime.Models.Ocr` to call `ocr.Recognize("line.png").Text`.
+Use `using var ocr = PpOcrV3Runtime.Load(path);` for a single reusable recognition session. Install `Maomi.LLM.Runtime.Ocr.Helper` and import `Maomi.LLM.Runtime.Models.Ocr` to call `ocr.Recognize("line.png").Text`.
 
 Native CPU recognition for these exact frozen profiles:
 

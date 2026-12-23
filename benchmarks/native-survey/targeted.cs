@@ -2,9 +2,7 @@
 #:property IsAotCompatible=false
 #:property PublishTrimmed=false
 #:property EnableTrimAnalyzer=false
-#:project ../../src/Maomi.LLM.Runtime.Embedding.Bge/Maomi.LLM.Runtime.Embedding.Bge.csproj
-#:project ../../src/Maomi.LLM.Runtime.Embedding.E5/Maomi.LLM.Runtime.Embedding.E5.csproj
-#:project ../../src/Maomi.LLM.Runtime.Embedding.Gte/Maomi.LLM.Runtime.Embedding.Gte.csproj
+#:project ../../src/Maomi.LLM.Runtime.Embedding.Bert/Maomi.LLM.Runtime.Embedding.Bert.csproj
 #:project ../../src/Maomi.LLM.Runtime.Embedding.MiniLM/Maomi.LLM.Runtime.Embedding.MiniLM.csproj
 #:project ../../src/Maomi.LLM.Runtime.Translation.M2M100/Maomi.LLM.Runtime.Translation.M2M100.csproj
 using System.Diagnostics;

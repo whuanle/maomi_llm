@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PackageId>Maomi.LLM.Image.SkiaSharp</PackageId>
     <Description>SkiaSharp-backed bounded raster decoding for Maomi.LLM.Image.</Description>
     <IsPackable>true</IsPackable>

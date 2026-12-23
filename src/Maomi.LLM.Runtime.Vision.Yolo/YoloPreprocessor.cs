@@ -45,11 +45,10 @@ internal sealed class YoloPreprocessor
         if (image.Pixels.Overlaps(MemoryMarshal.AsBytes(input)))
             throw new ArgumentException("The pixel and model input buffers must not overlap.", nameof(input));
 
-        double scale = modelSize / (double)Math.Max(image.Width, image.Height);
-        int resizedWidth = RoundResizedExtent(image.Width * scale);
-        int resizedHeight = RoundResizedExtent(image.Height * scale);
-        int padLeft = RoundPadding((modelSize - resizedWidth) * 0.5d);
-        int padTop = RoundPadding((modelSize - resizedHeight) * 0.5d);
+        var letterbox = GetLetterbox(image.Width, image.Height, modelSize,
+            out int resizedWidth, out int resizedHeight);
+        int padLeft = letterbox.PadLeft;
+        int padTop = letterbox.PadTop;
 
         Span<HorizontalSample> horizontalSamples = stackalloc HorizontalSample[resizedWidth];
         for (int column = 0; column < resizedWidth; column++)
@@ -89,7 +88,18 @@ internal sealed class YoloPreprocessor
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return new(modelSize, modelSize, scale, padLeft, padTop, image.Width, image.Height);
+        return letterbox;
+    }
+
+    internal static YoloLetterbox GetLetterbox(int width, int height, int modelSize,
+        out int resizedWidth, out int resizedHeight)
+    {
+        double scale = modelSize / (double)Math.Max(width, height);
+        resizedWidth = RoundResizedExtent(width * scale);
+        resizedHeight = RoundResizedExtent(height * scale);
+        return new(modelSize, modelSize, scale,
+            RoundPadding((modelSize - resizedWidth) * 0.5d),
+            RoundPadding((modelSize - resizedHeight) * 0.5d), width, height);
     }
 
     public YoloBox Restore(YoloBox box, in YoloLetterbox letterbox)

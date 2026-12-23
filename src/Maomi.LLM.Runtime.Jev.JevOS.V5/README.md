@@ -18,7 +18,7 @@ separate RoPE positions and attention boundaries. A larger total is split
 between prompts. All answers commit together. No prompt data is retained
 across calls. Choose and Score retain their existing prefix reuse policy.
 
-The CLI accepts the following decision input with either JevOS profile.
+The CLI accepts the following decision input with the `jevos-v5` profile.
 The answer list is in `output.batch`. Single decisions keep their original JSON shape.
 
 ```json
@@ -33,11 +33,11 @@ The answer list is in `output.batch`. Single decisions keep their original JSON 
 
 ## CPU execution
 
-The AVX2/FMA projection computes three token rows and four columns at once. The 4608-wide down projection reuses slices of 768 values while retaining all eight accumulation lanes. FFN workers consume 16 up columns at a time directly in their own gate slice. AVX2 attention groups four keys after prefix transfer, with independent FP64 dot products and a causal limit per query. Short queries retain the original attention path. See the v4 measurements and v5 checks（本地资料）.
+The AVX2/FMA projection computes three token rows and four columns at once. For 12 or more rows, it processes up to 72 rows per block for the 4608-wide down projection and 180 rows for narrower matrices. FFN workers fold 16 up columns into their own gate slice. For 64 or more query rows, four query heads share each K/V load and process blocks of up to 32 rows in descending order of causal length. Each row retains its own causal limit and FP64 accumulation order.
 
-Use `JevOsRuntime.CreateEngineOptions() with { MaxCpuConcurrency = 4 }` to let the session factories use spare CPU permits for large AVX2 Q8_0 projections. Each projection uses at most four threads including the caller. The default budget of one and the standalone `JevOsInferenceProgram(kernels)` constructor keep serial execution.
+`JevOsRuntime.Load` and `CreateEngineOptions()` default to `Math.Min(4, Environment.ProcessorCount)` CPU permits per scheduler. Use `JevOsRuntime.CreateEngineOptions() with { MaxCpuConcurrency = 1 }` with a model loader for serial execution. The session factories borrow spare permits for large projections. A standalone `JevOsInferenceProgram(kernels)` stays serial. On Windows 11 hybrid CPUs the model temporarily prefers performance cores during synchronous compute when the process has unrestricted affinity and the host has no selected CPU sets.
 
-Separate closed **JevOS v5 Q8_0** CPU module. This package does not change the v4 package's accepted models. It uses the same canonical C# tokenizer, numerical forward and Core InferenceProgram implementation in an isolated `Maomi.LLM.Runtime.Models.Jev.JevOS.V5` namespace; build-time generation changes only the namespace, exact version discriminator, version diagnostic text and fixed release asset SHA. No dynamic code loading, legacy sessions per task or external runtime backend.
+This package owns the JevOS v5 Q8_0 tokenizer, model validation, forward pass, attention and projection kernels. Each projection decodes Q8_0 directly.
 
 The GitHub `feder-cr/jev` release `jevos-v5` Q8_0 asset is 942872288 bytes, SHA256 `f20f77d2d49c8863fe23a04c1bd237139182bdc97bd2dfc2275f48ad5e4091fa`. Its independent numerical and task-quality qualification is separate from v4, despite the shared architecture. Initial bounds remain 512 prompt tokens / 32768 UTF-8 bytes, no silent truncation or persistent KV.
 
@@ -57,8 +57,6 @@ await using var session = model.CreateJevOsInferenceSession(runtime);
 var completed = await session.Submit(JevOsRequest.Run("Hello.", "Is this a greeting?")).Completion;
 ```
 
-Synchronous `CreateJevOsSession()` and the six existing method shapes are available in this namespace too; they use the same Core task path. Explicitly register the selected adapter. Core currently admits one adapter per source architecture in a registry, so use separate explicit loaders for v4 and v5; do not register both as `llama` in the same registry.
+Synchronous `CreateJevOsSession()` and the six existing method shapes are available in this namespace too; they use the same Core task path. Explicitly register the selected adapter. Core currently admits one adapter per source architecture in a registry, so use separate explicit loaders for each checkpoint. All three packages use the GGUF architecture `llama`.
 
 Qualification, source-generation manifests, model/Core/package hashes, limitations and shared-load measurements are recorded in `docs/models/community-decision-models-2026-12-09.md`. A successful compile alone is not model qualification. Third-party notices from the canonical tokenizer/protocol accompany this package.
-
-Central integration now registers this module, pins the exact matching Core release, and exposes explicit-profile CLI tasks. Tokenize declares zero workspace and at least 2 MiB input-dependent bounded state; forward retains its bounded scratch. Submission can reject budget before operation construction. See docs/models/community-decision-integration-2026-12-09.md for current package and binary qualification; earlier alpha.1 reports remain historical.

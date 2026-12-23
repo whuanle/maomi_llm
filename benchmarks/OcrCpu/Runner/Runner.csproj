@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsAotCompatible>false</IsAotCompatible>
+    <DefineConstants Condition="'$(OcrNetwork)'=='true'">$(DefineConstants);OCR_NETWORK</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Maomi.LLM.Runtime.Ocr.Helper/Maomi.LLM.Runtime.Ocr.Helper.csproj" />
+    <ProjectReference Include="../../../src/Maomi.LLM.Runtime.Ocr.PpOcrV3/Maomi.LLM.Runtime.Ocr.PpOcrV3.csproj" />
+    <ProjectReference Include="../../../src/Maomi.LLM.Runtime.Ocr.PpOcrV4/Maomi.LLM.Runtime.Ocr.PpOcrV4.csproj" />
+    <ProjectReference Include="../../../src/Maomi.LLM.Runtime.Ocr.PpOcrV5/Maomi.LLM.Runtime.Ocr.PpOcrV5.csproj" />
+    <ProjectReference Include="../../../src/Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
+  </ItemGroup>
+</Project>

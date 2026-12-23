@@ -8,6 +8,8 @@
 
 当前开发重点是 **GGUF 和 Safetensors 原生推理**。下文的 ONNX 实验保留为工程案例，涉及的优化应在实际原生模型上复测后再采用。例如 [RowMean](../src/ModelKernels/RowMean.cs) 由 ONNX 和 Paddle OCR 两个项目按源码引入，每个包独立编译并保留标量回退。GGUF 或 Safetensors 模型可以按需借鉴跨行 SIMD 的计算顺序，无需引入 ONNX 包。详见阶段总结（本地资料）和原实施计划（本地资料）。
 
+针对已有模块的性能调优，可沿用[按模型和量化版本优化 CPU 推理](model-cpu-optimization.md)中的分组方法、逐题复算示例和实验记录模板。
+
 ## 强制开发约束
 
 1. **先做具体模型。** 每项性能改动先指出实际模型、权重文件、输入和瓶颈。在模型包内实现并验证，允许包内保留专用网络、量化块读取、指令选择、线程阈值、内存布局和回退路径。禁止以统一接口为由强制转码、常驻展开权重或增加热路径分派。
@@ -69,7 +71,7 @@ Core 保持单向依赖边界。不要让 Core 引用某个模型包、按模型
 
 第二个实例 BGE-small-en-v1.5（本地资料） 与 MiniLM 的隐藏维度都是 384，两个模型对输出的解释却不同。MiniLM 对有效词元取均值，BGE 取首个词元。接入新图时，先验证原始隐藏状态，再验证句向量和检索排名。保留这两层检查能区分图计算、分词和池化问题。
 
-宿主可以组合 [BgeTextProcessor](../src/Maomi.LLM.Runtime.Embedding.Bge/BgeTextProcessor.cs) 和 ONNX 会话。前者只读固定词表，复用 [BERT WordPiece](../src/Maomi.LLM.Runtime.Embedding.Bert/BertWordPieceTokenizer.cs) 与原生 BGE 的检索前缀规则。它按行填充三个调用方缓冲区，并用显式掩码区分文本中的字面量 `[PAD]` 与右侧补齐。ONNX 包只处理具名张量，BGE 和 ONNX 包互不依赖。宿主按每个会话的批量和长度预分配数组，处理完毕后分行取出 CLS 向量并归一化。
+宿主可以组合 [BgeTextProcessor](../src/Maomi.LLM.Runtime.Embedding.Bert/Families/Bge/BgeTextProcessor.cs) 和 ONNX 会话。前者只读固定词表，复用 [BERT WordPiece](../src/Maomi.LLM.Runtime.Embedding.Bert/BertWordPieceTokenizer.cs) 与原生 BGE 的检索前缀规则。它按行填充三个调用方缓冲区，并用显式掩码区分文本中的字面量 `[PAD]` 与右侧补齐。ONNX 包只处理具名张量，BGE 和 ONNX 包互不依赖。宿主按每个会话的批量和长度预分配数组，处理完毕后分行取出 CLS 向量并归一化。
 
 对这类动态输入，可以把权重、形状和单次请求分开管理。模型持有不可变权重。会话按具体形状编译一次并复用工作区，宿主可按常见长度复用会话，限制总数和总预算。每次请求只绑定值。图编译器保留类型信息，索引在进入四字节工作区时检查范围并保留整数位模式，仅显式 Cast 执行数值转换。
 

@@ -12,7 +12,12 @@ public static class VerdictSmallRuntime
     private static readonly VerdictSmallAdapter Instance = new();
     public static ModelAdapter Adapter => Instance;
     public static string ModelSha256 => VerdictSmallDefinition.ModelSha256;
-    public static EngineOptions CreateEngineOptions() => new() { MaxControlledBytes = 2L * 1024 * 1024 * 1024, MaxSessions = 4 };
+    public static EngineOptions CreateEngineOptions() => new()
+    {
+        MaxControlledBytes = 2L * 1024 * 1024 * 1024,
+        MaxSessions = 4,
+        MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount)
+    };
     public static InferenceSession<DecisionWork, DecisionOutput> CreateVerdictSmallInferenceSession(this LoadedModel model, InferenceRuntime runtime, InferenceSessionOptions? options = null)
     {
         if (options?.KvCacheLayout is not null) throw new ArgumentException("Verdict Small has no persistent KV.", nameof(options));

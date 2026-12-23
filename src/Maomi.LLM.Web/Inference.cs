@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Models.Decision;
 using Maomi.LLM.Runtime.Models.Decision.VerdictSmall;
@@ -15,6 +16,7 @@ using Maomi.LLM.Runtime.Models.Embedding.MultilingualMiniLM;
 using Maomi.LLM.Runtime.Models.Embedding.Nomic;
 using Maomi.LLM.Runtime.Models.Ocr;
 using Maomi.LLM.Runtime.Models.Ocr.Indra;
+using Maomi.LLM.Runtime.Models.Ocr.Pleias;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV5;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
 using Maomi.LLM.Runtime.Models.Translation.Hunyuan;
@@ -24,6 +26,7 @@ using Maomi.LLM.Runtime.Models.Translation.Plamo;
 using Maomi.LLM.Runtime.Models.Translation.QingYi;
 using Maomi.LLM.Runtime.Models.Vision.Yolo;
 using V4 = Maomi.LLM.Runtime.Models.Jev.JevOS;
+using Q4 = Maomi.LLM.Runtime.Models.Jev.JevOS.Q4;
 using V5 = Maomi.LLM.Runtime.Models.Jev.JevOS.V5;
 
 namespace Maomi.LLM.Web;
@@ -49,11 +52,14 @@ internal sealed record Adapter(string Task, Func<string, CancellationToken, obje
         "hy-mt3-1.8b" => new("translations", HunyuanTranslationRuntime.Load),
         "plamo-3-translate-0.8b" => new("translations", PlamoTranslationRuntime.Load),
         "small100" => new("translations", M2M100TranslationRuntime.Load),
-        "jevos-v4" or "jevos-v4-q4" => new("decisions", V4.JevOsRuntime.Load),
+        "jevos-v4" => new("decisions", V4.JevOsRuntime.Load),
+        "jevos-v4-q4" => new("decisions", Q4.JevOsRuntime.Load),
         "jevos-v5" => new("decisions", V5.JevOsRuntime.Load),
         "verdict-small" => new("classifications", VerdictSmallRuntime.Load),
         "watt-flash-0.1" => new("classifications", WattFlashRuntime.Load),
         "indra-ocr" => new("ocr/document", IndraRuntime.Load, "ocr/line", "ocr/detect"),
+        "pleias-ocr" or "pleias-ocr-extended" =>
+            new("ocr/document", (p, t) => PleiasRuntime.Load(p, cancellationToken: t)),
         "pp-ocrv5-mobile-rec-safetensors" => new("ocr/line", PpOcrV5Runtime.Load),
         "pp-ocrv6-tiny-det-onnx" or "pp-ocrv6-small-det-onnx" =>
             new("ocr/detect", (p, t) => PpOcrV6Runtime.LoadDetector(p, cancellationToken: t)),
@@ -74,7 +80,7 @@ public sealed record Classification(string Label, double Confidence);
 public sealed record DecisionRequest(string Model, string Evidence, string Question);
 public sealed record Decision(bool Answer, double YesProbability);
 public sealed record ImageRequest(string Model, byte[] Image);
-public sealed record DocumentResult(string Text, string Termination);
+public sealed record DocumentResult(string Text, string Termination, string? Markdown = null, JsonElement? Document = null);
 public sealed record Line(string Text, float Confidence);
 public sealed record YoloDetectRequest(string Model, string Image, float? Confidence = null, float? Iou = null);
 public sealed record YoloDetectionResponse(YoloBox[] Boxes);
@@ -128,19 +134,24 @@ internal static class Inference
                     var result = V4.JevOsRuntime.Run(v4, evidence, question, ct);
                     return new Decision(result.Answer, result.YesProbability);
                 }
+                if (m is ModelHandle<Q4.JevOsSession> q4)
+                {
+                    var result = Q4.JevOsRuntime.Run(q4, evidence, question, ct);
+                    return new Decision(result.Answer, result.YesProbability);
+                }
                 var answer = V5.JevOsRuntime.Run((ModelHandle<V5.JevOsSession>)m, evidence, question, ct);
                 return new Decision(answer.Answer, answer.YesProbability);
             })).Produces<Decision>().WithSummary("根据证据回答是非问题");
 
-        api.MapPost("/ocr/line", (ImageRequest request, ModelService models, CancellationToken ct) =>
-            models.Run(request.Model, "ocr/line", ct, m =>
+        api.MapPost("/ocr/line", (ImageRequest request, ModelService models, HttpContext context, CancellationToken ct) =>
+            models.RunOcr(request.Model, "ocr/line", context, m =>
             {
                 var line = ((IOcrRecognitionSession)m).Recognize(Decode(request, ct), ct);
                 return new Line(line.Text, line.MeanConfidence);
-            })).Produces<Line>().WithSummary("识别单行文字，image 为图片的 Base64 编码");
+            })).Produces<Line>().Produces(429).Produces(504).WithSummary("识别单行文字，image 为图片的 Base64 编码");
 
-        api.MapPost("/ocr/detect", (ImageRequest request, ModelService models, CancellationToken ct) =>
-            models.Run(request.Model, "ocr/detect", ct, m =>
+        api.MapPost("/ocr/detect", (ImageRequest request, ModelService models, HttpContext context, CancellationToken ct) =>
+            models.RunOcr(request.Model, "ocr/detect", context, m =>
             {
                 var image = Decode(request, ct);
                 if (m is IndraReader indra)
@@ -148,12 +159,17 @@ internal static class Inference
                         .Select(b => new PpOcrV6Box(b.X, b.Y, b.Width, b.Height, b.Score)).ToArray();
                 return ((PpOcrV6Detector)m).Detect(image.AsView(), ct).ToArray();
             }))
-            .Produces<PpOcrV6Box[]>().WithSummary("检测文字区域，返回原图像素坐标");
+            .Produces<PpOcrV6Box[]>().Produces(429).Produces(504).WithSummary("检测文字区域，返回原图像素坐标");
 
         api.MapPost("/ocr/document", (ImageRequest request, ModelService models, CancellationToken ct) =>
             models.Run(request.Model, "ocr/document", ct, m =>
             {
                 var image = Decode(request, ct);
+                if (m is PleiasReader pleias)
+                {
+                    var result = pleias.Recognize(image.AsView(), cancellationToken: ct);
+                    return new DocumentResult(result.Markdown, "Completed", result.Markdown, result.Document);
+                }
                 var lines = ((IndraReader)m).RecognizePage(image.AsView(), ct);
                 return new DocumentResult(string.Join("\n", lines.Select(l => l.Result.Text)), "Completed");
             })).Produces<DocumentResult>().WithSummary("整页识别");

@@ -1,6 +1,6 @@
 # Maomi.LLM.Runtime.Decision.WattFlash
 
-With `EngineOptions.MaxCpuConcurrency` above one, the session factories let AVX2 projections of at least nine rows borrow spare CPU permits. Up to four workers including the caller share the mapped weights and write separate token rows. Constructing `WattFlashProgram` directly from a kernel dispatch keeps the original serial policy. See the single-request and four-session results（本地资料）.
+`WattFlashRuntime.Load` and `CreateEngineOptions()` default to `Math.Min(4, Environment.ProcessorCount)` CPU permits per scheduler. Use `WattFlashRuntime.CreateEngineOptions() with { MaxCpuConcurrency = 1 }` with a model loader for serial execution. The session factories borrow spare permits for large projections. A standalone `WattFlashProgram(kernels)` stays serial. On Windows 11 hybrid CPUs the model temporarily prefers performance cores during synchronous compute when the process has unrestricted affinity and the host has no selected CPU sets.
 
 Closed pure C# CPU decision module for `zaitlabs/watt-flash-0.1`, revision `d49a3a880b0201b325f2d2299d4c36ffc8735477`: 22-layer, 384-wide ModernBERT/mmBERT with alternating global/local attention, split-half RoPE, gated GELU MLP and learned marker scorer. It does not generate text.
 
@@ -29,7 +29,7 @@ Synchronous `CreateWattFlashSession()` uses the same program. A request is packe
 
 The model accepts up to 8192 packed tokens, 32768 UTF-8 bytes of state and a 256 KiB retained request. Limits are 8 questions, 26 choice options and 10 levels. Clipping to the first 256 instruction tokens and first 64 option tokens remains visible in `TruncatedFields`.
 
-For AVX2 inputs of at least 16 tokens, the module packs one head at a time into the normalized input buffer after QKV projection. It reuses the state rows across questions and limits each local query to the inclusive radius of 64. Small inputs, noncanonical layouts and scalar CPUs use Core `SegmentAttention`. Neither path retains an attention matrix across layers.
+AVX2/FMA projections split output columns and reuse decoded BF16 weights across token rows. The first half of the MLP projection applies GELU directly. For at least 16 tokens, AVX2 attention can process three head pairs in parallel using the retired QKV storage. With four available workers and at least 128 tokens, each worker handles one full head and half of another head's query rows. Both halves use all eligible keys and values. The serial kernel packs one head in the normalization buffer. Each question attends to its own segment and the state, with an inclusive radius of 64 in local layers. At 96 rows and above, residual addition and layer normalization can share 16-row blocks across available workers.
 
 Workspace is declared from a conservative input bound and capped at 100,696,064 bytes. The MLP compacts its gated output into consumed input rows with a 4,608-byte stack buffer. When supplying a runtime for long requests, size `MaxWorkspaceBytes` from `new WattFlashProgram(model.Kernels).WorkspaceBytes` and allow 32 MiB of operation state. The synchronous facade already admits this size. The legacy ten-block estimate remains a safe upper bound. Tokenize uses zero workspace and at least 2 MiB of input-dependent state.
 

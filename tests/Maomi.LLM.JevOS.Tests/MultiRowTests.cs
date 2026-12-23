@@ -2,7 +2,6 @@ using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics.X86;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels;
-using Maomi.LLM.Runtime.Models;
 using Maomi.LLM.Runtime.Models.Jev.JevOS;
 
 namespace Maomi.LLM.JevOS.Tests;
