@@ -1,0 +1,70 @@
+{
+  "adapter": {
+    "win": 3000,
+    "amd": 3000
+  },
+  "http": {
+    "http-win": {
+      "200": 5715,
+      "429": 1485,
+      "verified": 5400
+    },
+    "http-win-mixed": {
+      "200": 1200,
+      "verified": 1200,
+      "videos": 12
+    },
+    "http-multi": {
+      "200": 600,
+      "verified": 600
+    },
+    "http-pair": {
+      "200": 600,
+      "verified": 600,
+      "videos": 12
+    },
+    "http-web-aot3": {
+      "200": 8,
+      "verified": 8,
+      "videos": 1
+    },
+    "http-verified": {
+      "200": 5400,
+      "verified": 5400
+    },
+    "http-verified-mixed": {
+      "200": 1200,
+      "verified": 1200,
+      "videos": 12
+    },
+    "http-overload": {
+      "200": 292,
+      "429": 1148,
+      "verified": 292
+    },
+    "http-linux-aot": {
+      "200": 8,
+      "verified": 8,
+      "videos": 1
+    }
+  },
+  "win_release_matches": 3000,
+  "amd_release_matches": 3000,
+  "AP": {
+    "baseline/full": 0.3670871063013682,
+    "ort-full": 0.3670873934303044,
+    "final-full": 0.36708764035017016,
+    "accept-full": 0.36708764035017016,
+    "win-check/adapter-c4-w4-r0": 0.36708764035017016
+  },
+  "image": {
+    "images": 3859,
+    "yolo_inputs": 3827
+  },
+  "video": {
+    "cameras": 975,
+    "sustained-cameras": 192,
+    "cpu-sweep-cameras": 681,
+    "multi-soak-cameras": 12
+  }
+}

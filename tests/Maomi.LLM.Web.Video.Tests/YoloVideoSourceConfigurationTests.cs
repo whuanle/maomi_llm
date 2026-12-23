@@ -58,10 +58,7 @@ internal static class YoloVideoSourceConfigurationTests
             ValidConfiguration().Replace("\"model\": \"yolo11n\"", "\"model\": \"\"", StringComparison.Ordinal),
             "missing model");
         ExpectInvalid(root, ref sequence,
-            ValidConfiguration().Replace(
-                "\n  ]\n}",
-                ",\n    " + SourceObject() + "\n  ]\n}",
-                StringComparison.Ordinal),
+            "{\"sources\":[" + SourceObject() + "," + SourceObject() + "]}",
             "duplicate source ID");
 
         foreach (string uri in new[]

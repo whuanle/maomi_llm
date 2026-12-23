@@ -117,6 +117,21 @@ public interface IYoloVideoSource : IAsyncDisposable
         CancellationToken cancellationToken = default);
 }
 
+// Native decoders can inspect a decoded frame before renting an RGB owner. The
+// source holds the AVFrame reference through admission, and releases it on every exit.
+internal interface IDecodedVideoSource
+{
+    ValueTask<YoloVideoReadResult> ReadAsync(
+        IVideoFrameAdmission admission, CancellationToken cancellationToken);
+}
+
+internal interface IVideoFrameAdmission
+{
+    bool SkipPresentationFrame(in YoloVideoFrameInfo info);
+    YoloVideoGeometry RequestedGeometry { get; }
+    ValueTask ReserveAsync(YoloVideoGeometry geometry, CancellationToken sourceDisposal);
+}
+
 public enum YoloVideoSourceError
 {
     InvalidArgument,

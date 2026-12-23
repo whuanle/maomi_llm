@@ -42,6 +42,21 @@
     <ProjectReference Include="../Maomi.LLM.Runtime.Vision.Yolo.Media/Maomi.LLM.Runtime.Vision.Yolo.Media.csproj" />
     <InternalsVisibleTo Include="Maomi.LLM.Web.Video.Tests" />
   </ItemGroup>
+  <!-- Project references do not import the NuGet buildTransitive assets.
+       Use the same allowlist and directory layout as the packaged consumer. -->
+  <Import Project="../Maomi.LLM.Runtime.Vision.Video.FFmpeg/buildTransitive/Maomi.LLM.Runtime.Vision.Video.FFmpeg.targets" />
+  <!-- RID-less builds also put Skia assets under runtimes. The FFmpeg verifier
+       requires exactly its manifest and five libraries in a private directory. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == '' And ('$(NETCoreSdkRuntimeIdentifier)' == 'win-x64' Or '$(NETCoreSdkRuntimeIdentifier)' == 'linux-x64')">
+    <_FfmpegFile Include="FFMPEG-VENDOR-MANIFEST.json" />
+    <_FfmpegFile Include="avformat-61.dll;avcodec-61.dll;avutil-59.dll;swscale-8.dll;swresample-5.dll"
+                 Condition="'$(NETCoreSdkRuntimeIdentifier)' == 'win-x64'" />
+    <_FfmpegFile Include="libavformat.so.61;libavcodec.so.61;libavutil.so.59;libswscale.so.8;libswresample.so.5"
+                 Condition="'$(NETCoreSdkRuntimeIdentifier)' == 'linux-x64'" />
+    <None Include="@(_FfmpegFile->'../Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/$(NETCoreSdkRuntimeIdentifier)/native/%(Identity)')"
+          Link="ffmpeg/runtimes/$(NETCoreSdkRuntimeIdentifier)/native/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- Publish separately so the server RID and Native AOT flags never reach the browser SDK. -->
   <Target Name="PublishConsole" AfterTargets="Publish">
     <MakeDir Directories="$(PublishDir)data" />

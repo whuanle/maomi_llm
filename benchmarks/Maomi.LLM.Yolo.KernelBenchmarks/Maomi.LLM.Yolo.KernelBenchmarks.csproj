@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
+  </ItemGroup>
+</Project>

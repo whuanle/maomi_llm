@@ -185,6 +185,7 @@ internal static class Inference
 
         api.MapPost("/vision/detect", (YoloDetectRequest request, YoloModelService models, CancellationToken ct) =>
             models.Detect(request, ct))
+            .WithMetadata(new YoloImageAdmission())
             .Produces<YoloDetectionResponse>().Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound).Produces<ApiError>(StatusCodes.Status409Conflict)
             .Produces(StatusCodes.Status429TooManyRequests)

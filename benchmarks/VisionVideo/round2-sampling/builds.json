@@ -1,0 +1,32 @@
+{
+  "control": {
+    "Maomi.LLM.Image.dll": "71f3409782eddb14f6cd5e94f69036be00e5e5368e45753efbf368878d1e237d",
+    "Maomi.LLM.Runtime.dll": "d82cfb32fb94ad02e9edc857c0f548061c7ca6f914ce235c2dabe4ca7c5da09f",
+    "Maomi.LLM.Runtime.Onnx.dll": "5573169e9e990f28a1673a4754c845920deb5566c2cf68358b4d21eb6c047d9f",
+    "Maomi.LLM.Runtime.Vision.Video.dll": "3311683c239f979394380fd8bf4cfddf73f03900654c7a1b5b4e83c727789823",
+    "Maomi.LLM.Runtime.Vision.Video.FFmpeg.dll": "ca31bd1f97d52bfe6e2b4b946b9ee099a6a720e28ab2b9b4d412b75169890968",
+    "Maomi.LLM.Runtime.Vision.Yolo.dll": "580934ebb3d82ea912161084de9b9cfbd9d7209051c24d0c5baac5a9592bc090",
+    "Maomi.LLM.VisionVideo.dll": "89264749a1cf36f190c0a4917b22fcc4534bcaf154edfa25984dbb018b97bb27"
+  },
+  "candidate": {
+    "Maomi.LLM.Image.dll": "71f3409782eddb14f6cd5e94f69036be00e5e5368e45753efbf368878d1e237d",
+    "Maomi.LLM.Runtime.dll": "d82cfb32fb94ad02e9edc857c0f548061c7ca6f914ce235c2dabe4ca7c5da09f",
+    "Maomi.LLM.Runtime.Onnx.dll": "5573169e9e990f28a1673a4754c845920deb5566c2cf68358b4d21eb6c047d9f",
+    "Maomi.LLM.Runtime.Vision.Video.dll": "3168b86d938b73e7acd9f6ac7c479b0d6e127a2be8924df11e70db66db6ff2cf",
+    "Maomi.LLM.Runtime.Vision.Video.FFmpeg.dll": "d7c2db93e3431bf0ed8c953743a95c6de37dc919eb0a6e1061931754ebbeb808",
+    "Maomi.LLM.Runtime.Vision.Yolo.dll": "580934ebb3d82ea912161084de9b9cfbd9d7209051c24d0c5baac5a9592bc090",
+    "Maomi.LLM.VisionVideo.dll": "89264749a1cf36f190c0a4917b22fcc4534bcaf154edfa25984dbb018b97bb27"
+  },
+  "clips": {
+    "02": "dfaad2f2f0d71ad2e5c16a71eb3530706a3f4371877478eaa73057c1e7efec01",
+    "03": "20dbde98ddee40cbbdd780fa05b19f4d594818930d07155ba173ecfe2f2fc107",
+    "04": "5fb77efb7816cf4b6f6dbe811b35b80f31cfb2a26e6972ec25813bff5dc590df",
+    "11": "0e5df9ae07f717318ef8e51adad370880aa70e05a4de072554e82d77da3c55e6"
+  },
+  "model": "a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d",
+  "environment": {
+    "DOTNET_TieredCompilation": "0",
+    "mask": "f0000",
+    "DOTNET_PROCESSOR_COUNT": 4
+  }
+}

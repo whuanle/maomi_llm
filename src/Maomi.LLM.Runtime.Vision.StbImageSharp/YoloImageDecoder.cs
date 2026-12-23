@@ -81,7 +81,7 @@ internal static class YoloImageDecoder
         }
     }
 
-    private static ImageDecodeOptions DecodeOptions { get; } = new()
+    internal static ImageDecodeOptions DecodeOptions { get; } = new()
     {
         MaximumEncodedBytes = MaximumEncodedBytes,
         MaximumWidth = MaximumDimension,
@@ -89,7 +89,7 @@ internal static class YoloImageDecoder
         MaximumDecodedBytes = MaximumDecodedBytes,
     };
 
-    private static void RejectEncodedLength(long length)
+    internal static void RejectEncodedLength(long length)
     {
         if (length > MaximumEncodedBytes)
             throw new InvalidDataException("Encoded image payload exceeds 4 MiB.");

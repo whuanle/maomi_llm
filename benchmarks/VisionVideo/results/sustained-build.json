@@ -1,0 +1,10 @@
+{
+  "Maomi.LLM.Image.dll": "0742662db8b757f166572f62a90c0988628c471e8ebe7007f6f2cfd0cbe91a15",
+  "Maomi.LLM.Runtime.Onnx.dll": "ea9e5fd86057c0d0f9a053d6e1008b9ac37f4512ba1211158528d6c3db08f793",
+  "Maomi.LLM.Runtime.Vision.Video.FFmpeg.dll": "68ccc985cf99a5f7d8eed03b1982d283e2ec57f0b896cac26f93548adc36a8f8",
+  "Maomi.LLM.Runtime.Vision.Video.dll": "4e661cec93b797b25ca9d709a33e79c525beaf9bf9db41aaee2e00d6f58d7386",
+  "Maomi.LLM.Runtime.Vision.Yolo.dll": "0733bfa2bc84d3a82ef525243b0e9144ea46a3f1d3ca89e3218540fc68c21968",
+  "Maomi.LLM.Runtime.dll": "abfa7e1b6bba8dddcf625c1b33543015669b52ba92b9b11b1356e643d332fe0b",
+  "Maomi.LLM.VisionVideo.dll": "e86e09a3e110aa3fd6f987927b8dfc0af9895ca2a95fa95e6327920b278e236f",
+  "DOTNET_TieredCompilation": "0"
+}

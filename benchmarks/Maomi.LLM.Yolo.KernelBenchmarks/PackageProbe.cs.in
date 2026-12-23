@@ -1,0 +1,72 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics.X86;
+using System.Text.Json;
+using Maomi.LLM.Runtime.Memory;
+using Maomi.LLM.Runtime.Models.Vision.Yolo;
+
+bool direct = args is [_, _, _, _, "--direct"];
+if (args.Length != 4 && !direct)
+    throw new ArgumentException("Expected model-dir acceptance.json bus.input zidane.input [--direct]");
+
+using var manifest = JsonDocument.Parse(File.ReadAllBytes(args[1]));
+var cases = manifest.RootElement.GetProperty("cases");
+var tolerance = manifest.RootElement.GetProperty("tolerances");
+var settings = manifest.RootElement.GetProperty("options");
+var options = new YoloOptions
+{
+    ConfidenceThreshold = settings.GetProperty("confidenceThreshold").GetSingle(),
+    IouThreshold = settings.GetProperty("iouThreshold").GetSingle(),
+    MaxDetections = settings.GetProperty("maxDetections").GetInt32(),
+};
+var budget = new MemoryBudget((direct ? 40L : 512L) << 20, 2, 2);
+using var scheduler = budget.CpuScheduler;
+var secondBudget = direct ? new MemoryBudget(40L << 20, 2, 2) : null;
+using var secondScheduler = secondBudget?.CpuScheduler;
+Console.WriteLine($"{RuntimeInformation.FrameworkDescription} {RuntimeInformation.RuntimeIdentifier} dynamic={RuntimeFeature.IsDynamicCodeSupported} SSE2={Sse2.IsSupported} AVX2={Avx2.IsSupported} FMA={Fma.IsSupported}");
+using (var shared = YoloRuntime.LoadShared(args[0], budget))
+using (var standalone = secondBudget is null ? YoloRuntime.Load(args[0]) : YoloRuntime.LoadShared(args[0], secondBudget))
+using (var session = shared.CreateSession())
+using (var independent = standalone.CreateSession())
+{
+    Console.WriteLine($"reserved={budget.ReservedBytes} highwater={budget.HighWaterBytes}");
+    long expectedBytes = direct ? 40_548_515 : Sse2.IsSupported ? 46_161_059 : 53_538_915;
+    if (budget.ReservedBytes != expectedBytes)
+        throw new InvalidOperationException("Unexpected fixture weights and workspace budget.");
+    for (int i = 0; i < cases.GetArrayLength(); i++)
+    {
+        var sample = cases[i];
+        int width = sample.GetProperty("width").GetInt32();
+        int height = sample.GetProperty("height").GetInt32();
+        var expected = sample.GetProperty("boxes");
+        var tensor = MemoryMarshal.Cast<byte, float>(File.ReadAllBytes(args[i + 2]));
+        var boxes = session.DetectNchw(tensor, width, height, options);
+        if (boxes.Length != expected.GetArrayLength() ||
+            !boxes.AsSpan().SequenceEqual(independent.DetectNchw(tensor, width, height, options)) ||
+            !boxes.AsSpan().SequenceEqual(session.DetectNchw(tensor, width, height, options)))
+            throw new InvalidDataException("Unexpected count or inconsistent detections.");
+        float coordinateError = 0, scoreError = 0;
+        for (int j = 0; j < boxes.Length; j++)
+        {
+            var reference = expected[j];
+            var box = boxes[j];
+            if (box.ClassId != reference.GetProperty("classId").GetInt32() ||
+                box.ClassName != reference.GetProperty("className").GetString())
+                throw new InvalidDataException("Unexpected class or detection order.");
+            float Error(string field, float value) => MathF.Abs(value - reference.GetProperty(field).GetSingle());
+            coordinateError = MathF.Max(coordinateError, MathF.Max(
+                MathF.Max(Error("x", box.X), Error("y", box.Y)),
+                MathF.Max(Error("width", box.Width), Error("height", box.Height))));
+            scoreError = MathF.Max(scoreError, Error("confidence", box.Confidence));
+            Console.WriteLine(box);
+        }
+        Console.WriteLine($"case={i} count={boxes.Length} coord_max={coordinateError:R} score_max={scoreError:R}");
+        if (!(coordinateError <= tolerance.GetProperty("coordinate").GetSingle()) ||
+            !(scoreError <= tolerance.GetProperty("confidence").GetSingle()))
+            throw new InvalidDataException("Detection tolerance exceeded.");
+    }
+}
+if (budget.ReservedBytes != 0 || budget.ActiveSessions != 0 ||
+    secondBudget is { ReservedBytes: not 0 } or { ActiveSessions: not 0 })
+    throw new InvalidOperationException("Budget leak.");
+Console.WriteLine("PASS independent NuGet consumer");

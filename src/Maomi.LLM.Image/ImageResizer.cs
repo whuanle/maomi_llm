@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 
@@ -81,25 +82,59 @@ public static partial class ImageResizer
         }
     }
 
+    [StructLayout(LayoutKind.Sequential, Size = 3)]
+    private struct PackedRgb { }
+
     private static void ResizeNearest(in ImageView source, Span<byte> destination,
         int destinationStride, int width, int height, CancellationToken cancellationToken)
     {
-        int step = source.BytesPerPixel;
+        switch (source.BytesPerPixel)
+        {
+            case 1:
+                ResizeNearestPixels<byte>(in source, destination, destinationStride, width, height, cancellationToken);
+                break;
+            case 3:
+                ResizeNearestPixels<PackedRgb>(in source, destination, destinationStride, width, height, cancellationToken);
+                break;
+            case 4:
+                ResizeNearestPixels<uint>(in source, destination, destinationStride, width, height, cancellationToken);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(source));
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void ResizeNearestPixels<T>(in ImageView source, Span<byte> destination,
+        int destinationStride, int width, int height, CancellationToken cancellationToken)
+        where T : unmanaged
+    {
+        int rowBytes = width * Unsafe.SizeOf<T>();
+        int sourceBytes = source.Width * Unsafe.SizeOf<T>();
         int[] horizontal = ArrayPool<int>.Shared.Rent(width);
         try
         {
             for (int x = 0; x < width; x++)
                 horizontal[x] = Math.Clamp((int)Math.Floor((x + 0.5d) * source.Width / width),
-                    0, source.Width - 1) * step;
+                    0, source.Width - 1);
+            int previous = -1;
             for (int y = 0; y < height; y++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 int sourceY = Math.Clamp((int)Math.Floor((y + 0.5d) * source.Height / height),
                     0, source.Height - 1);
-                ReadOnlySpan<byte> inputRow = source.Pixels.Slice(sourceY * source.StrideBytes);
-                Span<byte> outputRow = destination.Slice(y * destinationStride);
+                Span<byte> output = destination.Slice(y * destinationStride, rowBytes);
+                if (sourceY == previous)
+                {
+                    destination.Slice((y - 1) * destinationStride, rowBytes).CopyTo(output);
+                    continue;
+                }
+                previous = sourceY;
+                var input = source.Pixels.Slice(sourceY * source.StrideBytes, sourceBytes);
+                var inputPixels = MemoryMarshal.Cast<byte, T>(input);
+                var outputPixels = MemoryMarshal.Cast<byte, T>(output);
                 for (int x = 0; x < width; x++)
-                    inputRow.Slice(horizontal[x], step).CopyTo(outputRow.Slice(x * step, step));
+                    outputPixels[x] = inputPixels[horizontal[x]];
             }
         }
         finally
@@ -135,7 +170,8 @@ public static partial class ImageResizer
                 try
                 {
                     if (tensor.Enabled)
-                        plan = PreparePlanar(in source, horizontal.AsSpan(0, width), cancellationToken);
+                        plan = PreparePlanar(in source, horizontal.AsSpan(0, width), cancellationToken,
+                            tensor.KnownOpaque);
                     ResizeBilinearPacked24Cached(in source, destination, destinationStride, width,
                         height, horizontal, intermediate, cancellationToken, tensor, plan);
                 }
@@ -292,7 +328,7 @@ public static partial class ImageResizer
                 {
                     ResizeHorizontalPacked24Row(in source, topRow, horizontal, width,
                         intermediate.AsSpan(firstOffset, rowValues), tensor.Background,
-                        vectorHorizontal, plan);
+                        vectorHorizontal, plan, tensor.KnownOpaque);
                     firstRow = topRow;
                 }
             }
@@ -307,7 +343,7 @@ public static partial class ImageResizer
                 {
                     ResizeHorizontalPacked24Row(in source, bottomRow, horizontal, width,
                         intermediate.AsSpan(secondOffset, rowValues), tensor.Background,
-                        vectorHorizontal, plan);
+                        vectorHorizontal, plan, tensor.KnownOpaque);
                     secondRow = bottomRow;
                 }
             }
@@ -379,14 +415,14 @@ public static partial class ImageResizer
 
     private static void ResizeHorizontalPacked24Row(in ImageView source, int row,
         ReadOnlySpan<BilinearSample> horizontal, int width, Span<double> destination,
-        ImageConversionOptions background, bool vectorHorizontal, PlanarSample[]? plan)
+        ImageConversionOptions background, bool vectorHorizontal, PlanarSample[]? plan, bool knownOpaque)
     {
         ReadOnlySpan<byte> input = source.Pixels.Slice(row * source.StrideBytes,
             source.Width * source.BytesPerPixel);
         if (plan is not null)
             HorizontalPlanar(input, plan.AsSpan(0, (width + PlanarLanes - 1) / PlanarLanes),
-                width, destination);
-        else if (source.BytesPerPixel == 4 && !ImageConverter.IsRowOpaque(input, 3))
+                width, destination, source.Width);
+        else if (!knownOpaque && source.BytesPerPixel == 4 && !ImageConverter.IsRowOpaque(input, 3))
             InterpolateWithAlpha(input, horizontal[..width], destination, background);
         else if (vectorHorizontal)
             ResizeHorizontalPacked24Avx2(input, horizontal, width, destination);

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 
 namespace Maomi.LLM.Runtime.Models.Vision.Video;
@@ -8,7 +9,8 @@ internal sealed class VideoFrameQueue
     private readonly LinkedList<VideoFrameQueueEntry> _entries = new();
     private readonly YoloVideoOverflowPolicy _overflowPolicy;
     private readonly long _maximumOwnedBytes;
-    private readonly long _readReservationBytes;
+    private readonly long _maximumReadBytes;
+    private long _readReservationBytes;
     private readonly int _maximumQueuedFrames;
     private readonly int _maximumOwnedFrames;
     private TaskCompletionSource? _readCapacityWaiter;
@@ -30,7 +32,7 @@ internal sealed class VideoFrameQueue
     {
         _overflowPolicy = options.OverflowPolicy;
         _maximumOwnedBytes = options.MaximumOwnedBytes;
-        _readReservationBytes = readReservationBytes;
+        _maximumReadBytes = readReservationBytes;
         _maximumQueuedFrames = options.MaximumQueuedFrames;
         _maximumOwnedFrames = checked(options.MaximumQueuedFrames + 1);
         Statistics = statistics;
@@ -47,8 +49,15 @@ internal sealed class VideoFrameQueue
         }
     }
 
-    internal async ValueTask ReserveReadAsync(CancellationToken cancellationToken)
+    internal async ValueTask ReserveReadAsync(
+        CancellationToken cancellationToken,
+        CancellationToken sourceDisposal = default,
+        bool decoded = false,
+        long? decodedBytes = null)
     {
+        long bytes = decodedBytes ?? _maximumReadBytes;
+        if (bytes <= 0 || bytes > _maximumReadBytes)
+            throw new ArgumentOutOfRangeException(nameof(decodedBytes));
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -56,12 +65,10 @@ internal sealed class VideoFrameQueue
             lock (_gate)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (CanReserveReadNoLock())
+                if (CanReserveReadNoLock(bytes))
                 {
-                    _ownedFrames++;
-                    _ownedBytes += _readReservationBytes;
-                    Statistics.AddOwnership(1, _readReservationBytes);
-                    if (_overflowPolicy == YoloVideoOverflowPolicy.DropOldest &&
+                    ReserveNoLock(bytes);
+                    if (!decoded && _overflowPolicy == YoloVideoOverflowPolicy.DropOldest &&
                         _activeFrames == 0)
                     {
                         _waitForQueuedFrameRelease = true;
@@ -69,11 +76,15 @@ internal sealed class VideoFrameQueue
                     return;
                 }
 
-                if (_overflowPolicy == YoloVideoOverflowPolicy.DropOldest &&
-                    !_waitForQueuedFrameRelease &&
-                    TryTakeOldestFrameNoLock(out VideoFrameQueueEntry oldest))
+                // A full-size decoder fallback may replace several compact frames.
+                // Keep queued frames if the active owner alone prevents admission.
+                bool canReplace = decoded
+                    ? _ownedBytes - _queuedBytes <= _maximumOwnedBytes - bytes
+                    : !_waitForQueuedFrameRelease;
+                while (_overflowPolicy == YoloVideoOverflowPolicy.DropOldest &&
+                    canReplace && TryTakeOldestFrameNoLock(out VideoFrameQueueEntry oldest))
                 {
-                    _waitForQueuedFrameRelease = true;
+                    _waitForQueuedFrameRelease = !decoded;
                     try
                     {
                         ReleaseTakenFrameNoLock(oldest.Frame!);
@@ -83,13 +94,13 @@ internal sealed class VideoFrameQueue
                         Statistics.Increment(
                             YoloVideoStatistic.FramesDroppedByQueue);
                     }
+                    if (!decoded || CanReserveReadNoLock(bytes))
+                        break;
                 }
 
-                if (CanReserveReadNoLock())
+                if (CanReserveReadNoLock(bytes))
                 {
-                    _ownedFrames++;
-                    _ownedBytes += _readReservationBytes;
-                    Statistics.AddOwnership(1, _readReservationBytes);
+                    ReserveNoLock(bytes);
                     return;
                 }
 
@@ -98,7 +109,16 @@ internal sealed class VideoFrameQueue
                 wait = _readCapacityWaiter.Task;
             }
 
-            await wait.WaitAsync(cancellationToken);
+            if (sourceDisposal.CanBeCanceled)
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(
+                    sourceDisposal, cancellationToken);
+                await wait.WaitAsync(linked.Token).ConfigureAwait(false);
+            }
+            else
+            {
+                await wait.WaitAsync(cancellationToken);
+            }
         }
     }
 
@@ -149,6 +169,27 @@ internal sealed class VideoFrameQueue
         }
     }
 
+    // Reconnects can recur indefinitely while an event consumer is stalled.
+    // Bound control messages separately to preserve every transition in order.
+    internal async ValueTask WaitForTransitionCapacityAsync(CancellationToken cancellationToken)
+    {
+        const int maximumTransitions = 32;
+        while (true)
+        {
+            Task wait;
+            lock (_gate)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (_entries.Count - _queuedFrames < maximumTransitions)
+                    return;
+                _readCapacityWaiter ??= new TaskCompletionSource(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+                wait = _readCapacityWaiter.Task;
+            }
+            await wait.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     internal void EnqueueTransition(YoloVideoSourceTransition transition)
     {
         lock (_gate)
@@ -180,8 +221,8 @@ internal sealed class VideoFrameQueue
                         _queuedBytes = checked(_queuedBytes - frame.Length);
                         _activeFrames++;
                         _waitForQueuedFrameRelease = false;
-                        PulseReadWaiterNoLock();
                     }
+                    PulseReadWaiterNoLock();
                     return entry;
                 }
 
@@ -430,11 +471,20 @@ internal sealed class VideoFrameQueue
         Statistics.RemoveOwnership(1, bytes);
     }
 
-    private bool CanReserveReadNoLock()
+    private void ReserveNoLock(long bytes)
+    {
+        // One producer holds at most one unexchanged read reservation.
+        _readReservationBytes = bytes;
+        _ownedFrames++;
+        _ownedBytes += bytes;
+        Statistics.AddOwnership(1, bytes);
+    }
+
+    private bool CanReserveReadNoLock(long bytes)
     {
         return _queuedFrames < _maximumQueuedFrames &&
             _ownedFrames < _maximumOwnedFrames &&
-            _ownedBytes <= _maximumOwnedBytes - _readReservationBytes &&
+            _ownedBytes <= _maximumOwnedBytes - bytes &&
             !(_overflowPolicy == YoloVideoOverflowPolicy.DropOldest &&
                 _waitForQueuedFrameRelease &&
                 _activeFrames == 0);
@@ -472,8 +522,6 @@ internal enum YoloVideoStatistic
     FramesDroppedByAge,
     FramesDroppedByReconnect,
     DecodeFailures,
-    ReconnectAttempts,
-    Reconnects,
 }
 
 internal sealed class YoloVideoStatisticsAccumulator
@@ -481,6 +529,9 @@ internal sealed class YoloVideoStatisticsAccumulator
     private long _framesRead;
     private long _framesSelected;
     private long _framesProcessed;
+    private long _framesInferred;
+    private long? _reconnectStarted;
+    private long _lastReconnectTicks = -1;
     private long _framesDroppedByRate;
     private long _framesDroppedByQueue;
     private long _framesDroppedByAge;
@@ -507,7 +558,19 @@ internal sealed class YoloVideoStatisticsAccumulator
         Volatile.Read(ref _currentOwnedFrames),
         Volatile.Read(ref _currentOwnedBytes),
         Volatile.Read(ref _peakOwnedFrames),
-        Volatile.Read(ref _peakOwnedBytes));
+        Volatile.Read(ref _peakOwnedBytes))
+    {
+        FramesInferred = Volatile.Read(ref _framesInferred),
+        LastReconnectDuration = RecoveryDuration(),
+    };
+
+    private TimeSpan? RecoveryDuration()
+    {
+        long ticks = Volatile.Read(ref _lastReconnectTicks);
+        return ticks < 0 ? null : TimeSpan.FromTicks(ticks);
+    }
+
+    internal void InferenceCompleted() => Interlocked.Increment(ref _framesInferred);
 
     internal void Increment(YoloVideoStatistic statistic)
     {
@@ -537,15 +600,25 @@ internal sealed class YoloVideoStatisticsAccumulator
             case YoloVideoStatistic.DecodeFailures:
                 Interlocked.Increment(ref _decodeFailures);
                 break;
-            case YoloVideoStatistic.ReconnectAttempts:
-                Interlocked.Increment(ref _reconnectAttempts);
-                break;
-            case YoloVideoStatistic.Reconnects:
-                Interlocked.Increment(ref _reconnects);
-                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(statistic));
         }
+    }
+
+    internal void ReconnectAttempted()
+    {
+        _reconnectStarted ??= Stopwatch.GetTimestamp();
+        Interlocked.Increment(ref _reconnectAttempts);
+    }
+
+    internal void Reconnected()
+    {
+        if (_reconnectStarted is long started)
+        {
+            Volatile.Write(ref _lastReconnectTicks, Stopwatch.GetElapsedTime(started).Ticks);
+            _reconnectStarted = null;
+        }
+        Interlocked.Increment(ref _reconnects);
     }
 
     internal void AddDroppedReconnect(int count)

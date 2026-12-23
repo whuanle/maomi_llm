@@ -7,6 +7,9 @@ internal static class VideoQueueTests
     {
         await RunOfflineOrderAsync(fixture);
         await RunQueuedFrameCapAsync();
+        await RunDecodedSizeChangeAsync(holdActive: false);
+        await RunDecodedSizeChangeAsync(holdActive: true);
+        await RunTransitionBackpressureAsync();
         await RunLiveDropOldestAsync(fixture);
         await RunSimultaneousCapsAsync(fixture);
         await RunReconnectOwnershipAsync(fixture);
@@ -38,11 +41,33 @@ internal static class VideoQueueTests
             session.Statistics.FramesProcessed == 1_000 &&
             session.Statistics.FramesDroppedByQueue == 0,
             "Offline Block has exact no-drop counters.");
+        YoloVideoLatencyStatistics timing = session.GetLatencyStatistics();
+        Check(session.Statistics.FramesInferred == 1_000 &&
+            session.Statistics.DetectionCoverage == 1 &&
+            timing.Queue.Samples == 512 && timing.OutputAge.Samples == 512 &&
+            timing.Processing.P50 <= timing.Processing.P95 &&
+            timing.Processing.P95 <= timing.Processing.P99,
+            "Statistics retain only the latest 512 results and order their percentiles.");
         AssertZeroOwners(source, session, "offline EOF");
         Check(session.Statistics.PeakOwnedFrames <= 4 &&
             session.Statistics.PeakOwnedBytes <= 4L * 3,
             "Offline peak remains within count and byte ownership caps.");
         Check(source.DisposeCount == 0, "The session never disposes its borrowed source.");
+    }
+
+    private static async Task RunTransitionBackpressureAsync()
+    {
+        var queue = new VideoFrameQueue(new YoloVideoOptions(), 3, new YoloVideoStatisticsAccumulator());
+        for (int i = 0; i < 32; ++i)
+            queue.EnqueueTransition(new YoloVideoSourceTransition(
+                YoloVideoReadKind.Reconnecting, 0, i + 1, YoloVideoReconnectReason.NetworkIo, TimeSpan.Zero));
+        Task wait = queue.WaitForTransitionCapacityAsync(CancellationToken.None).AsTask();
+        Check(!wait.IsCompleted, "Unconsumed control messages are bounded.");
+        var item = await queue.DequeueAsync(CancellationToken.None);
+        Check(item?.Transition?.Attempt == 1, "Backpressure preserves transition order.");
+        await wait.WaitAsync(TimeSpan.FromSeconds(2));
+        queue.Drain();
+        queue.AssertEmpty();
     }
 
     private static async Task RunQueuedFrameCapAsync()
@@ -100,6 +125,48 @@ internal static class VideoQueueTests
         Check(source.OutstandingOwners == 0 &&
             statistics.Snapshot().PeakOwnedFrames == 2,
             "Direct queued-cap cleanup stays at one queued plus one active owner.");
+    }
+
+    private static async Task RunDecodedSizeChangeAsync(bool holdActive)
+    {
+        const int compactBytes = 3;
+        const int fullBytes = 9 * compactBytes;
+        var source = SyntheticVideoSource.Script([
+            SyntheticVideoSource.Frame(1),
+            SyntheticVideoSource.Frame(2),
+            SyntheticVideoSource.Frame(3),
+        ]);
+        var stats = new YoloVideoStatisticsAccumulator();
+        var queue = new VideoFrameQueue(new YoloVideoOptions
+        {
+            Mode = YoloVideoMode.Live,
+            MaximumQueuedFrames = 4,
+            MaximumOwnedBytes = fullBytes,
+        }, fullBytes, stats);
+
+        for (int i = 0; i < 3; i++)
+        {
+            await queue.ReserveReadAsync(CancellationToken.None, decoded: true, decodedBytes: compactBytes);
+            var frame = (await source.ReadAsync()).Frame!;
+            queue.ExchangeReadReservation(frame);
+            queue.EnqueueReservedFrame(frame);
+        }
+
+        var active = holdActive ? (await queue.DequeueAsync(CancellationToken.None))!.Value.Frame : null;
+        Task next = queue.ReserveReadAsync(CancellationToken.None, decoded: true, decodedBytes: fullBytes)
+            .AsTask();
+        if (active != null)
+        {
+            Check(!next.IsCompleted && queue.QueuedFrameCount == 2 && source.OwnerDisposals == 0,
+                "An active owner blocks the fallback without discarding queued frames.");
+            queue.ReleaseActiveFrame(active);
+        }
+        await next.WaitAsync(TimeSpan.FromSeconds(5));
+        Check(queue.QueuedFrameCount == 0 && stats.Snapshot().CurrentOwnedBytes == fullBytes &&
+            stats.Snapshot().FramesDroppedByQueue == (holdActive ? 2 : 3) && source.OwnerDisposals == 3,
+            "Live fallback frees all necessary compact owners without another consumer wakeup.");
+        queue.RefundReadReservation();
+        queue.AssertEmpty();
     }
 
     private static async Task RunLiveDropOldestAsync(ManagedVideoFixture fixture)
@@ -455,6 +522,21 @@ internal static class VideoQueueTests
 
     private static async Task RunSamplingAsync(ManagedVideoFixture fixture)
     {
+        var ntsc = VideoFrameSampler.Create(30000d / 1001);
+        var arrival = VideoFrameSampler.Create(30000d / 1001);
+        int selected = 0;
+        for (int i = 0; i <= 1000; i++)
+        {
+            var frame = new YoloVideoFrameInfo(i + 1, 0,
+                new YoloVideoTimestamp(i * 3003, i * 3003, 1, 90000),
+                i * Stopwatch.Frequency / 25, SyntheticVideoSource.DefaultGeometry);
+            if (!ntsc.TrySkipPresentation(frame) && ntsc.Select(frame))
+                selected++;
+            Check(arrival.Select(frame with { PresentationTimestamp = null }),
+                "An NTSC target admits a slower monotonic source without overflowing.");
+        }
+        Check(selected >= 1000, "NTSC presentation sampling preserves the decimal target cadence.");
+
         SyntheticVideoSource sampledSource = SyntheticVideoSource.Frames(
             30,
             sequence => new YoloVideoFrameInfo(

@@ -11,7 +11,7 @@ public static partial class ImageResizer
 
     internal static void ResizeToTensor(in ImageView source, Span<float> destination,
         ImageLetterboxLayout layout, byte paddingValue, ImageConversionOptions background,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool knownOpaque = false)
     {
         if (source.BytesPerPixel == 3 && layout.Width == source.Width && layout.Height == source.Height)
         {
@@ -20,7 +20,13 @@ public static partial class ImageResizer
         }
         var tensor = new TensorOutput(destination, layout, paddingValue,
             source.Format is ImagePixelFormat.Bgr24 or ImagePixelFormat.Bgra32, background,
-            cancellationToken);
+            cancellationToken, knownOpaque);
+        if (Avx2.IsSupported && layout.ContentWidth >= 8 &&
+            source.Width % layout.ContentWidth == 0 && source.Height % layout.ContentHeight == 0 &&
+            source.Width / layout.ContentWidth >= 2 &&
+            source.Width / layout.ContentWidth == source.Height / layout.ContentHeight &&
+            tensor.TryWriteIntegerReduction(in source, layout.ContentHeight, cancellationToken))
+            return;
         // Native JPEG downscaling can already match the content rectangle.
         // Keep the padding and unpack directly. On alpha, rewrite the entire content.
         if (Avx2.IsSupported && source.BytesPerPixel == 4 && source.Width >= 8 &&
@@ -60,11 +66,14 @@ public static partial class ImageResizer
         private readonly int _stride;
         private readonly int _width;
         internal readonly ImageConversionOptions Background;
+        internal readonly bool KnownOpaque;
         internal bool Enabled => _width != 0;
 
         internal TensorOutput(Span<float> values, ImageLetterboxLayout layout, byte paddingValue,
-            bool bgr, ImageConversionOptions background, CancellationToken cancellationToken)
+            bool bgr, ImageConversionOptions background, CancellationToken cancellationToken,
+            bool knownOpaque)
         {
+            KnownOpaque = knownOpaque;
             _stride = layout.Width;
             _width = layout.ContentWidth;
             int plane = layout.Width * layout.Height;
@@ -94,6 +103,68 @@ public static partial class ImageResizer
                 background.BackgroundRed) : background;
         }
 
+        // With half-pixel coordinates an odd integer scale samples a single pixel.
+        // An even scale averages the central 2x2 group, rounding once after both axes.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        internal unsafe bool TryWriteIntegerReduction(in ImageView source, int height,
+            CancellationToken cancellationToken)
+        {
+            int ratio = source.Width / _width;
+            int step = source.BytesPerPixel;
+            int margin = (ratio - 1) / 2;
+            var offsets = Vector256.Create(0, 1, 2, 3, 4, 5, 6, 7) * Vector256.Create(ratio * step);
+            var mask = Vector256.Create(255);
+            var factor = Vector256.Create(TensorScale);
+            fixed (byte* pixels = source.Pixels)
+            {
+                for (int y = 0; y < height; y++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    byte* row = pixels + (y * ratio + margin) * source.StrideBytes + margin * step;
+                    for (int block = 0; block < _width; block += 8)
+                    {
+                        int x = Math.Min(block, _width - 8);
+                        byte* top = row + x * ratio * step;
+                        var colors = Avx2.GatherVector256((int*)top, offsets, 1);
+                        if ((ratio & 1) == 0)
+                        {
+                            byte* bottom = top + source.StrideBytes;
+                            var lower = Avx2.GatherVector256((int*)bottom, offsets, 1);
+                            // RGB24 reads overlap by one byte to avoid reading past the final pixel.
+                            var right = step == 4 ? Avx2.GatherVector256((int*)(top + 4), offsets, 1)
+                                : Avx2.GatherVector256((int*)(top + 2), offsets, 1) >>> 8;
+                            var diagonal = step == 4 ? Avx2.GatherVector256((int*)(bottom + 4), offsets, 1)
+                                : Avx2.GatherVector256((int*)(bottom + 2), offsets, 1) >>> 8;
+                            if (step == 4 && !KnownOpaque &&
+                                ((colors & lower & right & diagonal) >>> 24) != mask)
+                                return false;
+                            var rb = AveragePairs(colors, lower, right, diagonal);
+                            var g = AveragePairs(colors >>> 8, lower >>> 8, right >>> 8, diagonal >>> 8);
+                            colors = rb | ((g & mask) << 8);
+                        }
+                        else if (step == 4 && !KnownOpaque && (colors >>> 24) != mask)
+                            return false;
+
+                        int index = y * _stride + x;
+                        (Avx.ConvertToVector256Single(colors & mask) * factor).CopyTo(_first[index..]);
+                        (Avx.ConvertToVector256Single((colors >>> 8) & mask) * factor).CopyTo(_green[index..]);
+                        (Avx.ConvertToVector256Single((colors >>> 16) & mask) * factor).CopyTo(_last[index..]);
+                    }
+                }
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static Vector256<int> AveragePairs(Vector256<int> a, Vector256<int> b,
+            Vector256<int> c, Vector256<int> d)
+        {
+            var mask = Vector256.Create(0x00ff00ff);
+            var sum = (a & mask) + (b & mask) + (c & mask) + (d & mask);
+            return ((sum + Vector256.Create(0x00020002)) >>> 2) & mask;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         internal bool TryWriteOpaqueTensor(in ImageView source,
             CancellationToken cancellationToken)
@@ -113,7 +184,7 @@ public static partial class ImageResizer
                     while (true)
                     {
                         var pixels = MemoryMarshal.Read<Vector256<int>>(row[(x * 4)..]);
-                        if ((pixels >>> 24) != alpha)
+                        if (!KnownOpaque && (pixels >>> 24) != alpha)
                             return false;
                         int i = y * _stride + x;
                         (Avx.ConvertToVector256Single(pixels & alpha) * factor).CopyTo(_first[i..]);
@@ -129,7 +200,7 @@ public static partial class ImageResizer
                 while (true)
                 {
                     var pixels = MemoryMarshal.Read<Vector512<int>>(row[(x * 4)..]);
-                    if ((pixels >>> 24) != mask)
+                    if (!KnownOpaque && (pixels >>> 24) != mask)
                         return false;
                     int i = y * _stride + x;
                     (Avx512F.ConvertToVector512Single(pixels & mask) * scale).CopyTo(_first[i..]);
@@ -177,6 +248,7 @@ public static partial class ImageResizer
             return Avx.ConvertToVector256Single(values) * Vector256.Create(TensorScale);
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         internal unsafe void WriteRow(ReadOnlySpan<double> top, ReadOnlySpan<double> bottom,
             int y, double weight)
         {
@@ -267,12 +339,7 @@ public static partial class ImageResizer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static Vector256<float> Channel(Vector128<byte> left, Vector128<byte> right, byte c)
         {
-            Vector128<byte> mask = Vector128.Create(0x09060300u).AsByte() + Vector128.Create(c);
-            Vector128<uint> low = Ssse3.Shuffle(left, mask).AsUInt32();
-            Vector128<uint> high = Ssse3.Shuffle(right, mask + Vector128.Create((byte)4)).AsUInt32();
-            Vector128<byte> pixels = Sse2.UnpackLow(low, high).AsByte();
-            return Vector256.ConvertToSingle(Avx2.ConvertToVector256Int32(pixels)) *
-                Vector256.Create(TensorScale);
+            return ImageTensorConverter.UnpackRgb(left, right, c) * Vector256.Create(TensorScale);
         }
 
         private static float Interpolate(double top, double bottom, double weight) =>

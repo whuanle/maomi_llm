@@ -1,0 +1,3 @@
+suite,point,rounds,height,streams,target,min_input,median_total,min_steady,min_full_coverage,min_selected_coverage,max_p95_ms,queue_drops,age_drops,reconnect_drops,passed
+final-synchronous,current-detect-1080p-10x5,3,1080,10,5.0,29.963176155400298,46.7955939347075,4.718139532474594,0.1546162402669633,0.9266666666666666,994.757066,3,164,0,False
+final-synchronous,current-detect-1080p-9x5,3,1080,9,5.0,29.95544177961019,44.7685036155626,5.025362816824902,0.1657397107897664,0.9933333333333333,648.398344,0,0,0,True

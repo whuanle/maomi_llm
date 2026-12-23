@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -79,6 +80,15 @@ public static class ImageConverter
         if (TryDiscardAlpha(in source, destination, destinationStride, destinationFormat,
             cancellationToken))
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            return;
+        }
+
+        if (destinationFormat == ImagePixelFormat.Gray8 &&
+            source.Format is ImagePixelFormat.Rgb24 or ImagePixelFormat.Bgr24 &&
+            source.Width >= 8 && Ssse3.IsSupported)
+        {
+            ConvertRgbToGray(in source, destination, destinationStride, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             return;
         }
@@ -217,6 +227,11 @@ public static class ImageConverter
                     (byte)(pixel * 4 + sourceChannels[firstChannel + channel * channelStep]);
         }
 
+        if (Avx2.IsSupported && source.Width >= 8)
+            return DiscardOpaqueAlpha(in source, destination, destinationStride,
+                Vector256.Create(Vector128.Create(x86Mask), Vector128.Create(x86Mask)),
+                alphaOffset == 0 ? LeadingAlphaMask : TrailingAlphaMask, cancellationToken);
+
         for (int y = 0; y < source.Height; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -240,6 +255,88 @@ public static class ImageConverter
         return true;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static bool DiscardOpaqueAlpha(in ImageView source, Span<byte> destination,
+        int stride, Vector256<byte> shuffle, Vector256<byte> alpha, CancellationToken cancellationToken)
+    {
+        var order = Vector256.Create(0, 1, 2, 4, 5, 6, 3, 7);
+        for (int y = 0; y < source.Height; y++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var row = source.Pixels.Slice(y * source.StrideBytes, source.Width * 4);
+            var output = destination.Slice(y * stride, source.Width * 3);
+            int block = 0;
+            ref byte inputStart = ref MemoryMarshal.GetReference(row);
+            ref byte outputStart = ref MemoryMarshal.GetReference(output);
+            // Each store writes 24 RGB bytes and eight spare bytes overwritten by
+            // the next block. Leave at least three pixels for the bounded tail.
+            for (; block <= source.Width - 35; block += 32)
+            {
+                nuint src = (nuint)block * 4;
+                var a = Vector256.LoadUnsafe(ref inputStart, src);
+                var b = Vector256.LoadUnsafe(ref inputStart, src + 32);
+                var c = Vector256.LoadUnsafe(ref inputStart, src + 64);
+                var d = Vector256.LoadUnsafe(ref inputStart, src + 96);
+                if (((a & b & c & d) & alpha) != alpha)
+                    return false;
+
+                nuint dst = (nuint)block * 3;
+                PackRgb(a, shuffle, order).StoreUnsafe(ref outputStart, dst);
+                PackRgb(b, shuffle, order).StoreUnsafe(ref outputStart, dst + 24);
+                PackRgb(c, shuffle, order).StoreUnsafe(ref outputStart, dst + 48);
+                PackRgb(d, shuffle, order).StoreUnsafe(ref outputStart, dst + 72);
+            }
+            for (; block < source.Width; block += 8)
+            {
+                // Overlap the tail to keep reads and stores inside the logical row.
+                int x = Math.Min(block, source.Width - 8);
+                var input = MemoryMarshal.Read<Vector256<byte>>(row[(4 * x)..]);
+                if ((input & alpha) != alpha)
+                    return false; // The caller recomputes every row with alpha compositing.
+                var rgb = PackRgb(input, shuffle, order);
+                MemoryMarshal.Write(output[(3 * x)..], rgb.GetLower());
+                MemoryMarshal.Write(output[(3 * x + 16)..], rgb.GetUpper().AsUInt64().ToScalar());
+            }
+        }
+        return true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<byte> PackRgb(Vector256<byte> input, Vector256<byte> shuffle,
+        Vector256<int> order) =>
+        Avx2.PermuteVar8x32(Avx2.Shuffle(input, shuffle).AsInt32(), order).AsByte();
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void ConvertRgbToGray(in ImageView source, Span<byte> destination, int stride,
+        CancellationToken cancellationToken)
+    {
+        // Center input bytes at zero to use an unsigned coefficient of 150 with PMADDUBSW.
+        // Both pair sums and the full weighted sum fit in an Int16 (-32768..32512).
+        var weights = Vector128.Create(source.Format == ImagePixelFormat.Rgb24
+            ? 0x001d964du : 0x004d961du).AsByte();
+        var low = Vector128.Create((byte)0, 1, 2, 128, 3, 4, 5, 128, 6, 7, 8, 128, 9, 10, 11, 128);
+        var high = low + Vector128.Create((byte)4);
+        var bias = Vector128.Create((byte)128);
+        for (int y = 0; y < source.Height; y++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var row = source.Pixels.Slice(y * source.StrideBytes, source.Width * 3);
+            var output = destination.Slice(y * stride, source.Width);
+            for (int block = 0; block < source.Width; block += 8)
+            {
+                int x = Math.Min(block, source.Width - 8);
+                var first = MemoryMarshal.Read<Vector128<byte>>(row[(3 * x)..]);
+                var second = MemoryMarshal.Read<Vector128<byte>>(row[(3 * x + 8)..]);
+                var a = Ssse3.MultiplyAddAdjacent(weights, (Ssse3.Shuffle(first, low) ^ bias).AsSByte());
+                var b = Ssse3.MultiplyAddAdjacent(weights, (Ssse3.Shuffle(second, high) ^ bias).AsSByte());
+                var sum = Ssse3.HorizontalAdd(a, b).AsUInt16();
+                var gray = (sum + Vector128.Create((ushort)0x8080)) >>> 8;
+                var bytes = Sse2.PackUnsignedSaturate(gray.AsInt16(), Vector128<short>.Zero);
+                MemoryMarshal.Write(output[x..], bytes.AsUInt64().ToScalar());
+            }
+        }
+    }
+
     internal static bool IsRowOpaque(ReadOnlySpan<byte> row, byte alphaOffset)
     {
         int offset = 0;
@@ -248,6 +345,15 @@ public static class ImageConverter
             Vector256<byte> alphaMask = alphaOffset == 0
                 ? LeadingAlphaMask
                 : TrailingAlphaMask;
+            ref byte start = ref MemoryMarshal.GetReference(row);
+            for (; offset <= row.Length - 128; offset += 128)
+            {
+                nuint index = (nuint)offset;
+                var first = Vector256.LoadUnsafe(ref start, index) & Vector256.LoadUnsafe(ref start, index + 32);
+                var second = Vector256.LoadUnsafe(ref start, index + 64) & Vector256.LoadUnsafe(ref start, index + 96);
+                if ((first & second & alphaMask) != alphaMask)
+                    return false;
+            }
             int completeBytes = row.Length & ~31;
             for (; offset < completeBytes; offset += 32)
             {

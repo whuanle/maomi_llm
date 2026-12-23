@@ -18,6 +18,7 @@ internal enum AvPixelFormat : int
 {
     Yuv420P = 0,
     Rgb24 = 2,
+    YuvJ420P = 12,
 }
 
 [StructLayout(LayoutKind.Explicit, Size = FfmpegAbiConstants.AvCodecParametersSize,

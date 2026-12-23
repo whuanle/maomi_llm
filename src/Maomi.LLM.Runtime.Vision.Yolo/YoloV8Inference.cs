@@ -1,0 +1,312 @@
+using System.Diagnostics;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
+using Maomi.LLM.Runtime.Execution;
+using Maomi.LLM.Runtime.Memory;
+using static Maomi.LLM.Runtime.Models.Vision.Yolo.YoloV8Plan;
+
+namespace Maomi.LLM.Runtime.Models.Vision.Yolo;
+
+internal sealed class YoloV8InferenceModel(YoloV8Plan plan, ModelLoader loader,
+    MemoryReservation resident, MemoryReservation? expansion, bool ownsScheduler) : IYoloInferenceModel
+{
+    private YoloV8Plan? _plan = plan;
+    public int[] InputShape => [1, 3, 640, 640];
+    public int[] OutputShape => [1, 84, 8400];
+    public int? Opset => 17;
+    public long ReservedBytes => loader.Budget.ReservedBytes;
+    public int ActiveBudgetSessions => loader.Budget.ActiveSessions;
+
+    public IYoloInferenceSession CreateSession()
+    {
+        var current = _plan ?? throw new ObjectDisposedException(nameof(YoloV8InferenceModel));
+        var reservation = loader.Budget.ReserveSession(SessionBytes);
+        try { return new YoloV8InferenceSession(current, loader.CpuScheduler, reservation); }
+        catch { reservation.Dispose(); throw; }
+    }
+
+    public void Dispose()
+    {
+        _plan = null;
+        expansion?.Dispose();
+        resident.Dispose();
+        if (ownsScheduler) loader.CpuScheduler.Dispose();
+    }
+}
+
+// YoloSession owns the public busy/dispose guard. A dispatcher only borrows workers
+// while its owner holds a shared scheduler permit, and joins them before switching maps.
+internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSession
+{
+    private readonly CpuScheduler _scheduler;
+    private readonly MemoryReservation _reservation;
+    private Step[] _steps;
+    private float[] _workspace;
+    private float[] _input = new float[3 * 640 * 640];
+    private float[] _output = new float[84 * 8400];
+    private Step? _current;
+    private CancellationToken _token;
+    private int _next;
+    private int _rows;
+    private int _chunk;
+
+    internal YoloV8InferenceSession(YoloV8Plan plan, CpuScheduler scheduler, MemoryReservation reservation)
+        : base(scheduler, scheduler.MaxConcurrency)
+    {
+        _scheduler = scheduler;
+        _reservation = reservation;
+        _steps = plan.Steps;
+        _workspace = new float[WorkspaceElements];
+    }
+
+    public Memory<float> Input => _input;
+    public Memory<float> Output => _output;
+    internal Action<string, long>? ObserveLayer { get; set; }
+    internal Func<long>? ReadThreadCounter { get; set; }
+    private long _counter;
+    private long _activeTicks;
+    internal long ThreadCounter => _counter;
+    internal long ActiveTicks => _activeTicks;
+
+    public void Run(CancellationToken cancellationToken) =>
+        _scheduler.Execute(this, static (self, token) => self.Execute(token), cancellationToken);
+
+    private void Execute(CancellationToken token)
+    {
+        Enter();
+        try
+        {
+            _token = token;
+            foreach (var step in _steps)
+            {
+                token.ThrowIfCancellationRequested();
+                long start = ObserveLayer is null ? 0 : Stopwatch.GetTimestamp();
+                _counter = _activeTicks = 0;
+                _current = step;
+                _rows = step.Kernel is { ScratchElements: > 0 } ? step.Target.Size / 2 : step.Target.Size;
+                if (step.Kind != Operation.Decode && step.Target.Channel == 0)
+                    ClearBorder(step.Target.Storage);
+                int degree = AvailableWorkers;
+                _next = 0;
+                _chunk = Math.Max(1, _rows / (degree * 6));
+                if (degree > 1) RunWorkers(degree);
+                else Drain();
+                ObserveLayer?.Invoke(step.Name, Stopwatch.GetTimestamp() - start);
+            }
+            token.ThrowIfCancellationRequested();
+        }
+        finally
+        {
+            _current = null;
+            _token = default;
+            Exit();
+        }
+    }
+
+    private void ClearBorder(Storage map)
+    {
+        _workspace.AsSpan(map.Offset, map.Row).Clear();
+        _workspace.AsSpan(map.Offset + (map.Size + 1) * map.Row, map.Row).Clear();
+        // Right and left edges of adjacent rows form one contiguous strip.
+        for (int i = 1; i <= map.Size + 1; i++)
+            _workspace.AsSpan(map.Offset + i * map.Row - map.Channels, 2 * map.Channels).Clear();
+    }
+
+    protected override void Drain()
+    {
+        if (ReadThreadCounter is not { } read)
+        {
+            DrainRows();
+            return;
+        }
+        long counter = read();
+        long start = Stopwatch.GetTimestamp();
+        DrainRows();
+        Interlocked.Add(ref _activeTicks, Stopwatch.GetTimestamp() - start);
+        Interlocked.Add(ref _counter, read() - counter);
+    }
+
+    private void DrainRows()
+    {
+        var step = _current!;
+        while (!Failed)
+        {
+            int first = Interlocked.Add(ref _next, _chunk) - _chunk;
+            if (first >= _rows) return;
+            _token.ThrowIfCancellationRequested();
+            int last = Math.Min(_rows, first + _chunk);
+            switch (step.Kind)
+            {
+                case Operation.Input: Interleave(step.Target, first, last); break;
+                case Operation.Conv: step.Kernel!.Run(_workspace, step, first, last); break;
+                case Operation.Pool: Pool(step.Source, step.Target, first, last); break;
+                case Operation.Join: Join(step.Source, step.Extra!, step.Target, first, last); break;
+                case Operation.Decode: Decode(step.Source, step.Target, step.Anchor, first, last); break;
+            }
+        }
+    }
+
+    private void Interleave(Map target, int first, int last)
+    {
+        const int plane = 640 * 640;
+        for (int y = first; y < last; y++)
+        {
+            int dest = target.Start + y * target.Row;
+            for (int i = y * 640; i < (y + 1) * 640; i++)
+            {
+                _workspace[dest++] = _input[i];
+                _workspace[dest++] = _input[i + plane];
+                _workspace[dest++] = _input[i + 2 * plane];
+            }
+        }
+    }
+
+    private void Pool(Map source, Map target, int first, int last)
+    {
+        // SPPF is always 20x20x128. Compute the vertical maxima once for each
+        // column, then slide a 5-wide horizontal window over the row. Clamping
+        // repeats edge pixels, which preserves MaxPool for negative activations.
+        Span<Vector256<float>> vertical = stackalloc Vector256<float>[20];
+        for (int y = first; y < last; y++)
+        for (int c = 0; c < source.Channels; c += 8)
+        {
+            int center = source.Start + c + y * source.Row;
+            int top = source.Start + c + Math.Max(y - 2, 0) * source.Row;
+            int above = source.Start + c + Math.Max(y - 1, 0) * source.Row;
+            int below = source.Start + c + Math.Min(y + 1, 19) * source.Row;
+            int bottom = source.Start + c + Math.Min(y + 2, 19) * source.Row;
+            for (int x = 0; x < 20; x++)
+            {
+                int offset = x * source.Pixel;
+                var a = Vector256.Max(Vector256.LoadUnsafe(ref _workspace[top + offset]),
+                    Vector256.LoadUnsafe(ref _workspace[above + offset]));
+                var b = Vector256.Max(Vector256.LoadUnsafe(ref _workspace[below + offset]),
+                    Vector256.LoadUnsafe(ref _workspace[bottom + offset]));
+                vertical[x] = Vector256.Max(Vector256.Max(a, b), Vector256.LoadUnsafe(ref _workspace[center + offset]));
+            }
+            for (int x = 0; x < 20; x++)
+            {
+                var a = Vector256.Max(vertical[Math.Max(x - 2, 0)], vertical[Math.Max(x - 1, 0)]);
+                var b = Vector256.Max(vertical[Math.Min(x + 1, 19)], vertical[Math.Min(x + 2, 19)]);
+                var max = Vector256.Max(Vector256.Max(a, b), vertical[x]);
+                max.StoreUnsafe(ref _workspace[target.Start + y * target.Row + x * target.Pixel + c]);
+            }
+        }
+    }
+
+    private void Join(Map source, Map skip, Map target, int first, int last)
+    {
+        int scale = target.Size / source.Size;
+        for (int y = first; y < last; y++)
+        {
+            int row = source.Start + y / scale * source.Row;
+            int side = skip.Start + y * skip.Row;
+            int dest = target.Start + y * target.Row;
+            for (int x = 0; x < target.Size; x++, side += skip.Pixel, dest += target.Pixel)
+            {
+                _workspace.AsSpan(row + x / scale * source.Pixel, source.Channels).CopyTo(_workspace.AsSpan(dest));
+                _workspace.AsSpan(side, skip.Channels).CopyTo(_workspace.AsSpan(dest + source.Channels));
+            }
+        }
+    }
+
+    private void Decode(Map boxes, Map classes, int anchor, int first, int last)
+    {
+        const int count = 8400;
+        float stride = 640 / boxes.Size;
+        for (int y = first; y < last; y++)
+        {
+            for (int x = 0; x < boxes.Size; x++)
+            {
+                int index = anchor + y * boxes.Size + x;
+                int box = boxes.Start + y * boxes.Row + x * boxes.Pixel;
+                float left = x + 0.5f - Integral(ref _workspace[box]);
+                float top = y + 0.5f - Integral(ref _workspace[box + 16]);
+                float right = x + 0.5f + Integral(ref _workspace[box + 32]);
+                float bottom = y + 0.5f + Integral(ref _workspace[box + 48]);
+                _output[index] = (left + right) * (stride / 2);
+                _output[index + count] = (top + bottom) * (stride / 2);
+                _output[index + 2 * count] = (right - left) * stride;
+                _output[index + 3 * count] = (bottom - top) * stride;
+            }
+
+            int row = classes.Start + y * classes.Row;
+            int dest = anchor + y * boxes.Size + 4 * count;
+            if (Avx.IsSupported)
+            {
+                // All three heads (80, 40, 20) have complete groups of four anchors.
+                // Transpose 4 x 8 scores so each class receives one contiguous store.
+                for (int x = 0; x < boxes.Size; x += 4)
+                for (int c = 0; c < 80; c += 8)
+                {
+                    int offset = row + x * classes.Pixel + c;
+                    var firstScores = YoloV8Convolution.Sigmoid(Vector256.LoadUnsafe(ref _workspace[offset]));
+                    var secondScores = YoloV8Convolution.Sigmoid(Vector256.LoadUnsafe(ref _workspace[offset + classes.Pixel]));
+                    var thirdScores = YoloV8Convolution.Sigmoid(Vector256.LoadUnsafe(ref _workspace[offset + 2 * classes.Pixel]));
+                    var fourthScores = YoloV8Convolution.Sigmoid(Vector256.LoadUnsafe(ref _workspace[offset + 3 * classes.Pixel]));
+                    var abLow = Avx.UnpackLow(firstScores, secondScores);
+                    var cdLow = Avx.UnpackLow(thirdScores, fourthScores);
+                    var abHigh = Avx.UnpackHigh(firstScores, secondScores);
+                    var cdHigh = Avx.UnpackHigh(thirdScores, fourthScores);
+                    int index = dest + x + c * count;
+                    StorePair(index, Avx.Shuffle(abLow, cdLow, 0x44));
+                    StorePair(index + count, Avx.Shuffle(abLow, cdLow, 0xee));
+                    StorePair(index + 2 * count, Avx.Shuffle(abHigh, cdHigh, 0x44));
+                    StorePair(index + 3 * count, Avx.Shuffle(abHigh, cdHigh, 0xee));
+                }
+                continue;
+            }
+
+            for (int x = 0; x < boxes.Size; x++)
+            for (int c = 0; c < 80; c += 8)
+            {
+                var logits = Vector256.LoadUnsafe(ref _workspace[row + x * classes.Pixel + c]);
+                var scores = YoloV8Convolution.Sigmoid(logits);
+                for (int i = 0; i < 8; i++) _output[dest + x + (c + i) * count] = scores[i];
+            }
+        }
+
+        void StorePair(int index, Vector256<float> scores)
+        {
+            scores.GetLower().StoreUnsafe(ref _output[index]);
+            scores.GetUpper().StoreUnsafe(ref _output[index + 4 * count]);
+        }
+    }
+
+    private static float Integral(ref float input)
+    {
+        var lo = Vector256.LoadUnsafe(ref input);
+        var hi = Vector256.LoadUnsafe(ref input, 8);
+        var max = Vector256.Max(lo, hi);
+        Vector256<float> peak;
+        if (Avx.IsSupported)
+        {
+            max = Vector256.Max(max, Avx.Permute2x128(max, max, 0x01));
+            max = Vector256.Max(max, Avx.Permute(max, 0x4e));
+            peak = Vector256.Max(max, Avx.Permute(max, 0xb1));
+        }
+        else
+        {
+            var half = Vector128.Max(max.GetLower(), max.GetUpper());
+            half = Vector128.Max(half, Sse.Shuffle(half, half, 0x4e));
+            half = Vector128.Max(half, Sse.Shuffle(half, half, 0xb1));
+            peak = Vector256.Create(half, half);
+        }
+        var a = YoloV8Convolution.Exp(lo - peak);
+        var b = YoloV8Convolution.Exp(hi - peak);
+        var bins = Vector256.Create(0f, 1, 2, 3, 4, 5, 6, 7);
+        return Vector256.Sum(a * bins + b * (bins + Vector256.Create(8f))) / Vector256.Sum(a + b);
+    }
+
+    public void Dispose()
+    {
+        _steps = [];
+        ReadThreadCounter = null;
+        ObserveLayer = null;
+        _input.AsSpan().Clear();
+        _output.AsSpan().Clear();
+        _workspace.AsSpan().Clear();
+        _workspace = _input = _output = [];
+        _reservation.Dispose();
+    }
+}

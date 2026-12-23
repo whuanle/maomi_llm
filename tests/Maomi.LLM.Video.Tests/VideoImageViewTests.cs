@@ -361,11 +361,13 @@ internal static class VideoImageViewTests
             throw new InvalidOperationException("Could not resolve the YoloImage constructor.");
         MethodInfo detectMethod = typeof(YoloSession).GetMethod(
             nameof(YoloSession.Detect),
-            BindingFlags.Instance | BindingFlags.Public,
+            BindingFlags.Instance | BindingFlags.NonPublic,
             binder: null,
             types:
             [
                 typeof(YoloImage).MakeByRefType(),
+                typeof(int),
+                typeof(int),
                 typeof(YoloOptions),
                 typeof(CancellationToken),
             ],

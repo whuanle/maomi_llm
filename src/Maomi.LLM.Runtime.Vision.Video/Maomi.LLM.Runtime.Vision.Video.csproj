@@ -9,6 +9,8 @@
     <ProjectReference Include="../Maomi.LLM.Image/Maomi.LLM.Image.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
     <InternalsVisibleTo Include="Maomi.LLM.Video.Tests" />
+    <InternalsVisibleTo Include="Maomi.LLM.VisionVideo" />
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Vision.Video.FFmpeg" />
     <InternalsVisibleTo Include="Maomi.LLM.Yolo.Video.Benchmarks" />
   </ItemGroup>
 </Project>

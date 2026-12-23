@@ -27,15 +27,23 @@ internal sealed class YoloModelLease : IDisposable
 {
     private SemaphoreSlim? _gate;
 
-    internal YoloModelLease(YoloModel model, SemaphoreSlim gate)
+    private readonly SemaphoreSlim _global;
+
+    internal YoloModelLease(YoloModel model, SemaphoreSlim gate, SemaphoreSlim global)
     {
         Model = model;
         _gate = gate;
+        _global = global;
     }
 
     internal YoloModel Model { get; }
 
-    public void Dispose() => Interlocked.Exchange(ref _gate, null)?.Release();
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _gate, null) is not { } gate) return;
+        _global.Release();
+        gate.Release();
+    }
 }
 
 internal sealed class YoloModelService : IHostedService, IDisposable
@@ -45,10 +53,21 @@ internal sealed class YoloModelService : IHostedService, IDisposable
     private const long MaximumControlledBytes = 512L << 20;
     private const int MaximumSessions = 4;
 
-    private sealed class Slot(string id)
+    private readonly SemaphoreSlim _global = new(MaximumSessions, MaximumSessions);
+    private readonly YoloSessionPool _sessions = new();
+    private readonly int _parallelism;
+    private readonly object _queueLock = new();
+    private const long QueueByteLimit = 64L << 20;
+    private const int QueueLimit = 32;
+    private static readonly TimeSpan QueueTimeout = TimeSpan.FromSeconds(3);
+    private long _largestWorkspace;
+    private int _queued;
+    private long _queuedBytes;
+
+    private sealed class Slot(string id, int parallelism)
     {
         public readonly string Id = id;
-        public readonly SemaphoreSlim Gate = new(1, 1);
+        public readonly SemaphoreSlim Gate = new(parallelism, parallelism);
         public YoloModel? Model;
         public string? Error;
     }
@@ -65,6 +84,10 @@ internal sealed class YoloModelService : IHostedService, IDisposable
     {
         _configuredDirectory = configuration["MAOMI_YOLO_MODEL_DIR"];
         _log = log;
+        string? configured = configuration["MAOMI_YOLO_MODEL_CONCURRENCY"];
+        if (!int.TryParse(configured ?? "1", out _parallelism) || _parallelism is < 1 or > MaximumSessions)
+            throw new ArgumentOutOfRangeException("MAOMI_YOLO_MODEL_CONCURRENCY",
+                $"Choose between 1 and {MaximumSessions} sessions per model.");
     }
 
     public Task StartAsync(CancellationToken cancellationToken)
@@ -118,7 +141,10 @@ internal sealed class YoloModelService : IHostedService, IDisposable
             return availability == YoloModelAvailability.NotFound
                 ? Results.NotFound()
                 : Results.Conflict(new ApiError("本地 YOLO 模型尚未可用。"));
-        YoloModelLeaseResult leaseResult = await TryAcquireAsync(request.Model, cancellationToken);
+        if (string.IsNullOrWhiteSpace(request.Image) || request.Image.Length > MaximumBase64Characters)
+            return Results.BadRequest(new ApiError("image 必须是不超过 4 MiB 的有效 PNG/JPEG Base64。"));
+        YoloModelLeaseResult leaseResult = await AcquireImageAsync(
+            request.Model, request.Image.Length * sizeof(char), cancellationToken);
         if (leaseResult.Lease is null)
         {
             if (leaseResult.Status == YoloModelLeaseStatus.NotFound)
@@ -134,8 +160,6 @@ internal sealed class YoloModelService : IHostedService, IDisposable
             YoloModel model = lease.Model;
             if (_stopping)
                 return Results.Conflict(new ApiError("本地 YOLO 模型尚未可用。"));
-            if (string.IsNullOrWhiteSpace(request.Image) || request.Image.Length > MaximumBase64Characters)
-                return Results.BadRequest(new ApiError("image 必须是不超过 4 MiB 的有效 PNG/JPEG Base64。"));
 
             float confidence = request.Confidence ?? 0.25f;
             float iou = request.Iou ?? 0.45f;
@@ -156,9 +180,20 @@ internal sealed class YoloModelService : IHostedService, IDisposable
                 return Results.BadRequest(new ApiError("image 必须是 1 字节至 4 MiB 的有效 PNG/JPEG。"));
 
             var options = new YoloOptions { ConfidenceThreshold = confidence, IouThreshold = iou };
-            using YoloSession session = model.CreateSession();
-            YoloBox[] boxes = session.Detect(encoded, options, cancellationToken).ToArray();
-            return Results.Ok(new YoloDetectionResponse(boxes));
+            YoloSession session = _sessions.Rent(model);
+            try
+            {
+                // Hold one shared CPU permit through decode, resize and NMS. The
+                // inference owner reuses it and may borrow idle workers for convolution.
+                IReadOnlyList<YoloBox> boxes = [];
+                _budget.CpuScheduler.Execute(token =>
+                    boxes = session.Detect(encoded, options, token), cancellationToken);
+                return Results.Ok(new YoloDetectionResponse(boxes as YoloBox[] ?? boxes.ToArray()));
+            }
+            finally
+            {
+                _sessions.Return(model, session);
+            }
         }
         catch (EngineException error) when (error.Code == EngineError.BudgetExceeded)
         {
@@ -182,24 +217,73 @@ internal sealed class YoloModelService : IHostedService, IDisposable
             : YoloModelAvailability.Unavailable;
     }
 
-    internal async ValueTask<YoloModelLeaseResult> TryAcquireAsync(
-        string id,
-        CancellationToken cancellationToken)
+    private async ValueTask<YoloModelLeaseResult> AcquireImageAsync(
+        string id, int bytes, CancellationToken cancellationToken)
+    {
+        lock (_queueLock)
+        {
+            if (_queued >= QueueLimit || _queuedBytes + bytes > QueueByteLimit)
+                return new(YoloModelLeaseStatus.Busy, null);
+            _queued++;
+            _queuedBytes += bytes;
+        }
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(QueueTimeout);
+            return await AcquireAsync(id, image: true, deadline.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new(YoloModelLeaseStatus.Busy, null);
+        }
+        finally
+        {
+            lock (_queueLock)
+            {
+                _queued--;
+                _queuedBytes -= bytes;
+            }
+        }
+    }
+
+    internal ValueTask<YoloModelLeaseResult> TryAcquireAsync(string id, CancellationToken cancellationToken)
+        => AcquireAsync(id, image: false, cancellationToken);
+
+    private async ValueTask<YoloModelLeaseResult> AcquireAsync(
+        string id, bool image, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(id) || !_slots.TryGetValue(id, out Slot? slot))
             return new(YoloModelLeaseStatus.NotFound, null);
         if (_stopping || slot.Model is null)
             return new(YoloModelLeaseStatus.Unavailable, null);
-        if (!await slot.Gate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
+        int wait = image ? Timeout.Infinite : 0;
+        if (!await slot.Gate.WaitAsync(wait, cancellationToken).ConfigureAwait(false))
             return new(YoloModelLeaseStatus.Busy, null);
 
-        YoloModel? model = slot.Model;
-        if (_stopping || model is null)
+        bool acquired = false;
+        bool transferred = false;
+        try
         {
-            slot.Gate.Release();
-            return new(YoloModelLeaseStatus.Unavailable, null);
+            acquired = await _global.WaitAsync(wait, cancellationToken).ConfigureAwait(false);
+            if (!acquired)
+                return new(YoloModelLeaseStatus.Busy, null);
+            if (_stopping || slot.Model is not { } model)
+                return new(YoloModelLeaseStatus.Unavailable, null);
+            if (!image)
+                _sessions.PrepareVideo();
+            var lease = new YoloModelLease(model, slot.Gate, _global);
+            transferred = true;
+            return new(YoloModelLeaseStatus.Acquired, lease);
         }
-        return new(YoloModelLeaseStatus.Acquired, new YoloModelLease(model, slot.Gate));
+        finally
+        {
+            if (!transferred)
+            {
+                if (acquired) _global.Release();
+                slot.Gate.Release();
+            }
+        }
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
@@ -207,18 +291,21 @@ internal sealed class YoloModelService : IHostedService, IDisposable
         _stopping = true;
         foreach (Slot slot in _slots.Values)
         {
-            await slot.Gate.WaitAsync(cancellationToken);
+            int held = 0;
             try
             {
+                for (; held < _parallelism; held++)
+                    await slot.Gate.WaitAsync(cancellationToken);
                 YoloModel? model = slot.Model;
                 slot.Model = null;
                 model?.Dispose();
             }
             finally
             {
-                slot.Gate.Release();
+                if (held > 0) slot.Gate.Release(held);
             }
         }
+        _sessions.Dispose();
     }
 
     public void Dispose()
@@ -227,14 +314,17 @@ internal sealed class YoloModelService : IHostedService, IDisposable
             return;
         _disposed = true;
         _stopping = true;
+        _sessions.Dispose();
         DisposeModels();
+        _budget.CpuScheduler.Dispose();
+        _global.Dispose();
         foreach (Slot slot in _slots.Values)
             slot.Gate.Dispose();
     }
 
     private void Register(string directory, string id, CancellationToken cancellationToken)
     {
-        if (!_slots.TryAdd(id, new Slot(id)))
+        if (!_slots.TryAdd(id, new Slot(id, _parallelism)))
         {
             _log.LogWarning("Duplicate local YOLO model ID {Id} was ignored", id);
             return;
@@ -243,7 +333,24 @@ internal sealed class YoloModelService : IHostedService, IDisposable
         Slot slot = _slots[id];
         try
         {
-            slot.Model = YoloRuntime.LoadShared(directory, _budget, cancellationToken);
+            var model = YoloRuntime.LoadShared(directory, _budget, cancellationToken);
+            try
+            {
+                // Registration runs serially before serving requests. Each newly
+                // loaded model must leave room for any one registered workspace.
+                long resident = _budget.ReservedBytes;
+                using var probe = model.CreateSession();
+                long workspace = _budget.ReservedBytes - resident;
+                if (_largestWorkspace > _budget.CapacityBytes - resident)
+                    throw new InvalidOperationException("Insufficient capacity for an existing YOLO session.");
+                _largestWorkspace = Math.Max(_largestWorkspace, workspace);
+                slot.Model = model;
+            }
+            catch
+            {
+                model.Dispose();
+                throw;
+            }
             _log.LogInformation("Loaded local YOLO model {Id}", id);
         }
         catch (OperationCanceledException)

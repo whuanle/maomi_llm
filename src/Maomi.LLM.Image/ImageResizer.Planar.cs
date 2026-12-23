@@ -16,20 +16,25 @@ public static partial class ImageResizer
 
     // Horizontal interpolation writes three contiguous planes into each cached row.
     // A VBMI shuffle reads 16 source pixels (up to 2:1 downscaling) or 32 (up to 4:1).
-    // SSSE3 shuffles independent four-pixel left/right windows for upscaling only.
+    // AVX2 upscaling reads each endpoint from its own window. For downscaling
+    // each 16-byte window covers two output pixels and their neighbors.
+    // With four-byte pixels, a pair can span at most two source steps, with RGB24 three.
     private static PlanarSample[]? PreparePlanar(in ImageView source,
-        ReadOnlySpan<BilinearSample> horizontal, CancellationToken cancellationToken)
+        ReadOnlySpan<BilinearSample> horizontal, CancellationToken cancellationToken, bool knownOpaque)
     {
         int width = horizontal.Length;
-        if (!UseAvx2Tensor || source.BytesPerPixel != 4 || source.Width < 16 ||
-            width < 16 || source.Width > (Avx512Vbmi.IsSupported ? width * 4 : width))
+        int maxRatio = Avx512Vbmi.IsSupported ? 4 : source.BytesPerPixel == 4 ? 2 : 3;
+        if (!UseAvx2Tensor || source.Width < 16 || width < 16 || source.Width > (long)width * maxRatio)
             return null;
 
         int lanes = PlanarLanes;
+        bool pairs = lanes == 4 && source.Width > width;
         bool wide = source.Width > width * 2;
         int windowBytes = lanes == 4 ? 16 : wide ? 128 : 64;
-        int rowBytes = source.Width * 4;
-        for (int y = 0; y < source.Height; y++)
+        int rowBytes = source.Width * source.BytesPerPixel;
+        if (rowBytes < windowBytes)
+            return null;
+        for (int y = 0; !knownOpaque && source.BytesPerPixel == 4 && y < source.Height; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!ImageConverter.IsRowOpaque(source.Pixels.Slice(y * source.StrideBytes, rowBytes), 3))
@@ -46,20 +51,30 @@ public static partial class ImageResizer
             // Overlap the last block and slide its window left to keep every load in the row.
             int x = Math.Min(i, width - lanes);
             int offset = Math.Min(horizontal[x].Left, rowBytes - windowBytes);
-            int right = lanes == 8 ? offset : Math.Min(horizontal[x].Right, rowBytes - 16);
-            Debug.Assert(horizontal[x + lanes - 1].Left + 4 <= offset + windowBytes);
-            Debug.Assert(horizontal[x + lanes - 1].Right + 4 <= right + windowBytes);
+            int next = pairs ? horizontal[x + 2].Left : horizontal[x].Right;
+            int right = lanes == 8 ? offset : Math.Min(next, rowBytes - 16);
+            Debug.Assert((pairs ? horizontal[x + 1].Right : horizontal[x + lanes - 1].Left) +
+                source.BytesPerPixel <= offset + windowBytes);
+            Debug.Assert(horizontal[x + lanes - 1].Right + source.BytesPerPixel <= right + windowBytes);
             for (int lane = 0; lane < lanes; lane++)
             {
                 ref readonly var s = ref horizontal[x + lane];
                 weight[lane] = s.Weight;
                 for (int c = 0; c < 3; c++)
                 {
-                    // VBMI packs [left × 8, right × 8] for each channel. With SSSE3,
-                    // each mask selects four values per channel from one endpoint.
-                    int channel = c * (lanes == 8 ? 16 : 4);
-                    mask[channel + lane] = (byte)(s.Left + c - offset);
-                    mask[channel + (lanes == 8 ? 8 : 16) + lane] = (byte)(s.Right + c - right);
+                    if (pairs)
+                    {
+                        // Each shuffle puts the two left endpoints in its low half
+                        // and the right endpoints in its high half, grouped by channel.
+                        int origin = lane < 2 ? offset : right;
+                        int pair = (lane / 2) * 16 + c * 2 + lane % 2;
+                        mask[pair] = (byte)(s.Left + c - origin);
+                        mask[pair + 8] = (byte)(s.Right + c - origin);
+                        continue;
+                    }
+                    int index = c * (lanes == 8 ? 16 : 4) + lane;
+                    mask[index] = (byte)(s.Left + c - offset);
+                    mask[index + (lanes == 8 ? 8 : 16)] = (byte)(s.Right + c - right);
                 }
             }
             samples[i / lanes] = new(offset, right, x, MemoryMarshal.Read<Vector512<byte>>(mask),
@@ -70,11 +85,25 @@ public static partial class ImageResizer
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe void HorizontalPlanar(ReadOnlySpan<byte> input,
-        ReadOnlySpan<PlanarSample> samples, int width, Span<double> destination)
+        ReadOnlySpan<PlanarSample> samples, int width, Span<double> destination, int sourceWidth)
     {
         fixed (byte* pixels = input)
         fixed (double* row = destination)
         {
+            if (!Avx512Vbmi.IsSupported && sourceWidth > width)
+            {
+                foreach (ref readonly var s in samples)
+                {
+                    var first = Ssse3.Shuffle(Sse2.LoadVector128(pixels + s.Source),
+                        s.Mask.GetLower().GetLower());
+                    var second = Ssse3.Shuffle(Sse2.LoadVector128(pixels + s.Right),
+                        s.Mask.GetLower().GetUpper());
+                    var left = Sse2.UnpackLow(first.AsUInt16(), second.AsUInt16()).AsByte();
+                    var right = Sse2.UnpackHigh(first.AsUInt16(), second.AsUInt16()).AsByte();
+                    StorePlanar4(row + s.Target, width, left, right, s.Weight.GetLower());
+                }
+                return;
+            }
             if (!Avx512Vbmi.IsSupported)
             {
                 foreach (ref readonly var s in samples)
@@ -83,17 +112,11 @@ public static partial class ImageResizer
                         s.Mask.GetLower().GetLower());
                     var right = Ssse3.Shuffle(Sse2.LoadVector128(pixels + s.Right),
                         s.Mask.GetLower().GetUpper());
-                    var output = row + s.Target;
-                    var weight = s.Weight.GetLower();
-                    Avx.Store(output, Blend4(left, right, weight));
-                    Avx.Store(output + width, Blend4(Sse2.ShiftRightLogical128BitLane(left, 4),
-                        Sse2.ShiftRightLogical128BitLane(right, 4), weight));
-                    Avx.Store(output + 2 * width, Blend4(Sse2.ShiftRightLogical128BitLane(left, 8),
-                        Sse2.ShiftRightLogical128BitLane(right, 8), weight));
+                    StorePlanar4(row + s.Target, width, left, right, s.Weight.GetLower());
                 }
                 return;
             }
-            bool wide = input.Length / 4 > width * 2;
+            bool wide = sourceWidth > width * 2;
             foreach (ref readonly var s in samples)
             {
                 var block = Avx512F.LoadVector512(pixels + s.Source);
@@ -106,6 +129,17 @@ public static partial class ImageResizer
                 Avx512F.Store(output + 2 * width, Blend8(packed.GetUpper().GetLower(), s.Weight));
             }
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe void StorePlanar4(double* output, int width, Vector128<byte> left,
+        Vector128<byte> right, Vector256<double> weight)
+    {
+        Avx.Store(output, Blend4(left, right, weight));
+        Avx.Store(output + width, Blend4(Sse2.ShiftRightLogical128BitLane(left, 4),
+            Sse2.ShiftRightLogical128BitLane(right, 4), weight));
+        Avx.Store(output + 2 * width, Blend4(Sse2.ShiftRightLogical128BitLane(left, 8),
+            Sse2.ShiftRightLogical128BitLane(right, 8), weight));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

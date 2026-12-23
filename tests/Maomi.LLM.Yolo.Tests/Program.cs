@@ -16,6 +16,12 @@ if (args.FirstOrDefault() == "--accept-real-model")
     return;
 }
 
+if (args is ["--kernel-tests", var package])
+{
+    YoloKernelTests.Run(package);
+    return;
+}
+
 if (args is ["--onnx-probe", var graphPath, ..])
 {
     YoloOnnxGraphTests.Probe(graphPath, args.Contains("--bench", StringComparer.Ordinal));
@@ -23,6 +29,7 @@ if (args is ["--onnx-probe", var graphPath, ..])
 }
 
 var defaults = new YoloOptions();
+YoloKernelTests.Activation();
 YoloBenchmark.RunStatisticsTests();
 YoloBenchmark.RunOptionParsingTests();
 YoloBenchmark.RunReportPathTests();
@@ -103,6 +110,7 @@ YoloImageDecodeTests.RunDecoder();
 RunMetadataTests();
 
 RunPreprocessorTests();
+YoloPreprocessorParity.Run();
 
 Console.WriteLine("PASS YOLO preprocessing.");
 
@@ -538,6 +546,25 @@ static void RunPostProcessorTests()
     Check(channelMajor.AsSpan().SequenceEqual(channelMajorSnapshot),
         "Postprocessing does not mutate channel-major ONNX input.");
 
+    // A partial last tile includes a same-score class tie and a threshold tie.
+    const int count = 521;
+    var tiled = new float[84 * count];
+    for (int i = 0; i < count; i++)
+        SetChannelMajorProposal(tiled, 84, count, i, i * 10, 5, 4, 4, 4, 79,
+            i is 255 or 256 or 520 ? 0.25f : 0.24f);
+    tiled[(4 + 2) * count + 520] = 0.25f;
+    var filtered = postprocessor.Process(tiled, [1, 84, count], names, new YoloOptions());
+    Check(filtered.Length == 3 && filtered[0].ClassId == 79 && filtered[1].ClassId == 79 &&
+        filtered[2].ClassId == 2 && filtered[2].X == 5198, "Tiled maxima preserve ties and tails.");
+    foreach (int offset in new[] { 4 * count + 3, 83 * count + 519, 83 * count + 520 })
+    {
+        float saved = tiled[offset];
+        tiled[offset] = float.NaN;
+        Expect<InvalidDataException>(() => postprocessor.Process(tiled, [1, 84, count], names),
+            "A low-score tile cannot hide a nonfinite class.");
+        tiled[offset] = saved;
+    }
+
     float[] proposalMajor = CreateProposalMajorValues(2, 84);
     SetProposalMajorProposal(proposalMajor, 2, 84, 0, 20, 30, 10, 20, 4, 0, 0.9f);
     SetProposalMajorProposal(proposalMajor, 2, 84, 1, 100, 120, 40, 20, 4, 1, 0.8f);
@@ -938,6 +965,24 @@ static void RunMetadataTests()
 
     YoloFixture sharedFirstFixture = CreateFixture(temporary.Path, "shared-first");
     YoloFixture sharedSecondFixture = CreateFixture(temporary.Path, "shared-second");
+    var customBudget = new MemoryBudget(64L << 20, 1, maxCpuConcurrency: 2, maxQueuedCompute: 0);
+    using (customBudget.CpuScheduler)
+    {
+        using (YoloModel shared = YoloRuntime.LoadShared(sharedFirstFixture.DirectoryPath, customBudget))
+        using (YoloSession only = shared.CreateSession())
+        {
+            Check(customBudget.ActiveSessions == 1, "Public shared loader uses caller session budget.");
+            var rejected = Expect<EngineException>(() => shared.CreateSession(), "Caller session limit.");
+            Check(rejected.Code == EngineError.BudgetExceeded && rejected.ObjectName == "sessions",
+                "Public shared loader honors a one-session limit.");
+            byte[] pixels = new byte[100 * 50 * 3];
+            var image = new YoloImage(pixels, 100, 50, 300);
+            CheckSessionBoxes(only.Detect(in image));
+        }
+        Check(customBudget.ReservedBytes == 0 && customBudget.ActiveSessions == 0 &&
+            !customBudget.CpuScheduler.IsClosing && customBudget.CpuScheduler.HighWaterCompute is >= 1 and <= 2,
+            "Closing shared model releases memory and leaves caller scheduler available.");
+    }
     var sharedOptions = new EngineOptions
     {
         MaxControlledBytes = 32L << 20,

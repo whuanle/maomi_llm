@@ -11,6 +11,7 @@ internal static class FfmpegFileDecodeTests
         string modelDirectory,
         CancellationToken cancellationToken)
     {
+        FfmpegYuv420SamplerTests.Run();
         using YoloModel model = YoloRuntime.Load(modelDirectory);
         var evidence = new List<FfmpegParityEvidence>();
 
@@ -57,9 +58,96 @@ internal static class FfmpegFileDecodeTests
             item.Failure is null && item.FrameCount < 60))
             await VerifyEdgeAsync(manifest, cancellationToken);
 
+        foreach (string name in new[] { "h264-1080p", "h265-1080p", "vfr", "rotation" })
+        {
+            FfmpegFixtureManifest manifest = fixtures.Manifests.Single(item => item.Name == name);
+            await VerifyEarlySamplingAsync(model, manifest, cancellationToken);
+        }
+        await VerifyBackpressureDisposalAsync(fixtures.Primary("h264-1080p"), model, cancellationToken);
         Console.WriteLine("PASS FFmpeg H.264/H.265 file fixtures.");
         Console.WriteLine("PASS FFmpeg RGB and box parity.");
         return evidence;
+    }
+
+    private static async Task VerifyEarlySamplingAsync(
+        YoloModel model, FfmpegFixtureManifest manifest, CancellationToken cancellationToken)
+    {
+        const int target = 5;
+        var phases = new FramePhases();
+        await using var source = await FfmpegVideoSource.OpenFileAsync(
+            manifest.MediaPath, ToOptions(manifest.Options), phases, cancellationToken);
+        await using var session = model.CreateVideoSession();
+        var sequence = new List<long>();
+        await foreach (var item in session.ProcessAsync(
+            source, new YoloVideoOptions
+            {
+                TargetFramesPerSecond = target,
+                MaximumOwnedBytes = source.Info.Geometry.PixelExtentBytes,
+            }, cancellationToken))
+        {
+            if (item.Frame is not { } result)
+                continue;
+            FfmpegFixtureManifestTests.Check(result.Frame.Geometry == source.Info.Geometry,
+                "Public frame results retain the original decoded and display geometry.");
+            sequence.Add(result.Frame.SequenceNumber);
+            var expected = manifest.Frames[checked((int)result.Frame.SequenceNumber - 1)];
+            if (manifest.Name is "h264-1080p" or "h265-1080p")
+                CheckBoxes(result.Boxes, expected.Boxes, $"{manifest.Name} sampled frame {expected.Number}");
+            FfmpegFixtureManifestTests.Check(
+                result.Frame.PresentationTimestamp?.RawValue == expected.Pts &&
+                result.Frame.PresentationTimestamp?.EpochValue == expected.EpochPts,
+                "Early sampling preserves PTS and sequence gaps.");
+        }
+        var selected = manifest.Frames.GroupBy(frame =>
+            frame.EpochPts!.Value * manifest.Timing.TimeBaseNumerator * target /
+            manifest.Timing.TimeBaseDenominator).Select(group => (long)group.First().Number + 1);
+        var stats = session.Statistics;
+        if (System.Runtime.Intrinsics.X86.Avx2.IsSupported &&
+            manifest.Name is "h264-1080p" or "h265-1080p")
+        {
+            FfmpegFixtureManifestTests.Check(stats.PeakOwnedBytes == stats.PeakOwnedFrames * 640L * 360 * 3,
+                "The reservation and live owner use the compact RGB extent.");
+        }
+        FfmpegFixtureManifestTests.Check(sequence.SequenceEqual(selected) &&
+            phases.Decoded == manifest.FrameCount && phases.Converted.SequenceEqual(sequence) &&
+            stats.FramesRead == manifest.FrameCount &&
+            stats.FramesDroppedByRate == manifest.FrameCount - sequence.Count &&
+            stats.FramesProcessed == sequence.Count && stats.CurrentOwnedBytes == 0,
+            "FFmpeg decodes every reference but converts only the selected presentation slots.");
+    }
+
+    private static async Task VerifyBackpressureDisposalAsync(
+        FfmpegFixtureManifest manifest, YoloModel model, CancellationToken cancellationToken)
+    {
+        var phases = new FramePhases();
+        await using var source = await FfmpegVideoSource.OpenFileAsync(
+            manifest.MediaPath, ToOptions(manifest.Options), phases, cancellationToken);
+        await using var session = model.CreateVideoSession();
+        await using var iterator = session.ProcessAsync(source, cancellationToken: cancellationToken)
+            .GetAsyncEnumerator(cancellationToken);
+        FfmpegFixtureManifestTests.Check(await iterator.MoveNextAsync() &&
+            iterator.Current.Transition?.Kind == YoloVideoReadKind.Connected, "Connected before frames.");
+        await phases.SecondDecoded.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        await session.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        FfmpegFixtureManifestTests.Check(phases.Converted.Count == 1 &&
+            session.Statistics.CurrentOwnedBytes == 0 && session.Statistics.CurrentOwnedFrames == 0,
+            "Cancel during suspended admission releases both the queued RGB and pending AVFrame.");
+    }
+
+    private sealed class FramePhases : IFfmpegVideoPhaseObserver
+    {
+        internal int Decoded { get; private set; }
+        internal List<long> Converted { get; } = [];
+        internal TaskCompletionSource SecondDecoded { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void DecodeCompleted(long sequenceNumber, long elapsedTicks)
+        {
+            if (++Decoded == 2)
+                SecondDecoded.TrySetResult();
+        }
+
+        public void ConvertCompleted(long sequenceNumber, long elapsedTicks) => Converted.Add(sequenceNumber);
     }
 
     internal static FfmpegVideoOptions ToOptions(FfmpegDecodeOptions options) => new()

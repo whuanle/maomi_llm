@@ -111,8 +111,8 @@ public static class ImageProcessor
         ImageLetterboxLayout layout = GetLetterboxLayout(in source, width, height, allowUpscaling);
         byte[] pixels = GC.AllocateUninitializedArray<byte>(checked(width * height *
             source.BytesPerPixel));
-        pixels.AsSpan().Fill(paddingValue);
         int stride = checked(width * source.BytesPerPixel);
+        FillLetterboxPadding(pixels, stride, source.BytesPerPixel, layout, paddingValue, cancellationToken);
         int offset = checked(layout.Top * stride + layout.Left * source.BytesPerPixel);
         ImageResizer.Resize(in source, pixels.AsSpan(offset), stride, layout.ContentWidth,
             layout.ContentHeight, mode, cancellationToken);
@@ -138,11 +138,35 @@ public static class ImageProcessor
                 nameof(destination));
 
         cancellationToken.ThrowIfCancellationRequested();
-        destination[..required].Fill(paddingValue);
+        FillLetterboxPadding(destination[..required], destinationStride, source.BytesPerPixel, layout,
+            paddingValue, cancellationToken);
         int offset = checked(layout.Top * destinationStride + layout.Left * source.BytesPerPixel);
         ImageResizer.Resize(in source, destination[offset..], destinationStride, layout.ContentWidth,
             layout.ContentHeight, mode, cancellationToken);
         return layout;
+    }
+
+    private static void FillLetterboxPadding(Span<byte> pixels, int stride, int step,
+        ImageLetterboxLayout layout, byte value, CancellationToken cancellationToken)
+    {
+        // Include the inter-row stride bytes in each gap. The last row can end at its last pixel.
+        int start = layout.Top * stride + layout.Left * step;
+        int content = layout.ContentWidth * step;
+        pixels[..start].Fill(value);
+        if (content != stride)
+        {
+            for (int y = 1; y < layout.ContentHeight; y++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                pixels.Slice(start + content, stride - content).Fill(value);
+                start += stride;
+            }
+        }
+        else
+        {
+            start += (layout.ContentHeight - 1) * stride;
+        }
+        pixels[(start + content)..].Fill(value);
     }
 
     /// <summary>Calculates contain-fit geometry without allocating or resizing pixels.</summary>

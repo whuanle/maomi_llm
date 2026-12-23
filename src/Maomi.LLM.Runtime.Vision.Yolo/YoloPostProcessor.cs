@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Numerics;
 
 namespace Maomi.LLM.Runtime.Models.Vision.Yolo;
 
@@ -119,6 +120,12 @@ internal sealed class YoloPostProcessor
         int classOffset = hasObjectness ? 5 : 4;
         int candidateCount = 0;
 
+        // Scores in [1,4+C,N] are contiguous across proposals. Scan them in tiles
+        // that fit in L1. Keep the ordinary ordered scan for the few survivors.
+        const int tileSize = 256;
+        bool filter = checkpoint is null && layout == YoloOutputLayout.ChannelMajor &&
+            Vector.IsHardwareAccelerated && proposalCount >= tileSize && classCount >= 8;
+        Span<float> maxima = stackalloc float[tileSize];
         for (int proposal = 0; proposal < proposalCount; proposal++)
         {
             checkpoint?.Decode(proposal);
@@ -133,6 +140,27 @@ internal sealed class YoloPostProcessor
             if (width <= 0 || height <= 0)
                 throw new InvalidDataException(
                     $"YOLO proposal {proposal} has nonpositive width or height.");
+
+            float halfWidth = width * 0.5f;
+            float halfHeight = height * 0.5f;
+            float x = centerX - halfWidth;
+            float y = centerY - halfHeight;
+            if (filter)
+            {
+                int lane = proposal % tileSize;
+                if (lane == 0)
+                {
+                    int count = Math.Min(tileSize, proposalCount - proposal);
+                    filter = TryGetMaxima(output.Values, proposal, proposalCount, classCount,
+                        maxima[..count], cancellationToken);
+                }
+                if (filter && maxima[lane] < confidenceThreshold)
+                {
+                    if (!float.IsFinite(x) || !float.IsFinite(y))
+                        throw InvalidValue(proposal, "decoded top-left coordinate");
+                    continue;
+                }
+            }
 
             float objectness = 1;
             if (hasObjectness)
@@ -162,10 +190,6 @@ internal sealed class YoloPostProcessor
             float confidence = hasObjectness ? objectness * bestClassScore : bestClassScore;
             if (!float.IsFinite(confidence))
                 throw InvalidValue(proposal, "confidence");
-            float halfWidth = width * 0.5f;
-            float halfHeight = height * 0.5f;
-            float x = centerX - halfWidth;
-            float y = centerY - halfHeight;
             if (!float.IsFinite(x) || !float.IsFinite(y))
                 throw InvalidValue(proposal, "decoded top-left coordinate");
 
@@ -188,6 +212,35 @@ internal sealed class YoloPostProcessor
         }
         cancellationToken.ThrowIfCancellationRequested();
         return candidateCount;
+    }
+
+    // A non-finite score disables filtering for this and later tiles. The scalar
+    // decoder then reports the first invalid proposal and class in original order.
+    private static bool TryGetMaxima(ReadOnlySpan<float> values, int start, int stride,
+        int classes, Span<float> maxima, CancellationToken cancellationToken)
+    {
+        maxima.Fill(float.NegativeInfinity);
+        var valid = new Vector<int>(-1);
+        for (int category = 0; category < classes; category++)
+        {
+            if ((category & 63) == 0)
+                cancellationToken.ThrowIfCancellationRequested();
+            var scores = values.Slice((category + 4) * stride + start, maxima.Length);
+            int i = 0;
+            for (; i <= scores.Length - Vector<float>.Count; i += Vector<float>.Count)
+            {
+                var score = new Vector<float>(scores[i..]);
+                valid &= Vector.LessThanOrEqual(Vector.Abs(score), new Vector<float>(float.MaxValue));
+                Vector.Max(score, new Vector<float>(maxima[i..])).CopyTo(maxima[i..]);
+            }
+            for (; i < scores.Length; i++)
+            {
+                if (!float.IsFinite(scores[i]))
+                    return false;
+                maxima[i] = MathF.Max(maxima[i], scores[i]);
+            }
+        }
+        return valid == new Vector<int>(-1);
     }
 
     private static void ValidateNmsWork(int candidateCount, int maxDetections)
