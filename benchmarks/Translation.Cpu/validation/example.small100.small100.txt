@@ -1,0 +1,6 @@
+en  Please do not delete the backup.
+ja  バックアップを削除しないでください。
+fr  Ne supprimez pas les copies de sauvegarde.
+需复核  订单已发送。
+已保留  请联系 support@example.com。
+已保留  服务器使用 TCP 8080 端口。

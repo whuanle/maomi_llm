@@ -61,7 +61,7 @@ public sealed partial class IndexTranslateTranslationProgram
             _states[index] = new(program._stateRetention > 0 ? constants.StatePool : null, program._stateRetention);
             var model = new IndexTranslateModel(context, program._kernels, program._weights, constants, new(arena),
                 _states[index], null, ct, _parallel, _heads, _attention, _quant);
-            model.Forward(encoded.PromptIds, 0, cacheStart: row.Start);
+            model.Prefill(encoded, row.Start);
             return row;
         }
 

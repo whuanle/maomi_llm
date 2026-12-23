@@ -1,0 +1,42 @@
+{
+  "business.en-zh": {
+    "rows": 20,
+    "sha256": "2cd30b905ae38095a40170f7280344a6e730e57684a219a83cda11036dc79385"
+  },
+  "invalid.en-zh": {
+    "rows": 4,
+    "sha256": "18480bc9e1adbde497ac6b5100a330417adb9732a23c36340be017776df58e6f"
+  },
+  "context.en-zh": {
+    "rows": 3,
+    "sha256": "975103d627532fce1a3c30f4a1a9f81a42209fb6b9d6969081c385b449562de4"
+  },
+  "long.en-zh": {
+    "rows": 3,
+    "sha256": "b108f082a6d5b1d4d56037004010e9903d050f5c8c749ba8c6199834cb074049"
+  },
+  "segments.en-zh": {
+    "rows": 96,
+    "sha256": "b230b25e30f67e4681c35e317bdcd6658832ed9fc4dfde2760e868a5899b4bb9"
+  },
+  "business.zh-en": {
+    "rows": 20,
+    "sha256": "295db06f4642a849b9361a2b080a387fe6763fca343ee3206ae4fdf8c89b7d4f"
+  },
+  "invalid.zh-en": {
+    "rows": 4,
+    "sha256": "0652086e067ae2f33bc52494f4a0ca43cb0d863abc376f89fe51bbffc3a7e5d1"
+  },
+  "context.zh-en": {
+    "rows": 3,
+    "sha256": "429e1255982d376cd0f43fd0da0e4c6f699c48d6ec760560b0c8d60f00782bf2"
+  },
+  "long.zh-en": {
+    "rows": 3,
+    "sha256": "d7664537b97a35c65cfca64277ed849a10faef268eabb99f9eaad52db0444a30"
+  },
+  "segments.zh-en": {
+    "rows": 96,
+    "sha256": "ebc88fa9edd52c43256f2a34647a80280040643df3be4a7c0823871dcc452b88"
+  }
+}

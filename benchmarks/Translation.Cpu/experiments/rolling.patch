@@ -1,0 +1,296 @@
+diff --git a/src/Maomi.LLM.Runtime.Translation.QingYi/QingYiTranslationRuntime.cs b/src/Maomi.LLM.Runtime.Translation.QingYi/QingYiTranslationRuntime.cs
+--- a/src/Maomi.LLM.Runtime.Translation.QingYi/QingYiTranslationRuntime.cs
++++ b/src/Maomi.LLM.Runtime.Translation.QingYi/QingYiTranslationRuntime.cs
+@@ -10,6 +10,10 @@
+ 
+ /// <summary>Source tokens include the direction and EOS. Generated tokens exclude BOS and EOS.</summary>
+ public sealed record QingYiTranslationResult(string Text, int SourceTokenCount, int GeneratedTokenCount, bool ReachedTokenLimit);
++
++/// <summary>A sentence and its synchronous completion callback. A cancelled sentence skips completion.</summary>
++public sealed record QingYiTranslationWork(string Text, Action<QingYiTranslationResult> Completed,
++    CancellationToken CancellationToken = default);
+ 
+ public static class QingYiTranslationRuntime
+ {
+@@ -152,6 +156,44 @@
+             finally { Return(search); }
+         }, cancellationToken);
+         return output;
++    }
++
++    /// <summary>
++    /// Drains ready sentences until tryTake returns null. Callbacks execute on the calling thread
++    /// while holding a CPU permit and workspace. They must return promptly and must not reenter the
++    /// translator. An exception or whole-operation cancellation aborts all unfinished work.
++    /// </summary>
++    public void RunContinuous(Func<QingYiTranslationWork?> tryTake, string sourceLanguage, string targetLanguage,
++        QingYiTranslationOptions? options = null, CancellationToken cancellationToken = default)
++    {
++        ArgumentNullException.ThrowIfNull(tryTake);
++        bool toChinese = ToChinese(sourceLanguage, targetLanguage);
++        options = Validate(options);
++        _budget.CpuScheduler.Execute(ct =>
++        {
++            var search = Rent(ct);
++            try
++            {
++                if (search.Batch is null) TryEnableBatch(search);
++                if (search.Batch is { } batch)
++                    batch.Drain(tryTake, toChinese, options, ct);
++                else
++                {
++                    while (true)
++                    {
++                        ct.ThrowIfCancellationRequested();
++                        var item = tryTake();
++                        if (item is null) return;
++                        if (item.CancellationToken.IsCancellationRequested) continue;
++                        ArgumentException.ThrowIfNullOrWhiteSpace(item.Text);
++                        ArgumentNullException.ThrowIfNull(item.Completed);
++                        var result = search.Run(search.Tokenizer.Encode(item.Text, toChinese, ct), options, ct);
++                        if (!item.CancellationToken.IsCancellationRequested) item.Completed(result);
++                    }
++                }
++            }
++            finally { Return(search); }
++        }, cancellationToken);
+     }
+ 
+     private static QingYiTranslationOptions Validate(QingYiTranslationOptions? options)
+diff --git a/src/Maomi.LLM.Runtime.Translation.QingYi/Search.Batch.cs b/src/Maomi.LLM.Runtime.Translation.QingYi/Search.Batch.cs
+--- a/src/Maomi.LLM.Runtime.Translation.QingYi/Search.Batch.cs
++++ b/src/Maomi.LLM.Runtime.Translation.QingYi/Search.Batch.cs
+@@ -4,12 +4,10 @@
+ 
+ internal sealed partial class Search
+ {
+-    // A pair shares weight reads and projection scratch. Source KV, beam pruning and
+-    // positions belong to each sentence. Refill a free lane at the next token step.
++    // The two decoders share each projection. Positions and KV state belong to each sentence.
+     internal sealed class Pair(Search first, Search second)
+     {
+         private readonly Search[] _lanes = [first, second];
+-        private readonly int[] _indices = new int[2];
+         private readonly int[] _positions = new int[4];
+         private readonly Transformer[] _owners = new Transformer[4];
+         private readonly Beam[] _rows = new Beam[4];
+@@ -18,8 +16,21 @@
+         internal void Run(string[] inputs, bool toChinese, QingYiTranslationOptions options,
+             QingYiTranslationResult[] output, CancellationToken ct)
+         {
+-            Array.Fill(_indices, -1);
+             int next = 0;
++            Drain(() =>
++            {
++                if (next == inputs.Length) return null;
++                int index = next++;
++                return new(inputs[index], result => output[index] = result);
++            }, toChinese, options, ct);
++        }
++
++        internal void Drain(Func<QingYiTranslationWork?> take, bool toChinese,
++            QingYiTranslationOptions options, CancellationToken ct)
++        {
++            // Keep callbacks local so returning the workspace never retains a request.
++            var active = new QingYiTranslationWork?[2];
++            bool exhausted = false;
+             while (true)
+             {
+                 ct.ThrowIfCancellationRequested();
+@@ -27,12 +38,19 @@
+                 for (int i = 0; i < _lanes.Length; i++)
+                 {
+                     var lane = _lanes[i];
+-                    if (_indices[i] < 0)
++                    if (active[i]?.CancellationToken.IsCancellationRequested == true) active[i] = null;
++                    while (active[i] is null && !exhausted)
+                     {
+-                        if (next == inputs.Length) continue;
+-                        lane.Begin(lane.Tokenizer.Encode(inputs[next], toChinese, ct), ct);
+-                        _indices[i] = next++;
++                        ct.ThrowIfCancellationRequested();
++                        var item = take();
++                        if (item is null) { exhausted = true; break; }
++                        if (item.CancellationToken.IsCancellationRequested) continue;
++                        ArgumentException.ThrowIfNullOrWhiteSpace(item.Text);
++                        ArgumentNullException.ThrowIfNull(item.Completed);
++                        lane.Begin(lane.Tokenizer.Encode(item.Text, toChinese, ct), ct);
++                        active[i] = item;
+                     }
++                    if (active[i] is null) continue;
+                     for (int b = 0; b < lane._active; b++)
+                     {
+                         _positions[count] = lane._step;
+@@ -45,15 +63,15 @@
+                 int offset = 0;
+                 for (int i = 0; i < _lanes.Length; i++)
+                 {
+-                    if (_indices[i] < 0) continue;
++                    if (active[i] is not { } item) continue;
+                     var lane = _lanes[i];
+                     int size = lane._active * Vocabulary;
+                     _scores.AsSpan(offset, size).CopyTo(lane._logits);
+                     offset += size;
+                     var result = lane.Advance(options, ct);
+                     if (result is null) continue;
+-                    output[_indices[i]] = result;
+-                    _indices[i] = -1;
++                    active[i] = null;
++                    if (!item.CancellationToken.IsCancellationRequested) item.Completed(result);
+                 }
+             }
+         }
+diff --git a/src/Maomi.LLM.Web/TranslationDispatcher.cs b/src/Maomi.LLM.Web/TranslationDispatcher.cs
+--- a/src/Maomi.LLM.Web/TranslationDispatcher.cs
++++ b/src/Maomi.LLM.Web/TranslationDispatcher.cs
+@@ -21,7 +21,7 @@
+         internal readonly long Start = Stopwatch.GetTimestamp();
+         internal readonly TaskCompletionSource<IResult> Completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+         internal double? QueueMs;
+-        internal int BatchSize;
++        internal int BatchSize, InputTokens;
+         internal double Elapsed => Stopwatch.GetElapsedTime(Start).TotalMilliseconds;
+     }
+ 
+@@ -122,7 +122,11 @@
+             }
+             first.Generation.ThrowIfCancellationRequested();
+             first.Client.ThrowIfCancellationRequested();
+-            if (slot.Handle is TranslationBatchModel or QingYiTranslator)
++            if (slot.Handle is QingYiTranslator q)
++            {
++                ExecuteQingYi(q, jobs);
++            }
++            else if (slot.Handle is TranslationBatchModel model)
+             {
+                 if (_translationBatchSize > 1) CollectPeers(jobs);
+                 foreach (var job in jobs) job.BatchSize = jobs.Count;
+@@ -138,22 +142,9 @@
+                         {
+                             if (Interlocked.Decrement(ref remaining) == 0) stop.Cancel();
+                         }));
+-                    if (slot.Handle is QingYiTranslator q)
+-                    {
+-                        var r = first.Request;
+-                        IReadOnlyList<QingYiTranslationResult> results = jobs.Count == 1
+-                            ? [q.Run(r.Input, r.Source, r.Target, cancellationToken: stop.Token)]
+-                            : q.RunBatch(jobs.Select(job => job.Request.Input).ToArray(), r.Source, r.Target, cancellationToken: stop.Token);
+-                        for (int i = 0; i < jobs.Count; i++)
+-                            jobs[i].Completion.TrySetResult(TranslationBatchModel.Response(results[i].Text, results[i].ReachedTokenLimit));
+-                    }
+-                    else
+-                    {
+-                        var model = (TranslationBatchModel)slot.Handle;
+-                        var outputs = await model.Translate(jobs.Select(x => x.Request).ToArray(), stop.Token);
+-                        for (int i = 0; i < jobs.Count; i++)
+-                            jobs[i].Completion.TrySetResult(outputs[i]);
+-                    }
++                    var outputs = await model.Translate(jobs.Select(x => x.Request).ToArray(), stop.Token);
++                    for (int i = 0; i < jobs.Count; i++)
++                        jobs[i].Completion.TrySetResult(outputs[i]);
+                 }
+                 finally { foreach (var registration in registrations) registration.Dispose(); }
+             }
+@@ -193,6 +184,48 @@
+         }
+     }
+ 
++    private void ExecuteQingYi(QingYiTranslator translator, List<Translation> jobs)
++    {
++        var first = jobs[0];
++        var request = first.Request;
++        if (_translationBatchSize > 1) CollectPeers(jobs);
++        if (jobs.Count == 1)
++        {
++            first.BatchSize = 1;
++            using var stop = CancellationTokenSource.CreateLinkedTokenSource(first.Client, first.Generation);
++            Complete(first, translator.Run(request.Input, request.Source, request.Target, cancellationToken: stop.Token));
++            return;
++        }
++
++        int next = 0;
++        var active = new List<Translation>(2);
++        translator.RunContinuous(Take, request.Source, request.Target, cancellationToken: first.Generation);
++
++        QingYiTranslationWork? Take()
++        {
++            active.RemoveAll(static item => item.Client.IsCancellationRequested);
++            if (next == jobs.Count)
++            {
++                if (next >= 16 || active.Count == 0) return null;
++                var pair = new List<Translation>(2) { active[0] };
++                CollectPeers(pair);
++                if (pair.Count != 2) return null;
++                jobs.Add(pair[1]);
++            }
++            var job = jobs[next++];
++            active.Add(job);
++            job.BatchSize = 2;
++            return new(job.Request.Input, result =>
++            {
++                active.Remove(job);
++                Complete(job, result);
++            }, job.Client);
++        }
++
++        static void Complete(Translation job, QingYiTranslationResult result) =>
++            job.Completion.TrySetResult(TranslationBatchModel.Response(result.Text, result.ReachedTokenLimit));
++    }
++
+     private static bool InvalidTranslation(Exception error) => InvalidInput(error) ||
+         error is EngineException { Code: EngineError.UnsupportedProfile, ObjectName: "language" };
+ 
+@@ -212,7 +245,7 @@
+         var first = jobs[0];
+         int limit = first.Model.Handle is QingYiTranslator ? 2 : _translationBatchSize;
+         lock (_pending) if (_pending.Count == 0) return;
+-        int tokens = CountTokens(first);
++        int tokens = first.InputTokens != 0 ? first.InputTokens : first.InputTokens = CountTokens(first);
+         if (tokens > 192) return;
+         int total = tokens;
+         while (jobs.Count < limit)
+@@ -232,6 +265,7 @@
+                 if (node.List is null) continue;
+                 if (peer.Elapsed >= _translationTimeout || peer.Generation.IsCancellationRequested || peer.Client.IsCancellationRequested) return;
+                 _pending.Remove(node);
++                peer.InputTokens = count;
+                 peer.QueueMs = peer.Elapsed;
+                 jobs.Add(peer);
+                 total += count;
+diff --git a/tests/Maomi.LLM.QingYi.Tests/Program.cs b/tests/Maomi.LLM.QingYi.Tests/Program.cs
+--- a/tests/Maomi.LLM.QingYi.Tests/Program.cs
++++ b/tests/Maomi.LLM.QingYi.Tests/Program.cs
+@@ -84,6 +84,10 @@
+ var outputs = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => Task.Run(() => translator.Translate(port, "en", "zh-hans"))));
+ Check(outputs.All(text => text == result.Text));
+ Check(translator.RunBatch([port, port], "en", "zh").All(x => x == result));
++int remaining = 2, completed = 0;
++translator.RunContinuous(() => remaining-- > 0 ? new(port, row => { Check(row == result); completed++; }) : null,
++    "en", "zh");
++Check(completed == 2);
+ Check(budget.ActiveSessions == 1 && budget.ReservedBytes == 208L << 20);
+ translator.Dispose();
+ translator.Dispose();
+@@ -115,6 +119,22 @@
+     Check(SpinWait.SpinUntil(() => batchBudget.CpuScheduler.ActiveCompute > 0, TimeSpan.FromSeconds(5)));
+     abort.Cancel();
+     await interruptedBatch;
++
++    // The shorter second sentence completes while the first sentence is still active.
++    // Its callback cancels that lane. Continue with a new input in the free workspace.
++    using var longSentence = new CancellationTokenSource();
++    var delivered = new List<int>();
++    var pending = new Queue<QingYiTranslationWork>();
++    pending.Enqueue(new(string.Join(' ', Enumerable.Repeat(port, 12)), _ => delivered.Add(0), longSentence.Token));
++    pending.Enqueue(new("Hi!", _ => { delivered.Add(1); longSentence.Cancel(); }));
++    pending.Enqueue(new(port, row => { Check(row == result); delivered.Add(2); }));
++    pending.Enqueue(new(port, _ => delivered.Add(3), new CancellationToken(true)));
++    batch.RunContinuous(() => pending.TryDequeue(out var item) ? item : null, "en", "zh");
++    Check(delivered.SequenceEqual([1, 2]) && pending.Count == 0);
++    Expect<InvalidDataException>(() => batch.RunContinuous(() => throw new InvalidDataException(), "en", "zh"));
++    Expect<InvalidDataException>(() => batch.RunContinuous(() => new("Hi!", _ =>
++        throw new InvalidDataException()), "en", "zh"));
++    Check(batchBudget.CpuScheduler.ActiveCompute == 0);
+     Check(batch.RunBatch(["请勿删除备份。", "你好！", "今天下午三点开会。"], "zh", "en")[0] ==
+         fromFolder.Run("请勿删除备份。", "zh", "en"));
+     Check(batch.Run(port, "en", "zh") == result);

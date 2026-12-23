@@ -1,0 +1,275 @@
+{
+  "corpus": "dev.zh-en.jsonl",
+  "corpusSha256": "d8b2b0247d00e67887810c89ab17ff3b96ccc746c6efc3fafbabc8ce168c6613",
+  "scores": [
+    {
+      "report": "qingyi.zh-en.dev100.b2.c8.w4.r0.base.json",
+      "sha256": "02e343590cd9925788cae7c624f63beed7f7659eb3d2fcee501e599b67614acb",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 23.577207580419643,
+      "chrf": 53.83589387867449,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0787.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0016.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0126.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0098.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0189.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0270.zh-en": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "ct2.dev.zh-en.b2.w4x1.c8.r0.json",
+      "sha256": "8cb4354d4583e447db15704241a1b12604b2211b6ec3d98665a7c1c5065effcb",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 23.445601490949542,
+      "chrf": 53.77267259842995,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0787.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0016.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0126.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0098.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0189.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0270.zh-en": [
+          "digits"
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "ct2.dev.zh-en.b2.w4x1.c8.r0.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 100,
+        "unavailable_sourceIds": 100,
+        "text": 19,
+        "generated": 13
+      },
+      "matchingRows": 81,
+      "mismatches": [
+        {
+          "id": "flores200.dev.0509.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "\"Awareness Missing\" is a neurological syndrome with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy.",
+          "after": "\"Awareness Missing\" is a neurological syndrome, with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy."
+        },
+        {
+          "id": "flores200.dev.0221.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Despite his commenting, he said he would support British players to participate in the 2012 Olympics hosted by London.",
+          "after": "Despite his commenting, he said he would support British athletes to participate in the 2012 Olympics hosted by London."
+        },
+        {
+          "id": "flores200.dev.0647.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Currently, we explain this to all the TV show experiences with DIY, display information, and learning as the main content.",
+          "after": "Currently, we explain this to all TV shows with DIY, display information, and learning as the main content."
+        },
+        {
+          "id": "flores200.dev.0969.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "For centuries, people have carefully built terraced fields on rugged steep terrain, which stretches along the cliffs overlooking the sea.",
+          "after": "For centuries, people have carefully built terraces on rugged and steep terrain, which stretches along the cliffs overlooking the sea."
+        },
+        {
+          "id": "flores200.dev.0167.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, Laskhar-e-Taiba, to launch this operation.",
+          "after": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, the Pious Army (Laskhar-e-Taiba), to launch this operation."
+        },
+        {
+          "id": "flores200.dev.0895.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The most common cause of winter accidents is slippery roads and pavements (walkwalks), especially steps.",
+          "after": "The most common cause of winter is slippery roads and pavements (walkwalks), especially steps."
+        },
+        {
+          "id": "flores200.dev.0875.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Perhaps you will find a simple drink that can be made at breakfast when returning to regular daily life.",
+          "after": "Perhaps you will find a simple drink that can be made at breakfast when returning to a regular daily life."
+        },
+        {
+          "id": "flores200.dev.0880.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The governments of multiple countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines.",
+          "after": "The governments of several countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines."
+        },
+        {
+          "id": "flores200.dev.0965.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The canal area (Dutch: Grachtengordel) is the famous old district of the 17th century around Binnenstad, Amsterdam.",
+          "after": "The Canal District (Duchtengordel) is a famous 17th-century old district around Binnenstad, Amsterdam."
+        },
+        {
+          "id": "flores200.dev.0916.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Some such applications even allow users to turn smartphones against logos or other objects in the real world to translate the foreign language text above.",
+          "after": "Some such applications can even allow users to turn smartphones against logos or other objects in the real world to translate foreign language words."
+        },
+        {
+          "id": "flores200.dev.0126.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Since its founding, The Onion has become a truly satirical imitation of news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a collection of world maps called \"Our Foolish World.\"",
+          "after": "Since its founding, The Onion has become a truly satirical imitation news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\""
+        },
+        {
+          "id": "flores200.dev.0058.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Ansha News Agency stated: “Police is concerned about several high-level attacks, and fears that such incidents may trigger a comprehensive succession war.",
+          "after": "Ansha News Agency stated: \"Police is worried about several high-level assault incidents, worrying that such incidents could trigger a comprehensive succession war.\""
+        },
+        {
+          "id": "flores200.dev.0108.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The spacecraft will arrive on Earth at approximately 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah.",
+          "after": "The spacecraft will arrive on Earth around 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah."
+        },
+        {
+          "id": "flores200.dev.0098.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia suspended the flight of Il-76.",
+          "after": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia temporarily suspended the flight of Il-76."
+        },
+        {
+          "id": "flores200.dev.0599.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Robert Hooke, a biologist from the UK, saw some small blocks hidden in corks with a microscope.",
+          "after": "Robert Hooke, a biologist from the UK, saw some small squares hidden in corks with a microscope."
+        },
+        {
+          "id": "flores200.dev.0784.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Shooting wild animals usually uses telephoto lenses, but shooting bird groups or tiny creatures requires other lenses.",
+          "after": "Wild animals usually use telephoto lenses, but objects like birds or tiny creatures require other lenses."
+        },
+        {
+          "id": "flores200.dev.0402.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Submarines are designed to drive under the water, and the submarine stays under the water for a long time.",
+          "after": "Submarines are designed to drive under the water, and the submarine stays under the water for a longer time."
+        },
+        {
+          "id": "flores200.dev.0136.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Natural factors can cooperate with each other to produce ideal conditions, allowing the number of algae to increase sharply.",
+          "after": "Natural factors can cooperate with each other to create ideal conditions, allowing the number of algae to increase sharply."
+        },
+        {
+          "id": "flores200.dev.0591.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and \"adjacent\" stars are trillion miles apart.",
+          "after": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart."
+        }
+      ]
+    }
+  ]
+}

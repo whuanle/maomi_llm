@@ -1,0 +1,65 @@
+{
+  "corpus": "business.zh-en.jsonl",
+  "corpusSha256": "295db06f4642a849b9361a2b080a387fe6763fca343ee3206ae4fdf8c89b7d4f",
+  "scores": [
+    {
+      "report": "m2m100.zh-en.business.base.json",
+      "sha256": "94b313fe44a4e1956ec3c08fe63983aff7e71b0f5bd43b1aeb26906b6c081eb3",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 36.007264937816146,
+      "chrf": 53.08819571973871,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.09.zh-en": [
+          "{name}",
+          "{{order_id}}"
+        ],
+        "business.15.zh-en": [
+          "\n"
+        ]
+      },
+      "reviewFlags": {}
+    },
+    {
+      "report": "m2m100.zh-en.business.check.json",
+      "sha256": "c264eef99688eef67e780b1965b7ea028a6c035c9b37feeea39215666671a658",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 36.007264937816146,
+      "chrf": 53.08819571973871,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.09.zh-en": [
+          "{name}",
+          "{{order_id}}"
+        ],
+        "business.15.zh-en": [
+          "\n"
+        ]
+      },
+      "reviewFlags": {}
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "m2m100.zh-en.business.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_sourceIds": 20
+      },
+      "matchingRows": 20,
+      "mismatches": []
+    }
+  ]
+}

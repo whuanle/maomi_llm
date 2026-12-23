@@ -17,6 +17,8 @@ public sealed record ApiError(string Message);
 [JsonSerializable(typeof(Classification))]
 [JsonSerializable(typeof(DecisionRequest))]
 [JsonSerializable(typeof(Decision))]
+// The OpenAPI generator resolves the binary upload request body through this context.
+[JsonSerializable(typeof(Stream))]
 [JsonSerializable(typeof(ImageRequest))]
 [JsonSerializable(typeof(DocumentResult))]
 [JsonSerializable(typeof(Line))]

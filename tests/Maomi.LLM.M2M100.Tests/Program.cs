@@ -14,6 +14,7 @@ try
     if (args is ["--parallel"])
     {
         Suite.CheckParallelProjection();
+        Suite.CheckPackedProjection();
         return 0;
     }
     if (args is ["--workspace"])
@@ -42,11 +43,13 @@ try
     switch (args.Length > 2 ? args[2] : "tokenizer")
     {
         case "tokenizer" when args.Length <= 3: Suite.Run(models, reference); break;
-        case "network" or "network-parallel" when args.Length == 3: Suite.RunNetwork(models, reference, args[2] == "network-parallel"); break;
+        case "network" or "network-parallel" or "network-packed" when args.Length == 3:
+            Suite.RunNetwork(models, reference, args[2] != "network", args[2] == "network-packed");
+            break;
         case "corpus" when args.Length == 5: Suite.RunCorpus(models, reference, args[3], Path.GetFullPath(args[4])); break;
         case "lifecycle" when args.Length == 4: await Suite.Lifecycle(models, reference, args[3]); break;
         case "capacity" when args.Length == 4: Suite.Capacity(models, reference, Path.GetFullPath(args[3])); break;
-        default: throw new ArgumentException("Modes: tokenizer, network, network-parallel, corpus <profile> <new-jsonl>, lifecycle <profile>, capacity <synthetic-small-dir>.");
+        default: throw new ArgumentException("Modes: tokenizer, network, network-parallel, network-packed, corpus <profile> <new-jsonl>, lifecycle <profile>, capacity <synthetic-small-dir>.");
     }
     return 0;
 }
@@ -401,9 +404,9 @@ static partial class Suite
         }
     }
 
-    private static ModelLoader CreateLoader(string? digest = null, int maxSessions = 128, int permits = 1) =>
+    private static ModelLoader CreateLoader(string? digest = null, int maxSessions = 128, int permits = 1, bool packed = false) =>
         new(new EngineOptions { MaxControlledBytes = 3L * 1024 * 1024 * 1024, ExpectedModelSha256 = digest, MaxSessions = maxSessions, MaxCpuConcurrency = permits },
-            adapters: new ModelAdapterRegistry(M2M100TranslationRuntime.Adapter));
+            adapters: new ModelAdapterRegistry(packed ? M2M100TranslationRuntime.PackedAdapter : M2M100TranslationRuntime.Adapter));
 
     private static string VerifyReference(JsonElement files, string root, string relative)
     {

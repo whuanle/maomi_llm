@@ -90,6 +90,13 @@ internal sealed class QuantProjection(CpuScheduler scheduler, int threads, CpuKe
     internal void ProjectRange(ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,
         Span<float> output, int rows, int stride, int count, CancellationToken ct)
     {
+        // A 6144-wide panel would write and reread 96 KiB for just two or three queries.
+        if (type == 8 && rows is 2 or 3 && input.Length == rows * 6144 && (count & 1) == 0 && cpu.Mode == CpuKernelMode.Avx2 &&
+            cpu.UsesFma && Avx2.IsSupported && Fma.IsSupported)
+        {
+            TranslationQ8.ProjectBatch(weights, input, output, rows, stride, count, ct);
+            return;
+        }
         if (rows == 1 && (type is 12 or 14) && (count & 1) == 0 &&
             cpu.Mode == CpuKernelMode.Avx2 && cpu.UsesFma && Avx2.IsSupported && Fma.IsSupported)
         {

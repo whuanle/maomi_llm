@@ -1,0 +1,425 @@
+{
+  "base": {
+    "assembly": "E41F0B72A80D95C3291B046F497B2367CD09D3E576961356AEA15CA88961D852",
+    "metrics": {
+      "rate": {
+        "median": 0.34592714234874167,
+        "minimum": 0.3231220807149891,
+        "maximum": 0.384298372749106
+      },
+      "charsPerSecond": {
+        "median": 42.977988165407666,
+        "minimum": 40.14468730803024,
+        "maximum": 47.74522983034893
+      },
+      "tokensPerSecond": {
+        "median": 8.786549415658039,
+        "minimum": 8.207300850160722,
+        "maximum": 9.761178667827293
+      },
+      "p50": {
+        "median": 23028.7572,
+        "minimum": 20302.80865,
+        "maximum": 24041.55675
+      },
+      "p95": {
+        "median": 27561.567,
+        "minimum": 25678.2682,
+        "maximum": 30678.1136
+      },
+      "p99": {
+        "median": 29453.2381,
+        "minimum": 26634.8607,
+        "maximum": 34141.4062
+      },
+      "queueP95": {
+        "median": 24682.9464,
+        "minimum": 22689.9798,
+        "maximum": 26734.1458
+      },
+      "serviceP95": {
+        "median": 5152.2425,
+        "minimum": 4589.1407,
+        "maximum": 5524.149099999999
+      },
+      "cpuMsPerSuccess": {
+        "median": 11006.40625,
+        "minimum": 9859.0625,
+        "maximum": 11029.6875
+      },
+      "busyCores": {
+        "median": 3.788821675581733,
+        "minimum": 3.55641288869446,
+        "maximum": 3.8154682778746367
+      },
+      "bytesPerSuccess": {
+        "median": 23035895.36,
+        "minimum": 23035694.8,
+        "maximum": 23036003.04
+      },
+      "peak": {
+        "median": 4087439360,
+        "minimum": 4086632448,
+        "maximum": 4105347072
+      },
+      "rss": {
+        "median": 4033748992,
+        "minimum": 4032708608,
+        "maximum": 4033851392
+      }
+    },
+    "runs": [
+      {
+        "file": "index.en-zh.dev100.b2.c8.w1.r0.base.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 309.4805523,
+        "rate": 0.3231220807149891,
+        "charsPerSecond": 40.14468730803024,
+        "tokensPerSecond": 8.207300850160722,
+        "queueP95": 26734.1458,
+        "serviceP95": 5524.149099999999,
+        "p50": 24041.55675,
+        "p95": 30678.1136,
+        "p99": 34141.4062,
+        "loadMs": 3011.5831,
+        "firstMs": 6799.8716,
+        "cpuMsPerSuccess": 11006.40625,
+        "busyCores": 3.55641288869446,
+        "bytesPerSuccess": 23035895.36,
+        "peak": 4105347072,
+        "rss": 4033851392,
+        "bleu": 42.0268584578521,
+        "chrf": 35.67516709344301
+      },
+      {
+        "file": "index.en-zh.dev100.b2.c8.w1.r1.base.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 260.2144768,
+        "rate": 0.384298372749106,
+        "charsPerSecond": 47.74522983034893,
+        "tokensPerSecond": 9.761178667827293,
+        "queueP95": 22689.9798,
+        "serviceP95": 4589.1407,
+        "p50": 20302.80865,
+        "p95": 25678.2682,
+        "p99": 26634.8607,
+        "loadMs": 2992.0749,
+        "firstMs": 3322.328,
+        "cpuMsPerSuccess": 9859.0625,
+        "busyCores": 3.788821675581733,
+        "bytesPerSuccess": 23036003.04,
+        "peak": 4086632448,
+        "rss": 4033748992,
+        "bleu": 42.0268584578521,
+        "chrf": 35.67516709344301
+      },
+      {
+        "file": "index.en-zh.dev100.b2.c8.w1.r2.base.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 289.0782126,
+        "rate": 0.34592714234874167,
+        "charsPerSecond": 42.977988165407666,
+        "tokensPerSecond": 8.786549415658039,
+        "queueP95": 24682.9464,
+        "serviceP95": 5152.2425,
+        "p50": 23028.7572,
+        "p95": 27561.567,
+        "p99": 29453.2381,
+        "loadMs": 2818.9473,
+        "firstMs": 3078.9188,
+        "cpuMsPerSuccess": 11029.6875,
+        "busyCores": 3.8154682778746367,
+        "bytesPerSuccess": 23035694.8,
+        "peak": 4087439360,
+        "rss": 4032708608,
+        "bleu": 42.0268584578521,
+        "chrf": 35.67516709344301
+      }
+    ]
+  },
+  "candidate": {
+    "assembly": "FFABA3CE45A40B28B5E24B05BA956280F4526CD3E9267D8B69C91E31312B7005",
+    "metrics": {
+      "rate": {
+        "median": 0.3707457848057996,
+        "minimum": 0.36392538325050344,
+        "maximum": 0.3940137245807769
+      },
+      "charsPerSecond": {
+        "median": 46.061456304272546,
+        "minimum": 45.214089615042546,
+        "maximum": 48.95226514191572
+      },
+      "tokensPerSecond": {
+        "median": 9.416942934067311,
+        "minimum": 9.243704734562787,
+        "maximum": 10.007948604351732
+      },
+      "p50": {
+        "median": 20685.08335,
+        "minimum": 19603.71615,
+        "maximum": 21145.84255
+      },
+      "p95": {
+        "median": 26052.939,
+        "minimum": 25269.0517,
+        "maximum": 26594.6128
+      },
+      "p99": {
+        "median": 28640.3599,
+        "minimum": 27607.3986,
+        "maximum": 28839.1985
+      },
+      "queueP95": {
+        "median": 23128.1374,
+        "minimum": 22071.3881,
+        "maximum": 24460.1923
+      },
+      "serviceP95": {
+        "median": 4798.577100000002,
+        "minimum": 4607.241099999999,
+        "maximum": 4876.652600000001
+      },
+      "cpuMsPerSuccess": {
+        "median": 10288.75,
+        "minimum": 9672.03125,
+        "maximum": 10487.1875
+      },
+      "busyCores": {
+        "median": 3.814510693420671,
+        "minimum": 3.810913057074167,
+        "maximum": 3.816553730157389
+      },
+      "bytesPerSuccess": {
+        "median": 23043748.88,
+        "minimum": 23043740.32,
+        "maximum": 23043869.52
+      },
+      "peak": {
+        "median": 4082364416,
+        "minimum": 4068667392,
+        "maximum": 4131221504
+      },
+      "rss": {
+        "median": 4019126272,
+        "minimum": 4014333952,
+        "maximum": 4031070208
+      }
+    },
+    "runs": [
+      {
+        "file": "index.en-zh.dev100.b2.c8.w1.r0.candidate.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 269.7266,
+        "rate": 0.3707457848057996,
+        "charsPerSecond": 46.061456304272546,
+        "tokensPerSecond": 9.416942934067311,
+        "queueP95": 23128.1374,
+        "serviceP95": 4876.652600000001,
+        "p50": 20685.08335,
+        "p95": 26052.939,
+        "p99": 28839.1985,
+        "loadMs": 3151.8853,
+        "firstMs": 3333.5124,
+        "cpuMsPerSuccess": 10288.75,
+        "busyCores": 3.814510693420671,
+        "bytesPerSuccess": 23043740.32,
+        "peak": 4082364416,
+        "rss": 4014333952,
+        "bleu": 42.0268584578521,
+        "chrf": 35.67516709344301
+      },
+      {
+        "file": "index.en-zh.dev100.b2.c8.w1.r1.candidate.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 253.7982658,
+        "rate": 0.3940137245807769,
+        "charsPerSecond": 48.95226514191572,
+        "tokensPerSecond": 10.007948604351732,
+        "queueP95": 22071.3881,
+        "serviceP95": 4607.241099999999,
+        "p50": 19603.71615,
+        "p95": 25269.0517,
+        "p99": 27607.3986,
+        "loadMs": 2745.3006,
+        "firstMs": 2990.0303,
+        "cpuMsPerSuccess": 9672.03125,
+        "busyCores": 3.810913057074167,
+        "bytesPerSuccess": 23043748.88,
+        "peak": 4131221504,
+        "rss": 4019126272,
+        "bleu": 42.0268584578521,
+        "chrf": 35.67516709344301
+      },
+      {
+        "file": "index.en-zh.dev100.b2.c8.w1.r2.candidate.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 274.7816025,
+        "rate": 0.36392538325050344,
+        "charsPerSecond": 45.214089615042546,
+        "tokensPerSecond": 9.243704734562787,
+        "queueP95": 24460.1923,
+        "serviceP95": 4798.577100000002,
+        "p50": 21145.84255,
+        "p95": 26594.6128,
+        "p99": 28640.3599,
+        "loadMs": 2925.9593,
+        "firstMs": 3261.7524,
+        "cpuMsPerSuccess": 10487.1875,
+        "busyCores": 3.816553730157389,
+        "bytesPerSuccess": 23043869.52,
+        "peak": 4068667392,
+        "rss": 4031070208,
+        "bleu": 42.0268584578521,
+        "chrf": 35.67516709344301
+      }
+    ]
+  },
+  "batch": {
+    "assembly": "21d4f50d2fe1af409e88660cba6e6232c94247fcb8439d2e4e0cf3ab4f7334b7",
+    "metrics": {
+      "rate": {
+        "median": 0.6521102635376795,
+        "minimum": 0.6379803917147673,
+        "maximum": 0.7062419154898889
+      },
+      "charsPerSecond": {
+        "median": 81.0181791419213,
+        "minimum": 79.26268386664269,
+        "maximum": 87.7434955804638
+      },
+      "tokensPerSecond": {
+        "median": 16.563600693857058,
+        "minimum": 16.20470194955509,
+        "maximum": 17.938544653443177
+      },
+      "p50": {
+        "median": 11953.26175,
+        "minimum": 11373.0219,
+        "maximum": 12271.7955
+      },
+      "p95": {
+        "median": 15691.4476,
+        "minimum": 15612.4728,
+        "maximum": 17772.9516
+      },
+      "p99": {
+        "median": 19392.4494,
+        "minimum": 18941.9601,
+        "maximum": 19499.9381
+      },
+      "queueP95": {
+        "median": 11294.6282,
+        "minimum": 10740.374,
+        "maximum": 11875.8206
+      },
+      "serviceP95": {
+        "median": 6670.0687,
+        "minimum": 6555.1585,
+        "maximum": 6932.1914
+      },
+      "cpuMsPerSuccess": {
+        "median": 5735.9375,
+        "minimum": 5135.15625,
+        "maximum": 5762.34375
+      },
+      "busyCores": {
+        "median": 3.676262322820141,
+        "minimum": 3.626662586339875,
+        "maximum": 3.7404637147606583
+      },
+      "bytesPerSuccess": {
+        "median": 22856706.24,
+        "minimum": 22846534.32,
+        "maximum": 22861173.28
+      },
+      "peak": {
+        "median": 4472750080,
+        "minimum": 4461752320,
+        "maximum": 4483411968
+      },
+      "rss": {
+        "median": 4468576256,
+        "minimum": 4456808448,
+        "maximum": 4479238144
+      }
+    },
+    "runs": [
+      {
+        "file": "index.en-zh.dev100.c8.batch3.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 153.3482995,
+        "rate": 0.6521102635376795,
+        "charsPerSecond": 81.0181791419213,
+        "tokensPerSecond": 16.563600693857058,
+        "queueP95": 11294.6282,
+        "serviceP95": 6670.0687,
+        "p50": 12271.7955,
+        "p95": 15691.4476,
+        "p99": 19499.9381,
+        "loadMs": 3016.0568,
+        "firstMs": 3037.9991,
+        "cpuMsPerSuccess": 5735.9375,
+        "busyCores": 3.7404637147606583,
+        "bytesPerSuccess": 22846534.32,
+        "peak": 4461752320,
+        "rss": 4456808448,
+        "bleu": 42.0268584578521,
+        "chrf": 35.67516709344301
+      },
+      {
+        "file": "index.en-zh.dev100.c8.batch3.r1.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 156.7446293,
+        "rate": 0.6379803917147673,
+        "charsPerSecond": 79.26268386664269,
+        "tokensPerSecond": 16.20470194955509,
+        "queueP95": 11875.8206,
+        "serviceP95": 6932.1914,
+        "p50": 11953.26175,
+        "p95": 17772.9516,
+        "p99": 18941.9601,
+        "loadMs": 3123.9701,
+        "firstMs": 3363.2197,
+        "cpuMsPerSuccess": 5762.34375,
+        "busyCores": 3.676262322820141,
+        "bytesPerSuccess": 22861173.28,
+        "peak": 4483411968,
+        "rss": 4479238144,
+        "bleu": 42.0268584578521,
+        "chrf": 35.67516709344301
+      },
+      {
+        "file": "index.en-zh.dev100.c8.batch3.r2.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 141.5945412,
+        "rate": 0.7062419154898889,
+        "charsPerSecond": 87.7434955804638,
+        "tokensPerSecond": 17.938544653443177,
+        "queueP95": 10740.374,
+        "serviceP95": 6555.1585,
+        "p50": 11373.0219,
+        "p95": 15612.4728,
+        "p99": 19392.4494,
+        "loadMs": 3012.7742,
+        "firstMs": 3192.3857,
+        "cpuMsPerSuccess": 5135.15625,
+        "busyCores": 3.626662586339875,
+        "bytesPerSuccess": 22856706.24,
+        "peak": 4472750080,
+        "rss": 4468576256,
+        "bleu": 42.0268584578521,
+        "chrf": 35.67516709344301
+      }
+    ]
+  }
+}

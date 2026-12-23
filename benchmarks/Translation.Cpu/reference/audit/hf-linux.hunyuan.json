@@ -1,0 +1,250 @@
+{
+  "business": {
+    "upstreamSha256": "6943c00b09030e9c337efa2a3d6489f87239130995e3c3ccbdbc41ff6123823d",
+    "corpusSha256": "2cd30b905ae38095a40170f7280344a6e730e57684a219a83cda11036dc79385",
+    "calls": 1,
+    "quality": {
+      "report": "hunyuan.business.en-zh.2.batch2.json",
+      "sha256": "6d572449a6643b16dd8e27d8fa609a4d166874d65de0f705223c2b9e262a5e79",
+      "count": 2,
+      "success": 2,
+      "status": {
+        "ok": 2
+      },
+      "failures": {},
+      "bleu": 47.02442567699605,
+      "chrf": 44.42374763534155,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.12.en-zh": [
+          "2025-08-17"
+        ]
+      },
+      "reviewFlags": {
+        "business.12.en-zh": [
+          "digits"
+        ]
+      }
+    },
+    "linuxSingleVsBatch": {
+      "differences": {},
+      "matchingRows": 2,
+      "mismatches": []
+    },
+    "windowsSingleVsLinuxSingle": {
+      "differences": {},
+      "matchingRows": 2,
+      "mismatches": []
+    }
+  },
+  "dev": {
+    "upstreamSha256": "6943c00b09030e9c337efa2a3d6489f87239130995e3c3ccbdbc41ff6123823d",
+    "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+    "calls": 13,
+    "quality": {
+      "report": "hunyuan.dev.en-zh.100.batch8.json",
+      "sha256": "88ef8bea5647435bfe1682630048b62f0ae483b64b784de8e7a2e3f369c68a14",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 49.37790761663097,
+      "chrf": 41.72387046938119,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0097.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0009.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0008.en-zh": [
+          "digits"
+        ]
+      }
+    },
+    "metrics": {
+      "seconds": 285.9203405370936,
+      "rate": 0.349747764752073,
+      "p50": 21084.325523115695,
+      "p95": 30859.29467715323,
+      "p99": 30860.098980367184,
+      "peak": 11227480064,
+      "charsPerSecond": 43.45266229279755,
+      "tokensPerSecond": 8.317001845804295,
+      "loadMs": 4161.435947753489,
+      "firstMs": 18235.25463603437,
+      "cpuMsPerRequest": 10616.088338720003,
+      "queueP95": 1.1513568460941315,
+      "serviceP95": 30858.27160999179
+    },
+    "base": {
+      "quality": {
+        "report": "hunyuan.en-zh.dev100.b2.c8.w1.r0.base.json",
+        "sha256": "47f318b442b032d807b807afe0da9b71ef6b5d901d38b9daa5f496c3515ff121",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0097.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "nativeVsPublisher": {
+        "differences": {
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    },
+    "release": {
+      "quality": {
+        "report": "hunyuan.en-zh.dev100.b2.c8.w1.r0.release.json",
+        "sha256": "8287779cab691700b826a2d223eddd80dd81f7ad7456c265baa6584830ce6c64",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0097.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "nativeVsPublisher": {
+        "differences": {
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    },
+    "batch3": {
+      "quality": {
+        "report": "hunyuan.en-zh.dev100.b2.c8.w1.r0.batch3.json",
+        "sha256": "e80a53157955b0883a8fafc0a0d42826f8612d4de3f4110ca65c8302a1bb314e",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0097.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "nativeVsPublisher": {
+        "differences": {},
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    }
+  }
+}

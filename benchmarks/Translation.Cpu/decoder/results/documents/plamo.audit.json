@@ -1,0 +1,86 @@
+[
+  {
+    "report": "plamo.en-zh.json",
+    "sha256": "7f4697ed2b429c1d49994440946d49e6478083b1f556db2472092db98a909751",
+    "count": 20,
+    "success": 20,
+    "status": {
+      "ok": 20
+    },
+    "failures": {},
+    "bleu": 55.73256273957347,
+    "chrf": 61.216428150961534,
+    "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+    "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+    "missingLiterals": {
+      "business.07.en-zh": [
+        "git status"
+      ],
+      "business.12.en-zh": [
+        "2025-08-17"
+      ]
+    },
+    "reviewFlags": {
+      "business.12.en-zh": [
+        "digits"
+      ],
+      "business.13.en-zh": [
+        "digits"
+      ]
+    },
+    "group": "business",
+    "ms": 120457.0258,
+    "maxPrompt": 45
+  },
+  {
+    "report": "plamo.en-zh.json",
+    "sha256": "7f4697ed2b429c1d49994440946d49e6478083b1f556db2472092db98a909751",
+    "count": 32,
+    "success": 32,
+    "status": {
+      "ok": 32
+    },
+    "failures": {},
+    "bleu": 38.399308469147236,
+    "chrf": 34.85339221825187,
+    "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+    "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+    "missingLiterals": {},
+    "reviewFlags": {
+      "extracts.0.0003.en-zh": [
+        "digits"
+      ],
+      "extracts.0.0047.en-zh": [
+        "digits"
+      ],
+      "extracts.0.0066.en-zh": [
+        "digits"
+      ],
+      "extracts.0.0106.en-zh": [
+        "digits"
+      ]
+    },
+    "group": "extracts.0.en-zh",
+    "ms": 427499.4416,
+    "maxPrompt": 77
+  },
+  {
+    "report": "plamo.zh-en.json",
+    "sha256": "d2cff37a1f75a1ef09b1b0218a0f7970eedf81e8c4b11879deb506ad8b57dc04",
+    "count": 20,
+    "success": 20,
+    "status": {
+      "ok": 20
+    },
+    "failures": {},
+    "bleu": 49.094326496315304,
+    "chrf": 67.36833263982209,
+    "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+    "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+    "missingLiterals": {},
+    "reviewFlags": {},
+    "group": "business",
+    "ms": 37540.9223,
+    "maxPrompt": 65
+  }
+]

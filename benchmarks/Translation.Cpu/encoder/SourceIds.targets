@@ -1,0 +1,9 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Maomi.LLM.Runtime.Translation.Marian' Or '$(MSBuildProjectName)' == 'Maomi.LLM.Runtime.Translation.M2M100'">
+    <InternalsVisibleTo Include="EncoderProbe" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'EncoderProbe'">
+    <Compile Remove="Program.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SourceIds.cs.in" />
+  </ItemGroup>
+</Project>

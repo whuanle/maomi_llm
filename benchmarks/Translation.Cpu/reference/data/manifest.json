@@ -1,0 +1,499 @@
+{
+  "dataset": "FLORES-200",
+  "url": "https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz",
+  "attribution": "Meta AI / NLLB Team, FLORES-200, CC BY-SA 4.0",
+  "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "archiveSha256": "b8b0b76783024b85797e5cc75064eb83fc5288b41e9654dabc7be6ae944011f6",
+  "spmSha256": "566aedad5a9b2d88596f81169bd4a764fd9e50eb58295fb314a29365ce606403",
+  "seed": 20261223,
+  "sentencepiece": "0.2.0",
+  "languages": {
+    "en": "eng_Latn",
+    "zh": "zho_Hans",
+    "ja": "jpn_Jpan",
+    "fr": "fra_Latn"
+  },
+  "members": {
+    "dev/eng_Latn.dev": "51a25f527fd81f428b6933d85a2f5e5544af92aa82042c7fbf0c4120327fba0a",
+    "dev/zho_Hans.dev": "ae677073476a27d6d11db642df5c18b86ca5dfcbbeefeba7d99ec93b7f5bd177",
+    "dev/jpn_Jpan.dev": "17a422e2729f2eaecf7bf98aea70e3e72b8cac8acd72547d6ec1ada07ff92f4f",
+    "dev/fra_Latn.dev": "7c1e1043b9d8cc6cb6fd4388ce068060f36518fd3597357a381cfdbe8ce5ab00",
+    "devtest/eng_Latn.devtest": "612e9fbe87997617c0fa8fa8929654a4f49b728d96738112c2b86ef6a1d78d88",
+    "devtest/zho_Hans.devtest": "b30158b1b76f7cee08530d8127a9769f4512597c7eefe97ae1ccf630d5b6e7fd",
+    "devtest/jpn_Jpan.devtest": "36b8e392ae9404a20e8448c731d16d957ac1b94588d97fb691128ae706b63606",
+    "devtest/fra_Latn.devtest": "82f5b000db419ef9254eea7857cce82943b361090942f17ed696e3dce2944f42"
+  },
+  "files": {
+    "warmup.en-zh": {
+      "rows": 10,
+      "sha256": "e8cb3c99929ca00989619a2d9d3f121cde9a528f15ffcae05d1ecd24f48d2b89",
+      "inclusiveUpperBounds": [
+        20,
+        24,
+        29,
+        35
+      ]
+    },
+    "tune.en-zh": {
+      "rows": 40,
+      "sha256": "faad9d4f90f767269d29c3bd8a2db7bdc2c87ef17640015cdf28f8e6a2de215d",
+      "inclusiveUpperBounds": [
+        20,
+        24,
+        29,
+        35
+      ]
+    },
+    "dev.en-zh": {
+      "rows": 100,
+      "sha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+      "inclusiveUpperBounds": [
+        20,
+        24,
+        29,
+        35
+      ]
+    },
+    "devtest.en-zh": {
+      "rows": 1012,
+      "sha256": "7a1052652498ac81d17372ed345be84f6865a2aa126019888588bcb21d7d68a3"
+    },
+    "warmup.zh-en": {
+      "rows": 10,
+      "sha256": "bf2e1bdbca1bb22987f251db22363ae14a062e871cb21a90eb96372e1ff9f9a9",
+      "inclusiveUpperBounds": [
+        17,
+        21,
+        26,
+        33
+      ]
+    },
+    "tune.zh-en": {
+      "rows": 40,
+      "sha256": "a17339e482d16f825f191a8edb46a37901efa317307de0e132b6b63bbb990820",
+      "inclusiveUpperBounds": [
+        17,
+        21,
+        26,
+        33
+      ]
+    },
+    "dev.zh-en": {
+      "rows": 100,
+      "sha256": "d8b2b0247d00e67887810c89ab17ff3b96ccc746c6efc3fafbabc8ce168c6613",
+      "inclusiveUpperBounds": [
+        17,
+        21,
+        26,
+        33
+      ]
+    },
+    "devtest.zh-en": {
+      "rows": 1012,
+      "sha256": "9b3478d3ade22040c3841b61880e0b9242969bf8d23688ab2fcc83f4adeb214d"
+    },
+    "warmup.en-ja": {
+      "rows": 10,
+      "sha256": "42dffb9aa209d0c661a3a2ca3e00e582cd376eeb4cb791a504aa4e453d179a25",
+      "inclusiveUpperBounds": [
+        20,
+        24,
+        29,
+        35
+      ]
+    },
+    "tune.en-ja": {
+      "rows": 40,
+      "sha256": "9d6c90b8128337df2de69d11a7476892469b7e84615bb3b002bba0821d062022",
+      "inclusiveUpperBounds": [
+        20,
+        24,
+        29,
+        35
+      ]
+    },
+    "dev.en-ja": {
+      "rows": 100,
+      "sha256": "674efe5b2bea00395d9c699f35886b72c76face7e9e34d068a74d63160bd89c8",
+      "inclusiveUpperBounds": [
+        20,
+        24,
+        29,
+        35
+      ]
+    },
+    "devtest.en-ja": {
+      "rows": 1012,
+      "sha256": "6440ce247185ba600d59e011f6ada324b56ce5d43f248a45a9d1847a24c69bc9"
+    },
+    "warmup.ja-en": {
+      "rows": 10,
+      "sha256": "7485d225ec922493ed538eeb3db73b019f8e6e89d5eae7f0c73b3c69268232c4",
+      "inclusiveUpperBounds": [
+        85,
+        105,
+        128,
+        154
+      ]
+    },
+    "tune.ja-en": {
+      "rows": 40,
+      "sha256": "c2cf93b25030db651f645f54a7a5789e78998a57849a1980bc4238c3dfe944cb",
+      "inclusiveUpperBounds": [
+        85,
+        105,
+        128,
+        154
+      ]
+    },
+    "dev.ja-en": {
+      "rows": 100,
+      "sha256": "3128cba823125b3737d3c46c13b2bfe3061cfa12779031c3ec6c48d00c8a1598",
+      "inclusiveUpperBounds": [
+        85,
+        105,
+        128,
+        154
+      ]
+    },
+    "devtest.ja-en": {
+      "rows": 1012,
+      "sha256": "5d870f1c9e0313832503e7230ec884244b3b3fdd27153b6d727f4c0c5279a873"
+    },
+    "warmup.en-fr": {
+      "rows": 10,
+      "sha256": "ea5ee3f917d3dcd4fdb6a233b15c6d9931e0c5b373553df600318c214beed7c8",
+      "inclusiveUpperBounds": [
+        20,
+        24,
+        29,
+        35
+      ]
+    },
+    "tune.en-fr": {
+      "rows": 40,
+      "sha256": "cff668a6f5a44122d0378f61d9dad6893b70681c55b27228c4018f1738b86204",
+      "inclusiveUpperBounds": [
+        20,
+        24,
+        29,
+        35
+      ]
+    },
+    "dev.en-fr": {
+      "rows": 100,
+      "sha256": "42547b4961cbdb42d6f8d2d9c7de4554c0e404c7e6e52e8d3fa6eed7b1dc0f13",
+      "inclusiveUpperBounds": [
+        20,
+        24,
+        29,
+        35
+      ]
+    },
+    "devtest.en-fr": {
+      "rows": 1012,
+      "sha256": "7929544a40e444d9b7edde4b6498632aca42a0ff8988003c4d0c1ac10d9a23af"
+    },
+    "warmup.fr-en": {
+      "rows": 10,
+      "sha256": "7656daaa855d7fba31656226df3a8a213ac65408f6b1557ee4e597cc96fd6011",
+      "inclusiveUpperBounds": [
+        47,
+        59,
+        69,
+        83
+      ]
+    },
+    "tune.fr-en": {
+      "rows": 40,
+      "sha256": "61a66bc558f198428f832a5b1db164408460523bde080b21d0e70359077acb61",
+      "inclusiveUpperBounds": [
+        47,
+        59,
+        69,
+        83
+      ]
+    },
+    "dev.fr-en": {
+      "rows": 100,
+      "sha256": "dac6b33c0a9ba49e511cf647019ddc8984e2ad062f3941be36e2295f27b1ece7",
+      "inclusiveUpperBounds": [
+        47,
+        59,
+        69,
+        83
+      ]
+    },
+    "devtest.fr-en": {
+      "rows": 1012,
+      "sha256": "515dba9a1f36e6879794ea278a8fb1a743b3ad9df8f0f416109242f1997c486e"
+    },
+    "warmup.zh-ja": {
+      "rows": 10,
+      "sha256": "c8a4fd97d5ae22ef736a3dc62e1001806ebd4b73dffa4d66f4d1afb404e0e062",
+      "inclusiveUpperBounds": [
+        17,
+        21,
+        26,
+        33
+      ]
+    },
+    "tune.zh-ja": {
+      "rows": 40,
+      "sha256": "e83ea56b14ee60b03405c8d5e652d112e06bfdaaeb8813d1857540644d97f43e",
+      "inclusiveUpperBounds": [
+        17,
+        21,
+        26,
+        33
+      ]
+    },
+    "dev.zh-ja": {
+      "rows": 100,
+      "sha256": "a602c5d46179e658ef95f059e44371953baea433dfed6810cdc7faa1f2a13137",
+      "inclusiveUpperBounds": [
+        17,
+        21,
+        26,
+        33
+      ]
+    },
+    "devtest.zh-ja": {
+      "rows": 1012,
+      "sha256": "8bfec0f650218c66c7f9b3fb69945247ffeccf39d3b637d052e74f5ddda22a33"
+    },
+    "warmup.ja-zh": {
+      "rows": 10,
+      "sha256": "c7c017a30e0da815515521c05a970a12cb3467d0fcbaf8496cf1f1cf5457b4a4",
+      "inclusiveUpperBounds": [
+        85,
+        105,
+        128,
+        154
+      ]
+    },
+    "tune.ja-zh": {
+      "rows": 40,
+      "sha256": "0a6ee30b09ca3c13442d4d311b7ea1a2f7f6a5765d808606598144916ec1025b",
+      "inclusiveUpperBounds": [
+        85,
+        105,
+        128,
+        154
+      ]
+    },
+    "dev.ja-zh": {
+      "rows": 100,
+      "sha256": "a9dda3a85f2d6fcf7cea9d039fe3eb1cde1e3110977296f62bda876aee129090",
+      "inclusiveUpperBounds": [
+        85,
+        105,
+        128,
+        154
+      ]
+    },
+    "devtest.ja-zh": {
+      "rows": 1012,
+      "sha256": "567f32410448f2cbb36797dc94268b8ab31a642442862096589cddc5ad47635c"
+    },
+    "warmup.zh-fr": {
+      "rows": 10,
+      "sha256": "d6fcb66ebcefe3c6cc6e9afb296ed759afca33cbfafdc6017c8f1bd0147b9a0d",
+      "inclusiveUpperBounds": [
+        17,
+        21,
+        26,
+        33
+      ]
+    },
+    "tune.zh-fr": {
+      "rows": 40,
+      "sha256": "8d4df75a07b4e4f376ca305c4562092d08256ccdf5757e5f8da05c146ef4b759",
+      "inclusiveUpperBounds": [
+        17,
+        21,
+        26,
+        33
+      ]
+    },
+    "dev.zh-fr": {
+      "rows": 100,
+      "sha256": "5059494931f9ef4b6acaddb36f57754d49afbd33cd137be07c60163b1682f2cf",
+      "inclusiveUpperBounds": [
+        17,
+        21,
+        26,
+        33
+      ]
+    },
+    "devtest.zh-fr": {
+      "rows": 1012,
+      "sha256": "1585d27341713c41c7ec4a3632ef0772466c3dba263321db7f3d12cdc17d479a"
+    },
+    "warmup.fr-zh": {
+      "rows": 10,
+      "sha256": "86bd2f6860c5abe89e5b0a7d66dc1a9d6b1264447fef521a58a9f569d7d6a210",
+      "inclusiveUpperBounds": [
+        47,
+        59,
+        69,
+        83
+      ]
+    },
+    "tune.fr-zh": {
+      "rows": 40,
+      "sha256": "87a7dac998e319f1bb8df7e4b8a615c0143dbb1b1924eeae1a3e6363a1c3b6ce",
+      "inclusiveUpperBounds": [
+        47,
+        59,
+        69,
+        83
+      ]
+    },
+    "dev.fr-zh": {
+      "rows": 100,
+      "sha256": "2c09f8657a1b777f51ebd34e44b82da904b56736aecc98a011dcaa7b7c247377",
+      "inclusiveUpperBounds": [
+        47,
+        59,
+        69,
+        83
+      ]
+    },
+    "devtest.fr-zh": {
+      "rows": 1012,
+      "sha256": "1484748a4e1d8581f24c79b83855f62d28739ee9e0324c5b84290b52d07ef02f"
+    }
+  },
+  "excludedDevLines": [],
+  "reservedLongLines": [
+    3,
+    11,
+    22,
+    23,
+    29,
+    32,
+    33,
+    35,
+    41,
+    47,
+    54,
+    64,
+    66,
+    71,
+    77,
+    78,
+    90,
+    100,
+    104,
+    106,
+    107,
+    121,
+    123,
+    130,
+    158,
+    170,
+    172,
+    176,
+    183,
+    218,
+    239,
+    242,
+    258,
+    259,
+    262,
+    281,
+    290,
+    298,
+    303,
+    307,
+    310,
+    316,
+    333,
+    349,
+    351,
+    368,
+    398,
+    407,
+    415,
+    431,
+    434,
+    441,
+    443,
+    452,
+    456,
+    470,
+    480,
+    487,
+    495,
+    504,
+    505,
+    520,
+    521,
+    526,
+    528,
+    532,
+    539,
+    547,
+    563,
+    567,
+    570,
+    572,
+    586,
+    587,
+    590,
+    606,
+    622,
+    627,
+    641,
+    642,
+    649,
+    660,
+    661,
+    662,
+    667,
+    681,
+    684,
+    690,
+    700,
+    703,
+    709,
+    725,
+    732,
+    740,
+    750,
+    751,
+    752,
+    755,
+    764,
+    766,
+    770,
+    783,
+    796,
+    808,
+    813,
+    816,
+    819,
+    836,
+    866,
+    885,
+    893,
+    894,
+    904,
+    907,
+    951,
+    955,
+    958,
+    966,
+    970,
+    973,
+    977,
+    985
+  ],
+  "devtestDuplicateCounts": {
+    "en": 0,
+    "zh": 0,
+    "ja": 0,
+    "fr": 0
+  }
+}

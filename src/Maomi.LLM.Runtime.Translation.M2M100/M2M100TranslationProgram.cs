@@ -78,6 +78,8 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
         private readonly Float32ParallelProjection? _parallel = program._projectionThreads > 1
             // Each 1024 x 1024 attention matrix streams 4 MiB even for a single token.
             ? new(program._scheduler, program._projectionThreads, program._kernels, minimumMacs: 1024 * 1024) : null;
+        private readonly CompactDecoderProjection? _packed = program._profile.PackDecoder
+            ? new(program._scheduler, program._projectionThreads) : null;
         private M2M100TranslationRequest? _request = request;
         private readonly List<int> _generated = new(program._maxTokens + 1) { DecoderStartId };
         private float[]? _cross;
@@ -123,7 +125,7 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
                 _sourceCount = source.Length;
                 _cross = new float[checked(program.DecoderLayers * 2 * _sourceCount * HiddenSize)];
                 var encoder = new M2M100Model(step.Context, program._kernels, program._weights, constants,
-                    new(arena, _cross, _sourceCount), _cross, _sourceCount, program._trace, ct, _parallel);
+                    new(arena, _cross, _sourceCount), _cross, _sourceCount, program._trace, ct, _parallel, _packed);
                 encoder.Encode(source);
                 Checkpoint(M2M100Checkpoint.AfterEncoder, 0, ct);
                 _stage = Stage.Decoder;
@@ -132,7 +134,7 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
 
             int position = _generated.Count - 1;
             var decoder = new M2M100Model(step.Context, program._kernels, program._weights, constants, new(arena),
-                _cross!, _sourceCount, program._trace, ct, _parallel);
+                _cross!, _sourceCount, program._trace, ct, _parallel, _packed);
             _limit = position == program._maxTokens - 1;
             int? forced = _limit ? EndId :
                 position == 0 && program._profile.ForceDecoderLanguage ? _targetId : null;

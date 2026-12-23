@@ -1,0 +1,2 @@
+pwsh -NoProfile -File tests/Maomi.LLM.Web.Tests.ps1 -Executable G:/mt-lab/web-small-publish/Maomi.LLM.Web.exe
+Maomi Web smoke tests passed.

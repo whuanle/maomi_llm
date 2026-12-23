@@ -1,0 +1,53 @@
+{
+  "corpusSha256": "9b3478d3ade22040c3841b61880e0b9242969bf8d23688ab2fcc83f4adeb214d",
+  "reference": "qingyi.zh-en.devtest1012.b2.c8.w4.r0.release.json",
+  "referenceSha256": "cc151ac09baf7344ec021fcb4da66bb37168c65000ebfed2cc06afdfe787b3de",
+  "batches": [
+    {
+      "report": "qingyi.zh-en.devtest1012.b2.c8.w1.r0.size8.json",
+      "sha256": "aab061f3b47d79ee257711e24b7df060aa95fcc400834f38b28955a761c5fb7e",
+      "size": 8,
+      "affinity": 1280,
+      "success": 1012,
+      "differences": {
+        "unavailable_ids": 1012,
+        "unavailable_sourceIds": 1012
+      },
+      "matchingRows": 1012,
+      "mismatches": []
+    },
+    {
+      "report": "qingyi.zh-en.devtest1012.b2.c8.w4.r0.size1.json",
+      "sha256": "4da6bf976ff187be67a04ecda54203101843bfe298604b3e50a9c593b70925e8",
+      "size": 1,
+      "affinity": 1280,
+      "success": 1012,
+      "differences": {
+        "unavailable_ids": 1012,
+        "unavailable_sourceIds": 1012
+      },
+      "matchingRows": 1012,
+      "mismatches": []
+    },
+    {
+      "report": "qingyi.zh-en.devtest1012.b2.c8.w4.r0.size2.json",
+      "sha256": "8dee2aed61160b1e850c1cea415534a5a0a61b8eca534461390cce3779b40a2f",
+      "size": 2,
+      "affinity": 1280,
+      "success": 1012,
+      "differences": {
+        "unavailable_ids": 1012,
+        "unavailable_sourceIds": 1012
+      },
+      "matchingRows": 1012,
+      "mismatches": []
+    }
+  ],
+  "diagnostic": {
+    "report": "pair-replay.devtest.zh-en.json",
+    "sha256": "711532fc10e87a1f73b4ade52abe5f98e74c2b9a97fb7ebc292ab03be7e8b275",
+    "matchingRows": 1012,
+    "baselineSha256": "8fd80dc687d1e2fd1e2101c0f75f8c00787d82b12f6220cb8c602a35383943d0",
+    "assembly": "adcbe83b1af7ffd7a1a69ada0aeb9660ee80f378d14c7a15920a7dca01f685c7"
+  }
+}

@@ -5,6 +5,7 @@ namespace Maomi.LLM.Runtime.Models.Translation.Hunyuan;
 
 internal sealed class HunyuanConstants : LoadedModelConstants
 {
+    internal TemplateCache Templates { get; } = new(32, 512);
     private HunyuanTokenizer? _tokenizer;
     private float[]? _cos, _sin, _invFrequency;
     internal HunyuanTokenizer Tokenizer => _tokenizer ?? throw new ObjectDisposedException(nameof(HunyuanConstants));
@@ -63,6 +64,7 @@ internal sealed class HunyuanConstants : LoadedModelConstants
     }
     public override void Dispose()
     {
+        Templates.Clear();
         _tokenizer = null;
         _cos = _sin = _invFrequency = null;
     }

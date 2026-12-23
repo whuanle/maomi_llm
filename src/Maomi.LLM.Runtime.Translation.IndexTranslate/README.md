@@ -178,8 +178,9 @@ after filtering 21 special IDs; 12 nonspecial added IDs survive. All 243 padded 
 
 Profiles retain tensor metadata and slots. All tokenizer/NFC/category/case/language,
 prompt and position data belongs to disposable loaded constants after resident
-admission. The existing 512 MiB resident allowance covers 432 MiB for constants and
-construction overlap and up to four 20 MiB idle pairs. Validation reserves 8 MiB.
+admission. The 541 MiB resident allowance covers 432 MiB for constants and
+construction overlap, up to four 20 MiB idle pairs and 29 MiB for two template
+snapshots. Validation reserves 8 MiB.
 Neural weights remain mapped. These are controlled
 reserves, separate from measured managed allocations and process working set. Legacy
 session workspace remains zero. Task 3 numerical and focused lifecycle evidence is
@@ -187,3 +188,11 @@ kept under `artifacts/marian-inference-migration/20261209-01a25999/community-nat
 Full 60-case native quality, joint maximum capacity, multiple-worker fairness/races,
 scalar/NativeAOT, public standalone consumers and performance qualification are
 separate Task 4 gates.
+
+`model.CountIndexTranslateInputTokens(new("Save changes?", "en", "zh"))`
+counts the complete disabled-thinking chat prompt and enforces its input limits.
+On AVX2/FMA a snapshot holds at most 32 source-free instruction tokens. Reuse
+requires exact agreement with the prefix of the tokenized request. Six layers
+restore full attention KV. The other 18 replay QKV, A and B projections through
+the request's convolution and chunk-64 attention to keep the reduction boundaries
+and recurrent state local to that request.

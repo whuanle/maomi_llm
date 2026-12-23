@@ -1,0 +1,5 @@
+build,pair,sentences,bleu,chrf,bleuSignature,chrfSignature
+base.0,en-zh,96,34.41483355528895,30.7726398982553,nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1,nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1
+base.0,zh-en,96,23.739377598783282,54.93200370258419,nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1,nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1
+segments,en-zh,96,34.18848052749449,30.56684937164279,nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1,nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1
+segments,zh-en,96,23.470259434088824,54.60103345524736,nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1,nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1

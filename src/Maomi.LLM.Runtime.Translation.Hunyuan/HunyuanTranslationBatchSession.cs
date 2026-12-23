@@ -51,7 +51,7 @@ public sealed partial class HunyuanTranslationProgram
             var row = new BatchRow(index, context.Cache.ValidTokenCount, encoded.SourceIds.Length, encoded.PromptIds);
             var model = new HunyuanModel(context, program._kernels, program._weights, constants, new(arena),
                 null, ct, _parallel, _attention, _quant);
-            model.Forward(encoded.PromptIds, 0, cacheStart: row.Start);
+            model.Prefill(encoded, row.Start);
             return row;
         }
 

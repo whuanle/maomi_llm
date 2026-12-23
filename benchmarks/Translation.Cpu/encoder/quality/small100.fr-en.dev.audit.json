@@ -1,0 +1,69 @@
+{
+  "corpus": "dev.fr-en.jsonl",
+  "corpusSha256": "dac6b33c0a9ba49e511cf647019ddc8984e2ad062f3941be36e2295f27b1ece7",
+  "scores": [
+    {
+      "report": "small100.fr-en.dev.base.json",
+      "sha256": "8832e7be7499c9f731f6ddaa21cb9c1c8a41f386c084f411d7822c4c23ccbd09",
+      "count": 100,
+      "success": 99,
+      "status": {
+        "ok": 99,
+        "limit": 1
+      },
+      "failures": {
+        "flores200.dev.0074.fr-en": "limit"
+      },
+      "bleu": 39.32215795860404,
+      "chrf": 64.38411751555716,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0009.fr-en": [
+          "digits"
+        ],
+        "flores200.dev.0074.fr-en": [
+          "repeatedSubstring"
+        ]
+      }
+    },
+    {
+      "report": "small100.fr-en.dev.check.json",
+      "sha256": "3df319dad9f97eed2dbe61b1555d5be0a7832b19d76b3253f06b5330c053a316",
+      "count": 100,
+      "success": 99,
+      "status": {
+        "ok": 99,
+        "limit": 1
+      },
+      "failures": {
+        "flores200.dev.0074.fr-en": "limit"
+      },
+      "bleu": 39.32215795860404,
+      "chrf": 64.38411751555716,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0009.fr-en": [
+          "digits"
+        ],
+        "flores200.dev.0074.fr-en": [
+          "repeatedSubstring"
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "small100.fr-en.dev.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_sourceIds": 100
+      },
+      "matchingRows": 100,
+      "mismatches": []
+    }
+  ]
+}

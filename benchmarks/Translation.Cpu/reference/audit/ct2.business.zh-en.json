@@ -1,0 +1,27 @@
+{
+  "corpus": "business.zh-en.jsonl",
+  "corpusSha256": "295db06f4642a849b9361a2b080a387fe6763fca343ee3206ae4fdf8c89b7d4f",
+  "scores": [
+    {
+      "report": "ct2.business.zh-en.b2.w4x1.c8.r0.json",
+      "sha256": "3f903b2a0192752fc2e8f3aae1073ba9b02dd996025955a806bece87879244d5",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 48.760141259810716,
+      "chrf": 66.31502763530722,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.15.zh-en": [
+          "\n"
+        ]
+      },
+      "reviewFlags": {}
+    }
+  ],
+  "comparisons": []
+}

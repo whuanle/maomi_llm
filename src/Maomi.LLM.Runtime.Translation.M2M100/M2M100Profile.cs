@@ -19,8 +19,12 @@ internal sealed class M2M100Profile : ValidatedModelProfile
     private readonly ExportIdentity _identity;
     private readonly Dictionary<string, int> _slots;
 
-    private M2M100Profile(ExportIdentity identity, GgufTensorInfo[] tensors) : base(tensors, ConstantAllowance, 0)
+    internal bool PackDecoder { get; }
+    internal bool UsesPackedAdapter { get; private init; }
+    private M2M100Profile(ExportIdentity identity, GgufTensorInfo[] tensors, bool packDecoder)
+        : base(tensors, ConstantAllowance + (packDecoder ? M2M100PackedProjection.Reservation(tensors) : 0), 0)
     {
+        PackDecoder = packDecoder;
         _identity = identity;
         _slots = new(tensors.Length, StringComparer.Ordinal);
         for (int index = 0; index < tensors.Length; index++)
@@ -67,7 +71,7 @@ internal sealed class M2M100Profile : ValidatedModelProfile
         new("maomi.tokenizer.vocab_json", "I8", [(ulong)VocabularyFile.Bytes], VocabularyFile.Sha256)
     ];
 
-    internal static M2M100Profile? Validate(ModelValidationContext context, CancellationToken ct)
+    internal static M2M100Profile? Validate(ModelValidationContext context, CancellationToken ct, bool packDecoder = false)
     {
         try
         {
@@ -111,7 +115,8 @@ internal sealed class M2M100Profile : ValidatedModelProfile
                 context.VerifyCompanion(VocabularyFile, ct);
                 context.VerifyFileSha256(Small.SourceDigest, ct);
             }
-            return new(identity, bindings) { IsOriginal = original };
+            bool compact = packDecoder && context.Kernels.Mode == Execution.CpuKernelMode.Avx2 && context.Kernels.UsesFma;
+            return new(identity, bindings, compact) { IsOriginal = original, UsesPackedAdapter = packDecoder };
         }
         catch (EngineException error)
         {

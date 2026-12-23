@@ -1,0 +1,3450 @@
+{
+  "corpus": "dev.en-zh.jsonl",
+  "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+  "scores": [
+    {
+      "report": "qingyi.en-zh.dev100.b1.c8.w4.r0.base.json",
+      "sha256": "782c57a8a2914ba28aebad6ff5e8e99e6aa5264a896afb8f2d9b025af0910e4e",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 28.325417200294265,
+      "chrf": 25.92956680776462,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0155.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0252.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0008.en-zh": [
+          "digits"
+        ]
+      },
+      "beam": 1,
+      "affinity": 85,
+      "generated": 2394
+    },
+    {
+      "report": "qingyi.en-zh.dev100.b1.c8.w4.r0.check.json",
+      "sha256": "a2ce717945bac83b1468e29080def34a7ef2c8ffb02b9bdd45a1fda67c3281bc",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 28.325417200294265,
+      "chrf": 25.92956680776462,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0155.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0252.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0008.en-zh": [
+          "digits"
+        ]
+      },
+      "beam": 1,
+      "affinity": 85,
+      "generated": 2394
+    },
+    {
+      "report": "ct2.dev.en-zh.b1.w4x1.c8.r0.json",
+      "sha256": "9e6ef53468456ef4dec06aef54e1ea9840b52b3c1a3723a06ca1f123b4faaf12",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 27.973359963603176,
+      "chrf": 25.654723449547323,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0155.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0252.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0008.en-zh": [
+          "digits"
+        ]
+      },
+      "beam": 1,
+      "affinity": 85,
+      "generated": 2394
+    },
+    {
+      "report": "qingyi.en-zh.dev100.b2.c8.w4.r0.base.json",
+      "sha256": "9f1d6aed52d27e9ca0e9c603f1125b4062cd3919a729aa6f3870ad1594136e86",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 29.17382337896708,
+      "chrf": 27.642872925633398,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ]
+      },
+      "beam": 2,
+      "affinity": 85,
+      "generated": 2371
+    },
+    {
+      "report": "ct2.dev.en-zh.b2.w4x1.c8.r0.json",
+      "sha256": "748c5af10bb0e464018604e79cefd4bded0fdb3a895d151e8a81bb09a71eceb3",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 29.51803350593159,
+      "chrf": 27.923750038908164,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ]
+      },
+      "beam": 2,
+      "affinity": 85,
+      "generated": 2361
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "qingyi.en-zh.dev100.b1.c8.w4.r0.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 100,
+        "unavailable_sourceIds": 100
+      },
+      "matchingRows": 100,
+      "mismatches": []
+    },
+    {
+      "report": "ct2.dev.en-zh.b1.w4x1.c8.r0.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 100,
+        "unavailable_sourceIds": 100,
+        "text": 26,
+        "generated": 18
+      },
+      "matchingRows": 73,
+      "mismatches": [
+        {
+          "id": "flores200.dev.0383.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "然而,在991年埃瑟利德(Ethelred)中,面对的是一支比古特伦(Guthrum)早百年以来比任何一支更大的维京车队。",
+          "after": "然而,在991年埃瑟利德(Ethelred)中,面对的是自古思伦世纪之前就比任何一支更大的维京车队。"
+        },
+        {
+          "id": "flores200.dev.0056.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Costello先生说,当核发电变得经济可行时,澳大利亚应该追求使用。",
+          "after": "科斯特罗先生说,当核发电变得经济可行时,澳大利亚应该追求使用。"
+        },
+        {
+          "id": "flores200.dev.0707.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "高耸在马丘白丘北端的山,就是这座陡峭的山,往往是许多废墟照片的背景。",
+          "after": "高耸在马丘白丘北端是这座陡峭的山,通常是许多废墟照片的背景。"
+        },
+        {
+          "id": "flores200.dev.0538.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "如果一个人参观某地的目标是了解它的历史和文化,那么这种类型的旅游被称为文化旅游。",
+          "after": "如果一个人参观某地的目标就是了解它的历史和文化,那么这种旅游就被称为文化旅游。"
+        },
+        {
+          "id": "flores200.dev.0241.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "昨天,邮局在发现男孩隐藏了600多份邮政文件后,向市民和媒体发出道歉,其中包括429张新年明信片,没有送到预定收件人。",
+          "after": "昨天,邮局在发现男孩隐藏了600多份邮政文件后,向市民和媒体发出道歉,其中包括429张新年明信片,没有送到他们预定的收件人。"
+        },
+        {
+          "id": "flores200.dev.0204.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "降雨部分伴随着雷雨和频繁的闪电",
+          "after": "降雨部分伴有雷雨和频繁的闪电"
+        },
+        {
+          "id": "flores200.dev.0600.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "他们看起来像房间。 他是第一个观察死细胞的人",
+          "after": "他们看起来像房间。 他是观察死细胞的第一人"
+        },
+        {
+          "id": "flores200.dev.0284.en-zh",
+          "fields": [
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "在伦敦,在一些主要版权持有人办公室外,约有200人抗议。",
+          "after": "在伦敦,在一些主要版权持有人办公室外,约有200人抗议。"
+        },
+        {
+          "id": "flores200.dev.0254.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅十二分钟。",
+          "after": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了10多分钟。"
+        },
+        {
+          "id": "flores200.dev.0540.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "殖民者看到这次活动,也呼吁增援。",
+          "after": "殖民者看到这次活动,也呼吁援军。"
+        },
+        {
+          "id": "flores200.dev.0212.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "没有任何重大伤害报告,但至少5人在爆炸时现场被处理为休克症状。",
+          "after": "未报告重大伤害,但爆炸时至少有五人现场因休克症状而接受治疗。"
+        },
+        {
+          "id": "flores200.dev.0787.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "世界有5000多种不同语言,包括二十多种,有50亿个以上的扬声器。",
+          "after": "世界有5000多种不同语言,包括超过二十个,有50万个以上的扬声器。"
+        },
+        {
+          "id": "flores200.dev.0724.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "基于1492年至1498年间的Fray Bartolomé de La Casas(Tratado de las Indias)的西班牙征服者,在100,000泰因斯(Taínos)之间杀死了约10000名塔宁斯(Tainos)的西班牙的征服者。",
+          "after": "基于1492年至1498年间的Fray Bartolomé de La Casas(Tratado de La Indias)的西班牙征服者,在100,000泰因斯(Taínos)之间杀死了约10000名塔宁斯(Tainos)的西班牙的征服者。"
+        },
+        {
+          "id": "flores200.dev.0009.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "刚11:00后,抗议者在白厅北行车厢堵了交通。",
+          "after": "刚11:00后,抗议者在白厅北行的车厢上堵了车。"
+        },
+        {
+          "id": "flores200.dev.0045.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "弗雷德是迄今为止在大西洋南、东地区记录的最强的热带飓风,自卫星图像出现以来,只有35°W的纪录东地区记录的第三大飓风。",
+          "after": "弗雷德是迄今为止在大西洋南、东录制的最强的热带飓风,自卫星图像问世以来,只有35°W的纪录东录制的第三大飓风。"
+        },
+        {
+          "id": "flores200.dev.0126.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "自成立以来,The Onion已成为一个值得信赖的新闻编曲帝国,具有印刷版,该网站在十月的月份吸引了5000,000名独特的访问者,个人广告,24小时新闻网络,播客和最近推出的世界图las,称为我们的哑人世界。",
+          "after": "自成立以来,The Onion已成为一个值得信赖的新闻编曲帝国,具有印刷版,该网站在十月的月份吸引了5000,000名独特的访问者,个人广告,24小时新闻网络,播客和最近推出的世界图las,称为我们的哑世界。"
+        },
+        {
+          "id": "flores200.dev.0050.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "新西兰警方利用其速度雷达枪,看里德先生的速度有多快是因为黑美女有多低,而警察唯一一次设法打上里德先生的时间,就是他放慢到160km/h的时候。",
+          "after": "新西兰警方利用其速度雷达枪,看里德先生的速度有多快是因为黑美女有多低,而警察唯一一次设法打上里德先生的时钟,就是他放慢到160km/h的时候。"
+        },
+        {
+          "id": "flores200.dev.0886.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "有2人以上旅客加价,因此此选项可能比必要贵。",
+          "after": "有2人以上乘客加价,因此此选项可能比必要贵。"
+        },
+        {
+          "id": "flores200.dev.0784.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或微小生物一样的东西需要其他镜头。",
+          "after": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或小生物一样的东西需要其他镜头。"
+        },
+        {
+          "id": "flores200.dev.0565.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "只有灾难性、不抑郁和恐惧的影响是定期每周结构化PA会话的条件。",
+          "after": "只有灾难化、不抑郁和恐惧的影响是定期每周结构化PA会话的条件。"
+        },
+        {
+          "id": "flores200.dev.0620.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "在倾听个人分享他们的个人、家庭和组织故事时,我们获得了宝贵的洞察力,这些了解过去和一些影响组织文化良好或有弊的性格。",
+          "after": "在倾听个人分享个人的个人、家庭和组织故事时,我们获得了宝贵的洞察力,这些了解过去和一些影响组织文化良好或有弊的性格。"
+        },
+        {
+          "id": "flores200.dev.0462.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "正因如此,电视上看到的一切,边界都剪了,上面还有下边。",
+          "after": "正因如此,电视上看到的东西,边界都剪了,上面还有下边。"
+        },
+        {
+          "id": "flores200.dev.0008.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "抗议活动于当地时间11:00左右开始,即总理官邸下宁街警察看守口对面的白殿。",
+          "after": "抗议活动于当地时间11:00左右开始,即首相官邸下宁街警察看守口对面的白殿。"
+        },
+        {
+          "id": "flores200.dev.0536.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "人们去一个和平时生活非常不一样的地方放松和玩乐的时候",
+          "after": "人们去一个和平时生活非常不同的地方放松和玩乐"
+        },
+        {
+          "id": "flores200.dev.0228.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "科学家发现月球表面乱成一片地貌,这些地貌显然是由月球的缩小速度非常缓慢。",
+          "after": "科学家发现月球表面乱成一片地貌,叫做卵石疤痕,这显然是月球的缩小速度非常慢。"
+        },
+        {
+          "id": "flores200.dev.0857.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "为他人携带 - 切勿将您的行李从视线中发出,尤其是当您穿越国际边界时。",
+          "after": "为他人携带 - 切勿将您的行李从您视线中发出,尤其是当您穿越国际边界时。"
+        },
+        {
+          "id": "flores200.dev.0738.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "公园服务局(MINAE)在预期到达前一个月未发放公园许可。",
+          "after": "公园服务局(MINAE)在预计到达前一个月未发放公园许可。"
+        }
+      ]
+    },
+    {
+      "report": "qingyi.en-zh.dev100.b2.c8.w4.r0.base.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 100,
+        "unavailable_sourceIds": 100,
+        "text": 78,
+        "generated": 54
+      },
+      "matchingRows": 21,
+      "mismatches": [
+        {
+          "id": "flores200.dev.0084.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "它的第二个爪子更大,衍生出Hesperonychus这个名字是“西爪”。",
+          "after": "它的第二个爪子更大,衍生出Hesperonychus这个名字,意思是“西爪”。"
+        },
+        {
+          "id": "flores200.dev.0166.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了多个目标,包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店。",
+          "after": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店在内的多个目标。"
+        },
+        {
+          "id": "flores200.dev.0155.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "已知陨石约24000颗落到地球,只有34颗被验证为原产火星。",
+          "after": "已知陨石约24,000颗落到地球的陨石中,只有约34颗被验证为原产火星。"
+        },
+        {
+          "id": "flores200.dev.0151.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "理查德·布兰森爵士的维珍集团在银行的国籍前曾对该银行进行了驳回的投标。",
+          "after": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了驳回的投标。"
+        },
+        {
+          "id": "flores200.dev.0270.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palméras)于2017年1月加入曼城,报告费用为2700英镑。",
+          "after": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palmatelaras)于2017年1月加入曼城,报告费用为2700英镑。"
+        },
+        {
+          "id": "flores200.dev.0056.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Costello先生说,当核发电变得经济可行时,澳大利亚应该追求使用。",
+          "after": "Costello先生说,当核发电变得经济上可行时,澳大利亚应该追求使用。"
+        },
+        {
+          "id": "flores200.dev.0057.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "“如果变成商业,我们应该拥有它。也就是说,对核能没有初步异议。” Costello 先生说。",
+          "after": "“如果成为商业,我们应该拥有它。也就是说,对核能没有初步异议。” Costello 先生说。"
+        },
+        {
+          "id": "flores200.dev.0828.en-zh",
+          "fields": [
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "对于那些愿意牺牲舒适度的人来说,时间和可预测性将支出推低接近零,请参阅最低预算旅行。",
+          "after": "对于那些愿意牺牲舒适度的人来说,时间和可预测性将支出推低接近零,请参阅最低预算旅行。"
+        },
+        {
+          "id": "flores200.dev.0707.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "高耸在马丘白丘北端的山,就是这座陡峭的山,往往是许多废墟照片的背景。",
+          "after": "在马丘比丘北端的高楼就是这座陡峭的山,通常是许多废墟照片的背景。"
+        },
+        {
+          "id": "flores200.dev.0538.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "如果一个人参观某地的目标是了解它的历史和文化,那么这种类型的旅游被称为文化旅游。",
+          "after": "如果一个人去某一个地点的目标就是了解它的历史和文化,那么这种旅游就被称为文化旅游。"
+        },
+        {
+          "id": "flores200.dev.0241.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "昨天,邮局在发现男孩隐藏了600多份邮政文件后,向市民和媒体发出道歉,其中包括429张新年明信片,没有送到预定收件人。",
+          "after": "昨天,邮局在发现男孩隐藏了600多份邮政文件后,向市民和媒体发出道歉,其中包括429张新年明信片,这些明信片没有送到预定收件人。"
+        },
+        {
+          "id": "flores200.dev.0763.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "库库夫(Couchsurfing)成立于2004年1月,计算机程序员凯西·芬顿(Casey Fenton)找到飞往冰岛的廉价航班,但没有留住的地方。",
+          "after": "Couchsurfing成立于2004年1月,在计算机程序员Casey Fenton找到飞往冰岛的廉价航班后,但没有留住的地方。"
+        },
+        {
+          "id": "flores200.dev.0038.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "PBS的节目有超过两届艾美奖,其跑步只比塞西米街和米斯特罗杰斯的邻里短。",
+          "after": "PBS的节目有超过两届艾美奖,其跑步只比芝麻街和米斯特罗杰斯的邻里短。"
+        },
+        {
+          "id": "flores200.dev.0945.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "也可以是一个很好的办法,以允许更长地留在某个地方,因为许多志愿工作提供房间和登机,少数人支付少量工资。",
+          "after": "也可以是一种很好的办法,以允许更长地留在某个地方,因为许多志愿工作提供房间和登机,少数人支付少量工资。"
+        },
+        {
+          "id": "flores200.dev.0634.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "如果他丢了车钥匙,他就要不同判断,那是他自己要撞车的车。",
+          "after": "如果他丢了车钥匙,他就要不同判断了,那是他自己的车,他试图闯入。"
+        },
+        {
+          "id": "flores200.dev.0215.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "高尔夫和橄榄球都定在重返奥运会上",
+          "after": "高尔夫和橄榄球都定在重返奥运会上。"
+        },
+        {
+          "id": "flores200.dev.0591.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "但是,如果这曾经发生过,恐怕不会发生很长时间。 恒星如此传播,恒星之间有万亿英里,是“邻居”。",
+          "after": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里,这些是“邻居”。"
+        },
+        {
+          "id": "flores200.dev.0957.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "不要忘记为非洲以外的所有那些地方增加签证、离境税、地面交通等额外费用。",
+          "after": "不要忘记为非洲以外所有那些地方额外签证、离境税、地面交通等额外费用增加。"
+        },
+        {
+          "id": "flores200.dev.0746.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "顶点上,B&B明显主要在床铺和早餐上竞争。",
+          "after": "在顶点上,B&B明显主要竞争两个主要的事情:床上用品和早餐。"
+        },
+        {
+          "id": "flores200.dev.0204.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "降雨部分伴随着雷雨和频繁的闪电",
+          "after": "降雨部分伴随着雷暴和闪电频发。"
+        },
+        {
+          "id": "flores200.dev.0592.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "说不定有一天,你伟大的孙子们会站在异界之上,想知道他们古老的祖先吗?",
+          "after": "要不是有一天,你伟大的孙子们会站在异界之上,想知道他们古老的祖先吗?"
+        },
+        {
+          "id": "flores200.dev.0605.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "虽然物理状态可能发生变化,但化学状态仍然相同。",
+          "after": "其物理状态虽可能发生变化,但其化学状态仍相同。"
+        },
+        {
+          "id": "flores200.dev.0097.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "伊尔-76自1970年代以来一直是俄苏军的重要组成部分,上个月已经在俄罗斯发生了一起严重的事故。",
+          "after": "伊尔-76自1970年代以来一直是俄罗斯和苏联军队的主要组成部分,上个月已经在俄罗斯发生了严重的事故。"
+        },
+        {
+          "id": "flores200.dev.0284.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "在伦敦,在一些主要版权持有人办公室外,约有200人抗议。",
+          "after": "在伦敦,在一些主要版权持有人的办公室外,约有200人抗议。"
+        },
+        {
+          "id": "flores200.dev.0754.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "如果您有大型小型客车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。",
+          "after": "如果您有大型小型货车,SUV,塞丹或站马车,有躺下的座位,可以进行汽车露营。"
+        },
+        {
+          "id": "flores200.dev.0254.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅十二分钟。",
+          "after": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅十二多分钟。"
+        },
+        {
+          "id": "flores200.dev.0331.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "没有人比博耶克多出场或为俱乐部打进更多进球。",
+          "after": "从来没有其他人比博耶克多出场或为俱乐部打进更多进球。"
+        },
+        {
+          "id": "flores200.dev.0653.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "虽然你可能会听到格林兰尼人使用的单词,但外国人应该避免使用。",
+          "after": "虽然你可能会听到格林兰尼特人所使用的词,但它的用途应该被外国人避开。"
+        },
+        {
+          "id": "flores200.dev.0138.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "鱼往往因为水中毒素浓度高而死亡",
+          "after": "鱼往往因为水里毒素浓度高而死亡"
+        },
+        {
+          "id": "flores200.dev.0749.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "这套建筑可能是一座历史悠久的老建筑,有古董家具、美化场地和游泳池。",
+          "after": "该设置可能是一座历史悠久的老建筑,有古董家具,有美化场地和游泳池。"
+        },
+        {
+          "id": "flores200.dev.0395.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁了任何从英吉利海峡发送的入侵舰队。",
+          "after": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁任何从英吉利海峡发送的入侵舰队。"
+        },
+        {
+          "id": "flores200.dev.0212.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "没有任何重大伤害报告,但至少5人在爆炸时现场被处理为休克症状。",
+          "after": "没有报告重大伤害,但爆炸时至少有五人现场因休克症状被处理。"
+        },
+        {
+          "id": "flores200.dev.0787.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "世界有5000多种不同语言,包括二十多种,有50亿个以上的扬声器。",
+          "after": "世界上有5000多种不同的语言,包括二十多万种,有50万种以上的扬声器。"
+        },
+        {
+          "id": "flores200.dev.0191.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "乘客因等待90度(F)度热而被送水。",
+          "after": "乘客在90度(F)度的高温下被给水了。"
+        },
+        {
+          "id": "flores200.dev.0193.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "任何时间被困在过山车上的时间都会不舒服,至少说,至少要花一个小时才让第一个人下车。”",
+          "after": "任何时间被困在过山车上的时间都会不舒服,至少说,至少需要一个小时才能让第一个人下车。”"
+        },
+        {
+          "id": "flores200.dev.0442.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了金金金。",
+          "after": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了 Phnom Phen。"
+        },
+        {
+          "id": "flores200.dev.0051.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "近3个月,超过80名被捕者从中央预订设施中被释放,未正式被起诉。",
+          "after": "在过去的3个月里,超过80名被捕者从中央预订设施中被释放,没有受到正式指控。"
+        },
+        {
+          "id": "flores200.dev.0724.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "基于1492年至1498年间的Fray Bartolomé de La Casas(Tratado de las Indias)的西班牙征服者,在100,000泰因斯(Taínos)之间杀死了约10000名塔宁斯(Tainos)的西班牙的征服者。",
+          "after": "基于 Fray Bartolomé de las Casas(Tratado de las Indias)在1492年至1498年间,西班牙征服者杀死了约100,000泰因斯。"
+        },
+        {
+          "id": "flores200.dev.0009.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "刚11:00后,抗议者在白厅北行车厢堵了交通。",
+          "after": "刚11点00分,抗议者堵在白厅北行车厢。"
+        },
+        {
+          "id": "flores200.dev.0519.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "人手比脚短,语速更直。",
+          "after": "人手比脚短,股指更直。"
+        },
+        {
+          "id": "flores200.dev.0045.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "弗雷德是迄今为止在大西洋南、东地区记录的最强的热带飓风,自卫星图像出现以来,只有35°W的纪录东地区记录的第三大飓风。",
+          "after": "弗雷德是自卫星影像出现以来以来,迄今为止在大西洋和东部记录的最强的热带气旋,只有记录在35°W以东的记录上的第三大飓风。"
+        },
+        {
+          "id": "flores200.dev.0126.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "自成立以来,The Onion已成为一个值得信赖的新闻编曲帝国,具有印刷版,该网站在十月的月份吸引了5000,000名独特的访问者,个人广告,24小时新闻网络,播客和最近推出的世界图las,称为我们的哑人世界。",
+          "after": "自成立以来,The Onion已成为一个值得信赖的新闻教区帝国,具有印刷版,该网站在十月的月份吸引了5000,000名独特的访问者,个人广告,24小时新闻网络,播客和最近推出的世界地图,称为我们的哑巴世界。"
+        },
+        {
+          "id": "flores200.dev.0728.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "卡莱顿·德尔·贝索(基斯的Alley)。 两层阳台只有69厘米,是老爱情传奇的家。",
+          "after": "Callejon del Beso(基斯的Alley)。 两层阳台只有69厘米,是老爱情传奇的家。"
+        },
+        {
+          "id": "flores200.dev.0901.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "问题是雪是黏的,所以需要一些触发才能下来,而一些降雪可能是剩下的触发事件。",
+          "after": "问题是雪是粘的,所以需要一些触发才能下来,而一些降雪可能是剩下的触发事件。"
+        },
+        {
+          "id": "flores200.dev.0050.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "新西兰警方利用其速度雷达枪,看里德先生的速度有多快是因为黑美女有多低,而警察唯一一次设法打上里德先生的时间,就是他放慢到160km/h的时候。",
+          "after": "新西兰警方利用其速度雷达枪很难看到Reid先生的速度有多快,因为黑人美女有多低,而警方唯一一次设法打卡Reid先生的时间是他减速至160km/h时。"
+        },
+        {
+          "id": "flores200.dev.0886.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "有2人以上旅客加价,因此此选项可能比必要贵。",
+          "after": "有超过2名乘客的附加费,因此此选项可能比必要更昂贵。"
+        },
+        {
+          "id": "flores200.dev.0355.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "现代冰滑的刀片有双刃,其之间的凹孔。两个边缘允许更好地掌握冰,即使倾斜。",
+          "after": "现代冰滑上的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。"
+        },
+        {
+          "id": "flores200.dev.0252.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "死亡人数至少是十五人,这个数字预计会上升。",
+          "after": "死亡人数至少15人,这个数字预计会上升。"
+        },
+        {
+          "id": "flores200.dev.0076.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "罗伯茨一口不甘地拒绝说,他相信生命何时开始,这是考虑堕胎道德的重要问题,说对可能案件的具体情况发表评论是不道德的。",
+          "after": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案件的具体情况将是不道德的。"
+        },
+        {
+          "id": "flores200.dev.0058.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "据安萨报道,“警察担心他们担心的两起顶级打击可能会引发全面失败的继任战争。",
+          "after": "据安萨报道,“警方担心,他们担心的两起顶级打击可能会引发一场全面失败的继承战争。"
+        },
+        {
+          "id": "flores200.dev.0117.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "科学家怀疑埃塞拉多斯是地质活性的,也是土星冰E环的可能来源。",
+          "after": "科学家怀疑埃塞拉斯是地质活性的,也是土星冰E环的可能来源。"
+        },
+        {
+          "id": "flores200.dev.0575.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "当可用食物减少时,殖民地开始了一个游牧阶段。在这个阶段,殖民地每天进行临时的巢位。",
+          "after": "当可用食物减少时,殖民地开始了一个游牧阶段。在这个阶段,殖民地每天都会更换临时巢。"
+        },
+        {
+          "id": "flores200.dev.0774.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "参与国家在国家亭台上展示艺术和教育展示,以展示世界问题或本国的文化和历史。",
+          "after": "参会国家在国家亭子上呈现艺术和教育展示,以展示世界问题或本国文化和历史。"
+        },
+        {
+          "id": "flores200.dev.0021.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "希希在选举中暗示,马在危机时刻可能逃离这个国家。",
+          "after": "希希在选举中暗示,马在危机时期可能逃离该国。"
+        },
+        {
+          "id": "flores200.dev.0784.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或微小生物一样的东西需要其他镜头。",
+          "after": "野生动物摄影通常需要长焦镜头,尽管像一群鸟类或微小生物一样的东西需要其他镜头。"
+        },
+        {
+          "id": "flores200.dev.0891.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "偶尔的专业航空旅游在内陆,用于登山或到达波兰,那里有大型基地。",
+          "after": "偶尔的专业航空旅游在内陆,用于登山或到达波兰,该波兰有一个大基地。"
+        },
+        {
+          "id": "flores200.dev.0812.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "徒步是一种户外活动,它由在自然环境中行走,常在徒步小径上。",
+          "after": "徒步旅行是一种户外活动,它由在自然环境中行走组成,常在徒步小径上。"
+        },
+        {
+          "id": "flores200.dev.0085.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "除了冰沙破碎之外,极端的天气条件一直在阻碍救援。",
+          "after": "除了冰沙破碎之外,极端的天气条件一直在阻碍救援工作。"
+        },
+        {
+          "id": "flores200.dev.0865.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "就这样德里贝尔利、法老的诅咒、蒙特祖玛的复仇者以及他们的许多朋友。",
+          "after": "于是德里别利、法老的诅咒、蒙特祖玛的复仇以及他们的许多朋友。"
+        },
+        {
+          "id": "flores200.dev.0417.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "有多少人说印地语,估计有不同程度的估计。估计是世界上第二和第四种最常说的语言之间。",
+          "after": "有多少人说 Hindi 的估计有不同。估计是世界上第二语言和第四语言之间。"
+        },
+        {
+          "id": "flores200.dev.0892.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "南极traverse(或高速公路)距离罗斯海的麦克默多站到波兰的1600公里路程。",
+          "after": "南极traverse(或高速公路)距离罗斯海的McMurdo Station到波兰的1600公里路程。"
+        },
+        {
+          "id": "flores200.dev.0800.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "莫ose(也称为鳃鹿)本身并不具有攻击性,但如果它们感知到威胁,就会为自己辩护。",
+          "after": "莫ose(又称鲷鱼)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。"
+        },
+        {
+          "id": "flores200.dev.0620.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "在倾听个人分享他们的个人、家庭和组织故事时,我们获得了宝贵的洞察力,这些了解过去和一些影响组织文化良好或有弊的性格。",
+          "after": "在倾听个人分享他们的个人、家庭和组织故事时,我们对过去和一些影响组织文化良好或 ill的人格有了宝贵的洞察力。"
+        },
+        {
+          "id": "flores200.dev.0524.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "这简直累得像你每二十分钟三十分钟起床看电视一样累。",
+          "after": "这也太累了,像你每二十分钟三十分钟起床看电视。"
+        },
+        {
+          "id": "flores200.dev.0462.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "正因如此,电视上看到的一切,边界都剪了,上面还有下边。",
+          "after": "就这个原因,你在电视上看到的东西,边界都剪了,上面,底下和两边。"
+        },
+        {
+          "id": "flores200.dev.0008.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "抗议活动于当地时间11:00左右开始,即总理官邸下宁街警察看守口对面的白殿。",
+          "after": "抗议活动于当地时间11:00左右开始(UTC+1)在首相官邸唐宁街的警控入口对面。"
+        },
+        {
+          "id": "flores200.dev.0396.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "然而,由于海军上将害怕他们被德国空袭击沉,在可能发生的入侵路线附近,很少有皇家海军船只。",
+          "after": "然而,由于海军上将们害怕他们被德国空袭击沉,几乎很少有皇家海军船只在可能入侵路线附近。"
+        },
+        {
+          "id": "flores200.dev.0609.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "时间也是我们比较事件的持续时间(长度)的方式。",
+          "after": "时间也是我们如何比较事件的持续时间(长度)。"
+        },
+        {
+          "id": "flores200.dev.0536.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "人们去一个和平时生活非常不一样的地方放松和玩乐的时候",
+          "after": "这是人们去一个和平时的日常生活非常不同的地方放松和玩乐的时候。"
+        },
+        {
+          "id": "flores200.dev.0161.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "斯图尔特、戈登、肯斯雷斯和哈弗里克,在本赛季还剩4场比赛的情况下,为车手锦标赛的顶级位置抹去了。",
+          "after": "斯图尔特、戈登、肯塞斯和哈弗里克,在本赛季还剩四场比赛的情况下,为车手锦标赛的顶级位置抹去了。"
+        },
+        {
+          "id": "flores200.dev.0167.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "大卫·海特利的侦察和信息收集帮助使巴基斯坦军事集团拉斯克哈尔-e-Taiba的10名枪手的行动得以实现。",
+          "after": "David Headley的侦察和信息收集帮助使巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动得以实现。"
+        },
+        {
+          "id": "flores200.dev.0228.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "科学家发现月球表面乱成一片地貌,这些地貌显然是由月球的缩小速度非常缓慢。",
+          "after": "科学家发现月球表面乱扔的地貌,这些地貌显然由月球的缩小速度非常缓慢。"
+        },
+        {
+          "id": "flores200.dev.0334.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,歌手费蒂赫·埃尔科切和穆斯吕姆·格勒斯。",
+          "after": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手费蒂赫·埃尔科切和缪斯吕姆·格勒斯。"
+        },
+        {
+          "id": "flores200.dev.0453.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "互动设计要求您重新评估对媒体生产的假设,并学会以非线性的方式思考。",
+          "after": "互动设计要求您重新评估对媒体制作的假设,并学会以非线性的方式思考。"
+        },
+        {
+          "id": "flores200.dev.0857.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "为他人携带 - 切勿将您的行李从视线中发出,尤其是当您穿越国际边界时。",
+          "after": "为他人携带 - 永远不要让你的行李离开你的视线,尤其是当你越过国际边界时。"
+        },
+        {
+          "id": "flores200.dev.0256.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "十年后,他领导苏联部分的阿波罗-索尤兹任务,象征太空种族结束。",
+          "after": "十年后,他领导了苏联部分,象征着太空种族结束了的阿波罗-索尤兹任务。"
+        },
+        {
+          "id": "flores200.dev.0738.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "公园服务局(MINAE)在预期到达前一个月未发放公园许可。",
+          "after": "公园服务局(MINAE)在预计到达前一个月未发放公园许可。"
+        },
+        {
+          "id": "flores200.dev.0963.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "有了亚美尼亚的背水,一个新的共和国被创建。 然而,没有建立的国家——甚至不是亚美尼亚——正式承认它。",
+          "after": "随着亚美尼亚的背水,创造了一个新的共和国。 然而,没有建立的国家——甚至不是亚美尼亚——正式承认它。"
+        },
+        {
+          "id": "flores200.dev.0952.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "您应该在联盟中选择您频繁的飞越航空公司。",
+          "after": "你应该在联盟里选择你频繁的飞越航空公司"
+        }
+      ]
+    },
+    {
+      "report": "ct2.dev.en-zh.b2.w4x1.c8.r0.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 100,
+        "unavailable_sourceIds": 100,
+        "text": 75,
+        "generated": 52
+      },
+      "matchingRows": 24,
+      "mismatches": [
+        {
+          "id": "flores200.dev.0084.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "它的第二个爪子更大,衍生出Hesperonychus这个名字是“西爪”。",
+          "after": "它的第二个爪子更大,衍生出Hesperonychus这个名字,意思是“西爪”。"
+        },
+        {
+          "id": "flores200.dev.0383.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "然而,在991年埃瑟利德(Ethelred)中,面对的是一支比古特伦(Guthrum)早百年以来比任何一支更大的维京车队。",
+          "after": "然而,在991年埃瑟利德(Ethelred)中,面对的是自古特伦(Guthrum)一个世纪前以来比任何一支更大的维京车队。"
+        },
+        {
+          "id": "flores200.dev.0155.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "已知陨石约24000颗落到地球,只有34颗被验证为原产火星。",
+          "after": "已知陨石约24,000颗落到地球的陨石中,只有约34颗被验证为原产火星。"
+        },
+        {
+          "id": "flores200.dev.0151.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "理查德·布兰森爵士的维珍集团在银行的国籍前曾对该银行进行了驳回的投标。",
+          "after": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了拒绝的投标。"
+        },
+        {
+          "id": "flores200.dev.0056.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Costello先生说,当核发电变得经济可行时,澳大利亚应该追求使用。",
+          "after": "Costello 先生说,当核发电变得经济可行时,澳大利亚应该追求使用。"
+        },
+        {
+          "id": "flores200.dev.0057.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "“如果变成商业,我们应该拥有它。也就是说,对核能没有初步异议。” Costello 先生说。",
+          "after": "“如果成为商业,我们应该拥有它。也就是说,对核能没有初步异议。” Costello 先生说。"
+        },
+        {
+          "id": "flores200.dev.0828.en-zh",
+          "fields": [
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "对于那些愿意牺牲舒适度的人来说,时间和可预测性将支出推低接近零,请参阅最低预算旅行。",
+          "after": "对于那些愿意牺牲舒适度的人来说,时间和可预测性将支出推低接近零,请参阅最低预算旅行。"
+        },
+        {
+          "id": "flores200.dev.0707.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "高耸在马丘白丘北端的山,就是这座陡峭的山,往往是许多废墟照片的背景。",
+          "after": "在马丘比丘北端的高楼就是这座陡峭的山,通常是许多废墟照片的背景。"
+        },
+        {
+          "id": "flores200.dev.0241.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "昨天,邮局在发现男孩隐藏了600多份邮政文件后,向市民和媒体发出道歉,其中包括429张新年明信片,没有送到预定收件人。",
+          "after": "昨天,邮局在发现男孩隐藏了600多份邮政文件后,向市民和媒体发出道歉,其中包括429张新年明信片,这些明信片没有送到预定收件人。"
+        },
+        {
+          "id": "flores200.dev.0763.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "库库夫(Couchsurfing)成立于2004年1月,计算机程序员凯西·芬顿(Casey Fenton)找到飞往冰岛的廉价航班,但没有留住的地方。",
+          "after": "Couchsurfing成立于2004年1月,在计算机程序员Casey Fenton找到飞往冰岛的廉价航班后,但没有留住的地方。"
+        },
+        {
+          "id": "flores200.dev.0038.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "PBS的节目有超过两届艾美奖,其跑步只比塞西米街和米斯特罗杰斯的邻里短。",
+          "after": "PBS的节目有超过两届艾美奖,其跑步只比芝麻街和米斯特罗杰斯的邻里短。"
+        },
+        {
+          "id": "flores200.dev.0945.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "也可以是一个很好的办法,以允许更长地留在某个地方,因为许多志愿工作提供房间和登机,少数人支付少量工资。",
+          "after": "也可以是一种很好的办法,以允许更长地留在某个地方,因为许多志愿工作提供房间和登机,少数人支付少量工资。"
+        },
+        {
+          "id": "flores200.dev.0634.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "如果他丢了车钥匙,他就要不同判断,那是他自己要撞车的车。",
+          "after": "如果他丢了车钥匙,他就要不同判断了,那是他自己的车,他试图闯入。"
+        },
+        {
+          "id": "flores200.dev.0215.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "高尔夫和橄榄球都定在重返奥运会上",
+          "after": "高尔夫和橄榄球都设置为重返奥运会"
+        },
+        {
+          "id": "flores200.dev.0591.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "但是,如果这曾经发生过,恐怕不会发生很长时间。 恒星如此传播,恒星之间有万亿英里,是“邻居”。",
+          "after": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里是“邻居”。"
+        },
+        {
+          "id": "flores200.dev.0957.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "不要忘记为非洲以外的所有那些地方增加签证、离境税、地面交通等额外费用。",
+          "after": "不要忘记为非洲以外所有那些地方的额外签证、离境税、地面交通等额外费用增加。"
+        },
+        {
+          "id": "flores200.dev.0746.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "顶点上,B&B明显主要在床铺和早餐上竞争。",
+          "after": "在顶点上,B&B明显主要竞争两个主要的事情:床上用品和早餐。"
+        },
+        {
+          "id": "flores200.dev.0204.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "降雨部分伴随着雷雨和频繁的闪电",
+          "after": "降雨部分伴有雷雨和频繁的闪电"
+        },
+        {
+          "id": "flores200.dev.0592.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "说不定有一天,你伟大的孙子们会站在异界之上,想知道他们古老的祖先吗?",
+          "after": "要不是有一天,你伟大的孙子们会站在异界之上,想知道他们古老的祖先吗?"
+        },
+        {
+          "id": "flores200.dev.0605.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "虽然物理状态可能发生变化,但化学状态仍然相同。",
+          "after": "其物理状态虽可能发生变化,但其化学状态仍相同。"
+        },
+        {
+          "id": "flores200.dev.0097.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "伊尔-76自1970年代以来一直是俄苏军的重要组成部分,上个月已经在俄罗斯发生了一起严重的事故。",
+          "after": "伊尔-76自1970年代以来一直是俄罗斯和苏联军队的主要组成部分,上个月已经在俄罗斯发生了严重的事故。"
+        },
+        {
+          "id": "flores200.dev.0284.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "在伦敦,在一些主要版权持有人办公室外,约有200人抗议。",
+          "after": "在伦敦,在一些主要版权持有人的办公室外,约有200人抗议。"
+        },
+        {
+          "id": "flores200.dev.0754.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "如果您有大型小型客车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。",
+          "after": "如果您有大型小型货车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。"
+        },
+        {
+          "id": "flores200.dev.0254.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅十二分钟。",
+          "after": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅超过十二分钟。"
+        },
+        {
+          "id": "flores200.dev.0331.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "没有人比博耶克多出场或为俱乐部打进更多进球。",
+          "after": "从来没有其他人比博耶克多出场或为俱乐部打进更多进球。"
+        },
+        {
+          "id": "flores200.dev.0653.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "虽然你可能会听到格林兰尼人使用的单词,但外国人应该避免使用。",
+          "after": "虽然你可能会听到格林兰尼特人所使用的词,但它的用途应该被外国人避开。"
+        },
+        {
+          "id": "flores200.dev.0138.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "鱼往往因为水中毒素浓度高而死亡",
+          "after": "鱼往往因为水里毒素浓度高而死亡"
+        },
+        {
+          "id": "flores200.dev.0749.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "这套建筑可能是一座历史悠久的老建筑,有古董家具、美化场地和游泳池。",
+          "after": "该设置可能是一座历史悠久的老建筑,有古董家具,有美化场地和游泳池。"
+        },
+        {
+          "id": "flores200.dev.0212.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "没有任何重大伤害报告,但至少5人在爆炸时现场被处理为休克症状。",
+          "after": "没有报告重大伤害,但爆炸时至少有五人现场因休克症状被处理。"
+        },
+        {
+          "id": "flores200.dev.0787.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "世界有5000多种不同语言,包括二十多种,有50亿个以上的扬声器。",
+          "after": "世界上有5000多种不同的语言,包括二十多万种,有50万种以上的扬声器。"
+        },
+        {
+          "id": "flores200.dev.0191.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "乘客因等待90度(F)度热而被送水。",
+          "after": "乘客在90度(F)度的高温下被给水了。"
+        },
+        {
+          "id": "flores200.dev.0193.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "任何时间被困在过山车上的时间都会不舒服,至少说,至少要花一个小时才让第一个人下车。”",
+          "after": "任何时间被困在过山车上的时间都会不舒服,至少说,至少需要一个小时才能让第一个人下车。”"
+        },
+        {
+          "id": "flores200.dev.0442.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了金金金。",
+          "after": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了普金金。"
+        },
+        {
+          "id": "flores200.dev.0051.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "近3个月,超过80名被捕者从中央预订设施中被释放,未正式被起诉。",
+          "after": "在过去的3个月里,超过80名被捕者从中央预订设施中被释放,没有受到正式指控。"
+        },
+        {
+          "id": "flores200.dev.0724.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "基于1492年至1498年间的Fray Bartolomé de La Casas(Tratado de las Indias)的西班牙征服者,在100,000泰因斯(Taínos)之间杀死了约10000名塔宁斯(Tainos)的西班牙的征服者。",
+          "after": "基于 Fray Bartolomé de las Casas(Tratado de las Indias)在1492年至1498年间,西班牙征服者杀死了约100,000泰因斯。"
+        },
+        {
+          "id": "flores200.dev.0009.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "刚11:00后,抗议者在白厅北行车厢堵了交通。",
+          "after": "刚11点00分,抗议者堵在白厅北行车厢。"
+        },
+        {
+          "id": "flores200.dev.0519.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "人手比脚短,语速更直。",
+          "after": "人手比脚短,股指更直。"
+        },
+        {
+          "id": "flores200.dev.0045.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "弗雷德是迄今为止在大西洋南、东地区记录的最强的热带飓风,自卫星图像出现以来,只有35°W的纪录东地区记录的第三大飓风。",
+          "after": "弗雷德是迄今为止在大西洋和东部记录的最强的热带飓风,自卫星图像问世以来,只有35°W的纪录东侧的第三大飓风。"
+        },
+        {
+          "id": "flores200.dev.0126.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "自成立以来,The Onion已成为一个值得信赖的新闻编曲帝国,具有印刷版,该网站在十月的月份吸引了5000,000名独特的访问者,个人广告,24小时新闻网络,播客和最近推出的世界图las,称为我们的哑人世界。",
+          "after": "自成立以来,The Onion已成为一个值得信赖的新闻教区帝国,具有印刷版,该网站在十月的月份吸引了5000,000名独特的访问者,个人广告,24小时新闻网络,播客和最近推出的世界地图,称为我们的哑巴世界。"
+        },
+        {
+          "id": "flores200.dev.0728.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "卡莱顿·德尔·贝索(基斯的Alley)。 两层阳台只有69厘米,是老爱情传奇的家。",
+          "after": "Callejon del Beso(基斯的Alley)。 两层阳台只有69厘米,是老爱情传奇的家。"
+        },
+        {
+          "id": "flores200.dev.0901.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "问题是雪是黏的,所以需要一些触发才能下来,而一些降雪可能是剩下的触发事件。",
+          "after": "问题是雪是粘的,所以需要一些触发才能下来,而一些降雪可能是剩下的触发事件。"
+        },
+        {
+          "id": "flores200.dev.0050.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "新西兰警方利用其速度雷达枪,看里德先生的速度有多快是因为黑美女有多低,而警察唯一一次设法打上里德先生的时间,就是他放慢到160km/h的时候。",
+          "after": "新西兰警方利用其速度雷达枪很难看到Reid先生的速度有多快,因为黑人美女有多低,而警方唯一一次设法打卡Reid先生的时间是他减速至160km/h时。"
+        },
+        {
+          "id": "flores200.dev.0886.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "有2人以上旅客加价,因此此选项可能比必要贵。",
+          "after": "有超过2名乘客的附加费,因此此选项可能比必要更昂贵。"
+        },
+        {
+          "id": "flores200.dev.0355.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "现代冰滑的刀片有双刃,其之间的凹孔。两个边缘允许更好地掌握冰,即使倾斜。",
+          "after": "现代滑冰鞋的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。"
+        },
+        {
+          "id": "flores200.dev.0252.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "死亡人数至少是十五人,这个数字预计会上升。",
+          "after": "死亡人数至少15人,这个数字预计会上升。"
+        },
+        {
+          "id": "flores200.dev.0076.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "罗伯茨一口不甘地拒绝说,他相信生命何时开始,这是考虑堕胎道德的重要问题,说对可能案件的具体情况发表评论是不道德的。",
+          "after": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案例的具体情况是不道德的。"
+        },
+        {
+          "id": "flores200.dev.0058.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "据安萨报道,“警察担心他们担心的两起顶级打击可能会引发全面失败的继任战争。",
+          "after": "据安萨报道,“警察担心他们害怕的两起顶级打击,可能会引发一场全面失败的继承战争。"
+        },
+        {
+          "id": "flores200.dev.0117.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "科学家怀疑埃塞拉多斯是地质活性的,也是土星冰E环的可能来源。",
+          "after": "科学家怀疑埃塞拉斯是地质活性的,也是土星冰E环的可能来源。"
+        },
+        {
+          "id": "flores200.dev.0575.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "当可用食物减少时,殖民地开始了一个游牧阶段。在这个阶段,殖民地每天进行临时的巢位。",
+          "after": "当可用食物减少时,殖民地开始了一个游牧阶段。在这个阶段,殖民地每天都会更换临时巢。"
+        },
+        {
+          "id": "flores200.dev.0774.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "参与国家在国家亭台上展示艺术和教育展示,以展示世界问题或本国的文化和历史。",
+          "after": "参会国家在国家亭子上呈现艺术和教育展示,以展示世界问题或本国文化和历史。"
+        },
+        {
+          "id": "flores200.dev.0021.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "希希在选举中暗示,马在危机时刻可能逃离这个国家。",
+          "after": "希希在选举中暗示,马在危机时期可能逃离该国。"
+        },
+        {
+          "id": "flores200.dev.0784.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或微小生物一样的东西需要其他镜头。",
+          "after": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或小生物一样的东西需要其他镜头。"
+        },
+        {
+          "id": "flores200.dev.0891.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "偶尔的专业航空旅游在内陆,用于登山或到达波兰,那里有大型基地。",
+          "after": "偶尔的专业航空旅游在内陆,用于登山或到达波兰,该波兰有一个大基地。"
+        },
+        {
+          "id": "flores200.dev.0812.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "徒步是一种户外活动,它由在自然环境中行走,常在徒步小径上。",
+          "after": "徒步旅行是一种户外活动,它由在自然环境中行走,常在徒步小径上。"
+        },
+        {
+          "id": "flores200.dev.0085.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "除了冰沙破碎之外,极端的天气条件一直在阻碍救援。",
+          "after": "除了冰沙破碎之外,极端的天气条件一直在阻碍救援工作。"
+        },
+        {
+          "id": "flores200.dev.0865.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "就这样德里贝尔利、法老的诅咒、蒙特祖玛的复仇者以及他们的许多朋友。",
+          "after": "于是德里别利、法老的诅咒、蒙特祖玛的复仇以及他们的许多朋友。"
+        },
+        {
+          "id": "flores200.dev.0417.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "有多少人说印地语,估计有不同程度的估计。估计是世界上第二和第四种最常说的语言之间。",
+          "after": "有多少人说印地语的估计不一。估计是世界上第二和第四种最常说的语言之间。"
+        },
+        {
+          "id": "flores200.dev.0892.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "南极traverse(或高速公路)距离罗斯海的麦克默多站到波兰的1600公里路程。",
+          "after": "南极traverse(或高速公路)距离罗斯海的McMurdo Station到波兰的1600公里路程。"
+        },
+        {
+          "id": "flores200.dev.0800.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "莫ose(也称为鳃鹿)本身并不具有攻击性,但如果它们感知到威胁,就会为自己辩护。",
+          "after": "莫ose(又称鳃鳃)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。"
+        },
+        {
+          "id": "flores200.dev.0620.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "在倾听个人分享他们的个人、家庭和组织故事时,我们获得了宝贵的洞察力,这些了解过去和一些影响组织文化良好或有弊的性格。",
+          "after": "在倾听个人分享他们的个人、家庭和组织故事时,我们对过去和一些影响组织文化良好或 ill的人格有了宝贵的洞察力。"
+        },
+        {
+          "id": "flores200.dev.0524.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "这简直累得像你每二十分钟三十分钟起床看电视一样累。",
+          "after": "这也太累了,像你每二十分钟三十分钟起床看电视。"
+        },
+        {
+          "id": "flores200.dev.0462.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "正因如此,电视上看到的一切,边界都剪了,上面还有下边。",
+          "after": "就这个原因,你在电视上看到的东西,边界都剪了,上面还有底线。"
+        },
+        {
+          "id": "flores200.dev.0008.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "抗议活动于当地时间11:00左右开始,即总理官邸下宁街警察看守口对面的白殿。",
+          "after": "抗议活动于当地时间11:00左右开始(UTC+1)在首相官邸唐宁街的警控入口对面。"
+        },
+        {
+          "id": "flores200.dev.0396.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "然而,由于海军上将害怕他们被德国空袭击沉,在可能发生的入侵路线附近,很少有皇家海军船只。",
+          "after": "然而,由于海军上将们害怕他们被德国空袭击沉,几乎很少有皇家海军船只在可能入侵路线附近。"
+        },
+        {
+          "id": "flores200.dev.0609.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "时间也是我们比较事件的持续时间(长度)的方式。",
+          "after": "时间也是我们如何比较事件的持续时间(长度)。"
+        },
+        {
+          "id": "flores200.dev.0536.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "人们去一个和平时生活非常不一样的地方放松和玩乐的时候",
+          "after": "这是人们去一个和平时的日常生活非常不同的地方放松和玩乐的时候。"
+        },
+        {
+          "id": "flores200.dev.0161.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "斯图尔特、戈登、肯斯雷斯和哈弗里克,在本赛季还剩4场比赛的情况下,为车手锦标赛的顶级位置抹去了。",
+          "after": "斯图尔特、戈登、肯塞斯和哈弗里克,在本赛季还剩四场比赛的情况下,为车手锦标赛的顶级位置抹去了。"
+        },
+        {
+          "id": "flores200.dev.0167.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "大卫·海特利的侦察和信息收集帮助使巴基斯坦军事集团拉斯克哈尔-e-Taiba的10名枪手的行动得以实现。",
+          "after": "David Headley的侦察和信息收集帮助使来自巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动。"
+        },
+        {
+          "id": "flores200.dev.0228.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "科学家发现月球表面乱成一片地貌,这些地貌显然是由月球的缩小速度非常缓慢。",
+          "after": "科学家发现月球表面乱扔的地貌,这些地貌显然由月球的缩小速度非常缓慢。"
+        },
+        {
+          "id": "flores200.dev.0334.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,歌手费蒂赫·埃尔科切和穆斯吕姆·格勒斯。",
+          "after": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手法蒂赫·埃尔科切和缪斯吕姆·格勒斯。"
+        },
+        {
+          "id": "flores200.dev.0453.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "互动设计要求您重新评估对媒体生产的假设,并学会以非线性的方式思考。",
+          "after": "互动设计要求您重新评估对媒体制作的假设,并学会以非线性的方式思考。"
+        },
+        {
+          "id": "flores200.dev.0857.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "为他人携带 - 切勿将您的行李从视线中发出,尤其是当您穿越国际边界时。",
+          "after": "为他人携带 - 永远不要让你的行李离开你的视线,尤其是当你越过国际边界时。"
+        },
+        {
+          "id": "flores200.dev.0256.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "十年后,他领导苏联部分的阿波罗-索尤兹任务,象征太空种族结束。",
+          "after": "十年后,他领导了苏联部分,象征着太空种族结束了的阿波罗-索尤兹任务。"
+        },
+        {
+          "id": "flores200.dev.0738.en-zh",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "公园服务局(MINAE)在预期到达前一个月未发放公园许可。",
+          "after": "公园服务局(MINAE)在预计到达前一个月未发放公园许可。"
+        },
+        {
+          "id": "flores200.dev.0963.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "有了亚美尼亚的背水,一个新的共和国被创建。 然而,没有建立的国家——甚至不是亚美尼亚——正式承认它。",
+          "after": "随着亚美尼亚的背水,创造了一个新的共和国。 然而,没有建立的国家——甚至不是亚美尼亚——正式承认它。"
+        },
+        {
+          "id": "flores200.dev.0952.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "您应该在联盟中选择您频繁的飞越航空公司。",
+          "after": "你应该在联盟里选择你频繁的飞越航空公司"
+        }
+      ]
+    }
+  ],
+  "ct2Beam1ToBeam2": {
+    "differences": {
+      "text": 76,
+      "ids": 77,
+      "generated": 52
+    },
+    "matchingRows": 23,
+    "mismatches": [
+      {
+        "id": "flores200.dev.0084.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 15,
+          "before": [
+            493
+          ],
+          "after": [
+            25091
+          ]
+        },
+        "before": "它的第二个爪子更大,衍生出Hesperonychus这个名字是“西爪”。",
+        "after": "它的第二个爪子更大,衍生出Hesperonychus这个名字,意思是“西爪”。"
+      },
+      {
+        "id": "flores200.dev.0383.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 23,
+          "before": [
+            3689
+          ],
+          "after": [
+            783
+          ]
+        },
+        "before": "然而,在991年埃瑟利德(Ethelred)中,面对的是自古思伦世纪之前就比任何一支更大的维京车队。",
+        "after": "然而,在991年埃瑟利德(Ethelred)中,面对的是自古特伦(Guthrum)一个世纪前以来比任何一支更大的维京车队。"
+      },
+      {
+        "id": "flores200.dev.0155.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            273
+          ],
+          "after": [
+            262
+          ]
+        },
+        "before": "已知陨石约24000颗落到地球,只有34颗被验证为原产火星。",
+        "after": "已知陨石约24,000颗落到地球的陨石中,只有约34颗被验证为原产火星。"
+      },
+      {
+        "id": "flores200.dev.0151.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 14,
+          "before": [
+            507
+          ],
+          "after": [
+            857
+          ]
+        },
+        "before": "理查德·布兰森爵士的维珍集团在银行的国籍前曾对该银行进行了驳回的投标。",
+        "after": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了拒绝的投标。"
+      },
+      {
+        "id": "flores200.dev.0056.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            18818
+          ]
+        },
+        "before": "科斯特罗先生说,当核发电变得经济可行时,澳大利亚应该追求使用。",
+        "after": "Costello 先生说,当核发电变得经济可行时,澳大利亚应该追求使用。"
+      },
+      {
+        "id": "flores200.dev.0057.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 2,
+          "before": [
+            4584
+          ],
+          "after": [
+            790
+          ]
+        },
+        "before": "“如果变成商业,我们应该拥有它。也就是说,对核能没有初步异议。” Costello 先生说。",
+        "after": "“如果成为商业,我们应该拥有它。也就是说,对核能没有初步异议。” Costello 先生说。"
+      },
+      {
+        "id": "flores200.dev.0828.en-zh",
+        "fields": [
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 8,
+          "before": [
+            16328
+          ],
+          "after": [
+            598
+          ]
+        },
+        "before": "对于那些愿意牺牲舒适度的人来说,时间和可预测性将支出推低接近零,请参阅最低预算旅行。",
+        "after": "对于那些愿意牺牲舒适度的人来说,时间和可预测性将支出推低接近零,请参阅最低预算旅行。"
+      },
+      {
+        "id": "flores200.dev.0707.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            508
+          ]
+        },
+        "before": "高耸在马丘白丘北端是这座陡峭的山,通常是许多废墟照片的背景。",
+        "after": "在马丘比丘北端的高楼就是这座陡峭的山,通常是许多废墟照片的背景。"
+      },
+      {
+        "id": "flores200.dev.0538.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 5,
+          "before": [
+            5625
+          ],
+          "after": [
+            17702
+          ]
+        },
+        "before": "如果一个人参观某地的目标就是了解它的历史和文化,那么这种旅游就被称为文化旅游。",
+        "after": "如果一个人参观某地的目标是了解它的历史和文化,那么这种类型的旅游被称为文化旅游。"
+      },
+      {
+        "id": "flores200.dev.0241.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 32,
+          "before": [
+            456
+          ],
+          "after": [
+            480
+          ]
+        },
+        "before": "昨天,邮局在发现男孩隐藏了600多份邮政文件后,向市民和媒体发出道歉,其中包括429张新年明信片,没有送到他们预定的收件人。",
+        "after": "昨天,邮局在发现男孩隐藏了600多份邮政文件后,向市民和媒体发出道歉,其中包括429张新年明信片,这些明信片没有送到预定收件人。"
+      },
+      {
+        "id": "flores200.dev.0763.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            1721
+          ]
+        },
+        "before": "库库夫(Couchsurfing)成立于2004年1月,计算机程序员凯西·芬顿(Casey Fenton)找到飞往冰岛的廉价航班,但没有留住的地方。",
+        "after": "Couchsurfing成立于2004年1月,在计算机程序员Casey Fenton找到飞往冰岛的廉价航班后,但没有留住的地方。"
+      },
+      {
+        "id": "flores200.dev.0038.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 16,
+          "before": [
+            2199
+          ],
+          "after": [
+            25920
+          ]
+        },
+        "before": "PBS的节目有超过两届艾美奖,其跑步只比塞西米街和米斯特罗杰斯的邻里短。",
+        "after": "PBS的节目有超过两届艾美奖,其跑步只比芝麻街和米斯特罗杰斯的邻里短。"
+      },
+      {
+        "id": "flores200.dev.0945.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 2,
+          "before": [
+            1151
+          ],
+          "after": [
+            1699
+          ]
+        },
+        "before": "也可以是一个很好的办法,以允许更长地留在某个地方,因为许多志愿工作提供房间和登机,少数人支付少量工资。",
+        "after": "也可以是一种很好的办法,以允许更长地留在某个地方,因为许多志愿工作提供房间和登机,少数人支付少量工资。"
+      },
+      {
+        "id": "flores200.dev.0634.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 10,
+          "before": [
+            262
+          ],
+          "after": [
+            303
+          ]
+        },
+        "before": "如果他丢了车钥匙,他就要不同判断,那是他自己要撞车的车。",
+        "after": "如果他丢了车钥匙,他就要不同判断了,那是他自己的车,他试图闯入。"
+      },
+      {
+        "id": "flores200.dev.0215.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 5,
+          "before": [
+            1857
+          ],
+          "after": [
+            20890
+          ]
+        },
+        "before": "高尔夫和橄榄球都定在重返奥运会上",
+        "after": "高尔夫和橄榄球都设置为重返奥运会"
+      },
+      {
+        "id": "flores200.dev.0591.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 3,
+          "before": [
+            466
+          ],
+          "after": [
+            7133
+          ]
+        },
+        "before": "但是,如果这曾经发生过,恐怕不会发生很长时间。 恒星如此传播,恒星之间有万亿英里,是“邻居”。",
+        "after": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里是“邻居”。"
+      },
+      {
+        "id": "flores200.dev.0957.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 4,
+          "before": [
+            13868
+          ],
+          "after": [
+            8480
+          ]
+        },
+        "before": "不要忘记为非洲以外的所有那些地方增加签证、离境税、地面交通等额外费用。",
+        "after": "不要忘记为非洲以外所有那些地方的额外签证、离境税、地面交通等额外费用增加。"
+      },
+      {
+        "id": "flores200.dev.0746.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            508
+          ]
+        },
+        "before": "顶点上,B&B明显主要在床铺和早餐上竞争。",
+        "after": "在顶点上,B&B明显主要竞争两个主要的事情:床上用品和早餐。"
+      },
+      {
+        "id": "flores200.dev.0592.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            7573
+          ]
+        },
+        "before": "说不定有一天,你伟大的孙子们会站在异界之上,想知道他们古老的祖先吗?",
+        "after": "要不是有一天,你伟大的孙子们会站在异界之上,想知道他们古老的祖先吗?"
+      },
+      {
+        "id": "flores200.dev.0605.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            4119
+          ],
+          "after": [
+            263
+          ]
+        },
+        "before": "虽然物理状态可能发生变化,但化学状态仍然相同。",
+        "after": "其物理状态虽可能发生变化,但其化学状态仍相同。"
+      },
+      {
+        "id": "flores200.dev.0600.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 4,
+          "before": [
+            13358
+          ],
+          "after": [
+            623
+          ]
+        },
+        "before": "他们看起来像房间。 他是观察死细胞的第一人",
+        "after": "他们看起来像房间。 他是第一个观察死细胞的人"
+      },
+      {
+        "id": "flores200.dev.0097.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 13,
+          "before": [
+            5843
+          ],
+          "after": [
+            1849
+          ]
+        },
+        "before": "伊尔-76自1970年代以来一直是俄苏军的重要组成部分,上个月已经在俄罗斯发生了一起严重的事故。",
+        "after": "伊尔-76自1970年代以来一直是俄罗斯和苏联军队的主要组成部分,上个月已经在俄罗斯发生了严重的事故。"
+      },
+      {
+        "id": "flores200.dev.0284.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 3,
+          "before": [
+            20420
+          ],
+          "after": [
+            286
+          ]
+        },
+        "before": "在伦敦,在一些主要版权持有人办公室外,约有200人抗议。",
+        "after": "在伦敦,在一些主要版权持有人的办公室外,约有200人抗议。"
+      },
+      {
+        "id": "flores200.dev.0754.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 4,
+          "before": [
+            32079
+          ],
+          "after": [
+            21236
+          ]
+        },
+        "before": "如果您有大型小型客车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。",
+        "after": "如果您有大型小型货车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。"
+      },
+      {
+        "id": "flores200.dev.0254.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 35,
+          "before": [
+            275
+          ],
+          "after": [
+            2333
+          ]
+        },
+        "before": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了10多分钟。",
+        "after": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅超过十二分钟。"
+      },
+      {
+        "id": "flores200.dev.0331.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 1,
+          "before": [
+            7161
+          ],
+          "after": [
+            9369
+          ]
+        },
+        "before": "没有人比博耶克多出场或为俱乐部打进更多进球。",
+        "after": "从来没有其他人比博耶克多出场或为俱乐部打进更多进球。"
+      },
+      {
+        "id": "flores200.dev.0653.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            357
+          ],
+          "after": [
+            783
+          ]
+        },
+        "before": "虽然你可能会听到格林兰尼人使用的单词,但外国人应该避免使用。",
+        "after": "虽然你可能会听到格林兰尼特人所使用的词,但它的用途应该被外国人避开。"
+      },
+      {
+        "id": "flores200.dev.0540.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 9,
+          "before": [
+            13113
+          ],
+          "after": [
+            5143
+          ]
+        },
+        "before": "殖民者看到这次活动,也呼吁援军。",
+        "after": "殖民者看到这次活动,也呼吁增援。"
+      },
+      {
+        "id": "flores200.dev.0138.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 4,
+          "before": [
+            12111
+          ],
+          "after": [
+            520
+          ]
+        },
+        "before": "鱼往往因为水中毒素浓度高而死亡",
+        "after": "鱼往往因为水里毒素浓度高而死亡"
+      },
+      {
+        "id": "flores200.dev.0749.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            2963
+          ]
+        },
+        "before": "这套建筑可能是一座历史悠久的老建筑,有古董家具、美化场地和游泳池。",
+        "after": "该设置可能是一座历史悠久的老建筑,有古董家具,有美化场地和游泳池。"
+      },
+      {
+        "id": "flores200.dev.0212.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            6852
+          ]
+        },
+        "before": "未报告重大伤害,但爆炸时至少有五人现场因休克症状而接受治疗。",
+        "after": "没有报告重大伤害,但爆炸时至少有五人现场因休克症状被处理。"
+      },
+      {
+        "id": "flores200.dev.0787.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 1,
+          "before": [
+            831
+          ],
+          "after": [
+            6467
+          ]
+        },
+        "before": "世界有5000多种不同语言,包括超过二十个,有50万个以上的扬声器。",
+        "after": "世界上有5000多种不同的语言,包括二十多万种,有50万种以上的扬声器。"
+      },
+      {
+        "id": "flores200.dev.0191.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 2,
+          "before": [
+            724
+          ],
+          "after": [
+            286
+          ]
+        },
+        "before": "乘客因等待90度(F)度热而被送水。",
+        "after": "乘客在90度(F)度的高温下被给水了。"
+      },
+      {
+        "id": "flores200.dev.0193.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 16,
+          "before": [
+            439
+          ],
+          "after": [
+            509
+          ]
+        },
+        "before": "任何时间被困在过山车上的时间都会不舒服,至少说,至少要花一个小时才让第一个人下车。”",
+        "after": "任何时间被困在过山车上的时间都会不舒服,至少说,至少需要一个小时才能让第一个人下车。”"
+      },
+      {
+        "id": "flores200.dev.0442.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 18,
+          "before": [
+            757
+          ],
+          "after": [
+            2456
+          ]
+        },
+        "before": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了金金金。",
+        "after": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了普金金。"
+      },
+      {
+        "id": "flores200.dev.0051.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 1,
+          "before": [
+            1843
+          ],
+          "after": [
+            13509
+          ]
+        },
+        "before": "近3个月,超过80名被捕者从中央预订设施中被释放,未正式被起诉。",
+        "after": "在过去的3个月里,超过80名被捕者从中央预订设施中被释放,没有受到正式指控。"
+      },
+      {
+        "id": "flores200.dev.0724.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 2,
+          "before": [
+            275
+          ],
+          "after": [
+            1102
+          ]
+        },
+        "before": "基于1492年至1498年间的Fray Bartolomé de La Casas(Tratado de La Indias)的西班牙征服者,在100,000泰因斯(Taínos)之间杀死了约10000名塔宁斯(Tainos)的西班牙的征服者。",
+        "after": "基于 Fray Bartolomé de las Casas(Tratado de las Indias)在1492年至1498年间,西班牙征服者杀死了约100,000泰因斯。"
+      },
+      {
+        "id": "flores200.dev.0009.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 4,
+          "before": [
+            280
+          ],
+          "after": [
+            560
+          ]
+        },
+        "before": "刚11:00后,抗议者在白厅北行的车厢上堵了车。",
+        "after": "刚11点00分,抗议者堵在白厅北行车厢。"
+      },
+      {
+        "id": "flores200.dev.0519.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 7,
+          "before": [
+            1716
+          ],
+          "after": [
+            3419
+          ]
+        },
+        "before": "人手比脚短,语速更直。",
+        "after": "人手比脚短,股指更直。"
+      },
+      {
+        "id": "flores200.dev.0045.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            1299
+          ],
+          "after": [
+            281
+          ]
+        },
+        "before": "弗雷德是迄今为止在大西洋南、东录制的最强的热带飓风,自卫星图像问世以来,只有35°W的纪录东录制的第三大飓风。",
+        "after": "弗雷德是迄今为止在大西洋和东部记录的最强的热带飓风,自卫星图像问世以来,只有35°W的纪录东侧的第三大飓风。"
+      },
+      {
+        "id": "flores200.dev.0126.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 13,
+          "before": [
+            4272
+          ],
+          "after": [
+            1970
+          ]
+        },
+        "before": "自成立以来,The Onion已成为一个值得信赖的新闻编曲帝国,具有印刷版,该网站在十月的月份吸引了5000,000名独特的访问者,个人广告,24小时新闻网络,播客和最近推出的世界图las,称为我们的哑世界。",
+        "after": "自成立以来,The Onion已成为一个值得信赖的新闻教区帝国,具有印刷版,该网站在十月的月份吸引了5000,000名独特的访问者,个人广告,24小时新闻网络,播客和最近推出的世界地图,称为我们的哑巴世界。"
+      },
+      {
+        "id": "flores200.dev.0728.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            11525
+          ]
+        },
+        "before": "卡莱顿·德尔·贝索(基斯的Alley)。 两层阳台只有69厘米,是老爱情传奇的家。",
+        "after": "Callejon del Beso(基斯的Alley)。 两层阳台只有69厘米,是老爱情传奇的家。"
+      },
+      {
+        "id": "flores200.dev.0901.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 4,
+          "before": [
+            21537
+          ],
+          "after": [
+            9434
+          ]
+        },
+        "before": "问题是雪是黏的,所以需要一些触发才能下来,而一些降雪可能是剩下的触发事件。",
+        "after": "问题是雪是粘的,所以需要一些触发才能下来,而一些降雪可能是剩下的触发事件。"
+      },
+      {
+        "id": "flores200.dev.0050.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 8,
+          "before": [
+            262
+          ],
+          "after": [
+            2866
+          ]
+        },
+        "before": "新西兰警方利用其速度雷达枪,看里德先生的速度有多快是因为黑美女有多低,而警察唯一一次设法打上里德先生的时钟,就是他放慢到160km/h的时候。",
+        "after": "新西兰警方利用其速度雷达枪很难看到Reid先生的速度有多快,因为黑人美女有多低,而警方唯一一次设法打卡Reid先生的时间是他减速至160km/h时。"
+      },
+      {
+        "id": "flores200.dev.0886.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 2,
+          "before": [
+            276
+          ],
+          "after": [
+            1913
+          ]
+        },
+        "before": "有2人以上乘客加价,因此此选项可能比必要贵。",
+        "after": "有超过2名乘客的附加费,因此此选项可能比必要更昂贵。"
+      },
+      {
+        "id": "flores200.dev.0355.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 2,
+          "before": [
+            2265
+          ],
+          "after": [
+            4974
+          ]
+        },
+        "before": "现代冰滑的刀片有双刃,其之间的凹孔。两个边缘允许更好地掌握冰,即使倾斜。",
+        "after": "现代滑冰鞋的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。"
+      },
+      {
+        "id": "flores200.dev.0252.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 3,
+          "before": [
+            307
+          ],
+          "after": [
+            275
+          ]
+        },
+        "before": "死亡人数至少是十五人,这个数字预计会上升。",
+        "after": "死亡人数至少15人,这个数字预计会上升。"
+      },
+      {
+        "id": "flores200.dev.0076.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 5,
+          "before": [
+            362
+          ],
+          "after": [
+            402
+          ]
+        },
+        "before": "罗伯茨一口不甘地拒绝说,他相信生命何时开始,这是考虑堕胎道德的重要问题,说对可能案件的具体情况发表评论是不道德的。",
+        "after": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案例的具体情况是不道德的。"
+      },
+      {
+        "id": "flores200.dev.0058.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 8,
+          "before": [
+            3739
+          ],
+          "after": [
+            5235
+          ]
+        },
+        "before": "据安萨报道,“警察担心他们担心的两起顶级打击可能会引发全面失败的继任战争。",
+        "after": "据安萨报道,“警察担心他们害怕的两起顶级打击,可能会引发一场全面失败的继承战争。"
+      },
+      {
+        "id": "flores200.dev.0117.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 5,
+          "before": [
+            678
+          ],
+          "after": [
+            12601
+          ]
+        },
+        "before": "科学家怀疑埃塞拉多斯是地质活性的,也是土星冰E环的可能来源。",
+        "after": "科学家怀疑埃塞拉斯是地质活性的,也是土星冰E环的可能来源。"
+      },
+      {
+        "id": "flores200.dev.0575.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 16,
+          "before": [
+            2345
+          ],
+          "after": [
+            13927
+          ]
+        },
+        "before": "当可用食物减少时,殖民地开始了一个游牧阶段。在这个阶段,殖民地每天进行临时的巢位。",
+        "after": "当可用食物减少时,殖民地开始了一个游牧阶段。在这个阶段,殖民地每天都会更换临时巢。"
+      },
+      {
+        "id": "flores200.dev.0774.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 1,
+          "before": [
+            1450
+          ],
+          "after": [
+            7644
+          ]
+        },
+        "before": "参与国家在国家亭台上展示艺术和教育展示,以展示世界问题或本国的文化和历史。",
+        "after": "参会国家在国家亭子上呈现艺术和教育展示,以展示世界问题或本国文化和历史。"
+      },
+      {
+        "id": "flores200.dev.0021.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 11,
+          "before": [
+            6408
+          ],
+          "after": [
+            2326
+          ]
+        },
+        "before": "希希在选举中暗示,马在危机时刻可能逃离这个国家。",
+        "after": "希希在选举中暗示,马在危机时期可能逃离该国。"
+      },
+      {
+        "id": "flores200.dev.0891.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 14,
+          "before": [
+            3611
+          ],
+          "after": [
+            515
+          ]
+        },
+        "before": "偶尔的专业航空旅游在内陆,用于登山或到达波兰,那里有大型基地。",
+        "after": "偶尔的专业航空旅游在内陆,用于登山或到达波兰,该波兰有一个大基地。"
+      },
+      {
+        "id": "flores200.dev.0812.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 2,
+          "before": [
+            1699
+          ],
+          "after": [
+            3491
+          ]
+        },
+        "before": "徒步是一种户外活动,它由在自然环境中行走,常在徒步小径上。",
+        "after": "徒步旅行是一种户外活动,它由在自然环境中行走,常在徒步小径上。"
+      },
+      {
+        "id": "flores200.dev.0085.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 12,
+          "before": [
+            266
+          ],
+          "after": [
+            527
+          ]
+        },
+        "before": "除了冰沙破碎之外,极端的天气条件一直在阻碍救援。",
+        "after": "除了冰沙破碎之外,极端的天气条件一直在阻碍救援工作。"
+      },
+      {
+        "id": "flores200.dev.0565.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 2,
+          "before": [
+            772
+          ],
+          "after": [
+            444
+          ]
+        },
+        "before": "只有灾难化、不抑郁和恐惧的影响是定期每周结构化PA会话的条件。",
+        "after": "只有灾难性、不抑郁和恐惧的影响是定期每周结构化PA会话的条件。"
+      },
+      {
+        "id": "flores200.dev.0865.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            17059
+          ]
+        },
+        "before": "就这样德里贝尔利、法老的诅咒、蒙特祖玛的复仇者以及他们的许多朋友。",
+        "after": "于是德里别利、法老的诅咒、蒙特祖玛的复仇以及他们的许多朋友。"
+      },
+      {
+        "id": "flores200.dev.0417.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            262
+          ],
+          "after": [
+            271
+          ]
+        },
+        "before": "有多少人说印地语,估计有不同程度的估计。估计是世界上第二和第四种最常说的语言之间。",
+        "after": "有多少人说印地语的估计不一。估计是世界上第二和第四种最常说的语言之间。"
+      },
+      {
+        "id": "flores200.dev.0892.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 12,
+          "before": [
+            9752
+          ],
+          "after": [
+            26510
+          ]
+        },
+        "before": "南极traverse(或高速公路)距离罗斯海的麦克默多站到波兰的1600公里路程。",
+        "after": "南极traverse(或高速公路)距离罗斯海的McMurdo Station到波兰的1600公里路程。"
+      },
+      {
+        "id": "flores200.dev.0800.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 4,
+          "before": [
+            25559
+          ],
+          "after": [
+            13332
+          ]
+        },
+        "before": "莫ose(也称为鳃鹿)本身并不具有攻击性,但如果它们感知到威胁,就会为自己辩护。",
+        "after": "莫ose(又称鳃鳃)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。"
+      },
+      {
+        "id": "flores200.dev.0620.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 4,
+          "before": [
+            1298
+          ],
+          "after": [
+            1198
+          ]
+        },
+        "before": "在倾听个人分享个人的个人、家庭和组织故事时,我们获得了宝贵的洞察力,这些了解过去和一些影响组织文化良好或有弊的性格。",
+        "after": "在倾听个人分享他们的个人、家庭和组织故事时,我们对过去和一些影响组织文化良好或 ill的人格有了宝贵的洞察力。"
+      },
+      {
+        "id": "flores200.dev.0524.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            966
+          ],
+          "after": [
+            263
+          ]
+        },
+        "before": "这简直累得像你每二十分钟三十分钟起床看电视一样累。",
+        "after": "这也太累了,像你每二十分钟三十分钟起床看电视。"
+      },
+      {
+        "id": "flores200.dev.0462.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 1,
+          "before": [
+            843
+          ],
+          "after": [
+            413
+          ]
+        },
+        "before": "正因如此,电视上看到的东西,边界都剪了,上面还有下边。",
+        "after": "就这个原因,你在电视上看到的东西,边界都剪了,上面还有底线。"
+      },
+      {
+        "id": "flores200.dev.0008.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 1,
+          "before": [
+            10507
+          ],
+          "after": [
+            36159
+          ]
+        },
+        "before": "抗议活动于当地时间11:00左右开始,即首相官邸下宁街警察看守口对面的白殿。",
+        "after": "抗议活动于当地时间11:00左右开始(UTC+1)在首相官邸唐宁街的警控入口对面。"
+      },
+      {
+        "id": "flores200.dev.0396.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            5235
+          ],
+          "after": [
+            1020
+          ]
+        },
+        "before": "然而,由于海军上将害怕他们被德国空袭击沉,在可能发生的入侵路线附近,很少有皇家海军船只。",
+        "after": "然而,由于海军上将们害怕他们被德国空袭击沉,几乎很少有皇家海军船只在可能入侵路线附近。"
+      },
+      {
+        "id": "flores200.dev.0609.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 3,
+          "before": [
+            390
+          ],
+          "after": [
+            32066
+          ]
+        },
+        "before": "时间也是我们比较事件的持续时间(长度)的方式。",
+        "after": "时间也是我们如何比较事件的持续时间(长度)。"
+      },
+      {
+        "id": "flores200.dev.0536.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            2441
+          ]
+        },
+        "before": "人们去一个和平时生活非常不同的地方放松和玩乐",
+        "after": "这是人们去一个和平时的日常生活非常不同的地方放松和玩乐的时候。"
+      },
+      {
+        "id": "flores200.dev.0161.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            704
+          ],
+          "after": [
+            2199
+          ]
+        },
+        "before": "斯图尔特、戈登、肯斯雷斯和哈弗里克,在本赛季还剩4场比赛的情况下,为车手锦标赛的顶级位置抹去了。",
+        "after": "斯图尔特、戈登、肯塞斯和哈弗里克,在本赛季还剩四场比赛的情况下,为车手锦标赛的顶级位置抹去了。"
+      },
+      {
+        "id": "flores200.dev.0167.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            6867
+          ]
+        },
+        "before": "大卫·海特利的侦察和信息收集帮助使巴基斯坦军事集团拉斯克哈尔-e-Taiba的10名枪手的行动得以实现。",
+        "after": "David Headley的侦察和信息收集帮助使来自巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动。"
+      },
+      {
+        "id": "flores200.dev.0228.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            748
+          ],
+          "after": [
+            11168
+          ]
+        },
+        "before": "科学家发现月球表面乱成一片地貌,叫做卵石疤痕,这显然是月球的缩小速度非常慢。",
+        "after": "科学家发现月球表面乱扔的地貌,这些地貌显然由月球的缩小速度非常缓慢。"
+      },
+      {
+        "id": "flores200.dev.0334.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            4498
+          ]
+        },
+        "before": "随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,歌手费蒂赫·埃尔科切和穆斯吕姆·格勒斯。",
+        "after": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手法蒂赫·埃尔科切和缪斯吕姆·格勒斯。"
+      },
+      {
+        "id": "flores200.dev.0453.en-zh",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 9,
+          "before": [
+            1376
+          ],
+          "after": [
+            2491
+          ]
+        },
+        "before": "互动设计要求您重新评估对媒体生产的假设,并学会以非线性的方式思考。",
+        "after": "互动设计要求您重新评估对媒体制作的假设,并学会以非线性的方式思考。"
+      },
+      {
+        "id": "flores200.dev.0857.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            41226
+          ],
+          "after": [
+            38888
+          ]
+        },
+        "before": "为他人携带 - 切勿将您的行李从您视线中发出,尤其是当您穿越国际边界时。",
+        "after": "为他人携带 - 永远不要让你的行李离开你的视线,尤其是当你越过国际边界时。"
+      },
+      {
+        "id": "flores200.dev.0256.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            6572
+          ],
+          "after": [
+            303
+          ]
+        },
+        "before": "十年后,他领导苏联部分的阿波罗-索尤兹任务,象征太空种族结束。",
+        "after": "十年后,他领导了苏联部分,象征着太空种族结束了的阿波罗-索尤兹任务。"
+      },
+      {
+        "id": "flores200.dev.0963.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            7452
+          ]
+        },
+        "before": "有了亚美尼亚的背水,一个新的共和国被创建。 然而,没有建立的国家——甚至不是亚美尼亚——正式承认它。",
+        "after": "随着亚美尼亚的背水,创造了一个新的共和国。 然而,没有建立的国家——甚至不是亚美尼亚——正式承认它。"
+      },
+      {
+        "id": "flores200.dev.0952.en-zh",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            263
+          ],
+          "after": [
+            18532
+          ]
+        },
+        "before": "您应该在联盟中选择您频繁的飞越航空公司。",
+        "after": "你应该在联盟里选择你频繁的飞越航空公司"
+      }
+    ]
+  }
+}

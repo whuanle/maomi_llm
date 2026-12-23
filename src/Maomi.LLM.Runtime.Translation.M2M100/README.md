@@ -21,6 +21,33 @@ Both profiles share the encoder embedding, decoder embedding and output projecti
 
 The tokenizer interprets the supplied SentencePiece BPE model and its `nmt_nfkc` character map in C#. It applies literal special-token splitting before normalizing ordinary segments and supports the 100 exact language codes from the export. SMALL-100's literal `<unk>` maps to 128111 while unmapped pieces fall back to 3. Encoder inputs end with EOS 2. The tokenizer rejects malformed Unicode and input exceeding 65,536 UTF-8 bytes, 262,144 normalized UTF-8 bytes or 512 encoder IDs including language and EOS. The declared generation limit is 160 new tokens.
 
+## Optional decoder layout
+
+For repeated translation on AVX2 with FMA enabled, register `PackedAdapter` to build a shared decoder copy while loading. Pass the original or exported SMALL-100 file, or the M2M100-418M export, as the first argument to this console program.
+
+```csharp
+using System;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Translation.M2M100;
+
+var loader = new ModelLoader(
+    new() { MaxControlledBytes = 4L << 30, MaxCpuConcurrency = 2 },
+    adapters: new ModelAdapterRegistry(M2M100TranslationRuntime.PackedAdapter));
+using var scheduler = loader.CpuScheduler;
+using var model = loader.Load(args[0]);
+using var session = model.CreateM2M100TranslationSession(new() { MaxProjectionThreads = 2 });
+
+foreach (string target in new[] { "en", "ja", "fr" })
+{
+    var result = session.Run(new("请勿删除备份。", "zh", target));
+    if (result.ReachedTokenLimit) throw new InvalidOperationException("Translation truncated");
+    Console.WriteLine($"{target}  {result.Text}");
+}
+```
+
+The loader reserves an additional 334.5 MiB for SMALL-100 or 586.7 MiB for M2M100-418M before building the copy. A budget shortfall raises `EngineError.BudgetExceeded`. The shared embedding and eligible decoder matrices use interleaved 16-bit codes only when every value converts back to its original F32 bits. The remaining matrices use their mapped weights. On CPUs without AVX2 or with FMA disabled the adapter uses the mapped path and skips the additional reservation. The default `Adapter` and `Load` use the mapped layout. Each session owns its translation state and only the immutable weights are shared.
+
 ## Running an independent translation
 
 ```csharp

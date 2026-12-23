@@ -5,6 +5,7 @@ namespace Maomi.LLM.Runtime.Models.Translation.Plamo;
 
 internal sealed class PlamoConstants : LoadedModelConstants
 {
+    internal TemplateCache Templates { get; } = new(16, 128);
     private PlamoTokenizer? _tokenizer;
     private Dictionary<string, float[]>? _position;
     internal PlamoTokenizer Tokenizer => _tokenizer ?? throw new ObjectDisposedException(nameof(PlamoConstants));
@@ -62,5 +63,5 @@ internal sealed class PlamoConstants : LoadedModelConstants
         ct.ThrowIfCancellationRequested();
     }
 
-    public override void Dispose() { _tokenizer = null; _position = null; }
+    public override void Dispose() { Templates.Clear(); _tokenizer = null; _position = null; }
 }

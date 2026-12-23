@@ -1,0 +1,4 @@
+8.0.30 AVX2=True batch=3 服务器使用TCP端口8080。
+9.0.19 AVX2=True batch=3 服务器使用TCP端口8080。
+10.0.11 AVX2=True batch=3 服务器使用TCP端口8080。
+11.0.0 AVX2=True batch=3 服务器使用TCP端口8080。

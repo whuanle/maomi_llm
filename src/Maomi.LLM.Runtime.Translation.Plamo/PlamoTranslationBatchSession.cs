@@ -51,7 +51,7 @@ public sealed partial class PlamoTranslationProgram
             var row = new BatchRow(index, context.Cache.ValidTokenCount, encoded.SourceIds.Length, encoded.InputIds);
             var model = new PlamoModel(context, program._kernels, program._weights, constants, new(arena),
                 null, ct, _parallel, _attention, _quant);
-            model.Forward(encoded.InputIds, 0, cacheStart: row.Start);
+            model.Prefill(encoded, row.Start);
             return row;
         }
 

@@ -38,8 +38,10 @@ projections and Q4_K for the remaining matrices. Generic llama.cpp files
 are outside this profile.
 
 On AVX2/FMA CPUs one-token generation computes directly from mapped
-Q8_0, Q4_K or Q6_K blocks. Prefill, multi-row decoding and fallback kernels expand four
-output columns per worker, using at most 96 KiB for the decoded panel plus up to 28 bytes for AVX2/FMA alignment.
+Q8_0, Q4_K or Q6_K blocks. For two or three input rows and an even number of
+output columns, the 6144-wide Q8_0 down projection decodes each block once and
+reuses it across rows in registers. Other multi-row projections use panels of four output columns per worker,
+using at most 96 KiB for the decoded panel plus up to 28 bytes for AVX2/FMA alignment.
 Each request uses its own projection dispatcher. GGUF uses the same
 MaxProjectionThreads and CPU permit limits as the BF16 path. The model
 runtime keeps the full-precision activations, cache and tokenizer unchanged.
@@ -120,12 +122,20 @@ already complete. Deltas are provisional until successful completion.
 This stage provides model-owned parsed byte BPE, actual added-token special
 flags, frozen Unicode scalar ranges, prompt/language metadata and the source's
 bounded 672-row F32 RoPE tables. Core admits 2 MiB validation allowance and a
-conservative 192 MiB constants allowance before constructing these tables. The
+conservative 201 MiB constants allowance before constructing these tables. The
 constants allowance includes source JSON bytes, parsed JSON DOMs, all strings,
 decode byte tables, merge maps, trie, construction overlap and RoPE. It is an
 accounting upper allowance, not a measured RSS promise. Descriptors retain only
 small tensor bindings and slot metadata. Closing the model and final lease
 releases owned constants.
+
+`model.CountHunyuanInputTokens(new("Save changes?", "en", "zh"))` counts the
+formatted prompt and applies the same 512-token limit as a translation request.
+On AVX2/FMA the model can retain two source-free instruction prefixes of at most
+32 tokens each. Their rotated keys and values use up to 8 MiB within a 9 MiB
+allowance. Each prefill checks the complete token prefix before copying it into
+that request's own cache. A concurrent writer or a different boundary token
+causes an ordinary full prefill.
 
 The internal codec accepts strict Unicode, preserves identity normalization and
 source added literals, and bounds raw source at 65,536 UTF-8 bytes. The original

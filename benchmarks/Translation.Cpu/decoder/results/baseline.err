@@ -1,0 +1,13 @@
+Unhandled exception. Maomi.LLM.Runtime.EngineException: Authoritative embedded configuration identity mismatch.
+   at Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateProfile.Expected() in G:\maomi-translation\src\Maomi.LLM.Runtime.Translation.IndexTranslate\IndexTranslateProfile.cs:line 41
+   at Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateConstants..ctor(IndexTranslateProfile profile, ModelLoadContext context, CancellationToken ct) in G:\maomi-translation\src\Maomi.LLM.Runtime.Translation.IndexTranslate\IndexTranslateConstants.cs:line 21
+   at Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateAdapter.BuildConstants(IndexTranslateProfile profile, ModelLoadContext context, CancellationToken ct) in G:\maomi-translation\src\Maomi.LLM.Runtime.Translation.IndexTranslate\IndexTranslateAdapter.cs:line 26
+   at Maomi.LLM.Runtime.Extensibility.ModelAdapter`2.BuildConstantsCore(ValidatedModelProfile profile, ModelLoadContext context, CancellationToken cancellationToken) in G:\maomi-translation\src\Maomi.LLM.Runtime\Extensibility\ModelAdapter.cs:line 43
+   at Maomi.LLM.Runtime.ModelLoader.Load(String path, CancellationToken cancellationToken) in G:\maomi-translation\src\Maomi.LLM.Runtime\ModelLoader.cs:line 123
+   at Program.<Main>$(String[] args) in G:\maomi-translation\benchmarks\Translation.Cpu\decoder\Program.cs:line 30
+   at Program.<Main>(String[] args)
+Exception: G:\maomi-translation\benchmarks\Translation.Cpu\decoder\run.ps1:27
+Line |
+  27 |          if ($LASTEXITCODE) { throw "Failed $family $format" }
+     |                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Failed IndexTranslate bf16

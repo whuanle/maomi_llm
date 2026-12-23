@@ -1,0 +1,15 @@
+G:\mt-lab\encoder\consumer-qerco0ie\Check.csproj : error NU1101: 找不到包 Microsoft.NETCore.App.Ref。源 G:\mt-lab\encoder\consumer-qerco0ie\feed 中不存在具有此 ID 的包
+G:\mt-lab\encoder\consumer-qerco0ie\Check.csproj : error NU1101: 找不到包 Microsoft.WindowsDesktop.App.Ref。源 G:\mt-lab\encoder\consumer-qerco0ie\feed 中不存在具有此 ID 的包
+G:\mt-lab\encoder\consumer-qerco0ie\Check.csproj : error NU1101: 找不到包 Microsoft.AspNetCore.App.Ref。源 G:\mt-lab\encoder\consumer-qerco0ie\feed 中不存在具有此 ID 的包
+G:\mt-lab\encoder\consumer-qerco0ie\Check.csproj : error NU1101: 找不到包 Microsoft.NETCore.App.Host.win-x64。源 G:\mt-lab\encoder\consumer-qerco0ie\feed 中不存在具有此 ID 的包
+
+生成失败。
+
+G:\mt-lab\encoder\consumer-qerco0ie\Check.csproj : error NU1101: 找不到包 Microsoft.NETCore.App.Ref。源 G:\mt-lab\encoder\consumer-qerco0ie\feed 中不存在具有此 ID 的包
+G:\mt-lab\encoder\consumer-qerco0ie\Check.csproj : error NU1101: 找不到包 Microsoft.WindowsDesktop.App.Ref。源 G:\mt-lab\encoder\consumer-qerco0ie\feed 中不存在具有此 ID 的包
+G:\mt-lab\encoder\consumer-qerco0ie\Check.csproj : error NU1101: 找不到包 Microsoft.AspNetCore.App.Ref。源 G:\mt-lab\encoder\consumer-qerco0ie\feed 中不存在具有此 ID 的包
+G:\mt-lab\encoder\consumer-qerco0ie\Check.csproj : error NU1101: 找不到包 Microsoft.NETCore.App.Host.win-x64。源 G:\mt-lab\encoder\consumer-qerco0ie\feed 中不存在具有此 ID 的包
+    0 个警告
+    4 个错误
+
+已用时间 00:00:00.28

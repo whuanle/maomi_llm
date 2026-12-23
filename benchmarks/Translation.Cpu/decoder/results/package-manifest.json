@@ -1,0 +1,112 @@
+[
+  {
+    "id": "Maomi.LLM.Runtime",
+    "file": "Maomi.LLM.Runtime.0.1.5-decoder-local.nupkg",
+    "bytes": 465627,
+    "sha256": "f3a22b40874fe6c923b0b3b702643ef9b17d4840d0d6818eda78d935f0623f53",
+    "symbolFile": "Maomi.LLM.Runtime.0.1.5-decoder-local.snupkg",
+    "symbolSha256": "1f61e6b635a7f84119d3a0cf746e5ada8f32d6950a440a686666a94aacb9a3a6",
+    "dependencies": [],
+    "frameworks": [
+      "net11.0",
+      "net10.0",
+      "net9.0",
+      "net8.0"
+    ],
+    "entries": [
+      "_rels/.rels",
+      "Maomi.LLM.Runtime.nuspec",
+      "README.md",
+      "lib/net10.0/Maomi.LLM.Runtime.dll",
+      "lib/net11.0/Maomi.LLM.Runtime.dll",
+      "lib/net8.0/Maomi.LLM.Runtime.dll",
+      "lib/net9.0/Maomi.LLM.Runtime.dll",
+      "[Content_Types].xml",
+      "package/services/metadata/core-properties/nuget.psmdcp"
+    ]
+  },
+  {
+    "id": "Maomi.LLM.Runtime.Translation.Hunyuan",
+    "file": "Maomi.LLM.Runtime.Translation.Hunyuan.0.1.5-decoder-local.nupkg",
+    "bytes": 298092,
+    "sha256": "5a0e17f90fbede10b9a36d0a4baa173bda1c444c4ce9df16c5ea81ab797f6c33",
+    "symbolFile": "Maomi.LLM.Runtime.Translation.Hunyuan.0.1.5-decoder-local.snupkg",
+    "symbolSha256": "05a46c808526d9e25ae8eaf525d4800070fc991f650223e15f9bb8745b0544be",
+    "dependencies": [
+      "Maomi.LLM.Runtime"
+    ],
+    "frameworks": [
+      "net11.0",
+      "net10.0",
+      "net9.0",
+      "net8.0"
+    ],
+    "entries": [
+      "_rels/.rels",
+      "Maomi.LLM.Runtime.Translation.Hunyuan.nuspec",
+      "README.md",
+      "lib/net10.0/Maomi.LLM.Runtime.Translation.Hunyuan.dll",
+      "lib/net11.0/Maomi.LLM.Runtime.Translation.Hunyuan.dll",
+      "lib/net8.0/Maomi.LLM.Runtime.Translation.Hunyuan.dll",
+      "lib/net9.0/Maomi.LLM.Runtime.Translation.Hunyuan.dll",
+      "[Content_Types].xml",
+      "package/services/metadata/core-properties/nuget.psmdcp"
+    ]
+  },
+  {
+    "id": "Maomi.LLM.Runtime.Translation.IndexTranslate",
+    "file": "Maomi.LLM.Runtime.Translation.IndexTranslate.0.1.5-decoder-local.nupkg",
+    "bytes": 445594,
+    "sha256": "c4c2b4e079e156ab76527298e86b657a1267c7a37a48fdfb2e49328a973aedfe",
+    "symbolFile": "Maomi.LLM.Runtime.Translation.IndexTranslate.0.1.5-decoder-local.snupkg",
+    "symbolSha256": "c24c8afac2869c5326340e257f672ff51f0fa8b280ab12f2ff845db43c354125",
+    "dependencies": [
+      "Maomi.LLM.Runtime"
+    ],
+    "frameworks": [
+      "net11.0",
+      "net10.0",
+      "net9.0",
+      "net8.0"
+    ],
+    "entries": [
+      "_rels/.rels",
+      "Maomi.LLM.Runtime.Translation.IndexTranslate.nuspec",
+      "README.md",
+      "lib/net10.0/Maomi.LLM.Runtime.Translation.IndexTranslate.dll",
+      "lib/net11.0/Maomi.LLM.Runtime.Translation.IndexTranslate.dll",
+      "lib/net8.0/Maomi.LLM.Runtime.Translation.IndexTranslate.dll",
+      "lib/net9.0/Maomi.LLM.Runtime.Translation.IndexTranslate.dll",
+      "[Content_Types].xml",
+      "package/services/metadata/core-properties/nuget.psmdcp"
+    ]
+  },
+  {
+    "id": "Maomi.LLM.Runtime.Translation.Plamo",
+    "file": "Maomi.LLM.Runtime.Translation.Plamo.0.1.5-decoder-local.nupkg",
+    "bytes": 300155,
+    "sha256": "f6960eba6a4b42209aa5ce4b2601c9f92417f1316b5bfc203397f78885879d70",
+    "symbolFile": "Maomi.LLM.Runtime.Translation.Plamo.0.1.5-decoder-local.snupkg",
+    "symbolSha256": "a74a1c83ccfff7d6f7b5daee15397b97dc729054b43e4ca5d9c8af64ecaa1887",
+    "dependencies": [
+      "Maomi.LLM.Runtime"
+    ],
+    "frameworks": [
+      "net11.0",
+      "net10.0",
+      "net9.0",
+      "net8.0"
+    ],
+    "entries": [
+      "_rels/.rels",
+      "Maomi.LLM.Runtime.Translation.Plamo.nuspec",
+      "README.md",
+      "lib/net10.0/Maomi.LLM.Runtime.Translation.Plamo.dll",
+      "lib/net11.0/Maomi.LLM.Runtime.Translation.Plamo.dll",
+      "lib/net8.0/Maomi.LLM.Runtime.Translation.Plamo.dll",
+      "lib/net9.0/Maomi.LLM.Runtime.Translation.Plamo.dll",
+      "[Content_Types].xml",
+      "package/services/metadata/core-properties/nuget.psmdcp"
+    ]
+  }
+]

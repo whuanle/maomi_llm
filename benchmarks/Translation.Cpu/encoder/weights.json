@@ -1,0 +1,32 @@
+[
+  {
+    "Algorithm": "SHA256",
+    "Hash": "A341C486CE21B26F81F62B5EC3223D00132AD08342E3119C6E6BEFB8AD335FBD",
+    "Path": "G:\\models\\maomi-bench\\opus-mt-en-zh\\gguf\\maomi-marian-en-zh-f16.gguf"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "A699F3469067079DC1FE20F6431BD7853EF3A2FEB9ECF9BCAB5179F8A1BE5E63",
+    "Path": "G:\\models\\maomi-bench\\opus-mt-en-zh\\gguf\\maomi-marian-en-zh-f32.gguf"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "5ABECCB151D6778D8CB632367D038FC7B8D345AF469A573833185AFAF637A2B2",
+    "Path": "G:\\models\\maomi-bench\\opus-mt-en-zh\\gguf\\maomi-marian-en-zh-q8_0.gguf"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "DD3B845A36EA4ED90437FD0B9B477E30C21F144D3658679FD5C945E3C96B0FBC",
+    "Path": "G:\\models\\maomi-bench\\small100\\model.safetensors"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "E98A0E0FAA43836A6FE97B90FE17E4135B9F15D60C7C08275CF4E456AC073A3D",
+    "Path": "G:\\models\\maomi-bench\\small100\\maomi-m2m100-f32\\model.safetensors"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "D968A61D41CF0367478C16E2F743DF5434B8674C73E9C4401AB37FD8C9948771",
+    "Path": "G:\\models\\maomi-bench\\m2m100-418m\\maomi-m2m100-f32\\model.safetensors"
+  }
+]

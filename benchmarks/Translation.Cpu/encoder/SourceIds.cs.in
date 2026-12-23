@@ -1,0 +1,77 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Translation.M2M100;
+using Maomi.LLM.Runtime.Models.Translation.Marian;
+
+if (args.Length != 4) throw new ArgumentException("models corpus-directory output-directory mask");
+using var process = Process.GetCurrentProcess();
+if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) process.ProcessorAffinity = int.Parse(args[3]);
+Directory.CreateDirectory(args[2]);
+var json = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+var inputs = Directory.EnumerateFiles(args[1], "*.jsonl").Order(StringComparer.Ordinal)
+    .Where(file => Path.GetFileName(file).Split('.')[0] is "dev" or "business" or "devtest")
+    .SelectMany(file => File.ReadLines(file))
+    .Select(line => JsonSerializer.Deserialize<Input>(line, json)!).ToArray();
+foreach (var (name, relative) in new (string, string)[]
+{
+    ("marian", "opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf"),
+    ("marian-f32", "opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf"),
+    ("marian-q8_0", "opus-mt-en-zh/gguf/maomi-marian-en-zh-q8_0.gguf"),
+    ("small100", "small100/model.safetensors"),
+    ("small100-export", "small100/maomi-m2m100-f32/model.safetensors"),
+    ("m2m100", "m2m100-418m/maomi-m2m100-f32/model.safetensors")
+})
+{
+    bool marian = name.StartsWith("marian", StringComparison.Ordinal);
+#if ORIGINAL_ENCODER
+    var adapter = marian ? MarianTranslationRuntime.Adapter : M2M100TranslationRuntime.Adapter;
+#else
+    bool batch = Environment.GetEnvironmentVariable("MARIAN_BATCHED_IDS") == "1";
+    if (batch && name != "marian-f32") continue;
+    var adapter = batch ? MarianTranslationRuntime.BatchedAdapter
+        : marian ? MarianTranslationRuntime.PackedAdapter : M2M100TranslationRuntime.PackedAdapter;
+#endif
+    var loader = new ModelLoader(new() { MaxControlledBytes = 4L << 30 }, adapters: new ModelAdapterRegistry(adapter));
+    using var scheduler = loader.CpuScheduler;
+    var records = new Dictionary<string, int[]>();
+    long packedWords = 0;
+    int packedCount = 0;
+    using (var model = loader.Load(Path.Combine(args[0], relative)))
+    {
+        if (adapter is MarianAdapter opus)
+        {
+            using var lease = model.AcquireSessionLease(opus);
+            lease.WithConstants((constants, _) =>
+            {
+#if !ORIGINAL_ENCODER
+                if (batch && constants.Vocabulary is null) throw new InvalidOperationException("AVX2 F32 batching inactive");
+                packedCount = constants.Packed?.Count(x => x != null) ?? 0;
+                packedWords = constants.Packed?.Sum(x => x?.LongLength ?? 0) ?? 0;
+#endif
+                foreach (var item in inputs.Where(x => x.Source == "en" && x.Target == "zh"))
+                    records.Add(item.Id, constants.Tokenizer.Encode(item.Text));
+            }, 0);
+        }
+        else
+        {
+            using var lease = model.AcquireSessionLease((M2M100Adapter)adapter);
+            lease.WithConstants((constants, _) =>
+            {
+#if !ORIGINAL_ENCODER
+                packedCount = constants.Packed?.Count(x => x != null) ?? 0;
+                packedWords = constants.Packed?.Sum(x => x?.LongLength ?? 0) ?? 0;
+#endif
+                foreach (var item in inputs)
+                    records.Add(item.Id, constants.Tokenizer.Encode(item.Text, item.Source, item.Target));
+            }, 0);
+        }
+    }
+    if (loader.Budget.ReservedBytes != 0) throw new InvalidOperationException("Leaked budget");
+    File.WriteAllText(Path.Combine(args[2], name + ".json"), JsonSerializer.Serialize(records));
+    Console.WriteLine($"{name} {records.Count} input ID sequences, {packedCount} packed matrices, {packedWords} words");
+    File.WriteAllText(Path.Combine(args[2], name + ".layout.json"), JsonSerializer.Serialize(new { packedCount, packedWords }));
+}
+
+record Input(string Id, string Source, string Target, string Text);

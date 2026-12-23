@@ -1,0 +1,21 @@
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:00.64
+PASS restored Maomi.LLM.Runtime.0.1.5-decoder-local.nupkg F3A22B40874FE6C923B0B3B702643EF9B17D4840D0D6818EDA78D935F0623F53
+PASS restored Maomi.LLM.Runtime.Translation.Hunyuan.0.1.5-decoder-local.nupkg 5A0E17F90FBEDE10B9A36D0A4BAA173BDA1C444C4CE9DF16C5EA81AB797F6C33
+PASS restored Maomi.LLM.Runtime.Translation.IndexTranslate.0.1.5-decoder-local.nupkg C4C2B4E079E156AB76527298E86B657A1267C7A37A48FDFB2E49328A973AEDFE
+PASS restored Maomi.LLM.Runtime.Translation.Plamo.0.1.5-decoder-local.nupkg F6960EBA6A4B42209AA5CE4B2601C9F92417F1316B5BFC203397F78885879D70
+PASS 11.0.0 plamo-3-translate-0.8b: prompt=24, 512 at 491, rejected at 492
+PASS 11.0.0 hy-mt3-1.8b: prompt=27, 512 at 488, rejected at 489
+PASS 11.0.0 index-translate-2b: prompt=34, 512 at 481, rejected at 482
+PASS 10.0.11 plamo-3-translate-0.8b: prompt=24, 512 at 491, rejected at 492
+PASS 10.0.11 hy-mt3-1.8b: prompt=27, 512 at 488, rejected at 489
+PASS 10.0.11 index-translate-2b: prompt=34, 512 at 481, rejected at 482
+PASS 9.0.19 plamo-3-translate-0.8b: prompt=24, 512 at 491, rejected at 492
+PASS 9.0.19 hy-mt3-1.8b: prompt=27, 512 at 488, rejected at 489
+PASS 9.0.19 index-translate-2b: prompt=34, 512 at 481, rejected at 482
+PASS 8.0.30 plamo-3-translate-0.8b: prompt=24, 512 at 491, rejected at 492
+PASS 8.0.30 hy-mt3-1.8b: prompt=27, 512 at 488, rejected at 489
+PASS 8.0.30 index-translate-2b: prompt=34, 512 at 481, rejected at 482

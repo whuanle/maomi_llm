@@ -1,0 +1,792 @@
+{
+  "groups": {
+    "withoutQ5": {
+      "count": 47,
+      "serviceMedianMs": 3196.5298000000003,
+      "remainingStepsMedian": 9
+    },
+    "withQ5": {
+      "count": 13,
+      "serviceMedianMs": 5436.883599999999,
+      "remainingStepsMedian": 24
+    }
+  },
+  "pairedDifferenceMs": {
+    "flores200.dev.0605.en-zh": 805.4160500000016,
+    "flores200.dev.0540.en-zh": 3283.3412999999996,
+    "flores200.dev.0191.en-zh": 2413.4546999999993,
+    "flores200.dev.0215.en-zh": 4490.3686,
+    "flores200.dev.0085.en-zh": 1192.9040499999992,
+    "flores200.dev.0284.en-zh": 3666.3284499999995,
+    "flores200.dev.0204.en-zh": 1731.3405000000002,
+    "flores200.dev.0887.en-zh": 2328.331200000001,
+    "flores200.dev.0519.en-zh": 2896.5873999999994,
+    "flores200.dev.0230.en-zh": 2055.263749999999,
+    "flores200.dev.0004.en-zh": 978.487549999998,
+    "flores200.dev.0056.en-zh": 2119.62255
+  },
+  "pairedMedianMs": 2223.9768750000003,
+  "slowerWithQ5": 12,
+  "cases": {
+    "flores200.dev.0605.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 1,
+        "peers": [
+          "flores200.dev.0006.en-zh",
+          "flores200.dev.0045.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 4717.679800000001,
+        "generated": 13,
+        "remainingSteps": 24
+      },
+      {
+        "cycle": 1,
+        "batch": 17,
+        "peers": [
+          "flores200.dev.0417.en-zh",
+          "flores200.dev.0733.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3809.3090999999986,
+        "generated": 13,
+        "remainingSteps": 14
+      },
+      {
+        "cycle": 2,
+        "batch": 5,
+        "peers": [
+          "flores200.dev.0161.en-zh",
+          "flores200.dev.0774.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 4015.2183999999997,
+        "generated": 13,
+        "remainingSteps": 16
+      }
+    ],
+    "flores200.dev.0540.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 2,
+        "peers": [
+          "flores200.dev.0161.en-zh",
+          "flores200.dev.0707.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3952.3010999999997,
+        "generated": 13,
+        "remainingSteps": 16
+      },
+      {
+        "cycle": 1,
+        "batch": 14,
+        "peers": [
+          "flores200.dev.0536.en-zh",
+          "flores200.dev.0004.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2591.3333000000002,
+        "generated": 13,
+        "remainingSteps": 4
+      },
+      {
+        "cycle": 2,
+        "batch": 12,
+        "peers": [
+          "flores200.dev.0355.en-zh",
+          "flores200.dev.0126.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 6555.1585,
+        "generated": 13,
+        "remainingSteps": 45
+      }
+    ],
+    "flores200.dev.0191.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 6,
+        "peers": [
+          "flores200.dev.0828.en-zh",
+          "flores200.dev.0663.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3416.1375000000007,
+        "generated": 22,
+        "remainingSteps": 2
+      },
+      {
+        "cycle": 1,
+        "batch": 16,
+        "peers": [
+          "flores200.dev.0749.en-zh",
+          "flores200.dev.0166.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 6787.0829,
+        "generated": 22,
+        "remainingSteps": 33
+      },
+      {
+        "cycle": 2,
+        "batch": 9,
+        "peers": [
+          "flores200.dev.0538.en-zh",
+          "flores200.dev.0270.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 4872.1015,
+        "generated": 22,
+        "remainingSteps": 17
+      }
+    ],
+    "flores200.dev.0215.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 7,
+        "peers": [
+          "flores200.dev.0126.en-zh",
+          "flores200.dev.0212.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 7002.5392,
+        "generated": 9,
+        "remainingSteps": 49
+      },
+      {
+        "cycle": 1,
+        "batch": 19,
+        "peers": [
+          "flores200.dev.0932.en-zh",
+          "flores200.dev.0204.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2341.5703000000003,
+        "generated": 9,
+        "remainingSteps": 6
+      },
+      {
+        "cycle": 2,
+        "batch": 3,
+        "peers": [
+          "flores200.dev.0857.en-zh",
+          "flores200.dev.0331.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2682.7708999999995,
+        "generated": 9,
+        "remainingSteps": 10
+      }
+    ],
+    "flores200.dev.0085.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 8,
+        "peers": [
+          "flores200.dev.0396.en-zh",
+          "flores200.dev.0536.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 4292.0713,
+        "generated": 16,
+        "remainingSteps": 16
+      },
+      {
+        "cycle": 1,
+        "batch": 25,
+        "peers": [
+          "flores200.dev.0620.en-zh",
+          "flores200.dev.0575.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 5462.605699999999,
+        "generated": 16,
+        "remainingSteps": 21
+      },
+      {
+        "cycle": 2,
+        "batch": 6,
+        "peers": [
+          "flores200.dev.0901.en-zh",
+          "flores200.dev.0193.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 4247.332,
+        "generated": 16,
+        "remainingSteps": 14
+      }
+    ],
+    "flores200.dev.0284.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 9,
+        "peers": [
+          "flores200.dev.0891.en-zh",
+          "flores200.dev.0204.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2985.0627000000004,
+        "generated": 20,
+        "remainingSteps": 1
+      },
+      {
+        "cycle": 1,
+        "batch": 4,
+        "peers": [
+          "flores200.dev.0126.en-zh",
+          "flores200.dev.0812.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 6932.1914,
+        "generated": 20,
+        "remainingSteps": 38
+      },
+      {
+        "cycle": 2,
+        "batch": 0,
+        "peers": [
+          "flores200.dev.0289.en-zh",
+          "flores200.dev.0733.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3546.6632,
+        "generated": 20,
+        "remainingSteps": 7
+      }
+    ],
+    "flores200.dev.0204.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 9,
+        "peers": [
+          "flores200.dev.0284.en-zh",
+          "flores200.dev.0891.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2985.0627000000004,
+        "generated": 10,
+        "remainingSteps": 11
+      },
+      {
+        "cycle": 1,
+        "batch": 19,
+        "peers": [
+          "flores200.dev.0932.en-zh",
+          "flores200.dev.0215.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2341.570300000001,
+        "generated": 10,
+        "remainingSteps": 5
+      },
+      {
+        "cycle": 2,
+        "batch": 24,
+        "peers": [
+          "flores200.dev.0009.en-zh",
+          "flores200.dev.0167.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 4394.657000000001,
+        "generated": 10,
+        "remainingSteps": 27
+      }
+    ],
+    "flores200.dev.0600.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 11,
+        "peers": [
+          "flores200.dev.0243.en-zh",
+          "flores200.dev.0256.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3966.3117,
+        "generated": 13,
+        "remainingSteps": 17
+      },
+      {
+        "cycle": 1,
+        "batch": 3,
+        "peers": [
+          "flores200.dev.0084.en-zh",
+          "flores200.dev.0021.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2904.087599999999,
+        "generated": 13,
+        "remainingSteps": 7
+      },
+      {
+        "cycle": 2,
+        "batch": 10,
+        "peers": [
+          "flores200.dev.0728.en-zh",
+          "flores200.dev.0117.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3819.160499999999,
+        "generated": 13,
+        "remainingSteps": 15
+      }
+    ],
+    "flores200.dev.0887.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 12,
+        "peers": [
+          "flores200.dev.0373.en-zh",
+          "flores200.dev.0442.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 5135.562500000001,
+        "generated": 15,
+        "remainingSteps": 24
+      },
+      {
+        "cycle": 1,
+        "batch": 15,
+        "peers": [
+          "flores200.dev.0252.en-zh",
+          "flores200.dev.0707.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3045.2215000000006,
+        "generated": 15,
+        "remainingSteps": 6
+      },
+      {
+        "cycle": 2,
+        "batch": 32,
+        "peers": [
+          "flores200.dev.0707.en-zh",
+          "flores200.dev.0256.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2569.2410999999993,
+        "generated": 15,
+        "remainingSteps": 6
+      }
+    ],
+    "flores200.dev.0021.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 13,
+        "peers": [
+          "flores200.dev.0417.en-zh",
+          "flores200.dev.0634.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3705.576,
+        "generated": 15,
+        "remainingSteps": 12
+      },
+      {
+        "cycle": 1,
+        "batch": 3,
+        "peers": [
+          "flores200.dev.0084.en-zh",
+          "flores200.dev.0600.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2904.0876,
+        "generated": 15,
+        "remainingSteps": 5
+      },
+      {
+        "cycle": 2,
+        "batch": 8,
+        "peers": [
+          "flores200.dev.0365.en-zh",
+          "flores200.dev.0138.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2261.5805,
+        "generated": 15,
+        "remainingSteps": 0
+      }
+    ],
+    "flores200.dev.0519.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 15,
+        "peers": [
+          "flores200.dev.0763.en-zh",
+          "flores200.dev.0945.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 5735.9067,
+        "generated": 12,
+        "remainingSteps": 36
+      },
+      {
+        "cycle": 1,
+        "batch": 10,
+        "peers": [
+          "flores200.dev.0746.en-zh",
+          "flores200.dev.0865.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3196.5298000000003,
+        "generated": 12,
+        "remainingSteps": 11
+      },
+      {
+        "cycle": 2,
+        "batch": 28,
+        "peers": [
+          "flores200.dev.0312.en-zh",
+          "flores200.dev.0230.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2482.1088,
+        "generated": 12,
+        "remainingSteps": 10
+      }
+    ],
+    "flores200.dev.0230.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 18,
+        "peers": [
+          "flores200.dev.0084.en-zh",
+          "flores200.dev.0365.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2861.5738999999994,
+        "generated": 14,
+        "remainingSteps": 6
+      },
+      {
+        "cycle": 1,
+        "batch": 29,
+        "peers": [
+          "flores200.dev.0591.en-zh",
+          "flores200.dev.0857.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 4727.105099999999,
+        "generated": 14,
+        "remainingSteps": 21
+      },
+      {
+        "cycle": 2,
+        "batch": 28,
+        "peers": [
+          "flores200.dev.0519.en-zh",
+          "flores200.dev.0312.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2482.1088,
+        "generated": 14,
+        "remainingSteps": 8
+      }
+    ],
+    "flores200.dev.0365.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 18,
+        "peers": [
+          "flores200.dev.0084.en-zh",
+          "flores200.dev.0230.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2861.5739000000003,
+        "generated": 12,
+        "remainingSteps": 8
+      },
+      {
+        "cycle": 1,
+        "batch": 27,
+        "peers": [
+          "flores200.dev.0070.en-zh",
+          "flores200.dev.0828.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 4137.025799999999,
+        "generated": 12,
+        "remainingSteps": 17
+      },
+      {
+        "cycle": 2,
+        "batch": 8,
+        "peers": [
+          "flores200.dev.0021.en-zh",
+          "flores200.dev.0138.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2261.5805,
+        "generated": 12,
+        "remainingSteps": 3
+      }
+    ],
+    "flores200.dev.0609.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 23,
+        "peers": [
+          "flores200.dev.0957.en-zh",
+          "flores200.dev.0865.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3283.6318,
+        "generated": 14,
+        "remainingSteps": 9
+      },
+      {
+        "cycle": 1,
+        "batch": 30,
+        "peers": [
+          "flores200.dev.0289.en-zh",
+          "flores200.dev.0383.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 4683.109199999999,
+        "generated": 14,
+        "remainingSteps": 18
+      },
+      {
+        "cycle": 2,
+        "batch": 2,
+        "peers": [
+          "flores200.dev.0592.en-zh",
+          "flores200.dev.0575.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3625.396999999999,
+        "generated": 14,
+        "remainingSteps": 14
+      }
+    ],
+    "flores200.dev.0004.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 24,
+        "peers": [
+          "flores200.dev.0155.en-zh",
+          "flores200.dev.0058.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 3706.271899999999,
+        "generated": 17,
+        "remainingSteps": 9
+      },
+      {
+        "cycle": 1,
+        "batch": 14,
+        "peers": [
+          "flores200.dev.0536.en-zh",
+          "flores200.dev.0540.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2591.3333000000002,
+        "generated": 17,
+        "remainingSteps": 0
+      },
+      {
+        "cycle": 2,
+        "batch": 21,
+        "peers": [
+          "flores200.dev.0957.en-zh",
+          "flores200.dev.0886.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2864.2354000000014,
+        "generated": 17,
+        "remainingSteps": 4
+      }
+    ],
+    "flores200.dev.0331.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 27,
+        "peers": [
+          "flores200.dev.0151.en-zh",
+          "flores200.dev.0138.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3860.226999999999,
+        "generated": 19,
+        "remainingSteps": 11
+      },
+      {
+        "cycle": 1,
+        "batch": 26,
+        "peers": [
+          "flores200.dev.0462.en-zh",
+          "flores200.dev.0355.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 4172.765899999999,
+        "generated": 19,
+        "remainingSteps": 11
+      },
+      {
+        "cycle": 2,
+        "batch": 3,
+        "peers": [
+          "flores200.dev.0857.en-zh",
+          "flores200.dev.0215.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2682.7709,
+        "generated": 19,
+        "remainingSteps": 0
+      }
+    ],
+    "flores200.dev.0138.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 27,
+        "peers": [
+          "flores200.dev.0331.en-zh",
+          "flores200.dev.0151.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3860.227,
+        "generated": 11,
+        "remainingSteps": 19
+      },
+      {
+        "cycle": 1,
+        "batch": 20,
+        "peers": [
+          "flores200.dev.0892.en-zh",
+          "flores200.dev.0524.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 4760.478000000001,
+        "generated": 11,
+        "remainingSteps": 21
+      },
+      {
+        "cycle": 2,
+        "batch": 8,
+        "peers": [
+          "flores200.dev.0021.en-zh",
+          "flores200.dev.0365.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 2261.5805,
+        "generated": 11,
+        "remainingSteps": 4
+      }
+    ],
+    "flores200.dev.0252.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 28,
+        "peers": [
+          "flores200.dev.0383.en-zh",
+          "flores200.dev.0754.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 4093.746800000001,
+        "generated": 13,
+        "remainingSteps": 19
+      },
+      {
+        "cycle": 1,
+        "batch": 15,
+        "peers": [
+          "flores200.dev.0887.en-zh",
+          "flores200.dev.0707.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3045.2214999999997,
+        "generated": 13,
+        "remainingSteps": 8
+      },
+      {
+        "cycle": 2,
+        "batch": 14,
+        "peers": [
+          "flores200.dev.0212.en-zh",
+          "flores200.dev.0932.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3053.1021999999994,
+        "generated": 13,
+        "remainingSteps": 8
+      }
+    ],
+    "flores200.dev.0056.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 31,
+        "peers": [
+          "flores200.dev.0453.en-zh",
+          "flores200.dev.0774.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3283.1072999999997,
+        "generated": 23,
+        "remainingSteps": 0
+      },
+      {
+        "cycle": 1,
+        "batch": 8,
+        "peers": [
+          "flores200.dev.0256.en-zh",
+          "flores200.dev.0634.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3351.4147999999986,
+        "generated": 23,
+        "remainingSteps": 0
+      },
+      {
+        "cycle": 2,
+        "batch": 15,
+        "peers": [
+          "flores200.dev.0050.en-zh",
+          "flores200.dev.0058.en-zh"
+        ],
+        "withQ5": true,
+        "serviceMs": 5436.883599999999,
+        "generated": 23,
+        "remainingSteps": 24
+      }
+    ],
+    "flores200.dev.0952.en-zh": [
+      {
+        "cycle": 0,
+        "batch": 32,
+        "peers": [
+          "flores200.dev.0355.en-zh",
+          "flores200.dev.0575.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3978.1811,
+        "generated": 10,
+        "remainingSteps": 20
+      },
+      {
+        "cycle": 1,
+        "batch": 11,
+        "peers": [
+          "flores200.dev.0009.en-zh",
+          "flores200.dev.0738.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3078.7229999999995,
+        "generated": 10,
+        "remainingSteps": 11
+      },
+      {
+        "cycle": 2,
+        "batch": 25,
+        "peers": [
+          "flores200.dev.0754.en-zh",
+          "flores200.dev.0417.en-zh"
+        ],
+        "withQ5": false,
+        "serviceMs": 3506.2025000000012,
+        "generated": 10,
+        "remainingSteps": 18
+      }
+    ]
+  }
+}

@@ -32,9 +32,68 @@ Encoder and source-bound cross projections execute in one cooperative fragment; 
 
 ## CPU and memory
 
-The program declares 2 MiB of worker scratch. Its 28 MiB operation allowance includes up to 12 MiB of source-dependent K/V. Before those projections are written, the encoder borrows that same operation buffer for temporary activations. Each source K/V matrix is stored in head order once and reused until disposal. No cross-request cache is kept.
+The program declares 1 MiB of worker scratch. Its 28 MiB operation allowance includes up to 12 MiB of source-dependent K/V. Before those projections are written, the encoder borrows that same operation buffer for temporary activations. Each source K/V matrix is stored in head order once and reused until disposal. No cross-request cache is kept.
+
+On AVX2, raise `EngineOptions.MaxCpuConcurrency` above its default of 1 to let a translation borrow spare CPU permits for large F32 projections and single-row F16/Q8_0 projections. The default `MarianTranslationSessionOptions.MaxProjectionThreads` is 4 including the caller. Set it to 1 when assigning one CPU per session.
+
+Pass the F16 GGUF path as the first argument to this console program. The loader builds a shared interleaved decoder copy on AVX2 with FMA enabled.
+
+```csharp
+using System;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Translation.Marian;
+
+var loader = new ModelLoader(
+    new() { MaxControlledBytes = 512L << 20, MaxCpuConcurrency = 2 },
+    adapters: new ModelAdapterRegistry(MarianTranslationRuntime.PackedAdapter));
+using var scheduler = loader.CpuScheduler;
+using var model = loader.Load(args[0]);
+using var session = model.CreateMarianTranslationSession(new() { MaxProjectionThreads = 2 });
+var result = session.Run("The server uses TCP port 8080.");
+if (result.ReachedTokenLimit) throw new InvalidOperationException("Translation truncated");
+Console.WriteLine(result.Text);
+```
+
+The pinned F16 file requires an extra 110,804,154 controlled bytes (105.7 MiB) per loaded model. The loader reserves this allowance before building the copy. Insufficient capacity raises `EngineError.BudgetExceeded`. The copy stores only immutable weights and is released with the model. Each matrix must round-trip exactly to the original F32 activation-kernel input values. Other matrices use the mapped path. The ordinary `Adapter` and `Load` use mapped weights.
 
 On AVX2, F16 encoder projections expand four output columns at a time in at most 32 KiB of stack space. Decoder projections unpack directly into eight F32 accumulation lanes. Both honor the loaded model's FMA setting and reject nonfinite weights. Other CPUs use the existing dispatch path. See measurements and scope（本地资料）.
+
+## Concurrent F32 requests
+
+Pass the F32 GGUF path as the first argument. Both sessions share a model, a worker pool and two CPU permits. Each session accepts one translation at a time. The two tasks can finish in either order. `Task.WhenAll` returns them in submission order.
+
+```csharp
+using System;
+using System.Threading.Tasks;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Inference;
+using Maomi.LLM.Runtime.Models.Translation.Marian;
+
+var loader = new ModelLoader(
+    new() { MaxControlledBytes = 1L << 30, MaxCpuConcurrency = 2 },
+    adapters: new ModelAdapterRegistry(MarianTranslationRuntime.BatchedAdapter));
+using var scheduler = loader.CpuScheduler;
+using var model = loader.Load(args[0]);
+await using var runtime = model.CreateInferenceRuntime(new() { WorkerCount = 2 });
+var options = new MarianTranslationSessionOptions { MaxProjectionThreads = 1 };
+await using var first = runtime.CreateMarianTranslationSession(model, options);
+await using var second = runtime.CreateMarianTranslationSession(model, options);
+var results = await Task.WhenAll(
+    first.Submit("The server uses TCP port 8080.").Completion,
+    second.Submit("Please do not delete the backup.").Completion);
+foreach (var result in results)
+{
+    if (result.Status != InferenceTaskStatus.Completed || result.Output is not { ReachedTokenLimit: false } output)
+        throw new InvalidOperationException($"Translation failed or truncated ({result.Status})");
+    Console.WriteLine(output.Text);
+}
+```
+
+`BatchedAdapter` groups up to eight ready decoder rows for the final vocabulary projection on AVX2. It uses the selected FMA policy. A single active decoder and a full waiting queue both take the ordinary single-row path. There is no timer to fill a batch. F16, Q8_0 and scalar kernels use the mapped implementation.
+
+The F32 AVX2 model reserves an additional 2,112 KiB at load time. Each active translation needs 2,560 extra bytes of operation state. If you set `MaxOperationStateBytes` explicitly, allow at least 28 MiB plus 2,560 bytes per operation. Each request keeps its own KV, cancellation and output stream. When a participant stops during a projection, the remaining rows can retry separately.
 
 ## Synchronous compatibility
 

@@ -1,0 +1,89 @@
+using var process = Process.GetCurrentProcess();
+if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) process.ProcessorAffinity = 85;
+var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+var inputs = File.ReadLines(args[2]).Take(2).Select(line => JsonSerializer.Deserialize<Input>(line, json)!).ToArray();
+long Snapshot()
+{
+    process.Refresh();
+    return process.WorkingSet64;
+}
+
+var before = Snapshot();
+var managedBefore = GC.GetTotalMemory(false);
+var engines = new Engine?[2];
+var owners = new WeakReference[2];
+var load = new double[2];
+var first = new double[2];
+var outputs = new Output[2];
+var released = new long?[2];
+var controlled = new long?[2];
+var highWater = new long?[2];
+var peaks = new int[2];
+
+double Together(Action<int> run)
+{
+    using var ready = new CountdownEvent(2);
+    using var start = new ManualResetEventSlim();
+    var tasks = Enumerable.Range(0, 2).Select(i => Task.Factory.StartNew(() =>
+    {
+        ready.Signal();
+        start.Wait();
+        run(i);
+    }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
+    ready.Wait();
+    var clock = Stopwatch.StartNew();
+    start.Set();
+    Task.WaitAll(tasks);
+    return clock.Elapsed.TotalMilliseconds;
+}
+
+long loaded, active, managedActive;
+double loadMs, firstMs, disposeMs;
+string assembly;
+try
+{
+    loadMs = Together(i =>
+    {
+        var clock = Stopwatch.StartNew();
+        engines[i] = new Engine(args[0], args[1], 1, 2, 2, "shared");
+        load[i] = clock.Elapsed.TotalMilliseconds;
+        controlled[i] = engines[i]!.Reserved;
+        owners[i] = new WeakReference(engines[i]);
+    });
+    loaded = Snapshot();
+    assembly = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(engines[0]!.AssemblyPath)));
+    firstMs = Together(i =>
+    {
+        var clock = Stopwatch.StartNew();
+        outputs[i] = engines[i]!.Translate(0, inputs[i]);
+        first[i] = clock.Elapsed.TotalMilliseconds;
+        highWater[i] = engines[i]!.HighWater;
+        peaks[i] = engines[i]!.PermitPeaks.Sum();
+    });
+    active = Snapshot();
+    managedActive = GC.GetTotalMemory(false);
+}
+finally
+{
+    disposeMs = Together(i =>
+    {
+        engines[i]?.Dispose();
+        released[i] = engines[i]?.Reserved;
+        engines[i] = null;
+    });
+}
+long afterDispose = Snapshot();
+GC.Collect();
+GC.WaitForPendingFinalizers();
+GC.Collect();
+var afterCollection = Snapshot();
+var managedAfter = GC.GetTotalMemory(false);
+var liveOwners = owners.Count(owner => owner.IsAlive);
+var result = new
+{
+    family = args[0], assembly, affinity = 85, coresEach = 2, loadMs, firstMs, disposeMs,
+    load, first, controlled, highWater, peaks, released, before, loaded, active, afterDispose,
+    afterCollection, managedBefore, managedActive, managedAfter, liveOwners,
+    peak = process.PeakWorkingSet64, inputs = inputs.Select(x => x.Id), outputs
+};
+File.WriteAllText(args[3], JsonSerializer.Serialize(result, json));

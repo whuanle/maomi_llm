@@ -1,0 +1,102 @@
+[
+  {
+    "framework": "net8.0",
+    "model": "small100/model.safetensors",
+    "stdout": [
+      "en  Please do not delete the backup.",
+      "ja  バックアップを削除しないでください。",
+      "fr  Ne supprimez pas les copies de sauvegarde."
+    ]
+  },
+  {
+    "framework": "net8.0",
+    "model": "m2m100-418m/maomi-m2m100-f32/model.safetensors",
+    "stdout": [
+      "en  Please do not delete the backup.",
+      "ja  バックアップを削除しないでください。",
+      "fr  Ne supprimez pas la sauvegarde."
+    ]
+  },
+  {
+    "framework": "net9.0",
+    "model": "small100/model.safetensors",
+    "stdout": [
+      "en  Please do not delete the backup.",
+      "ja  バックアップを削除しないでください。",
+      "fr  Ne supprimez pas les copies de sauvegarde."
+    ]
+  },
+  {
+    "framework": "net9.0",
+    "model": "m2m100-418m/maomi-m2m100-f32/model.safetensors",
+    "stdout": [
+      "en  Please do not delete the backup.",
+      "ja  バックアップを削除しないでください。",
+      "fr  Ne supprimez pas la sauvegarde."
+    ]
+  },
+  {
+    "framework": "net10.0",
+    "model": "small100/model.safetensors",
+    "stdout": [
+      "en  Please do not delete the backup.",
+      "ja  バックアップを削除しないでください。",
+      "fr  Ne supprimez pas les copies de sauvegarde."
+    ]
+  },
+  {
+    "framework": "net10.0",
+    "model": "m2m100-418m/maomi-m2m100-f32/model.safetensors",
+    "stdout": [
+      "en  Please do not delete the backup.",
+      "ja  バックアップを削除しないでください。",
+      "fr  Ne supprimez pas la sauvegarde."
+    ]
+  },
+  {
+    "framework": "net11.0",
+    "model": "small100/model.safetensors",
+    "stdout": [
+      "en  Please do not delete the backup.",
+      "ja  バックアップを削除しないでください。",
+      "fr  Ne supprimez pas les copies de sauvegarde."
+    ]
+  },
+  {
+    "framework": "net11.0",
+    "model": "m2m100-418m/maomi-m2m100-f32/model.safetensors",
+    "stdout": [
+      "en  Please do not delete the backup.",
+      "ja  バックアップを削除しないでください。",
+      "fr  Ne supprimez pas la sauvegarde."
+    ]
+  },
+  {
+    "framework": "net8.0",
+    "model": "opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+    "stdout": [
+      "服务器使用 TCP 端口 8080 。"
+    ]
+  },
+  {
+    "framework": "net9.0",
+    "model": "opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+    "stdout": [
+      "服务器使用 TCP 端口 8080 。"
+    ]
+  },
+  {
+    "framework": "net10.0",
+    "model": "opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+    "stdout": [
+      "服务器使用 TCP 端口 8080 。"
+    ]
+  },
+  {
+    "framework": "net11.0",
+    "model": "opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+    "stdout": [
+      "服务器使用 TCP 端口 8080 。"
+    ]
+  }
+]

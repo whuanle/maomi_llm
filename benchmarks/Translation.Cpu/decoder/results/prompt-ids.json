@@ -1,0 +1,513 @@
+{
+  "core": 8,
+  "inputs": "653f8abbc813794bab44743704e0b4fa56f49fa3a6a4045fb59c6f796e846f0d",
+  "models": {
+    "plamo": {
+      "publisher": {
+        "lengths/plamo.jsonl": "44b9503df3d1dcd87ec23276ae3ac96eadee59214db7d1b22d976b860ee3fef2",
+        "lengths/devtest/plamo.jsonl": "7fd9f6128212376706ef3ef6d00b931f1bec5c88ec73dbb5b3bd24670eb6d224",
+        "lengths/devtest/plamo.zh-en.jsonl": "b58c7d021af4c8fa724cace7ba408db0bbd1048b2a846fd37b49c13d8b1d2bac"
+      },
+      "base": {
+        "assemblies": {
+          "Maomi.LLM.Runtime.dll": "8154026981694c3396ec7f17be767165f3f388d027fcf169dc8851c2124d3b5d",
+          "Maomi.LLM.Runtime.Translation.Plamo.dll": "8f098dedb888751b286bfb7c2956b7f6334d583acd1176d7b42ae0c983a5f4b7"
+        },
+        "groups": {
+          "dev.en-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "devtest.en-zh": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          },
+          "devtest.zh-en": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          }
+        },
+        "mismatches": []
+      },
+      "candidate": {
+        "assemblies": {
+          "Maomi.LLM.Runtime.dll": "8154026981694c3396ec7f17be767165f3f388d027fcf169dc8851c2124d3b5d",
+          "Maomi.LLM.Runtime.Translation.Plamo.dll": "828e5c2ea9edd5b95cd69fcb12b4dd8fabc913aa2a1b8634325547a3c6ebdb71"
+        },
+        "groups": {
+          "dev.en-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "devtest.en-zh": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          },
+          "devtest.zh-en": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          }
+        },
+        "mismatches": []
+      }
+    },
+    "hunyuan": {
+      "publisher": {
+        "lengths/hunyuan.jsonl": "e507f7637836a4fc909f9b171a007271a4027b020822c2d3296325e87f2fe990",
+        "lengths/devtest/hunyuan.jsonl": "9263a8f9171be0c69bbb18bb0f63aeb002c164fade6e8afb561b065dea0b4c7e",
+        "lengths/devtest/hunyuan.zh-en.jsonl": "661afbd798aa13b5937e8dc541a554c9542e19eb129bc39112778af7eb3bf701"
+      },
+      "base": {
+        "assemblies": {
+          "Maomi.LLM.Runtime.dll": "8154026981694c3396ec7f17be767165f3f388d027fcf169dc8851c2124d3b5d",
+          "Maomi.LLM.Runtime.Translation.Hunyuan.dll": "5571813a39e7f93553b833127c2b1883b1a08b7939fe8b5916bf96522a77c2e1"
+        },
+        "groups": {
+          "dev.en-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "devtest.en-zh": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          },
+          "devtest.zh-en": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          }
+        },
+        "mismatches": []
+      },
+      "candidate": {
+        "assemblies": {
+          "Maomi.LLM.Runtime.dll": "8154026981694c3396ec7f17be767165f3f388d027fcf169dc8851c2124d3b5d",
+          "Maomi.LLM.Runtime.Translation.Hunyuan.dll": "03ef43a87656c0f19acc73e61900a308cb0c428b19dd99b0569f3a212442889c"
+        },
+        "groups": {
+          "dev.en-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "devtest.en-zh": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          },
+          "devtest.zh-en": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          }
+        },
+        "mismatches": []
+      }
+    },
+    "index": {
+      "publisher": {
+        "lengths/index.jsonl": "33de5a105e580b6b32688e13e6f7a32987f64af8177dd8363e540309d9641332",
+        "lengths/devtest/index.jsonl": "ee97864fd0db02d87bf11c2ad1d4c07b011f418910eb70c2753627f751e6bbec",
+        "lengths/devtest/index.zh-en.jsonl": "32db2931a532106ef8b0b5519fc47308be1462c6a74bb501fe020b8bfab769aa"
+      },
+      "base": {
+        "assemblies": {
+          "Maomi.LLM.Runtime.dll": "8154026981694c3396ec7f17be767165f3f388d027fcf169dc8851c2124d3b5d",
+          "Maomi.LLM.Runtime.Translation.IndexTranslate.dll": "3f4c9d1f6654edbc406321454174ae602aa43b78ba55cffb22980e7586b4491a"
+        },
+        "groups": {
+          "dev.en-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "devtest.en-zh": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          },
+          "devtest.zh-en": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          }
+        },
+        "mismatches": []
+      },
+      "candidate": {
+        "assemblies": {
+          "Maomi.LLM.Runtime.dll": "8154026981694c3396ec7f17be767165f3f388d027fcf169dc8851c2124d3b5d",
+          "Maomi.LLM.Runtime.Translation.IndexTranslate.dll": "21d4f50d2fe1af409e88660cba6e6232c94247fcb8439d2e4e0cf3ab4f7334b7"
+        },
+        "groups": {
+          "dev.en-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.en-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.fr-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.ja-zh": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-en": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-fr": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "dev.zh-ja": {
+            "count": 100,
+            "raw": 100,
+            "input": 100,
+            "inputIdsSha256": 100
+          },
+          "devtest.en-zh": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          },
+          "devtest.zh-en": {
+            "count": 1012,
+            "raw": 1012,
+            "input": 1012,
+            "inputIdsSha256": 1012
+          }
+        },
+        "mismatches": []
+      }
+    }
+  }
+}

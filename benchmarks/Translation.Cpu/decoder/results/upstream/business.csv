@@ -1,0 +1,13 @@
+model,pair,engine,sent,success,ids,seconds,cpuMs,peak,generated
+plamo,en-zh,Transformers F32,2,2,business.12.en-zh business.15.en-zh,11.690874400024768,25843.75,5830025216,38
+plamo,en-zh,C# BF16,2,2,business.12.en-zh business.15.en-zh,3.562345,12609.375,1581195264,38
+plamo,zh-en,Transformers F32,2,2,business.12.zh-en business.15.zh-en,7.551476699998602,21859.375,5830025216,29
+plamo,zh-en,C# BF16,2,2,business.12.zh-en business.15.zh-en,2.8797837,9687.5,1579614208,29
+hunyuan,en-zh,Transformers F32,2,2,business.12.en-zh business.15.en-zh,28.818280400009826,60531.25,11116310528,28
+hunyuan,en-zh,C# BF16,2,2,business.12.en-zh business.15.en-zh,7.1785335,21859.375,3722682368,28
+hunyuan,zh-en,Transformers F32,2,2,business.12.zh-en business.15.zh-en,37.250256999977864,56406.25,11116310528,31
+hunyuan,zh-en,C# BF16,2,2,business.12.zh-en business.15.zh-en,7.5808582,24140.625,3720613888,31
+index,en-zh,Transformers F32,2,2,business.12.en-zh business.15.en-zh,19.621853000018746,52843.75,13764530176,31
+index,en-zh,C# BF16,2,2,business.12.en-zh business.15.en-zh,7.7685245,27281.25,4004204544,31
+index,zh-en,Transformers F32,2,2,business.12.zh-en business.15.zh-en,20.765840799955186,55421.875,13764530176,36
+index,zh-en,C# BF16,2,2,business.12.zh-en business.15.zh-en,10.5055168,29046.875,4004134912,36

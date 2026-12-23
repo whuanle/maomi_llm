@@ -1,0 +1,1979 @@
+{
+  "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+  "models": {
+    "marian-f32": {
+      "sourceSha256": [
+        "380e9b03026b8b61d59a4055c852d362bfccc76a9e2478eea04afa226e38a61d",
+        "380e9b03026b8b61d59a4055c852d362bfccc76a9e2478eea04afa226e38a61d"
+      ],
+      "rounds": [
+        {
+          "cycle": 0,
+          "nativeMatches": 100,
+          "ct2Matches": 100,
+          "inputMatches": 100,
+          "sha256": {
+            "marian-f32.en-zh.dev100.b2.c8.w4.r0.base.json": "93f1bb3629feee6559be28b10fe3989a146633681f551bd97c7f3589894c47a3",
+            "marian-f32.en-zh.dev100.b2.c8.w4.r0.release.json": "0a076d6cc6e00dd48fa231e847379702d9e5b1b60bfa484e57df92ad3f080ecd",
+            "marian.float32.dev.en-zh.100.w4x1.c8.r0.json": "8943b7a9674be81851abe0d60bcc500b8a57b91471fad404b81d18f7569b09fc"
+          },
+          "linuxCT2Sha256": "c12608dbf92b33e097c692372cbe1df3ed83218a4497c2e015eb78a07370b99e",
+          "linuxCT2MatchesWindowsCT2": 100
+        },
+        {
+          "cycle": 1,
+          "nativeMatches": 100,
+          "ct2Matches": 100,
+          "inputMatches": 100,
+          "sha256": {
+            "marian-f32.en-zh.dev100.b2.c8.w4.r1.base.json": "63cf68783f6ad747ec85118f30b16544540b9f2c5d1f5f5d02987043f9d9731c",
+            "marian-f32.en-zh.dev100.b2.c8.w4.r1.release.json": "0cff235f1e218d61fcc5bf91b029ba635a5fad6c592088465a04f3bc0b7c0781",
+            "marian.float32.dev.en-zh.100.w4x1.c8.r1.json": "0e492528e6fe1f44b8efc017dc3eb831453a36dad3376a6c01fc96cfd189ee45"
+          },
+          "linuxCT2Sha256": "23ce6de529ae7045c81923cbcaac0af357b2064cc4a59774995b0ef8317c4eeb",
+          "linuxCT2MatchesWindowsCT2": 100
+        },
+        {
+          "cycle": 2,
+          "nativeMatches": 100,
+          "ct2Matches": 100,
+          "inputMatches": 100,
+          "sha256": {
+            "marian-f32.en-zh.dev100.b2.c8.w4.r2.base.json": "1e80bcda4700f7f241e1e6de473e6857fd1c95ed516560d67f92342e2c1ea3c0",
+            "marian-f32.en-zh.dev100.b2.c8.w4.r2.release.json": "73bbeb8894dd4b6027daa0921d8c4a0e97579e4334c71ceebbe315f79e5e3617",
+            "marian.float32.dev.en-zh.100.w4x1.c8.r2.json": "2412dd816ba7a742fdecf3d0d53e8773ab2dd0085880fe7d4e84917b263acfdd"
+          },
+          "linuxCT2Sha256": "b5650471559f586e1964f8b4cde4ef179bf05a0de136097eaa3100b6842e19e2",
+          "linuxCT2MatchesWindowsCT2": 100
+        }
+      ],
+      "nativeScore": {
+        "report": "marian-f32.en-zh.dev100.b2.c8.w4.r0.release.json",
+        "sha256": "0a076d6cc6e00dd48fa231e847379702d9e5b1b60bfa484e57df92ad3f080ecd",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 30.137475932115233,
+        "chrf": 28.13768371818235,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0733.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0610.en-zh": [
+            "repeatedSubstring"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0051.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "ct2Score": {
+        "report": "marian.float32.dev.en-zh.100.w4x1.c8.r0.json",
+        "sha256": "8943b7a9674be81851abe0d60bcc500b8a57b91471fad404b81d18f7569b09fc",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 30.137475932115233,
+        "chrf": 28.13768371818235,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0733.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0610.en-zh": [
+            "repeatedSubstring"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0051.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "nativeVsCT2": {
+        "differences": {},
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      "scaleChecks": [
+        {
+          "path": "matrix/marian-f32.en-zh.dev100.b2.c1.w1.r0.release.json",
+          "sha256": "f540f9bd4a15cec873d5b17e71418f885cb1a204670facc2444fef8efbe43ebd",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "matrix/marian-f32.en-zh.dev100.b2.c32.w4.r0.release.json",
+          "sha256": "cfb530e6d3a4461721470b55030c4276e7924699d7d3e9c433729c5f351494f0",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f32.en-zh.dev100.b2.c1.w1.r0.base.json",
+          "sha256": "177914414a54070b0a9f239ababde07111a25b9434c4727542db40f28540da66",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f32.en-zh.dev100.b2.c1.w1.r0.release.json",
+          "sha256": "cd4a6c3fc320964989d8c71d82a8f768d154dc2c04efabbbaf270e55be17da94",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f32.en-zh.dev100.b2.c8.w4.r0.base.json",
+          "sha256": "7a87a2545aac8336e8066d1cc053596a0b13f54d879e426113e6b9ed86e3fd70",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f32.en-zh.dev100.b2.c8.w4.r0.release.json",
+          "sha256": "d9fa45c4af30b76d5369590f78e4c3d53e9faaeca3451dc77b33cb259475ce80",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f32.en-zh.dev100.b2.c8.w4.r1.base.json",
+          "sha256": "75c2b3184ee51e75f198c0277c7d7705aa36b4effee28ee52f337ac61b741d8f",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f32.en-zh.dev100.b2.c8.w4.r1.release.json",
+          "sha256": "01fe5bd569610fa32bd841507745b932fb70ba912e616a1b3a560a8e96822cbb",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f32.en-zh.dev100.b2.c8.w4.r2.base.json",
+          "sha256": "2bc0219eef7164b6a2b395e1fbe10e1494ee58a39ce3d2371c1dccc233a7653b",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f32.en-zh.dev100.b2.c8.w4.r2.release.json",
+          "sha256": "d8d93e03c8f2110362b6450c8eb0f3c9652f6d85638a50cdf21be63c233d933c",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f32.en-zh.dev100.b2.c32.w4.r0.base.json",
+          "sha256": "c1963358b488d515162d37b270c0d20cb7e982bc97b9efaea6f466997180dc09",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f32.en-zh.dev100.b2.c32.w4.r0.release.json",
+          "sha256": "f2bf7b386dcc533b6872e8c3d9060eb2c17c952bef1c0761fdd661cb1e335c06",
+          "success": 100,
+          "matchingRows": 100
+        }
+      ],
+      "batchChecks": [
+        {
+          "path": "reference/converted-batched/dev/marian.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+          "sha256": "57c792ba62c2124a889b79176cb328c5eb5dbfaec1df9498edd6ca400e290956",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "reference/converted-batched/dev/marian.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+          "sha256": "4d792de120a790365015a00bc132e8facf47b01cd07433e41c14a4a27b1b6fe7",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "reference/converted-batched/dev/marian.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+          "sha256": "95c6aaec377e21f991bb86fc1e6783c9469aaf34a0c8a003f9fc5eff4b3f7e23",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "linux/converted-batched/dev/marian.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+          "sha256": "b4f45fea26baa98ef4922e03087099f0fd1c5174290fad45873d9f3df0453a9f",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "linux/converted-batched/dev/marian.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+          "sha256": "4a4a1eacb8fb5b02280dc33f5c6fa9688ebeac6454e0d1314980e1571792a737",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "linux/converted-batched/dev/marian.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+          "sha256": "fcb76ed4d60e00b64ee1c8d05c79396077ce6ba8d171c2b48564891c6582db1a",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        }
+      ]
+    },
+    "marian-f16": {
+      "sourceSha256": [
+        "380e9b03026b8b61d59a4055c852d362bfccc76a9e2478eea04afa226e38a61d",
+        "380e9b03026b8b61d59a4055c852d362bfccc76a9e2478eea04afa226e38a61d"
+      ],
+      "rounds": [
+        {
+          "cycle": 0,
+          "nativeMatches": 100,
+          "ct2Matches": 99,
+          "inputMatches": 100,
+          "sha256": {
+            "marian-f16.en-zh.dev100.b2.c8.w4.r0.base.json": "e5fbce71c6dba623ae4e73f8e1fc1ad83585f8ca9c4bfa729f9cbe7049c6f36c",
+            "marian-f16.en-zh.dev100.b2.c8.w4.r0.release.json": "335ae9509c443e47de4d25c90468c043053af5158fa77e86579f7b3cbef42b6d",
+            "marian.float32.dev.en-zh.100.w4x1.c8.r0.json": "8943b7a9674be81851abe0d60bcc500b8a57b91471fad404b81d18f7569b09fc"
+          },
+          "linuxCT2Sha256": "c12608dbf92b33e097c692372cbe1df3ed83218a4497c2e015eb78a07370b99e",
+          "linuxCT2MatchesWindowsCT2": 100
+        },
+        {
+          "cycle": 1,
+          "nativeMatches": 100,
+          "ct2Matches": 99,
+          "inputMatches": 100,
+          "sha256": {
+            "marian-f16.en-zh.dev100.b2.c8.w4.r1.base.json": "bd7967235a1052e9525e542e4d4effdc6a0b417f3c1e431a5a1f3d95c27f7a72",
+            "marian-f16.en-zh.dev100.b2.c8.w4.r1.release.json": "906034dc38b4a7260ba0ef70dff11ceb32f68a5a12bfd66c63eea5340c0d5f50",
+            "marian.float32.dev.en-zh.100.w4x1.c8.r1.json": "0e492528e6fe1f44b8efc017dc3eb831453a36dad3376a6c01fc96cfd189ee45"
+          },
+          "linuxCT2Sha256": "23ce6de529ae7045c81923cbcaac0af357b2064cc4a59774995b0ef8317c4eeb",
+          "linuxCT2MatchesWindowsCT2": 100
+        },
+        {
+          "cycle": 2,
+          "nativeMatches": 100,
+          "ct2Matches": 99,
+          "inputMatches": 100,
+          "sha256": {
+            "marian-f16.en-zh.dev100.b2.c8.w4.r2.base.json": "caeb542eb05fa451f28780a01a52a09ba978bf1f7c1d8e7543977dddbb977260",
+            "marian-f16.en-zh.dev100.b2.c8.w4.r2.release.json": "9443b57fb62f9385c8a89f78c650c89d8e9f42c24c542b87ccc43868e92656c2",
+            "marian.float32.dev.en-zh.100.w4x1.c8.r2.json": "2412dd816ba7a742fdecf3d0d53e8773ab2dd0085880fe7d4e84917b263acfdd"
+          },
+          "linuxCT2Sha256": "b5650471559f586e1964f8b4cde4ef179bf05a0de136097eaa3100b6842e19e2",
+          "linuxCT2MatchesWindowsCT2": 100
+        }
+      ],
+      "nativeScore": {
+        "report": "marian-f16.en-zh.dev100.b2.c8.w4.r0.release.json",
+        "sha256": "335ae9509c443e47de4d25c90468c043053af5158fa77e86579f7b3cbef42b6d",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 30.140162977728075,
+        "chrf": 28.134839028721892,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0733.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0610.en-zh": [
+            "repeatedSubstring"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0051.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "ct2Score": {
+        "report": "marian.float32.dev.en-zh.100.w4x1.c8.r0.json",
+        "sha256": "8943b7a9674be81851abe0d60bcc500b8a57b91471fad404b81d18f7569b09fc",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 30.137475932115233,
+        "chrf": 28.13768371818235,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0733.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0610.en-zh": [
+            "repeatedSubstring"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0051.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "nativeVsCT2": {
+        "differences": {
+          "text": 1,
+          "generated": 1,
+          "ids": 1
+        },
+        "matchingRows": 99,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0006.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 16,
+              "before": [
+                5893
+              ],
+              "after": [
+                0
+              ]
+            },
+            "before": "28岁的维达尔 3季前加入了巴萨 从塞维利亚来的",
+            "after": "28岁的维达尔 3季前加入了巴萨 从塞维利亚"
+          }
+        ]
+      },
+      "scaleChecks": [
+        {
+          "path": "matrix/marian-f16.en-zh.dev100.b2.c1.w1.r0.release.json",
+          "sha256": "7cd4f8a8c9d266aa7b3ca7cf9040ae17afbbd5e5d1d181033ffded2fca07ce3f",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "matrix/marian-f16.en-zh.dev100.b2.c32.w4.r0.release.json",
+          "sha256": "2b404eb697842c5de39ece21559a514a435152efe83fa9634fe72aa47082eb1c",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f16.en-zh.dev100.b2.c1.w1.r0.base.json",
+          "sha256": "5652ab767f8cd03d7642297b4e6d2cb111df74bffa3422e90fafe09edebce933",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f16.en-zh.dev100.b2.c1.w1.r0.release.json",
+          "sha256": "a210d841a14d0cfa2328fedc4fedea0032ca2d840b3484f1d660bc5ed01272ce",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f16.en-zh.dev100.b2.c8.w4.r0.base.json",
+          "sha256": "780d9bb27153bb2aa3d84be7471162b76ac888e9b52899dfc567ea0faa81f773",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f16.en-zh.dev100.b2.c8.w4.r0.release.json",
+          "sha256": "a28a558282e01273aacb8514109b049a1460bb6774f4ceef152c5bd66a69c8c3",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f16.en-zh.dev100.b2.c8.w4.r1.base.json",
+          "sha256": "950bfa08efff390b8101cda9615872415cd4a9f89829bc0bb0d41a526b81e691",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f16.en-zh.dev100.b2.c8.w4.r1.release.json",
+          "sha256": "33f6f172bda8a96e5edb91f509fcd04c32fcde1af9db72f901bad95728d9be80",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f16.en-zh.dev100.b2.c8.w4.r2.base.json",
+          "sha256": "e9d831b214a2d3ce54049331932f8a94a8fcd550826cc58d7edc8df964d601e3",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f16.en-zh.dev100.b2.c8.w4.r2.release.json",
+          "sha256": "f89dd0c749406c2e792b232f0a645423c5d066eff89bc11df97f840fa17ed04f",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f16.en-zh.dev100.b2.c32.w4.r0.base.json",
+          "sha256": "7a141f1f0389cba0f6880237f70c253e55921b33805590b726a918d943d1b741",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-f16.en-zh.dev100.b2.c32.w4.r0.release.json",
+          "sha256": "f5904ab3c8b2bb2b09666f9b6486b8cafb53e9a2a8426dafc0aa3dac019ee13a",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/marian-f16.en-zh.dev100.b2.c8.w1.r0.base.json",
+          "sha256": "6d9bc4da468a54ced7946e6930672ecce7f0524dd68f9b6757bfc0ad1ad893bf",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/marian-f16.en-zh.dev100.b2.c8.w1.r0.release.json",
+          "sha256": "f1d378615c957ff77bd6b6157dd9388f603d71b20aef44f15e60205bb19dbb18",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/marian-f16.en-zh.dev100.b2.c8.w2.r0.base.json",
+          "sha256": "dd22d548ef89e0b833ef936db80a58fc13ebf7e35d8ade0f24d4dafc263356ce",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/marian-f16.en-zh.dev100.b2.c8.w2.r0.release.json",
+          "sha256": "54cdedd0da3a186f55c2de8ec3598cd16b9b15ef9071be5a88671f13a5481111",
+          "success": 100,
+          "matchingRows": 100
+        }
+      ]
+    },
+    "marian-q8_0": {
+      "sourceSha256": [
+        "380e9b03026b8b61d59a4055c852d362bfccc76a9e2478eea04afa226e38a61d",
+        "380e9b03026b8b61d59a4055c852d362bfccc76a9e2478eea04afa226e38a61d"
+      ],
+      "rounds": [
+        {
+          "cycle": 0,
+          "nativeMatches": 100,
+          "ct2Matches": 77,
+          "inputMatches": 100,
+          "sha256": {
+            "marian-q8_0.en-zh.dev100.b2.c8.w4.r0.base.json": "eb0afca856f2221299218ff7765d79ea3acf1886c5a5492445513293da12a5f1",
+            "marian-q8_0.en-zh.dev100.b2.c8.w4.r0.release.json": "276977c68a4c1a1e025886c6c3a221520d964d452b553dab76f8e1b2d77a5537",
+            "marian.float32.dev.en-zh.100.w4x1.c8.r0.json": "8943b7a9674be81851abe0d60bcc500b8a57b91471fad404b81d18f7569b09fc"
+          },
+          "linuxCT2Sha256": "c12608dbf92b33e097c692372cbe1df3ed83218a4497c2e015eb78a07370b99e",
+          "linuxCT2MatchesWindowsCT2": 100
+        },
+        {
+          "cycle": 1,
+          "nativeMatches": 100,
+          "ct2Matches": 77,
+          "inputMatches": 100,
+          "sha256": {
+            "marian-q8_0.en-zh.dev100.b2.c8.w4.r1.base.json": "79e8116d00d6edee39c174b5a0917eb3c0faadcc3515b7ea96a20925476ae696",
+            "marian-q8_0.en-zh.dev100.b2.c8.w4.r1.release.json": "a0ae303f22a989dcfa523b654d2109e0867542eafb31fafb1824dde412bd73bc",
+            "marian.float32.dev.en-zh.100.w4x1.c8.r1.json": "0e492528e6fe1f44b8efc017dc3eb831453a36dad3376a6c01fc96cfd189ee45"
+          },
+          "linuxCT2Sha256": "23ce6de529ae7045c81923cbcaac0af357b2064cc4a59774995b0ef8317c4eeb",
+          "linuxCT2MatchesWindowsCT2": 100
+        },
+        {
+          "cycle": 2,
+          "nativeMatches": 100,
+          "ct2Matches": 77,
+          "inputMatches": 100,
+          "sha256": {
+            "marian-q8_0.en-zh.dev100.b2.c8.w4.r2.base.json": "ea7275801cab0b2dd3d330c60d5c6f857f1ac00b85f28ed30d481beb0f011154",
+            "marian-q8_0.en-zh.dev100.b2.c8.w4.r2.release.json": "324a84cd00cbbcc6b610e218876e33b66b7326c6bf2f8ad5e64865c3e2c4da9b",
+            "marian.float32.dev.en-zh.100.w4x1.c8.r2.json": "2412dd816ba7a742fdecf3d0d53e8773ab2dd0085880fe7d4e84917b263acfdd"
+          },
+          "linuxCT2Sha256": "b5650471559f586e1964f8b4cde4ef179bf05a0de136097eaa3100b6842e19e2",
+          "linuxCT2MatchesWindowsCT2": 100
+        }
+      ],
+      "nativeScore": {
+        "report": "marian-q8_0.en-zh.dev100.b2.c8.w4.r0.release.json",
+        "sha256": "276977c68a4c1a1e025886c6c3a221520d964d452b553dab76f8e1b2d77a5537",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 30.01541330970359,
+        "chrf": 28.083553134161782,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0733.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0610.en-zh": [
+            "repeatedSubstring"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0051.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "ct2Score": {
+        "report": "marian.float32.dev.en-zh.100.w4x1.c8.r0.json",
+        "sha256": "8943b7a9674be81851abe0d60bcc500b8a57b91471fad404b81d18f7569b09fc",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 30.137475932115233,
+        "chrf": 28.13768371818235,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0733.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0610.en-zh": [
+            "repeatedSubstring"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0051.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "nativeVsCT2": {
+        "differences": {
+          "text": 23,
+          "generated": 17,
+          "ids": 23
+        },
+        "matchingRows": 77,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0373.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 40,
+              "before": [
+                10
+              ],
+              "after": [
+                292
+              ]
+            },
+            "before": "其他科学家则认为这些植物有毒,因此,即使今天树懒和鹦鹉(恐龙的后代)等其他动物可以吃有毒的叶子或水果,但恐龙也不太可能吃。",
+            "after": "其他科学家则认为这些植物有毒,因此,即使今天树懒和鹦鹉(恐龙的后代)等其他动物可以吃有毒的叶子或水果,但恐龙也不太可能吃这些植物。"
+          },
+          {
+            "id": "flores200.dev.0057.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 14,
+              "before": [
+                234
+              ],
+              "after": [
+                18457
+              ]
+            },
+            "before": "科斯特洛先生说,“如果它成为商业产品,我们就该拥有它。那就是,原则上,对核能没有异议。”",
+            "after": "科斯特洛先生说,“如果它成为商业产品,我们就应该拥有它。这就是说,对核能没有原则上的反对。”"
+          },
+          {
+            "id": "flores200.dev.0763.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 26,
+              "before": [
+                9488
+              ],
+              "after": [
+                7694
+              ]
+            },
+            "before": "计算机程序员凯西·芬顿发现飞往冰岛的廉价航班,但没有地方逗留,此后于2004年1月成立了库奇巡视。",
+            "after": "计算机程序员凯西·芬顿发现飞往冰岛的廉价航班,但没有地方逗留,此后于2004年1月创建了库奇巡视。"
+          },
+          {
+            "id": "flores200.dev.0957.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 15,
+              "before": [
+                10089
+              ],
+              "after": [
+                38806
+              ]
+            },
+            "before": "在非洲以外所有地方,不要忘记增加额外的签证、离境税、地面交通等费用。",
+            "after": "在非洲以外所有地方,不要忘记增加额外的签证、离境税、陆运等费用。"
+          },
+          {
+            "id": "flores200.dev.0746.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 11,
+              "before": [
+                3792
+              ],
+              "after": [
+                199
+              ]
+            },
+            "before": "顶端,基准和基准显然主要在两件主要事情上竞争:床上和早餐。",
+            "after": "顶端,基准和基准显然主要在两方面竞争:床上和早餐。"
+          },
+          {
+            "id": "flores200.dev.0204.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 2,
+              "before": [
+                43428
+              ],
+              "after": [
+                17365
+              ]
+            },
+            "before": "一些降雨伴随着雷暴和频繁的闪电。",
+            "after": "一些降雨伴有雷暴和频繁的闪电。"
+          },
+          {
+            "id": "flores200.dev.0070.en-zh",
+            "fields": [
+              "text",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 11,
+              "before": [
+                9066
+              ],
+              "after": [
+                23984
+              ]
+            },
+            "before": "乐队取消了在毛伊战争纪念体育场的节目 预定有9000人参加 并向球迷道歉",
+            "after": "乐队取消了在毛伊战争纪念体育场的演出 预定有9000人参加 并向球迷道歉"
+          },
+          {
+            "id": "flores200.dev.0289.en-zh",
+            "fields": [
+              "text",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 4,
+              "before": [
+                16055
+              ],
+              "after": [
+                29045
+              ]
+            },
+            "before": "闭路电视一定会向那些 与动物打交道的人发出强烈信号 他们的幸福是最重要的",
+            "after": "闭路电视肯定会向那些 与动物打交道的人发出强烈信号 他们的幸福是最重要的"
+          },
+          {
+            "id": "flores200.dev.0395.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 20,
+              "before": [
+                454
+              ],
+              "after": [
+                392
+              ]
+            },
+            "before": "但是皇家海军比德国海军(Kriegsmarine)还强大得多,而且可能摧毁了任何飞越英吉利海峡的入侵舰队。",
+            "after": "但是皇家海军比德国海军(Kriegsmarine)还强大得多,而且可以摧毁任何飞越英吉利海峡的入侵舰队。"
+          },
+          {
+            "id": "flores200.dev.0193.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 12,
+              "before": [
+                3751
+              ],
+              "after": [
+                5204
+              ]
+            },
+            "before": "任何时间被困在云层车上 都会感到不舒服 至少说,至少需要一小时 才能让第一个人下车",
+            "after": "任何时间被困在云层车上 都会觉得不舒服 至少要花一个小时才能让第一个人下车"
+          },
+          {
+            "id": "flores200.dev.0312.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 1,
+              "before": [
+                39874
+              ],
+              "after": [
+                18018
+              ]
+            },
+            "before": "一年前,这对夫妇在德克萨斯结婚,来到水牛城,与朋友和亲戚一起庆祝。",
+            "after": "夫妻一年前在德克萨斯结婚 来水牛城和朋友庆祝"
+          },
+          {
+            "id": "flores200.dev.0724.en-zh",
+            "fields": [
+              "text",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 39,
+              "before": [
+                3886
+              ],
+              "after": [
+                23391
+              ]
+            },
+            "before": "根据1492年至1498年的Fray Bartolomé de las Casas(印度特拉塔多),西班牙征服者杀害了大约10万塔尼诺。",
+            "after": "根据1492年至1498年的Fray Bartolomé de las Casas(印度特拉塔多),西班牙征服者杀害了大约10万塔尼奥斯。"
+          },
+          {
+            "id": "flores200.dev.0126.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 53,
+              "before": [
+                5570
+              ],
+              "after": [
+                955
+              ]
+            },
+            "before": "洋葱自成立以来,就成为一个名副其实的新闻模仿帝国,有印刷版,一个在10月份吸引了500万独特访客的网站,个人广告,一个24小时新闻网络,播客,以及最近推出的名为“我们的蠢货世界”的世界地图集。",
+            "after": "洋葱自成立以来,就成为一个名副其实的新闻模仿帝国,有印刷版,一个在10月份吸引了500万独特访客的网站,个人广告,一个24小时新闻网络,播客,以及最近推出的名为“我们的蠢世界”的世界地图集。"
+          },
+          {
+            "id": "flores200.dev.0728.en-zh",
+            "fields": [
+              "text",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 23,
+              "before": [
+                265
+              ],
+              "after": [
+                8987
+              ]
+            },
+            "before": "吻之城,两座阳台只有69厘米的分隔处,是旧的爱情传说之所。",
+            "after": "吻之城,两座阳台只有69厘米的分隔处,是旧的爱情传说之所在。"
+          },
+          {
+            "id": "flores200.dev.0252.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 3,
+              "before": [
+                444
+              ],
+              "after": [
+                76
+              ]
+            },
+            "before": "死亡人数至少15人,预计会上升。",
+            "after": "死亡人数至少为15人,预计这一数字将上升。"
+          },
+          {
+            "id": "flores200.dev.0117.en-zh",
+            "fields": [
+              "text",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 5,
+              "before": [
+                3013
+              ],
+              "after": [
+                1213
+              ]
+            },
+            "before": "科学家怀疑土卫六具有地质活性 并可能成为土星冰雪环的来源",
+            "after": "科学家怀疑土卫二具有地质活性 并可能成为土星冰雪环的来源"
+          },
+          {
+            "id": "flores200.dev.0575.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 23,
+              "before": [
+                42857
+              ],
+              "after": [
+                12
+              ]
+            },
+            "before": "聚居地开始于游牧阶段,当可用食物减少时。 在这一阶段,聚居地制造临时巢穴,这些巢穴每天都在改变。",
+            "after": "聚居地开始于游牧阶段,当可用食物减少时。 在这一阶段,聚居地制造临时的巢穴,这些巢穴每天都在改变。"
+          },
+          {
+            "id": "flores200.dev.0774.en-zh",
+            "fields": [
+              "text",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 8,
+              "before": [
+                13513
+              ],
+              "after": [
+                15568
+              ]
+            },
+            "before": "参与国在国家展厅展示艺术和教育表演,展示世界问题或本国文化和历史。",
+            "after": "参与国在国家展厅展示艺术和教育展览,展示世界问题或本国文化和历史。"
+          },
+          {
+            "id": "flores200.dev.0784.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 3,
+              "before": [
+                3552
+              ],
+              "after": [
+                2940
+              ]
+            },
+            "before": "野生动物摄影往往需要长长的远光镜头,尽管鸟群或小生物需要其他镜头。",
+            "after": "野生动物摄影通常需要长长的远光镜片,尽管鸟群或小生物需要其他镜头。"
+          },
+          {
+            "id": "flores200.dev.0620.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 4,
+              "before": [
+                1337
+              ],
+              "after": [
+                153
+              ]
+            },
+            "before": "在听取个人讲述个人、家庭和组织经历的同时,我们获得了对过去和一些对组织文化有好坏影响的人的宝贵洞察力。",
+            "after": "在听取个人讲述其个人、家庭和组织经历的同时,我们获得了对过去和一些对组织文化有好坏影响的人的宝贵洞察力。"
+          },
+          {
+            "id": "flores200.dev.0228.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 2,
+              "before": [
+                2475
+              ],
+              "after": [
+                13979
+              ]
+            },
+            "before": "科学家们发现了在月球表面 被称作lobate 疤痕的陆面碎片 显然是月球萎缩缓慢的结果",
+            "after": "科学家发现了在月球表面 被称作lobate scrips的陆面上 散布的陆面 显然是月球萎缩缓慢的结果"
+          },
+          {
+            "id": "flores200.dev.0334.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 10,
+              "before": [
+                39827
+              ],
+              "after": [
+                3244
+              ]
+            },
+            "before": "随后是伊斯坦布尔州交响乐团,一个Janissary乐队,以及歌手Fatih Erkoç和Müslüm Gürses。",
+            "after": "随后是伊斯坦布尔州交响乐团,一个吉尼萨里乐队,以及歌手Fatih Erkoç和Müslüm Gürses。"
+          },
+          {
+            "id": "flores200.dev.0738.en-zh",
+            "fields": [
+              "text",
+              "generated",
+              "ids"
+            ],
+            "firstOutputTokenDifference": {
+              "position": 3,
+              "before": [
+                36
+              ],
+              "after": [
+                38
+              ]
+            },
+            "before": "公园管理局(MINAE)在预期抵达之前一个月以上不发放公园许可证。",
+            "after": "公园管理局在预期抵达之前一个月以上不发放公园许可证。"
+          }
+        ]
+      },
+      "scaleChecks": [
+        {
+          "path": "matrix/marian-q8_0.en-zh.dev100.b2.c1.w1.r0.release.json",
+          "sha256": "80ce20a8c3a690dd4db51ce30515383a21b9f0437e9baf2f46a9d7716e2536ed",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "matrix/marian-q8_0.en-zh.dev100.b2.c32.w4.r0.release.json",
+          "sha256": "91d5eb4ebbf224dcf2f58bf4db40265c995d05be76536d3dce7e99fe35eebcf5",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-q8_0.en-zh.dev100.b2.c1.w1.r0.base.json",
+          "sha256": "c9cf771c03ff14c84240cb27b1ae6ef93055092bf310da22cd1b1792c90db440",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-q8_0.en-zh.dev100.b2.c1.w1.r0.release.json",
+          "sha256": "2af57795bc94629f37e872a78ae075b16750c82dbdec0a865d1df5bb13a7a4b7",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-q8_0.en-zh.dev100.b2.c8.w4.r0.base.json",
+          "sha256": "8ff028594f646ae490dd70629253ad1ddf53b53e7317eef7d6cf59735d8a0aa0",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-q8_0.en-zh.dev100.b2.c8.w4.r0.release.json",
+          "sha256": "64c9a92616226e3d4b05290af57dc4a8c742772276b063694d84851c483bb33f",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-q8_0.en-zh.dev100.b2.c8.w4.r1.base.json",
+          "sha256": "8cf9e1c1c619f16889292d5e6584676bee99143f9099607e96783c943f95a6a4",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-q8_0.en-zh.dev100.b2.c8.w4.r1.release.json",
+          "sha256": "9a15760bba319b7432954be5c8ed3ad6b59d8d9ed6feb94202f52c80d84f9c09",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-q8_0.en-zh.dev100.b2.c8.w4.r2.base.json",
+          "sha256": "0ed9b278599a334ab050953cdeb3ff10cf04874194522db966b2caf078421bb0",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-q8_0.en-zh.dev100.b2.c8.w4.r2.release.json",
+          "sha256": "73aa5b284d083b13c43461f2ecc6410d31d7693f35f0c80c9f547dd113360136",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-q8_0.en-zh.dev100.b2.c32.w4.r0.base.json",
+          "sha256": "67527d7f97ec9d30185536632a637dd4453284978631fc3a635d3b4894d9032f",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/marian-q8_0.en-zh.dev100.b2.c32.w4.r0.release.json",
+          "sha256": "555a79a17d3a2212663d64cadb9d7fc838469a61de1829a6b5086e362526785f",
+          "success": 100,
+          "matchingRows": 100
+        }
+      ]
+    },
+    "small100": {
+      "sourceSha256": [
+        "317d76e16775116b34b745deda7ee9e4d382a547e05e41caa86ef5179dd0566a",
+        "317d76e16775116b34b745deda7ee9e4d382a547e05e41caa86ef5179dd0566a"
+      ],
+      "rounds": [
+        {
+          "cycle": 0,
+          "nativeMatches": 100,
+          "ct2Matches": 100,
+          "inputMatches": 100,
+          "sha256": {
+            "small100.en-zh.dev100.b2.c8.w4.r0.base.json": "94cdc7a1c652a6d4ae8846e765fb873f4c127f5bf3ace9e6baedfd33817df6cb",
+            "small100.en-zh.dev100.b2.c8.w4.r0.release.json": "3857bf7880fc3937bf8eefb6187c31219ee9d7219a6e5bbbd7e682619c0fd465",
+            "small100.float32.dev.en-zh.100.w4x1.c8.r0.json": "1e23a19a5bde5411e1879a58d162c1ca1e8db8bfcb933362bb17d5a425b85a0d"
+          },
+          "linuxCT2Sha256": "48c3ec5a9f99e8b013927ecc438f693cebbc653c4cd6a0c286fdaa657f9acc75",
+          "linuxCT2MatchesWindowsCT2": 100
+        },
+        {
+          "cycle": 1,
+          "nativeMatches": 100,
+          "ct2Matches": 100,
+          "inputMatches": 100,
+          "sha256": {
+            "small100.en-zh.dev100.b2.c8.w4.r1.base.json": "98238fa4029c4a8257c7648ee117296ef68ee27b4f2ad007bd065d037d1acffe",
+            "small100.en-zh.dev100.b2.c8.w4.r1.release.json": "dd5a7ede1f9c916296d7a1e09b380f565f090b7313efdcd2230602ccb0f5b065",
+            "small100.float32.dev.en-zh.100.w4x1.c8.r1.json": "5f143d7a09721d4ffab5bd4816095efd96431bf9aedc4c8b1ae137a85c241b7f"
+          },
+          "linuxCT2Sha256": "36ffedeec52e1c96e4c176e434363f80e6f36c57b933e919e374790434a1b474",
+          "linuxCT2MatchesWindowsCT2": 100
+        },
+        {
+          "cycle": 2,
+          "nativeMatches": 100,
+          "ct2Matches": 100,
+          "inputMatches": 100,
+          "sha256": {
+            "small100.en-zh.dev100.b2.c8.w4.r2.base.json": "ceca396fc159e481f1ef898959c130b10a363409b7cdef8ab711d957cf4be98a",
+            "small100.en-zh.dev100.b2.c8.w4.r2.release.json": "40c3b5bb790b897285da879d765a5cccc88fc026adddec38d1d6f903f15bcdb4",
+            "small100.float32.dev.en-zh.100.w4x1.c8.r2.json": "89019b82285bcfe25c42c3f0483b81e0304adff888c7a9976cec5cb5084f4c76"
+          },
+          "linuxCT2Sha256": "2d821e13397f02641c170e5e3b46b5c7fd568df9638e09d3fc1273c9b38b2e84",
+          "linuxCT2MatchesWindowsCT2": 100
+        }
+      ],
+      "nativeScore": {
+        "report": "small100.en-zh.dev100.b2.c8.w4.r0.release.json",
+        "sha256": "3857bf7880fc3937bf8eefb6187c31219ee9d7219a6e5bbbd7e682619c0fd465",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 26.051301298778824,
+        "chrf": 25.066076018702287,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0155.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "ct2Score": {
+        "report": "small100.float32.dev.en-zh.100.w4x1.c8.r0.json",
+        "sha256": "1e23a19a5bde5411e1879a58d162c1ca1e8db8bfcb933362bb17d5a425b85a0d",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 26.051301298778824,
+        "chrf": 25.066076018702287,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0155.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "nativeVsCT2": {
+        "differences": {},
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      "scaleChecks": [
+        {
+          "path": "matrix/small100.en-zh.dev100.b2.c1.w1.r0.release.json",
+          "sha256": "8890d2fec1af8459f64d7a6a703be6adba5f56d8cb172291f00bb714347921c7",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "matrix/small100.en-zh.dev100.b2.c32.w4.r0.release.json",
+          "sha256": "24248dd63461b93d5e87e384696af25f0abc1409d29371b12d2535f28dc7d5dc",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/small100.en-zh.dev100.b2.c1.w1.r0.base.json",
+          "sha256": "70137ee96210cf9213cb2d003c39d392bc81dbd817139676c0b2fad3a7e11cd7",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/small100.en-zh.dev100.b2.c1.w1.r0.release.json",
+          "sha256": "994eb2b2482a050af0ee17337b828d789c30434319e136dc62caa57ba376cf4e",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/small100.en-zh.dev100.b2.c8.w4.r0.base.json",
+          "sha256": "fd5abef794478c9e0660965e0f0a60a7fe51f5c8311d97f65dcbe38d4ddecef5",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/small100.en-zh.dev100.b2.c8.w4.r0.release.json",
+          "sha256": "5cb8fcb801386d89289b849e722c5fd249d9f45eac56c152e30590e1d9e27b41",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/small100.en-zh.dev100.b2.c8.w4.r1.base.json",
+          "sha256": "298f95a31b8236c442a9713a3865ed593ae784dc74c0ba1309e1df1f92b6fd8b",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/small100.en-zh.dev100.b2.c8.w4.r1.release.json",
+          "sha256": "67b152b8f7e0b0fcfe832cbcf6d792e4e755875431b8a266ded0fa34d6922548",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/small100.en-zh.dev100.b2.c8.w4.r2.base.json",
+          "sha256": "593939fcd95fe1f3420d8f25bea3321bf7caeef1557b11523985634cf9a1f559",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/small100.en-zh.dev100.b2.c8.w4.r2.release.json",
+          "sha256": "e40a0ed33e62c6795a59e10cbcf86e54215a1c7a624c9a0e67f257589f2a6ae2",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/small100.en-zh.dev100.b2.c32.w4.r0.base.json",
+          "sha256": "80831d5fa1c88b2f9313506f61c6add040ee332df96799c359998d7daf344f47",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/small100.en-zh.dev100.b2.c32.w4.r0.release.json",
+          "sha256": "19f9fa3197043422b197f1f06d02e0f87d6cbb28097a8f2f0cd69c9af46a55f2",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/small100.en-zh.dev100.b2.c8.w1.r0.base.json",
+          "sha256": "1ef8db0d76379c3f2c256a7caea861d09a75490e0c441c9b38026f527e5f4720",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/small100.en-zh.dev100.b2.c8.w1.r0.release.json",
+          "sha256": "4a19a9ae44f92169a2237d7b07967b70b423d86043bb84f2fc1822cba409c0ec",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/small100.en-zh.dev100.b2.c8.w2.r0.base.json",
+          "sha256": "5c93ef43c481519f8c414bfe209b09562b463915ec79e9c7e00da57c9ef56543",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/small100.en-zh.dev100.b2.c8.w2.r0.release.json",
+          "sha256": "9a41da98d95f83e26a87daa48224e458216742bb158badacbdfae66977ee75ba",
+          "success": 100,
+          "matchingRows": 100
+        }
+      ],
+      "batchChecks": [
+        {
+          "path": "reference/converted-batched/dev/small100.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+          "sha256": "e97dabfba6f06167b1d55b11b8763f10106a3fdf4378af7e2e4c1d573e8459c3",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "reference/converted-batched/dev/small100.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+          "sha256": "a98632ab3dee7a9c940d9ea73f72cf64be1d02a032b913ee9f822c99b3062d43",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "reference/converted-batched/dev/small100.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+          "sha256": "9d567d299e99c389a97a8a5aa6cac3d64af676ea0877ba84f18033d40566a2d9",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "linux/converted-batched/dev/small100.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+          "sha256": "6970f21b5f8a02325e326b38642bb053d875a483bcf5641ebf264f57239c2432",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "linux/converted-batched/dev/small100.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+          "sha256": "5b7a69b686e36e253af478c94142c793c8a12bb27b6f549e1d6de6471eea65b7",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "linux/converted-batched/dev/small100.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+          "sha256": "81e6a69669c1989e32be6155aa3ac5e9acd292a5ef7aa331814b10373f5b26e4",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        }
+      ]
+    },
+    "m2m100": {
+      "sourceSha256": [
+        "dc182fcb93aeb615492daad4f70abafec24919cb902fc741c8f0595dcd35c9f0",
+        "dc182fcb93aeb615492daad4f70abafec24919cb902fc741c8f0595dcd35c9f0"
+      ],
+      "rounds": [
+        {
+          "cycle": 0,
+          "nativeMatches": 100,
+          "ct2Matches": 100,
+          "inputMatches": 100,
+          "sha256": {
+            "m2m100.en-zh.dev100.b2.c8.w4.r0.base.json": "fe3cf28169983bf9d38db6b967b888b5e5aba2871632ae5fddd467d3073a47ad",
+            "m2m100.en-zh.dev100.b2.c8.w4.r0.release.json": "a32df7a17ff83f3dce62a3c6b972a4804d14d91b2ac1503305700b3ebb21c764",
+            "m2m100.float32.dev.en-zh.100.w4x1.c8.r0.json": "a6a07098b2cc3e97dfd1fb3440f858d2ad6fa77d11a19cd3586f962d4addd52c"
+          },
+          "linuxCT2Sha256": "d19923c69b0ca9490c61bd4f22fb65c00e5a134afa4315dab3143fa469bb5a4d",
+          "linuxCT2MatchesWindowsCT2": 100
+        },
+        {
+          "cycle": 1,
+          "nativeMatches": 100,
+          "ct2Matches": 100,
+          "inputMatches": 100,
+          "sha256": {
+            "m2m100.en-zh.dev100.b2.c8.w4.r1.base.json": "065a7ccf1ac07dcb160e42e334b1619ded60c44f87876f9126181a8472f09345",
+            "m2m100.en-zh.dev100.b2.c8.w4.r1.release.json": "cd4e6a3cf9d199a5908d3a58aafd7e91564a021e4e6124bcbe7b50e6e3120958",
+            "m2m100.float32.dev.en-zh.100.w4x1.c8.r1.json": "d2a94bfd6d0a6c7400a7b6eaf18fff75968b0838288475de85d9d3cfcf11276f"
+          },
+          "linuxCT2Sha256": "28fa409f5018d29d321f5c18ae3a9e2a55de8ed2b1f67c4da1bb23d61f483246",
+          "linuxCT2MatchesWindowsCT2": 100
+        },
+        {
+          "cycle": 2,
+          "nativeMatches": 100,
+          "ct2Matches": 100,
+          "inputMatches": 100,
+          "sha256": {
+            "m2m100.en-zh.dev100.b2.c8.w4.r2.base.json": "68a34cc2359ed0c7c1bf3f801be34d616fc5e96b243e8ce7bd38e74ab10f84fd",
+            "m2m100.en-zh.dev100.b2.c8.w4.r2.release.json": "d37ed8bdd6a68ad5bd3f35f033886538f92a62ffd7cfb497e39bf1ca5bfbcdc8",
+            "m2m100.float32.dev.en-zh.100.w4x1.c8.r2.json": "8e2f9979f7ef5a1af23666a3c46e163f3bd5f3b2e9d32401468d00e7d82a2814"
+          },
+          "linuxCT2Sha256": "6667fffa969e737fb4de8b038760dce3eac2f7595b075db9d17c3dca449910cd",
+          "linuxCT2MatchesWindowsCT2": 100
+        }
+      ],
+      "nativeScore": {
+        "report": "m2m100.en-zh.dev100.b2.c8.w4.r0.release.json",
+        "sha256": "a32df7a17ff83f3dce62a3c6b972a4804d14d91b2ac1503305700b3ebb21c764",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 25.668331913704993,
+        "chrf": 24.022401524352695,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0155.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "ct2Score": {
+        "report": "m2m100.float32.dev.en-zh.100.w4x1.c8.r0.json",
+        "sha256": "a6a07098b2cc3e97dfd1fb3440f858d2ad6fa77d11a19cd3586f962d4addd52c",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 25.668331913704993,
+        "chrf": 24.022401524352695,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0155.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0009.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0008.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "nativeVsCT2": {
+        "differences": {},
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      "scaleChecks": [
+        {
+          "path": "matrix/m2m100.en-zh.dev100.b2.c1.w1.r0.release.json",
+          "sha256": "a68adb60c30c97fa64e71848135dd6d84c886bbcae8a5479fcfe41c639ac4e27",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "matrix/m2m100.en-zh.dev100.b2.c32.w4.r0.release.json",
+          "sha256": "55aa13f41ea66a1c05eb664d03fdf4fff3403d53d5fce3033bc21809aee61adf",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/m2m100.en-zh.dev100.b2.c1.w1.r0.base.json",
+          "sha256": "27252a821b45c8f624d7eee36ed7c1ba4ae4f099be4c7415635fdfb90fef3953",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/m2m100.en-zh.dev100.b2.c1.w1.r0.release.json",
+          "sha256": "ff1310d6b49b9f84e6ecaa9e8c8c40bf7516153a01ce90791e8b90104dd9585e",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/m2m100.en-zh.dev100.b2.c8.w4.r0.base.json",
+          "sha256": "b02685dcacbd760da5bf11cfc1a2783a070560dea20ddbd10aed0a844b33dfb9",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/m2m100.en-zh.dev100.b2.c8.w4.r0.release.json",
+          "sha256": "60c77b31f3941615590f72cc2fc3e06130f99b2dcda3c39b3600c808c0ccef09",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/m2m100.en-zh.dev100.b2.c8.w4.r1.base.json",
+          "sha256": "9a3bf83b5f9522001d5d71aed883e6bccbc08358915d3f114784b25a2d2f62bd",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/m2m100.en-zh.dev100.b2.c8.w4.r1.release.json",
+          "sha256": "b52799000b5a635d7fa5d1923ed7826002189a33b6c8d5a52e1e1b9ef266b3e9",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/m2m100.en-zh.dev100.b2.c8.w4.r2.base.json",
+          "sha256": "f8c1740666f5b9381fc394a33108f2f72bcb1863e900650a7e6fcde845c33978",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/m2m100.en-zh.dev100.b2.c8.w4.r2.release.json",
+          "sha256": "94ebb3de4666fe538e5e0f3a9df5a169df98f236dd4a585516887b1dea444cda",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/m2m100.en-zh.dev100.b2.c32.w4.r0.base.json",
+          "sha256": "c5caa139e9536a09ce2bdfd267246b656b100c6010808deee9d575eead64e858",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/light/m2m100.en-zh.dev100.b2.c32.w4.r0.release.json",
+          "sha256": "27914012750562a53601fe23e44187844aec7927db94e45b4ff096ad1a53c0e2",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/m2m100.en-zh.dev100.b2.c8.w1.r0.base.json",
+          "sha256": "cb381b46b566ce6c783ca5ddaa999b73088ce1f318f83a167ec18b0657d2c525",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/m2m100.en-zh.dev100.b2.c8.w1.r0.release.json",
+          "sha256": "22bb2f118b7ddddc76b905c6ffa21cd4eec1442c5b1007c12e469367b23d95ed",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/m2m100.en-zh.dev100.b2.c8.w2.r0.base.json",
+          "sha256": "734720f99cfec190227d1e61a720791ef41ad29623eaa20ee1740170dec0aa65",
+          "success": 100,
+          "matchingRows": 100
+        },
+        {
+          "path": "linux/partition/m2m100.en-zh.dev100.b2.c8.w2.r0.release.json",
+          "sha256": "31e2cfd1b4b2f5a3c2e8889d562f22192041b43b28cefada7c1e7c08f7465f4a",
+          "success": 100,
+          "matchingRows": 100
+        }
+      ],
+      "batchChecks": [
+        {
+          "path": "reference/converted-batched/dev/m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+          "sha256": "506899a2799f6fb80e37faaa496dd40c0810b02fe79ae6f74bc092b68b3b5fbf",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "reference/converted-batched/dev/m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+          "sha256": "c26a7d86ef4a4b11ccdd782230aff86a332e9e1ea743e48e67a2689761a6c2ac",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "reference/converted-batched/dev/m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+          "sha256": "5e20d1f29d82bc891812e71d9f463fc5b394274153fd60c84daa8a2d697054c4",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "linux/converted-batched/dev/m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+          "sha256": "e08cc455d2175ba9d2873623f84006a22bf3e8c4c73d9b0e6a5c95b662a383e2",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "linux/converted-batched/dev/m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+          "sha256": "53b06954a535be9f77e073bc368c67a8e1d2b26c715974eea81280309fe6bc29",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        },
+        {
+          "path": "linux/converted-batched/dev/m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+          "sha256": "9347e187bcac023250d6d86a431d0411372da8d053e38213f3ea73a8d032c5aa",
+          "matchingRows": 100,
+          "sizes": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,4316 @@
+[
+  {
+    "corpus": "dev.en-zh.jsonl",
+    "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+    "scores": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c1.w1.r0.base.json",
+        "sha256": "17b84b4dea8b235efdfc1076772a49e22fd42d81685a8ce9cab01dbe080416da",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c1.w1.r0.pair.json",
+        "sha256": "bf86ab9b7f82ad1ae228e797aa0f3cde39250c5ff664ac2f181b37eb5c2067d4",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w1x4.c1.r0.json",
+        "sha256": "2a2cbd42e08748694a3fca8249f53dd0ff2cca21889bc0f2a38ffcfdfec84b20",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.51803350593159,
+        "chrf": 27.923750038908164,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c1.w1.r0.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w1x4.c1.r0.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 25,
+          "generated": 14
+        },
+        "matchingRows": 75,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0166.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店在内的多个目标。",
+            "after": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了多个目标,包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店。"
+          },
+          {
+            "id": "flores200.dev.0383.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "然而,在991年埃瑟利德(Ethelred)中,面对的是一支比古特伦(Guthrum)早百年以来比任何一支更大的维京车队。",
+            "after": "然而,在991年埃瑟利德(Ethelred)中,面对的是自古特伦(Guthrum)一个世纪前以来比任何一支更大的维京车队。"
+          },
+          {
+            "id": "flores200.dev.0151.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了驳回的投标。",
+            "after": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了拒绝的投标。"
+          },
+          {
+            "id": "flores200.dev.0270.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palmatelaras)于2017年1月加入曼城,报告费用为2700英镑。",
+            "after": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palméras)于2017年1月加入曼城,报告费用为2700英镑。"
+          },
+          {
+            "id": "flores200.dev.0056.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Costello先生说,当核发电变得经济上可行时,澳大利亚应该追求使用。",
+            "after": "Costello 先生说,当核发电变得经济可行时,澳大利亚应该追求使用。"
+          },
+          {
+            "id": "flores200.dev.0538.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果一个人去某一个地点的目标就是了解它的历史和文化,那么这种旅游就被称为文化旅游。",
+            "after": "如果一个人参观某地的目标是了解它的历史和文化,那么这种类型的旅游被称为文化旅游。"
+          },
+          {
+            "id": "flores200.dev.0215.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "高尔夫和橄榄球都定在重返奥运会上。",
+            "after": "高尔夫和橄榄球都设置为重返奥运会"
+          },
+          {
+            "id": "flores200.dev.0591.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里,这些是“邻居”。",
+            "after": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里是“邻居”。"
+          },
+          {
+            "id": "flores200.dev.0957.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "不要忘记为非洲以外所有那些地方额外签证、离境税、地面交通等额外费用增加。",
+            "after": "不要忘记为非洲以外所有那些地方的额外签证、离境税、地面交通等额外费用增加。"
+          },
+          {
+            "id": "flores200.dev.0204.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "降雨部分伴随着雷暴和闪电频发。",
+            "after": "降雨部分伴有雷雨和频繁的闪电"
+          },
+          {
+            "id": "flores200.dev.0754.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果您有大型小型货车,SUV,塞丹或站马车,有躺下的座位,可以进行汽车露营。",
+            "after": "如果您有大型小型货车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。"
+          },
+          {
+            "id": "flores200.dev.0254.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅十二多分钟。",
+            "after": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅超过十二分钟。"
+          },
+          {
+            "id": "flores200.dev.0395.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁任何从英吉利海峡发送的入侵舰队。",
+            "after": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁了任何从英吉利海峡发送的入侵舰队。"
+          },
+          {
+            "id": "flores200.dev.0442.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了 Phnom Phen。",
+            "after": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了普金金。"
+          },
+          {
+            "id": "flores200.dev.0045.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "弗雷德是自卫星影像出现以来以来,迄今为止在大西洋和东部记录的最强的热带气旋,只有记录在35°W以东的记录上的第三大飓风。",
+            "after": "弗雷德是迄今为止在大西洋和东部记录的最强的热带飓风,自卫星图像问世以来,只有35°W的纪录东侧的第三大飓风。"
+          },
+          {
+            "id": "flores200.dev.0355.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "现代冰滑上的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。",
+            "after": "现代滑冰鞋的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。"
+          },
+          {
+            "id": "flores200.dev.0076.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案件的具体情况将是不道德的。",
+            "after": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案例的具体情况是不道德的。"
+          },
+          {
+            "id": "flores200.dev.0058.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "据安萨报道,“警方担心,他们担心的两起顶级打击可能会引发一场全面失败的继承战争。",
+            "after": "据安萨报道,“警察担心他们害怕的两起顶级打击,可能会引发一场全面失败的继承战争。"
+          },
+          {
+            "id": "flores200.dev.0784.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "野生动物摄影通常需要长焦镜头,尽管像一群鸟类或微小生物一样的东西需要其他镜头。",
+            "after": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或小生物一样的东西需要其他镜头。"
+          },
+          {
+            "id": "flores200.dev.0812.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "徒步旅行是一种户外活动,它由在自然环境中行走组成,常在徒步小径上。",
+            "after": "徒步旅行是一种户外活动,它由在自然环境中行走,常在徒步小径上。"
+          },
+          {
+            "id": "flores200.dev.0417.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "有多少人说 Hindi 的估计有不同。估计是世界上第二语言和第四语言之间。",
+            "after": "有多少人说印地语的估计不一。估计是世界上第二和第四种最常说的语言之间。"
+          },
+          {
+            "id": "flores200.dev.0800.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "莫ose(又称鲷鱼)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。",
+            "after": "莫ose(又称鳃鳃)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。"
+          },
+          {
+            "id": "flores200.dev.0462.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "就这个原因,你在电视上看到的东西,边界都剪了,上面,底下和两边。",
+            "after": "就这个原因,你在电视上看到的东西,边界都剪了,上面还有底线。"
+          },
+          {
+            "id": "flores200.dev.0167.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley的侦察和信息收集帮助使巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动得以实现。",
+            "after": "David Headley的侦察和信息收集帮助使来自巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动。"
+          },
+          {
+            "id": "flores200.dev.0334.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手费蒂赫·埃尔科切和缪斯吕姆·格勒斯。",
+            "after": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手法蒂赫·埃尔科切和缪斯吕姆·格勒斯。"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "corpus": "dev.zh-en.jsonl",
+    "corpusSha256": "d8b2b0247d00e67887810c89ab17ff3b96ccc746c6efc3fafbabc8ce168c6613",
+    "scores": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c1.w1.r0.base.json",
+        "sha256": "da8b4facad4c719a7cc234b4ccdf948450ca11f167911cc11ecea63c362652f3",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c1.w1.r0.pair.json",
+        "sha256": "cdda54e000a7be39b6b407efbb5923b6accb355ac89091c07a293a21a03ff15f",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w1x4.c1.r0.json",
+        "sha256": "195ad8d12185b74b6f3b59aae43868fdc4e5be5fdb7d319de2f36081bff51d9b",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.445601490949542,
+        "chrf": 53.77267259842995,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c1.w1.r0.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w1x4.c1.r0.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 19,
+          "generated": 13
+        },
+        "matchingRows": 81,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0509.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "\"Awareness Missing\" is a neurological syndrome with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy.",
+            "after": "\"Awareness Missing\" is a neurological syndrome, with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy."
+          },
+          {
+            "id": "flores200.dev.0221.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Despite his commenting, he said he would support British players to participate in the 2012 Olympics hosted by London.",
+            "after": "Despite his commenting, he said he would support British athletes to participate in the 2012 Olympics hosted by London."
+          },
+          {
+            "id": "flores200.dev.0647.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Currently, we explain this to all the TV show experiences with DIY, display information, and learning as the main content.",
+            "after": "Currently, we explain this to all TV shows with DIY, display information, and learning as the main content."
+          },
+          {
+            "id": "flores200.dev.0969.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "For centuries, people have carefully built terraced fields on rugged steep terrain, which stretches along the cliffs overlooking the sea.",
+            "after": "For centuries, people have carefully built terraces on rugged and steep terrain, which stretches along the cliffs overlooking the sea."
+          },
+          {
+            "id": "flores200.dev.0167.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, Laskhar-e-Taiba, to launch this operation.",
+            "after": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, the Pious Army (Laskhar-e-Taiba), to launch this operation."
+          },
+          {
+            "id": "flores200.dev.0895.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The most common cause of winter accidents is slippery roads and pavements (walkwalks), especially steps.",
+            "after": "The most common cause of winter is slippery roads and pavements (walkwalks), especially steps."
+          },
+          {
+            "id": "flores200.dev.0875.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Perhaps you will find a simple drink that can be made at breakfast when returning to regular daily life.",
+            "after": "Perhaps you will find a simple drink that can be made at breakfast when returning to a regular daily life."
+          },
+          {
+            "id": "flores200.dev.0880.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The governments of multiple countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines.",
+            "after": "The governments of several countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines."
+          },
+          {
+            "id": "flores200.dev.0965.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The canal area (Dutch: Grachtengordel) is the famous old district of the 17th century around Binnenstad, Amsterdam.",
+            "after": "The Canal District (Duchtengordel) is a famous 17th-century old district around Binnenstad, Amsterdam."
+          },
+          {
+            "id": "flores200.dev.0916.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Some such applications even allow users to turn smartphones against logos or other objects in the real world to translate the foreign language text above.",
+            "after": "Some such applications can even allow users to turn smartphones against logos or other objects in the real world to translate foreign language words."
+          },
+          {
+            "id": "flores200.dev.0126.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Since its founding, The Onion has become a truly satirical imitation of news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a collection of world maps called \"Our Foolish World.\"",
+            "after": "Since its founding, The Onion has become a truly satirical imitation news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\""
+          },
+          {
+            "id": "flores200.dev.0058.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Ansha News Agency stated: “Police is concerned about several high-level attacks, and fears that such incidents may trigger a comprehensive succession war.",
+            "after": "Ansha News Agency stated: \"Police is worried about several high-level assault incidents, worrying that such incidents could trigger a comprehensive succession war.\""
+          },
+          {
+            "id": "flores200.dev.0108.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The spacecraft will arrive on Earth at approximately 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah.",
+            "after": "The spacecraft will arrive on Earth around 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah."
+          },
+          {
+            "id": "flores200.dev.0098.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia suspended the flight of Il-76.",
+            "after": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia temporarily suspended the flight of Il-76."
+          },
+          {
+            "id": "flores200.dev.0599.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Robert Hooke, a biologist from the UK, saw some small blocks hidden in corks with a microscope.",
+            "after": "Robert Hooke, a biologist from the UK, saw some small squares hidden in corks with a microscope."
+          },
+          {
+            "id": "flores200.dev.0784.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Shooting wild animals usually uses telephoto lenses, but shooting bird groups or tiny creatures requires other lenses.",
+            "after": "Wild animals usually use telephoto lenses, but objects like birds or tiny creatures require other lenses."
+          },
+          {
+            "id": "flores200.dev.0402.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Submarines are designed to drive under the water, and the submarine stays under the water for a long time.",
+            "after": "Submarines are designed to drive under the water, and the submarine stays under the water for a longer time."
+          },
+          {
+            "id": "flores200.dev.0136.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Natural factors can cooperate with each other to produce ideal conditions, allowing the number of algae to increase sharply.",
+            "after": "Natural factors can cooperate with each other to create ideal conditions, allowing the number of algae to increase sharply."
+          },
+          {
+            "id": "flores200.dev.0591.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and \"adjacent\" stars are trillion miles apart.",
+            "after": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "corpus": "dev.en-zh.jsonl",
+    "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+    "scores": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c1.w1.r1.base.json",
+        "sha256": "8c8dbce8bbc3a3d8ac673b01706615ed2a617c540170dbd0c4018ebc508ab069",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c1.w1.r1.pair.json",
+        "sha256": "adac535217c8219ff5c65cf8cd4e7390b208f3d670da60cd6750b6bedd305b0a",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w1x4.c1.r1.json",
+        "sha256": "0dec751d24d3ddcba3b54ded89271a0cb2b5a6ef9d825e2bd21ca606500cff94",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.51803350593159,
+        "chrf": 27.923750038908164,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c1.w1.r1.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w1x4.c1.r1.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 25,
+          "generated": 14
+        },
+        "matchingRows": 75,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0166.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店在内的多个目标。",
+            "after": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了多个目标,包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店。"
+          },
+          {
+            "id": "flores200.dev.0383.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "然而,在991年埃瑟利德(Ethelred)中,面对的是一支比古特伦(Guthrum)早百年以来比任何一支更大的维京车队。",
+            "after": "然而,在991年埃瑟利德(Ethelred)中,面对的是自古特伦(Guthrum)一个世纪前以来比任何一支更大的维京车队。"
+          },
+          {
+            "id": "flores200.dev.0151.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了驳回的投标。",
+            "after": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了拒绝的投标。"
+          },
+          {
+            "id": "flores200.dev.0270.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palmatelaras)于2017年1月加入曼城,报告费用为2700英镑。",
+            "after": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palméras)于2017年1月加入曼城,报告费用为2700英镑。"
+          },
+          {
+            "id": "flores200.dev.0056.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Costello先生说,当核发电变得经济上可行时,澳大利亚应该追求使用。",
+            "after": "Costello 先生说,当核发电变得经济可行时,澳大利亚应该追求使用。"
+          },
+          {
+            "id": "flores200.dev.0538.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果一个人去某一个地点的目标就是了解它的历史和文化,那么这种旅游就被称为文化旅游。",
+            "after": "如果一个人参观某地的目标是了解它的历史和文化,那么这种类型的旅游被称为文化旅游。"
+          },
+          {
+            "id": "flores200.dev.0215.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "高尔夫和橄榄球都定在重返奥运会上。",
+            "after": "高尔夫和橄榄球都设置为重返奥运会"
+          },
+          {
+            "id": "flores200.dev.0591.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里,这些是“邻居”。",
+            "after": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里是“邻居”。"
+          },
+          {
+            "id": "flores200.dev.0957.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "不要忘记为非洲以外所有那些地方额外签证、离境税、地面交通等额外费用增加。",
+            "after": "不要忘记为非洲以外所有那些地方的额外签证、离境税、地面交通等额外费用增加。"
+          },
+          {
+            "id": "flores200.dev.0204.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "降雨部分伴随着雷暴和闪电频发。",
+            "after": "降雨部分伴有雷雨和频繁的闪电"
+          },
+          {
+            "id": "flores200.dev.0754.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果您有大型小型货车,SUV,塞丹或站马车,有躺下的座位,可以进行汽车露营。",
+            "after": "如果您有大型小型货车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。"
+          },
+          {
+            "id": "flores200.dev.0254.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅十二多分钟。",
+            "after": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅超过十二分钟。"
+          },
+          {
+            "id": "flores200.dev.0395.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁任何从英吉利海峡发送的入侵舰队。",
+            "after": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁了任何从英吉利海峡发送的入侵舰队。"
+          },
+          {
+            "id": "flores200.dev.0442.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了 Phnom Phen。",
+            "after": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了普金金。"
+          },
+          {
+            "id": "flores200.dev.0045.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "弗雷德是自卫星影像出现以来以来,迄今为止在大西洋和东部记录的最强的热带气旋,只有记录在35°W以东的记录上的第三大飓风。",
+            "after": "弗雷德是迄今为止在大西洋和东部记录的最强的热带飓风,自卫星图像问世以来,只有35°W的纪录东侧的第三大飓风。"
+          },
+          {
+            "id": "flores200.dev.0355.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "现代冰滑上的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。",
+            "after": "现代滑冰鞋的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。"
+          },
+          {
+            "id": "flores200.dev.0076.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案件的具体情况将是不道德的。",
+            "after": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案例的具体情况是不道德的。"
+          },
+          {
+            "id": "flores200.dev.0058.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "据安萨报道,“警方担心,他们担心的两起顶级打击可能会引发一场全面失败的继承战争。",
+            "after": "据安萨报道,“警察担心他们害怕的两起顶级打击,可能会引发一场全面失败的继承战争。"
+          },
+          {
+            "id": "flores200.dev.0784.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "野生动物摄影通常需要长焦镜头,尽管像一群鸟类或微小生物一样的东西需要其他镜头。",
+            "after": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或小生物一样的东西需要其他镜头。"
+          },
+          {
+            "id": "flores200.dev.0812.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "徒步旅行是一种户外活动,它由在自然环境中行走组成,常在徒步小径上。",
+            "after": "徒步旅行是一种户外活动,它由在自然环境中行走,常在徒步小径上。"
+          },
+          {
+            "id": "flores200.dev.0417.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "有多少人说 Hindi 的估计有不同。估计是世界上第二语言和第四语言之间。",
+            "after": "有多少人说印地语的估计不一。估计是世界上第二和第四种最常说的语言之间。"
+          },
+          {
+            "id": "flores200.dev.0800.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "莫ose(又称鲷鱼)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。",
+            "after": "莫ose(又称鳃鳃)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。"
+          },
+          {
+            "id": "flores200.dev.0462.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "就这个原因,你在电视上看到的东西,边界都剪了,上面,底下和两边。",
+            "after": "就这个原因,你在电视上看到的东西,边界都剪了,上面还有底线。"
+          },
+          {
+            "id": "flores200.dev.0167.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley的侦察和信息收集帮助使巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动得以实现。",
+            "after": "David Headley的侦察和信息收集帮助使来自巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动。"
+          },
+          {
+            "id": "flores200.dev.0334.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手费蒂赫·埃尔科切和缪斯吕姆·格勒斯。",
+            "after": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手法蒂赫·埃尔科切和缪斯吕姆·格勒斯。"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "corpus": "dev.zh-en.jsonl",
+    "corpusSha256": "d8b2b0247d00e67887810c89ab17ff3b96ccc746c6efc3fafbabc8ce168c6613",
+    "scores": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c1.w1.r1.base.json",
+        "sha256": "2d787a9d841cb4e7649c17cbafd787cc741e143908e09dd9ed9b023ddd6253b8",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c1.w1.r1.pair.json",
+        "sha256": "d2ac3c08127cc5aa618a300326aa4a442bc805e967d28c521eac9dab9cb8e317",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w1x4.c1.r1.json",
+        "sha256": "a0da80ab3ddfe7d836a802101b5753648dc4db2a981da8eaa06c592e355ce17f",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.445601490949542,
+        "chrf": 53.77267259842995,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c1.w1.r1.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w1x4.c1.r1.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 19,
+          "generated": 13
+        },
+        "matchingRows": 81,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0509.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "\"Awareness Missing\" is a neurological syndrome with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy.",
+            "after": "\"Awareness Missing\" is a neurological syndrome, with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy."
+          },
+          {
+            "id": "flores200.dev.0221.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Despite his commenting, he said he would support British players to participate in the 2012 Olympics hosted by London.",
+            "after": "Despite his commenting, he said he would support British athletes to participate in the 2012 Olympics hosted by London."
+          },
+          {
+            "id": "flores200.dev.0647.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Currently, we explain this to all the TV show experiences with DIY, display information, and learning as the main content.",
+            "after": "Currently, we explain this to all TV shows with DIY, display information, and learning as the main content."
+          },
+          {
+            "id": "flores200.dev.0969.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "For centuries, people have carefully built terraced fields on rugged steep terrain, which stretches along the cliffs overlooking the sea.",
+            "after": "For centuries, people have carefully built terraces on rugged and steep terrain, which stretches along the cliffs overlooking the sea."
+          },
+          {
+            "id": "flores200.dev.0167.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, Laskhar-e-Taiba, to launch this operation.",
+            "after": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, the Pious Army (Laskhar-e-Taiba), to launch this operation."
+          },
+          {
+            "id": "flores200.dev.0895.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The most common cause of winter accidents is slippery roads and pavements (walkwalks), especially steps.",
+            "after": "The most common cause of winter is slippery roads and pavements (walkwalks), especially steps."
+          },
+          {
+            "id": "flores200.dev.0875.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Perhaps you will find a simple drink that can be made at breakfast when returning to regular daily life.",
+            "after": "Perhaps you will find a simple drink that can be made at breakfast when returning to a regular daily life."
+          },
+          {
+            "id": "flores200.dev.0880.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The governments of multiple countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines.",
+            "after": "The governments of several countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines."
+          },
+          {
+            "id": "flores200.dev.0965.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The canal area (Dutch: Grachtengordel) is the famous old district of the 17th century around Binnenstad, Amsterdam.",
+            "after": "The Canal District (Duchtengordel) is a famous 17th-century old district around Binnenstad, Amsterdam."
+          },
+          {
+            "id": "flores200.dev.0916.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Some such applications even allow users to turn smartphones against logos or other objects in the real world to translate the foreign language text above.",
+            "after": "Some such applications can even allow users to turn smartphones against logos or other objects in the real world to translate foreign language words."
+          },
+          {
+            "id": "flores200.dev.0126.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Since its founding, The Onion has become a truly satirical imitation of news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a collection of world maps called \"Our Foolish World.\"",
+            "after": "Since its founding, The Onion has become a truly satirical imitation news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\""
+          },
+          {
+            "id": "flores200.dev.0058.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Ansha News Agency stated: “Police is concerned about several high-level attacks, and fears that such incidents may trigger a comprehensive succession war.",
+            "after": "Ansha News Agency stated: \"Police is worried about several high-level assault incidents, worrying that such incidents could trigger a comprehensive succession war.\""
+          },
+          {
+            "id": "flores200.dev.0108.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The spacecraft will arrive on Earth at approximately 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah.",
+            "after": "The spacecraft will arrive on Earth around 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah."
+          },
+          {
+            "id": "flores200.dev.0098.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia suspended the flight of Il-76.",
+            "after": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia temporarily suspended the flight of Il-76."
+          },
+          {
+            "id": "flores200.dev.0599.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Robert Hooke, a biologist from the UK, saw some small blocks hidden in corks with a microscope.",
+            "after": "Robert Hooke, a biologist from the UK, saw some small squares hidden in corks with a microscope."
+          },
+          {
+            "id": "flores200.dev.0784.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Shooting wild animals usually uses telephoto lenses, but shooting bird groups or tiny creatures requires other lenses.",
+            "after": "Wild animals usually use telephoto lenses, but objects like birds or tiny creatures require other lenses."
+          },
+          {
+            "id": "flores200.dev.0402.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Submarines are designed to drive under the water, and the submarine stays under the water for a long time.",
+            "after": "Submarines are designed to drive under the water, and the submarine stays under the water for a longer time."
+          },
+          {
+            "id": "flores200.dev.0136.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Natural factors can cooperate with each other to produce ideal conditions, allowing the number of algae to increase sharply.",
+            "after": "Natural factors can cooperate with each other to create ideal conditions, allowing the number of algae to increase sharply."
+          },
+          {
+            "id": "flores200.dev.0591.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and \"adjacent\" stars are trillion miles apart.",
+            "after": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "corpus": "dev.en-zh.jsonl",
+    "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+    "scores": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c1.w1.r2.base.json",
+        "sha256": "6b9c7f5ec4773d2e60f8df63fef9739ac388889577cc3568a7402038dfc4dc11",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c1.w1.r2.pair.json",
+        "sha256": "14139523763a8c48e4129c734771069e4707ca6b2879a3fc009308a06b52b886",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w1x4.c1.r2.json",
+        "sha256": "4e277b9a9fd5c93fcb21a6f30a4d2515281f422159e7f701f49b3f1b3f591256",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.51803350593159,
+        "chrf": 27.923750038908164,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c1.w1.r2.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w1x4.c1.r2.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 25,
+          "generated": 14
+        },
+        "matchingRows": 75,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0166.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店在内的多个目标。",
+            "after": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了多个目标,包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店。"
+          },
+          {
+            "id": "flores200.dev.0383.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "然而,在991年埃瑟利德(Ethelred)中,面对的是一支比古特伦(Guthrum)早百年以来比任何一支更大的维京车队。",
+            "after": "然而,在991年埃瑟利德(Ethelred)中,面对的是自古特伦(Guthrum)一个世纪前以来比任何一支更大的维京车队。"
+          },
+          {
+            "id": "flores200.dev.0151.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了驳回的投标。",
+            "after": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了拒绝的投标。"
+          },
+          {
+            "id": "flores200.dev.0270.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palmatelaras)于2017年1月加入曼城,报告费用为2700英镑。",
+            "after": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palméras)于2017年1月加入曼城,报告费用为2700英镑。"
+          },
+          {
+            "id": "flores200.dev.0056.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Costello先生说,当核发电变得经济上可行时,澳大利亚应该追求使用。",
+            "after": "Costello 先生说,当核发电变得经济可行时,澳大利亚应该追求使用。"
+          },
+          {
+            "id": "flores200.dev.0538.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果一个人去某一个地点的目标就是了解它的历史和文化,那么这种旅游就被称为文化旅游。",
+            "after": "如果一个人参观某地的目标是了解它的历史和文化,那么这种类型的旅游被称为文化旅游。"
+          },
+          {
+            "id": "flores200.dev.0215.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "高尔夫和橄榄球都定在重返奥运会上。",
+            "after": "高尔夫和橄榄球都设置为重返奥运会"
+          },
+          {
+            "id": "flores200.dev.0591.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里,这些是“邻居”。",
+            "after": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里是“邻居”。"
+          },
+          {
+            "id": "flores200.dev.0957.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "不要忘记为非洲以外所有那些地方额外签证、离境税、地面交通等额外费用增加。",
+            "after": "不要忘记为非洲以外所有那些地方的额外签证、离境税、地面交通等额外费用增加。"
+          },
+          {
+            "id": "flores200.dev.0204.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "降雨部分伴随着雷暴和闪电频发。",
+            "after": "降雨部分伴有雷雨和频繁的闪电"
+          },
+          {
+            "id": "flores200.dev.0754.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果您有大型小型货车,SUV,塞丹或站马车,有躺下的座位,可以进行汽车露营。",
+            "after": "如果您有大型小型货车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。"
+          },
+          {
+            "id": "flores200.dev.0254.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅十二多分钟。",
+            "after": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅超过十二分钟。"
+          },
+          {
+            "id": "flores200.dev.0395.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁任何从英吉利海峡发送的入侵舰队。",
+            "after": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁了任何从英吉利海峡发送的入侵舰队。"
+          },
+          {
+            "id": "flores200.dev.0442.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了 Phnom Phen。",
+            "after": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了普金金。"
+          },
+          {
+            "id": "flores200.dev.0045.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "弗雷德是自卫星影像出现以来以来,迄今为止在大西洋和东部记录的最强的热带气旋,只有记录在35°W以东的记录上的第三大飓风。",
+            "after": "弗雷德是迄今为止在大西洋和东部记录的最强的热带飓风,自卫星图像问世以来,只有35°W的纪录东侧的第三大飓风。"
+          },
+          {
+            "id": "flores200.dev.0355.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "现代冰滑上的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。",
+            "after": "现代滑冰鞋的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。"
+          },
+          {
+            "id": "flores200.dev.0076.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案件的具体情况将是不道德的。",
+            "after": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案例的具体情况是不道德的。"
+          },
+          {
+            "id": "flores200.dev.0058.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "据安萨报道,“警方担心,他们担心的两起顶级打击可能会引发一场全面失败的继承战争。",
+            "after": "据安萨报道,“警察担心他们害怕的两起顶级打击,可能会引发一场全面失败的继承战争。"
+          },
+          {
+            "id": "flores200.dev.0784.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "野生动物摄影通常需要长焦镜头,尽管像一群鸟类或微小生物一样的东西需要其他镜头。",
+            "after": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或小生物一样的东西需要其他镜头。"
+          },
+          {
+            "id": "flores200.dev.0812.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "徒步旅行是一种户外活动,它由在自然环境中行走组成,常在徒步小径上。",
+            "after": "徒步旅行是一种户外活动,它由在自然环境中行走,常在徒步小径上。"
+          },
+          {
+            "id": "flores200.dev.0417.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "有多少人说 Hindi 的估计有不同。估计是世界上第二语言和第四语言之间。",
+            "after": "有多少人说印地语的估计不一。估计是世界上第二和第四种最常说的语言之间。"
+          },
+          {
+            "id": "flores200.dev.0800.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "莫ose(又称鲷鱼)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。",
+            "after": "莫ose(又称鳃鳃)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。"
+          },
+          {
+            "id": "flores200.dev.0462.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "就这个原因,你在电视上看到的东西,边界都剪了,上面,底下和两边。",
+            "after": "就这个原因,你在电视上看到的东西,边界都剪了,上面还有底线。"
+          },
+          {
+            "id": "flores200.dev.0167.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley的侦察和信息收集帮助使巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动得以实现。",
+            "after": "David Headley的侦察和信息收集帮助使来自巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动。"
+          },
+          {
+            "id": "flores200.dev.0334.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手费蒂赫·埃尔科切和缪斯吕姆·格勒斯。",
+            "after": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手法蒂赫·埃尔科切和缪斯吕姆·格勒斯。"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "corpus": "dev.zh-en.jsonl",
+    "corpusSha256": "d8b2b0247d00e67887810c89ab17ff3b96ccc746c6efc3fafbabc8ce168c6613",
+    "scores": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c1.w1.r2.base.json",
+        "sha256": "5a18f12ef28091089b97bd6d9f9126428cb6539775626d993894d292d829870b",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c1.w1.r2.pair.json",
+        "sha256": "f1961932a8829d53fcb421e93f6f45eb3087ac2f372c478e06974a74d8ee97c5",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w1x4.c1.r2.json",
+        "sha256": "e9f105e7764c105f026be8d325c526d5d69a3dc8fc9b9c3f7446856904dd4b0b",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.445601490949542,
+        "chrf": 53.77267259842995,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c1.w1.r2.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w1x4.c1.r2.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 19,
+          "generated": 13
+        },
+        "matchingRows": 81,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0509.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "\"Awareness Missing\" is a neurological syndrome with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy.",
+            "after": "\"Awareness Missing\" is a neurological syndrome, with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy."
+          },
+          {
+            "id": "flores200.dev.0221.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Despite his commenting, he said he would support British players to participate in the 2012 Olympics hosted by London.",
+            "after": "Despite his commenting, he said he would support British athletes to participate in the 2012 Olympics hosted by London."
+          },
+          {
+            "id": "flores200.dev.0647.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Currently, we explain this to all the TV show experiences with DIY, display information, and learning as the main content.",
+            "after": "Currently, we explain this to all TV shows with DIY, display information, and learning as the main content."
+          },
+          {
+            "id": "flores200.dev.0969.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "For centuries, people have carefully built terraced fields on rugged steep terrain, which stretches along the cliffs overlooking the sea.",
+            "after": "For centuries, people have carefully built terraces on rugged and steep terrain, which stretches along the cliffs overlooking the sea."
+          },
+          {
+            "id": "flores200.dev.0167.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, Laskhar-e-Taiba, to launch this operation.",
+            "after": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, the Pious Army (Laskhar-e-Taiba), to launch this operation."
+          },
+          {
+            "id": "flores200.dev.0895.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The most common cause of winter accidents is slippery roads and pavements (walkwalks), especially steps.",
+            "after": "The most common cause of winter is slippery roads and pavements (walkwalks), especially steps."
+          },
+          {
+            "id": "flores200.dev.0875.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Perhaps you will find a simple drink that can be made at breakfast when returning to regular daily life.",
+            "after": "Perhaps you will find a simple drink that can be made at breakfast when returning to a regular daily life."
+          },
+          {
+            "id": "flores200.dev.0880.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The governments of multiple countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines.",
+            "after": "The governments of several countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines."
+          },
+          {
+            "id": "flores200.dev.0965.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The canal area (Dutch: Grachtengordel) is the famous old district of the 17th century around Binnenstad, Amsterdam.",
+            "after": "The Canal District (Duchtengordel) is a famous 17th-century old district around Binnenstad, Amsterdam."
+          },
+          {
+            "id": "flores200.dev.0916.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Some such applications even allow users to turn smartphones against logos or other objects in the real world to translate the foreign language text above.",
+            "after": "Some such applications can even allow users to turn smartphones against logos or other objects in the real world to translate foreign language words."
+          },
+          {
+            "id": "flores200.dev.0126.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Since its founding, The Onion has become a truly satirical imitation of news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a collection of world maps called \"Our Foolish World.\"",
+            "after": "Since its founding, The Onion has become a truly satirical imitation news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\""
+          },
+          {
+            "id": "flores200.dev.0058.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Ansha News Agency stated: “Police is concerned about several high-level attacks, and fears that such incidents may trigger a comprehensive succession war.",
+            "after": "Ansha News Agency stated: \"Police is worried about several high-level assault incidents, worrying that such incidents could trigger a comprehensive succession war.\""
+          },
+          {
+            "id": "flores200.dev.0108.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The spacecraft will arrive on Earth at approximately 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah.",
+            "after": "The spacecraft will arrive on Earth around 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah."
+          },
+          {
+            "id": "flores200.dev.0098.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia suspended the flight of Il-76.",
+            "after": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia temporarily suspended the flight of Il-76."
+          },
+          {
+            "id": "flores200.dev.0599.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Robert Hooke, a biologist from the UK, saw some small blocks hidden in corks with a microscope.",
+            "after": "Robert Hooke, a biologist from the UK, saw some small squares hidden in corks with a microscope."
+          },
+          {
+            "id": "flores200.dev.0784.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Shooting wild animals usually uses telephoto lenses, but shooting bird groups or tiny creatures requires other lenses.",
+            "after": "Wild animals usually use telephoto lenses, but objects like birds or tiny creatures require other lenses."
+          },
+          {
+            "id": "flores200.dev.0402.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Submarines are designed to drive under the water, and the submarine stays under the water for a long time.",
+            "after": "Submarines are designed to drive under the water, and the submarine stays under the water for a longer time."
+          },
+          {
+            "id": "flores200.dev.0136.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Natural factors can cooperate with each other to produce ideal conditions, allowing the number of algae to increase sharply.",
+            "after": "Natural factors can cooperate with each other to create ideal conditions, allowing the number of algae to increase sharply."
+          },
+          {
+            "id": "flores200.dev.0591.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and \"adjacent\" stars are trillion miles apart.",
+            "after": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "corpus": "dev.en-zh.jsonl",
+    "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+    "scores": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r0.base.json",
+        "sha256": "237999218e17cd470cb27e54a39ff61102a3b37f9549762c9ccc5ff2b0dc5e9d",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r0.pair.json",
+        "sha256": "4924ec16a58d9fab0655a491b1b22d76eb4894ce10ca841013a5d2d5cec56a79",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w4x1.c32.r0.json",
+        "sha256": "980fe344ced2993dfb3169d5405c64319d81cdb6a46635e572b5330c0f1eec0f",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.51803350593159,
+        "chrf": 27.923750038908164,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r0.double.json",
+        "sha256": "6ae4064ad9680354aa6fda9c7a07cf888064c02ebf2b7c9a1343228dbedf662f",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r0.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w4x1.c32.r0.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 25,
+          "generated": 14
+        },
+        "matchingRows": 75,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0166.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店在内的多个目标。",
+            "after": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了多个目标,包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店。"
+          },
+          {
+            "id": "flores200.dev.0383.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "然而,在991年埃瑟利德(Ethelred)中,面对的是一支比古特伦(Guthrum)早百年以来比任何一支更大的维京车队。",
+            "after": "然而,在991年埃瑟利德(Ethelred)中,面对的是自古特伦(Guthrum)一个世纪前以来比任何一支更大的维京车队。"
+          },
+          {
+            "id": "flores200.dev.0151.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了驳回的投标。",
+            "after": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了拒绝的投标。"
+          },
+          {
+            "id": "flores200.dev.0270.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palmatelaras)于2017年1月加入曼城,报告费用为2700英镑。",
+            "after": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palméras)于2017年1月加入曼城,报告费用为2700英镑。"
+          },
+          {
+            "id": "flores200.dev.0056.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Costello先生说,当核发电变得经济上可行时,澳大利亚应该追求使用。",
+            "after": "Costello 先生说,当核发电变得经济可行时,澳大利亚应该追求使用。"
+          },
+          {
+            "id": "flores200.dev.0538.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果一个人去某一个地点的目标就是了解它的历史和文化,那么这种旅游就被称为文化旅游。",
+            "after": "如果一个人参观某地的目标是了解它的历史和文化,那么这种类型的旅游被称为文化旅游。"
+          },
+          {
+            "id": "flores200.dev.0215.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "高尔夫和橄榄球都定在重返奥运会上。",
+            "after": "高尔夫和橄榄球都设置为重返奥运会"
+          },
+          {
+            "id": "flores200.dev.0591.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里,这些是“邻居”。",
+            "after": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里是“邻居”。"
+          },
+          {
+            "id": "flores200.dev.0957.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "不要忘记为非洲以外所有那些地方额外签证、离境税、地面交通等额外费用增加。",
+            "after": "不要忘记为非洲以外所有那些地方的额外签证、离境税、地面交通等额外费用增加。"
+          },
+          {
+            "id": "flores200.dev.0204.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "降雨部分伴随着雷暴和闪电频发。",
+            "after": "降雨部分伴有雷雨和频繁的闪电"
+          },
+          {
+            "id": "flores200.dev.0754.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果您有大型小型货车,SUV,塞丹或站马车,有躺下的座位,可以进行汽车露营。",
+            "after": "如果您有大型小型货车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。"
+          },
+          {
+            "id": "flores200.dev.0254.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅十二多分钟。",
+            "after": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅超过十二分钟。"
+          },
+          {
+            "id": "flores200.dev.0395.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁任何从英吉利海峡发送的入侵舰队。",
+            "after": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁了任何从英吉利海峡发送的入侵舰队。"
+          },
+          {
+            "id": "flores200.dev.0442.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了 Phnom Phen。",
+            "after": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了普金金。"
+          },
+          {
+            "id": "flores200.dev.0045.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "弗雷德是自卫星影像出现以来以来,迄今为止在大西洋和东部记录的最强的热带气旋,只有记录在35°W以东的记录上的第三大飓风。",
+            "after": "弗雷德是迄今为止在大西洋和东部记录的最强的热带飓风,自卫星图像问世以来,只有35°W的纪录东侧的第三大飓风。"
+          },
+          {
+            "id": "flores200.dev.0355.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "现代冰滑上的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。",
+            "after": "现代滑冰鞋的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。"
+          },
+          {
+            "id": "flores200.dev.0076.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案件的具体情况将是不道德的。",
+            "after": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案例的具体情况是不道德的。"
+          },
+          {
+            "id": "flores200.dev.0058.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "据安萨报道,“警方担心,他们担心的两起顶级打击可能会引发一场全面失败的继承战争。",
+            "after": "据安萨报道,“警察担心他们害怕的两起顶级打击,可能会引发一场全面失败的继承战争。"
+          },
+          {
+            "id": "flores200.dev.0784.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "野生动物摄影通常需要长焦镜头,尽管像一群鸟类或微小生物一样的东西需要其他镜头。",
+            "after": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或小生物一样的东西需要其他镜头。"
+          },
+          {
+            "id": "flores200.dev.0812.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "徒步旅行是一种户外活动,它由在自然环境中行走组成,常在徒步小径上。",
+            "after": "徒步旅行是一种户外活动,它由在自然环境中行走,常在徒步小径上。"
+          },
+          {
+            "id": "flores200.dev.0417.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "有多少人说 Hindi 的估计有不同。估计是世界上第二语言和第四语言之间。",
+            "after": "有多少人说印地语的估计不一。估计是世界上第二和第四种最常说的语言之间。"
+          },
+          {
+            "id": "flores200.dev.0800.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "莫ose(又称鲷鱼)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。",
+            "after": "莫ose(又称鳃鳃)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。"
+          },
+          {
+            "id": "flores200.dev.0462.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "就这个原因,你在电视上看到的东西,边界都剪了,上面,底下和两边。",
+            "after": "就这个原因,你在电视上看到的东西,边界都剪了,上面还有底线。"
+          },
+          {
+            "id": "flores200.dev.0167.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley的侦察和信息收集帮助使巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动得以实现。",
+            "after": "David Headley的侦察和信息收集帮助使来自巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动。"
+          },
+          {
+            "id": "flores200.dev.0334.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手费蒂赫·埃尔科切和缪斯吕姆·格勒斯。",
+            "after": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手法蒂赫·埃尔科切和缪斯吕姆·格勒斯。"
+          }
+        ]
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r0.double.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    ]
+  },
+  {
+    "corpus": "dev.zh-en.jsonl",
+    "corpusSha256": "d8b2b0247d00e67887810c89ab17ff3b96ccc746c6efc3fafbabc8ce168c6613",
+    "scores": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r0.base.json",
+        "sha256": "b0221958557f8f285931a89f78e8d01c0e354a2757c9519c4c62106c6686fa18",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r0.pair.json",
+        "sha256": "039f415fcc0ef25ba5f792843203b5554a33cd11727290b17d06527c5751fda5",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w4x1.c32.r0.json",
+        "sha256": "8d54719aeb710d942b4e154390c81479a8841f05cf411034541d800e119f6c2e",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.445601490949542,
+        "chrf": 53.77267259842995,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r0.double.json",
+        "sha256": "99ef06b8cc0a88f0a1686fac9da8ecd3de0d9badb31301bde6bcd8ed3112a014",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r0.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w4x1.c32.r0.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 19,
+          "generated": 13
+        },
+        "matchingRows": 81,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0509.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "\"Awareness Missing\" is a neurological syndrome with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy.",
+            "after": "\"Awareness Missing\" is a neurological syndrome, with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy."
+          },
+          {
+            "id": "flores200.dev.0221.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Despite his commenting, he said he would support British players to participate in the 2012 Olympics hosted by London.",
+            "after": "Despite his commenting, he said he would support British athletes to participate in the 2012 Olympics hosted by London."
+          },
+          {
+            "id": "flores200.dev.0647.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Currently, we explain this to all the TV show experiences with DIY, display information, and learning as the main content.",
+            "after": "Currently, we explain this to all TV shows with DIY, display information, and learning as the main content."
+          },
+          {
+            "id": "flores200.dev.0969.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "For centuries, people have carefully built terraced fields on rugged steep terrain, which stretches along the cliffs overlooking the sea.",
+            "after": "For centuries, people have carefully built terraces on rugged and steep terrain, which stretches along the cliffs overlooking the sea."
+          },
+          {
+            "id": "flores200.dev.0167.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, Laskhar-e-Taiba, to launch this operation.",
+            "after": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, the Pious Army (Laskhar-e-Taiba), to launch this operation."
+          },
+          {
+            "id": "flores200.dev.0895.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The most common cause of winter accidents is slippery roads and pavements (walkwalks), especially steps.",
+            "after": "The most common cause of winter is slippery roads and pavements (walkwalks), especially steps."
+          },
+          {
+            "id": "flores200.dev.0875.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Perhaps you will find a simple drink that can be made at breakfast when returning to regular daily life.",
+            "after": "Perhaps you will find a simple drink that can be made at breakfast when returning to a regular daily life."
+          },
+          {
+            "id": "flores200.dev.0880.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The governments of multiple countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines.",
+            "after": "The governments of several countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines."
+          },
+          {
+            "id": "flores200.dev.0965.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The canal area (Dutch: Grachtengordel) is the famous old district of the 17th century around Binnenstad, Amsterdam.",
+            "after": "The Canal District (Duchtengordel) is a famous 17th-century old district around Binnenstad, Amsterdam."
+          },
+          {
+            "id": "flores200.dev.0916.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Some such applications even allow users to turn smartphones against logos or other objects in the real world to translate the foreign language text above.",
+            "after": "Some such applications can even allow users to turn smartphones against logos or other objects in the real world to translate foreign language words."
+          },
+          {
+            "id": "flores200.dev.0126.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Since its founding, The Onion has become a truly satirical imitation of news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a collection of world maps called \"Our Foolish World.\"",
+            "after": "Since its founding, The Onion has become a truly satirical imitation news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\""
+          },
+          {
+            "id": "flores200.dev.0058.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Ansha News Agency stated: “Police is concerned about several high-level attacks, and fears that such incidents may trigger a comprehensive succession war.",
+            "after": "Ansha News Agency stated: \"Police is worried about several high-level assault incidents, worrying that such incidents could trigger a comprehensive succession war.\""
+          },
+          {
+            "id": "flores200.dev.0108.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The spacecraft will arrive on Earth at approximately 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah.",
+            "after": "The spacecraft will arrive on Earth around 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah."
+          },
+          {
+            "id": "flores200.dev.0098.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia suspended the flight of Il-76.",
+            "after": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia temporarily suspended the flight of Il-76."
+          },
+          {
+            "id": "flores200.dev.0599.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Robert Hooke, a biologist from the UK, saw some small blocks hidden in corks with a microscope.",
+            "after": "Robert Hooke, a biologist from the UK, saw some small squares hidden in corks with a microscope."
+          },
+          {
+            "id": "flores200.dev.0784.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Shooting wild animals usually uses telephoto lenses, but shooting bird groups or tiny creatures requires other lenses.",
+            "after": "Wild animals usually use telephoto lenses, but objects like birds or tiny creatures require other lenses."
+          },
+          {
+            "id": "flores200.dev.0402.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Submarines are designed to drive under the water, and the submarine stays under the water for a long time.",
+            "after": "Submarines are designed to drive under the water, and the submarine stays under the water for a longer time."
+          },
+          {
+            "id": "flores200.dev.0136.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Natural factors can cooperate with each other to produce ideal conditions, allowing the number of algae to increase sharply.",
+            "after": "Natural factors can cooperate with each other to create ideal conditions, allowing the number of algae to increase sharply."
+          },
+          {
+            "id": "flores200.dev.0591.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and \"adjacent\" stars are trillion miles apart.",
+            "after": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart."
+          }
+        ]
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r0.double.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    ]
+  },
+  {
+    "corpus": "dev.en-zh.jsonl",
+    "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+    "scores": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r1.base.json",
+        "sha256": "6c7e5039ac21aaf39ceddf752458950ae0913c9a073e34ea204784432d390ca0",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r1.pair.json",
+        "sha256": "13af2a6a04306630b33606eaf0e68324e5b9bb4d7ca8b7588e96edc5caaec8bc",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w4x1.c32.r1.json",
+        "sha256": "58c5b3c2847a98008c0b26a6f0d84048faff4d1b175deb9bf55260ec9d95c1b6",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.51803350593159,
+        "chrf": 27.923750038908164,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r1.double.json",
+        "sha256": "b0a13d889dcbd348c2697349a39b03c63445170625549d23d8fcf61d06365aab",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r1.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w4x1.c32.r1.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 25,
+          "generated": 14
+        },
+        "matchingRows": 75,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0166.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店在内的多个目标。",
+            "after": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了多个目标,包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店。"
+          },
+          {
+            "id": "flores200.dev.0383.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "然而,在991年埃瑟利德(Ethelred)中,面对的是一支比古特伦(Guthrum)早百年以来比任何一支更大的维京车队。",
+            "after": "然而,在991年埃瑟利德(Ethelred)中,面对的是自古特伦(Guthrum)一个世纪前以来比任何一支更大的维京车队。"
+          },
+          {
+            "id": "flores200.dev.0151.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了驳回的投标。",
+            "after": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了拒绝的投标。"
+          },
+          {
+            "id": "flores200.dev.0270.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palmatelaras)于2017年1月加入曼城,报告费用为2700英镑。",
+            "after": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palméras)于2017年1月加入曼城,报告费用为2700英镑。"
+          },
+          {
+            "id": "flores200.dev.0056.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Costello先生说,当核发电变得经济上可行时,澳大利亚应该追求使用。",
+            "after": "Costello 先生说,当核发电变得经济可行时,澳大利亚应该追求使用。"
+          },
+          {
+            "id": "flores200.dev.0538.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果一个人去某一个地点的目标就是了解它的历史和文化,那么这种旅游就被称为文化旅游。",
+            "after": "如果一个人参观某地的目标是了解它的历史和文化,那么这种类型的旅游被称为文化旅游。"
+          },
+          {
+            "id": "flores200.dev.0215.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "高尔夫和橄榄球都定在重返奥运会上。",
+            "after": "高尔夫和橄榄球都设置为重返奥运会"
+          },
+          {
+            "id": "flores200.dev.0591.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里,这些是“邻居”。",
+            "after": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里是“邻居”。"
+          },
+          {
+            "id": "flores200.dev.0957.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "不要忘记为非洲以外所有那些地方额外签证、离境税、地面交通等额外费用增加。",
+            "after": "不要忘记为非洲以外所有那些地方的额外签证、离境税、地面交通等额外费用增加。"
+          },
+          {
+            "id": "flores200.dev.0204.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "降雨部分伴随着雷暴和闪电频发。",
+            "after": "降雨部分伴有雷雨和频繁的闪电"
+          },
+          {
+            "id": "flores200.dev.0754.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果您有大型小型货车,SUV,塞丹或站马车,有躺下的座位,可以进行汽车露营。",
+            "after": "如果您有大型小型货车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。"
+          },
+          {
+            "id": "flores200.dev.0254.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅十二多分钟。",
+            "after": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅超过十二分钟。"
+          },
+          {
+            "id": "flores200.dev.0395.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁任何从英吉利海峡发送的入侵舰队。",
+            "after": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁了任何从英吉利海峡发送的入侵舰队。"
+          },
+          {
+            "id": "flores200.dev.0442.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了 Phnom Phen。",
+            "after": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了普金金。"
+          },
+          {
+            "id": "flores200.dev.0045.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "弗雷德是自卫星影像出现以来以来,迄今为止在大西洋和东部记录的最强的热带气旋,只有记录在35°W以东的记录上的第三大飓风。",
+            "after": "弗雷德是迄今为止在大西洋和东部记录的最强的热带飓风,自卫星图像问世以来,只有35°W的纪录东侧的第三大飓风。"
+          },
+          {
+            "id": "flores200.dev.0355.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "现代冰滑上的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。",
+            "after": "现代滑冰鞋的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。"
+          },
+          {
+            "id": "flores200.dev.0076.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案件的具体情况将是不道德的。",
+            "after": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案例的具体情况是不道德的。"
+          },
+          {
+            "id": "flores200.dev.0058.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "据安萨报道,“警方担心,他们担心的两起顶级打击可能会引发一场全面失败的继承战争。",
+            "after": "据安萨报道,“警察担心他们害怕的两起顶级打击,可能会引发一场全面失败的继承战争。"
+          },
+          {
+            "id": "flores200.dev.0784.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "野生动物摄影通常需要长焦镜头,尽管像一群鸟类或微小生物一样的东西需要其他镜头。",
+            "after": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或小生物一样的东西需要其他镜头。"
+          },
+          {
+            "id": "flores200.dev.0812.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "徒步旅行是一种户外活动,它由在自然环境中行走组成,常在徒步小径上。",
+            "after": "徒步旅行是一种户外活动,它由在自然环境中行走,常在徒步小径上。"
+          },
+          {
+            "id": "flores200.dev.0417.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "有多少人说 Hindi 的估计有不同。估计是世界上第二语言和第四语言之间。",
+            "after": "有多少人说印地语的估计不一。估计是世界上第二和第四种最常说的语言之间。"
+          },
+          {
+            "id": "flores200.dev.0800.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "莫ose(又称鲷鱼)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。",
+            "after": "莫ose(又称鳃鳃)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。"
+          },
+          {
+            "id": "flores200.dev.0462.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "就这个原因,你在电视上看到的东西,边界都剪了,上面,底下和两边。",
+            "after": "就这个原因,你在电视上看到的东西,边界都剪了,上面还有底线。"
+          },
+          {
+            "id": "flores200.dev.0167.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley的侦察和信息收集帮助使巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动得以实现。",
+            "after": "David Headley的侦察和信息收集帮助使来自巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动。"
+          },
+          {
+            "id": "flores200.dev.0334.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手费蒂赫·埃尔科切和缪斯吕姆·格勒斯。",
+            "after": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手法蒂赫·埃尔科切和缪斯吕姆·格勒斯。"
+          }
+        ]
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r1.double.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    ]
+  },
+  {
+    "corpus": "dev.zh-en.jsonl",
+    "corpusSha256": "d8b2b0247d00e67887810c89ab17ff3b96ccc746c6efc3fafbabc8ce168c6613",
+    "scores": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r1.base.json",
+        "sha256": "9490af9c86a001f06ec70f3ac1366ad56fa8d37794bb05f2656efa0eb78b886d",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r1.pair.json",
+        "sha256": "059de9adf73ea7ee67d52a7a4d65eaf846c74f7b79be9f2e302380db9d5fa66e",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w4x1.c32.r1.json",
+        "sha256": "3e0a960b96a3b59bca6f127b69a4c830e44725d292bc906bf7583d040f36e4cc",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.445601490949542,
+        "chrf": 53.77267259842995,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r1.double.json",
+        "sha256": "736aadbaed0d63dd86e16058832cfc17a46181a7a1aa677e62ec9aa6f1f0106a",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r1.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w4x1.c32.r1.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 19,
+          "generated": 13
+        },
+        "matchingRows": 81,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0509.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "\"Awareness Missing\" is a neurological syndrome with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy.",
+            "after": "\"Awareness Missing\" is a neurological syndrome, with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy."
+          },
+          {
+            "id": "flores200.dev.0221.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Despite his commenting, he said he would support British players to participate in the 2012 Olympics hosted by London.",
+            "after": "Despite his commenting, he said he would support British athletes to participate in the 2012 Olympics hosted by London."
+          },
+          {
+            "id": "flores200.dev.0647.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Currently, we explain this to all the TV show experiences with DIY, display information, and learning as the main content.",
+            "after": "Currently, we explain this to all TV shows with DIY, display information, and learning as the main content."
+          },
+          {
+            "id": "flores200.dev.0969.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "For centuries, people have carefully built terraced fields on rugged steep terrain, which stretches along the cliffs overlooking the sea.",
+            "after": "For centuries, people have carefully built terraces on rugged and steep terrain, which stretches along the cliffs overlooking the sea."
+          },
+          {
+            "id": "flores200.dev.0167.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, Laskhar-e-Taiba, to launch this operation.",
+            "after": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, the Pious Army (Laskhar-e-Taiba), to launch this operation."
+          },
+          {
+            "id": "flores200.dev.0895.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The most common cause of winter accidents is slippery roads and pavements (walkwalks), especially steps.",
+            "after": "The most common cause of winter is slippery roads and pavements (walkwalks), especially steps."
+          },
+          {
+            "id": "flores200.dev.0875.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Perhaps you will find a simple drink that can be made at breakfast when returning to regular daily life.",
+            "after": "Perhaps you will find a simple drink that can be made at breakfast when returning to a regular daily life."
+          },
+          {
+            "id": "flores200.dev.0880.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The governments of multiple countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines.",
+            "after": "The governments of several countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines."
+          },
+          {
+            "id": "flores200.dev.0965.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The canal area (Dutch: Grachtengordel) is the famous old district of the 17th century around Binnenstad, Amsterdam.",
+            "after": "The Canal District (Duchtengordel) is a famous 17th-century old district around Binnenstad, Amsterdam."
+          },
+          {
+            "id": "flores200.dev.0916.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Some such applications even allow users to turn smartphones against logos or other objects in the real world to translate the foreign language text above.",
+            "after": "Some such applications can even allow users to turn smartphones against logos or other objects in the real world to translate foreign language words."
+          },
+          {
+            "id": "flores200.dev.0126.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Since its founding, The Onion has become a truly satirical imitation of news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a collection of world maps called \"Our Foolish World.\"",
+            "after": "Since its founding, The Onion has become a truly satirical imitation news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\""
+          },
+          {
+            "id": "flores200.dev.0058.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Ansha News Agency stated: “Police is concerned about several high-level attacks, and fears that such incidents may trigger a comprehensive succession war.",
+            "after": "Ansha News Agency stated: \"Police is worried about several high-level assault incidents, worrying that such incidents could trigger a comprehensive succession war.\""
+          },
+          {
+            "id": "flores200.dev.0108.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The spacecraft will arrive on Earth at approximately 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah.",
+            "after": "The spacecraft will arrive on Earth around 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah."
+          },
+          {
+            "id": "flores200.dev.0098.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia suspended the flight of Il-76.",
+            "after": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia temporarily suspended the flight of Il-76."
+          },
+          {
+            "id": "flores200.dev.0599.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Robert Hooke, a biologist from the UK, saw some small blocks hidden in corks with a microscope.",
+            "after": "Robert Hooke, a biologist from the UK, saw some small squares hidden in corks with a microscope."
+          },
+          {
+            "id": "flores200.dev.0784.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Shooting wild animals usually uses telephoto lenses, but shooting bird groups or tiny creatures requires other lenses.",
+            "after": "Wild animals usually use telephoto lenses, but objects like birds or tiny creatures require other lenses."
+          },
+          {
+            "id": "flores200.dev.0402.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Submarines are designed to drive under the water, and the submarine stays under the water for a long time.",
+            "after": "Submarines are designed to drive under the water, and the submarine stays under the water for a longer time."
+          },
+          {
+            "id": "flores200.dev.0136.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Natural factors can cooperate with each other to produce ideal conditions, allowing the number of algae to increase sharply.",
+            "after": "Natural factors can cooperate with each other to create ideal conditions, allowing the number of algae to increase sharply."
+          },
+          {
+            "id": "flores200.dev.0591.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and \"adjacent\" stars are trillion miles apart.",
+            "after": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart."
+          }
+        ]
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r1.double.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    ]
+  },
+  {
+    "corpus": "dev.en-zh.jsonl",
+    "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+    "scores": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r2.base.json",
+        "sha256": "5f8a22f52dd02648248d6f2bd32989df72231a4dc76e063108646a6827361fd8",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r2.pair.json",
+        "sha256": "c22986149f39cdcad80d8d4142743fc3d299bffde137a2f0afd042f247a55e93",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w4x1.c32.r2.json",
+        "sha256": "269d9cbe5b7d027c722140b604db88ede5158ac094c79291586ff8f6237c65c4",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.51803350593159,
+        "chrf": 27.923750038908164,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r2.double.json",
+        "sha256": "0ec0348a3edadf62be286d06f0f5cf5cf8fe1b1dfba86a88d919f6d1dc3838e0",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 29.17382337896708,
+        "chrf": 27.642872925633398,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0070.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r2.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.en-zh.b2.w4x1.c32.r2.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 25,
+          "generated": 14
+        },
+        "matchingRows": 75,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0166.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店在内的多个目标。",
+            "after": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了多个目标,包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店。"
+          },
+          {
+            "id": "flores200.dev.0383.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "然而,在991年埃瑟利德(Ethelred)中,面对的是一支比古特伦(Guthrum)早百年以来比任何一支更大的维京车队。",
+            "after": "然而,在991年埃瑟利德(Ethelred)中,面对的是自古特伦(Guthrum)一个世纪前以来比任何一支更大的维京车队。"
+          },
+          {
+            "id": "flores200.dev.0151.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了驳回的投标。",
+            "after": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了拒绝的投标。"
+          },
+          {
+            "id": "flores200.dev.0270.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palmatelaras)于2017年1月加入曼城,报告费用为2700英镑。",
+            "after": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palméras)于2017年1月加入曼城,报告费用为2700英镑。"
+          },
+          {
+            "id": "flores200.dev.0056.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Costello先生说,当核发电变得经济上可行时,澳大利亚应该追求使用。",
+            "after": "Costello 先生说,当核发电变得经济可行时,澳大利亚应该追求使用。"
+          },
+          {
+            "id": "flores200.dev.0538.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果一个人去某一个地点的目标就是了解它的历史和文化,那么这种旅游就被称为文化旅游。",
+            "after": "如果一个人参观某地的目标是了解它的历史和文化,那么这种类型的旅游被称为文化旅游。"
+          },
+          {
+            "id": "flores200.dev.0215.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "高尔夫和橄榄球都定在重返奥运会上。",
+            "after": "高尔夫和橄榄球都设置为重返奥运会"
+          },
+          {
+            "id": "flores200.dev.0591.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里,这些是“邻居”。",
+            "after": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里是“邻居”。"
+          },
+          {
+            "id": "flores200.dev.0957.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "不要忘记为非洲以外所有那些地方额外签证、离境税、地面交通等额外费用增加。",
+            "after": "不要忘记为非洲以外所有那些地方的额外签证、离境税、地面交通等额外费用增加。"
+          },
+          {
+            "id": "flores200.dev.0204.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "降雨部分伴随着雷暴和闪电频发。",
+            "after": "降雨部分伴有雷雨和频繁的闪电"
+          },
+          {
+            "id": "flores200.dev.0754.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "如果您有大型小型货车,SUV,塞丹或站马车,有躺下的座位,可以进行汽车露营。",
+            "after": "如果您有大型小型货车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。"
+          },
+          {
+            "id": "flores200.dev.0254.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅十二多分钟。",
+            "after": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅超过十二分钟。"
+          },
+          {
+            "id": "flores200.dev.0395.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁任何从英吉利海峡发送的入侵舰队。",
+            "after": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁了任何从英吉利海峡发送的入侵舰队。"
+          },
+          {
+            "id": "flores200.dev.0442.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了 Phnom Phen。",
+            "after": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了普金金。"
+          },
+          {
+            "id": "flores200.dev.0045.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "弗雷德是自卫星影像出现以来以来,迄今为止在大西洋和东部记录的最强的热带气旋,只有记录在35°W以东的记录上的第三大飓风。",
+            "after": "弗雷德是迄今为止在大西洋和东部记录的最强的热带飓风,自卫星图像问世以来,只有35°W的纪录东侧的第三大飓风。"
+          },
+          {
+            "id": "flores200.dev.0355.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "现代冰滑上的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。",
+            "after": "现代滑冰鞋的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。"
+          },
+          {
+            "id": "flores200.dev.0076.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案件的具体情况将是不道德的。",
+            "after": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案例的具体情况是不道德的。"
+          },
+          {
+            "id": "flores200.dev.0058.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "据安萨报道,“警方担心,他们担心的两起顶级打击可能会引发一场全面失败的继承战争。",
+            "after": "据安萨报道,“警察担心他们害怕的两起顶级打击,可能会引发一场全面失败的继承战争。"
+          },
+          {
+            "id": "flores200.dev.0784.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "野生动物摄影通常需要长焦镜头,尽管像一群鸟类或微小生物一样的东西需要其他镜头。",
+            "after": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或小生物一样的东西需要其他镜头。"
+          },
+          {
+            "id": "flores200.dev.0812.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "徒步旅行是一种户外活动,它由在自然环境中行走组成,常在徒步小径上。",
+            "after": "徒步旅行是一种户外活动,它由在自然环境中行走,常在徒步小径上。"
+          },
+          {
+            "id": "flores200.dev.0417.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "有多少人说 Hindi 的估计有不同。估计是世界上第二语言和第四语言之间。",
+            "after": "有多少人说印地语的估计不一。估计是世界上第二和第四种最常说的语言之间。"
+          },
+          {
+            "id": "flores200.dev.0800.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "莫ose(又称鲷鱼)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。",
+            "after": "莫ose(又称鳃鳃)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。"
+          },
+          {
+            "id": "flores200.dev.0462.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "就这个原因,你在电视上看到的东西,边界都剪了,上面,底下和两边。",
+            "after": "就这个原因,你在电视上看到的东西,边界都剪了,上面还有底线。"
+          },
+          {
+            "id": "flores200.dev.0167.en-zh",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley的侦察和信息收集帮助使巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动得以实现。",
+            "after": "David Headley的侦察和信息收集帮助使来自巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动。"
+          },
+          {
+            "id": "flores200.dev.0334.en-zh",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手费蒂赫·埃尔科切和缪斯吕姆·格勒斯。",
+            "after": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手法蒂赫·埃尔科切和缪斯吕姆·格勒斯。"
+          }
+        ]
+      },
+      {
+        "report": "qingyi.en-zh.dev100.b2.c32.w4.r2.double.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    ]
+  },
+  {
+    "corpus": "dev.zh-en.jsonl",
+    "corpusSha256": "d8b2b0247d00e67887810c89ab17ff3b96ccc746c6efc3fafbabc8ce168c6613",
+    "scores": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r2.base.json",
+        "sha256": "c050bbcbce2fd913997180003d46c97cf4621f5e311c4ea74e22cf8bee21b5d1",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r2.pair.json",
+        "sha256": "2d24a7578361d6ca06179b0e3f96d4495a9384fe2437c631b7d839b022cb4b5a",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w4x1.c32.r2.json",
+        "sha256": "fb156120ef7df3e8d3a24be4c788619759ec065c9279638a6aa5d6d2f7c4cb33",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.445601490949542,
+        "chrf": 53.77267259842995,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r2.double.json",
+        "sha256": "d2a65a8e2dcdbb94c8441f4018ca3261cc4834992131b033a8d155c97647a01c",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 23.577207580419643,
+        "chrf": 53.83589387867449,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0787.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0016.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0126.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0098.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0189.zh-en": [
+            "digits"
+          ],
+          "flores200.dev.0270.zh-en": [
+            "digits"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r2.pair.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      },
+      {
+        "report": "ct2.dev.zh-en.b2.w4x1.c32.r2.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100,
+          "text": 19,
+          "generated": 13
+        },
+        "matchingRows": 81,
+        "mismatches": [
+          {
+            "id": "flores200.dev.0509.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "\"Awareness Missing\" is a neurological syndrome with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy.",
+            "after": "\"Awareness Missing\" is a neurological syndrome, with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy."
+          },
+          {
+            "id": "flores200.dev.0221.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Despite his commenting, he said he would support British players to participate in the 2012 Olympics hosted by London.",
+            "after": "Despite his commenting, he said he would support British athletes to participate in the 2012 Olympics hosted by London."
+          },
+          {
+            "id": "flores200.dev.0647.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Currently, we explain this to all the TV show experiences with DIY, display information, and learning as the main content.",
+            "after": "Currently, we explain this to all TV shows with DIY, display information, and learning as the main content."
+          },
+          {
+            "id": "flores200.dev.0969.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "For centuries, people have carefully built terraced fields on rugged steep terrain, which stretches along the cliffs overlooking the sea.",
+            "after": "For centuries, people have carefully built terraces on rugged and steep terrain, which stretches along the cliffs overlooking the sea."
+          },
+          {
+            "id": "flores200.dev.0167.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, Laskhar-e-Taiba, to launch this operation.",
+            "after": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, the Pious Army (Laskhar-e-Taiba), to launch this operation."
+          },
+          {
+            "id": "flores200.dev.0895.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The most common cause of winter accidents is slippery roads and pavements (walkwalks), especially steps.",
+            "after": "The most common cause of winter is slippery roads and pavements (walkwalks), especially steps."
+          },
+          {
+            "id": "flores200.dev.0875.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Perhaps you will find a simple drink that can be made at breakfast when returning to regular daily life.",
+            "after": "Perhaps you will find a simple drink that can be made at breakfast when returning to a regular daily life."
+          },
+          {
+            "id": "flores200.dev.0880.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The governments of multiple countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines.",
+            "after": "The governments of several countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines."
+          },
+          {
+            "id": "flores200.dev.0965.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The canal area (Dutch: Grachtengordel) is the famous old district of the 17th century around Binnenstad, Amsterdam.",
+            "after": "The Canal District (Duchtengordel) is a famous 17th-century old district around Binnenstad, Amsterdam."
+          },
+          {
+            "id": "flores200.dev.0916.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Some such applications even allow users to turn smartphones against logos or other objects in the real world to translate the foreign language text above.",
+            "after": "Some such applications can even allow users to turn smartphones against logos or other objects in the real world to translate foreign language words."
+          },
+          {
+            "id": "flores200.dev.0126.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Since its founding, The Onion has become a truly satirical imitation of news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a collection of world maps called \"Our Foolish World.\"",
+            "after": "Since its founding, The Onion has become a truly satirical imitation news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\""
+          },
+          {
+            "id": "flores200.dev.0058.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Ansha News Agency stated: “Police is concerned about several high-level attacks, and fears that such incidents may trigger a comprehensive succession war.",
+            "after": "Ansha News Agency stated: \"Police is worried about several high-level assault incidents, worrying that such incidents could trigger a comprehensive succession war.\""
+          },
+          {
+            "id": "flores200.dev.0108.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "The spacecraft will arrive on Earth at approximately 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah.",
+            "after": "The spacecraft will arrive on Earth around 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah."
+          },
+          {
+            "id": "flores200.dev.0098.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia suspended the flight of Il-76.",
+            "after": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia temporarily suspended the flight of Il-76."
+          },
+          {
+            "id": "flores200.dev.0599.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Robert Hooke, a biologist from the UK, saw some small blocks hidden in corks with a microscope.",
+            "after": "Robert Hooke, a biologist from the UK, saw some small squares hidden in corks with a microscope."
+          },
+          {
+            "id": "flores200.dev.0784.zh-en",
+            "fields": [
+              "text",
+              "generated"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Shooting wild animals usually uses telephoto lenses, but shooting bird groups or tiny creatures requires other lenses.",
+            "after": "Wild animals usually use telephoto lenses, but objects like birds or tiny creatures require other lenses."
+          },
+          {
+            "id": "flores200.dev.0402.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Submarines are designed to drive under the water, and the submarine stays under the water for a long time.",
+            "after": "Submarines are designed to drive under the water, and the submarine stays under the water for a longer time."
+          },
+          {
+            "id": "flores200.dev.0136.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "Natural factors can cooperate with each other to produce ideal conditions, allowing the number of algae to increase sharply.",
+            "after": "Natural factors can cooperate with each other to create ideal conditions, allowing the number of algae to increase sharply."
+          },
+          {
+            "id": "flores200.dev.0591.zh-en",
+            "fields": [
+              "text"
+            ],
+            "firstOutputTokenDifference": null,
+            "before": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and \"adjacent\" stars are trillion miles apart.",
+            "after": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart."
+          }
+        ]
+      },
+      {
+        "report": "qingyi.zh-en.dev100.b2.c32.w4.r2.double.json",
+        "newMissingLiterals": {},
+        "differences": {
+          "unavailable_ids": 100,
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    ]
+  }
+]

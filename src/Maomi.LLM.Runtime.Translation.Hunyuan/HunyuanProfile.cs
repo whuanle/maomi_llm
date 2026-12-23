@@ -17,7 +17,8 @@ internal sealed class HunyuanProfile : ValidatedModelProfile
     internal const string ManifestDigest = "1d0308f986300d7385c5c5eaa9882e9b7135ccb07d4690e3ac699065ebb93ada";
     // Includes the 9.6 MB source bytes, bounded JSON DOM/parser temporaries, all strings,
     // vocabulary/merge maps, byte decode tables, ranges, RoPE and construction overlap.
-    internal const ulong ConstantAllowance = 192 * 1024 * 1024;
+    // Two 32-token templates need at most 8 MiB of KV plus array headers.
+    internal const ulong ConstantAllowance = (192 + 9) * 1024 * 1024;
     private readonly Dictionary<string, int> _slots;
     internal static readonly (string Name, string Digest)[] Auxiliary =
     [

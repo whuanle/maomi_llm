@@ -1,0 +1,16 @@
+{
+  "repo": "facebook/m2m100_418M",
+  "revision": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+  "verifiedFiles": 8,
+  "modelSha256": "d907ea45e4e4b9db163382a6674f6218b3c59566fe06d77f4055c208b4e87ed1",
+  "ctranslate2": "4.9.3",
+  "torch": "2.15.0+cpu",
+  "transformers": "4.57.1",
+  "converted": {
+    "config.json": "72901fbd8abd89fb5cf4a388f26fc681f5c4c58a1e1a88b30b879f107270e7ee",
+    "model.bin": "9fb4f1e6a137bb2810e37c0ac3f1288fdb4cea1ba0dde0f033fc9009ac85177f",
+    "shared_vocabulary.json": "18916ac68f9ac8fbd5250ca603dcb3861aac8672924d93a8dadc82eb3147f941"
+  },
+  "dtype": "float32",
+  "seconds": 10.101532900007442
+}

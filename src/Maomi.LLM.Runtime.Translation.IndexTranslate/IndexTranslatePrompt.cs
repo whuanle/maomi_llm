@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
 
-internal sealed record IndexTranslateEncodedInput(string Prompt,string StrippedSource,string NormalizedSource,int[] RawSourceIds,int[] SourceIds,int[] PromptIds,int MaximumNewTokens)
+internal sealed record IndexTranslateEncodedInput(string Prompt,string StrippedSource,string NormalizedSource,int[] RawSourceIds,int[] SourceIds,int[] PromptIds,int MaximumNewTokens,int[] TemplateIds)
 {
     internal int SourceTokenCount=>SourceIds.Length;
     internal int InputCount=>PromptIds.Length;
@@ -66,12 +66,12 @@ internal sealed partial class IndexTranslateTokenizer
         if(stripped.Length==0)throw new ArgumentException("Blank source.",nameof(source));
         string normalized=Normalize(source,ct);
         int[] raw=EncodeCore(source,ct),ids=EncodeCore(stripped,ct);
-        string instruction="请将以下"+from+"文本翻译为"+to+"，直接输出翻译结果，不要进行任何解释。\n\n"+stripped;
-        string prompt="<|im_start|>user\n"+instruction+"<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+        string prefix="<|im_start|>user\n请将以下"+from+"文本翻译为"+to+"，直接输出翻译结果，不要进行任何解释。\n\n";
+        string prompt=prefix+stripped+"<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
         CheckUnicodeAndBytes(prompt,IndexTranslateProfile.MaximumNormalizedBytes,ct);
         int[] promptIds=EncodeCore(prompt,ct);
         if(promptIds.Length>512)throw new EngineException(EngineError.InputLimitExceeded,"The complete formatted prompt exceeds 512 tokens.","prompt");
-        ct.ThrowIfCancellationRequested();return new(prompt,stripped,normalized,raw,ids,promptIds,maximumNewTokens);
+        ct.ThrowIfCancellationRequested();return new(prompt,stripped,normalized,raw,ids,promptIds,maximumNewTokens,EncodeCore(prefix,ct));
     }
     internal string Cleanup(string decoded,CancellationToken ct=default)
     {

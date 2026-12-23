@@ -1,0 +1,384 @@
+{
+  "reference": "plamo.en-zh.dev100.c8.batch3.json",
+  "eightClients": {
+    "rate": {
+      "median": 1.2265879848089778,
+      "minimum": 1.0715650712143607,
+      "maximum": 1.5020399286883712
+    },
+    "charsPerSecond": {
+      "median": 152.39129123266738,
+      "minimum": 133.13124444767217,
+      "maximum": 186.61344074024325
+    },
+    "tokensPerSecond": {
+      "median": 43.310821743605004,
+      "minimum": 37.83696266457908,
+      "maximum": 53.03702988198639
+    },
+    "p50": {
+      "median": 6541.07065,
+      "minimum": 5258.9588,
+      "maximum": 7325.35095
+    },
+    "p95": {
+      "median": 9113.4735,
+      "minimum": 7027.7061,
+      "maximum": 10046.3964
+    },
+    "p99": {
+      "median": 10598.0762,
+      "minimum": 8098.7719,
+      "maximum": 10672.5969
+    },
+    "queueP95": {
+      "median": 6902.9826,
+      "minimum": 5105.5183,
+      "maximum": 6913.018
+    },
+    "serviceP95": {
+      "median": 3685.0571999999993,
+      "minimum": 3036.0897999999997,
+      "maximum": 4495.781199999999
+    },
+    "cpuMsPerSuccess": {
+      "median": 2892.65625,
+      "minimum": 2345.15625,
+      "maximum": 3158.90625
+    },
+    "busyCores": {
+      "median": 3.522518326513088,
+      "minimum": 3.3849736007407394,
+      "maximum": 3.548097400432594
+    },
+    "bytesPerSuccess": {
+      "median": 1378931.04,
+      "minimum": 1376199.28,
+      "maximum": 1386532.8
+    },
+    "peak": {
+      "median": 1602240512,
+      "minimum": 1602154496,
+      "maximum": 1602560000
+    },
+    "rss": {
+      "median": 1602154496,
+      "minimum": 1598046208,
+      "maximum": 1602240512
+    }
+  },
+  "upstreamPrompts": {
+    "file": "lengths/plamo.jsonl",
+    "sha256": "44b9503df3d1dcd87ec23276ae3ac96eadee59214db7d1b22d976b860ee3fef2",
+    "matched": 100,
+    "mismatches": [],
+    "sourceCountDifferences": {}
+  },
+  "runs": [
+    {
+      "report": "plamo.en-zh.dev100.c1.batch3.json",
+      "sha256": "284d47477bc3e5575ba50490802de87613026e84bcd9167aaba86578220b5354",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 42.39987748139936,
+      "chrf": 36.02453484563585,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0097.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ]
+      },
+      "differences": {},
+      "matchingRows": 100,
+      "mismatches": [],
+      "clients": 1,
+      "cycle": 0,
+      "batches": 100,
+      "seconds": 121.445525,
+      "sameBatchesAsEightClientsRoundZero": false,
+      "rate": 0.8234144485768413,
+      "charsPerSecond": 102.30101109118677,
+      "tokensPerSecond": 29.074764179248266,
+      "generated": 3531,
+      "sumOfBatchMaxima": 3531,
+      "withinSeconds": {
+        "1": 0.3211316349449681,
+        "5": 0.8234144485768413,
+        "10": 0.8234144485768413,
+        "30": 0.8234144485768413
+      },
+      "p50": 1109.79065,
+      "p95": 2106.8398,
+      "p99": 2889.1044,
+      "queueP95": 0.0267,
+      "serviceP95": 2106.8349000000003,
+      "cpuMsPerSuccess": 4446.5625,
+      "busyCores": 3.6613638089999614,
+      "bytesPerSuccess": 1479015.52,
+      "peak": 1605255168,
+      "rss": 1605255168
+    },
+    {
+      "report": "plamo.en-zh.dev100.c8.batch3.json",
+      "sha256": "a7a20f56f9b5720107dfd3ad8b7a38a6945922720b846d5376d4c59fc9dada87",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 42.39987748139936,
+      "chrf": 36.02453484563585,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0097.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ]
+      },
+      "differences": {},
+      "matchingRows": 100,
+      "mismatches": [],
+      "clients": 8,
+      "cycle": 0,
+      "batches": 34,
+      "seconds": 66.5761263,
+      "sameBatchesAsEightClientsRoundZero": true,
+      "rate": 1.5020399286883712,
+      "charsPerSecond": 186.61344074024325,
+      "tokensPerSecond": 53.03702988198639,
+      "generated": 3531,
+      "sumOfBatchMaxima": 1609,
+      "withinSeconds": {
+        "1": 0.0,
+        "5": 0.5707751729015811,
+        "10": 1.5020399286883712,
+        "30": 1.5020399286883712
+      },
+      "p50": 5258.9588,
+      "p95": 7027.7061,
+      "p99": 8098.7719,
+      "queueP95": 5105.5183,
+      "serviceP95": 3036.0897999999997,
+      "cpuMsPerSuccess": 2345.15625,
+      "busyCores": 3.522518326513088,
+      "bytesPerSuccess": 1376199.28,
+      "peak": 1602240512,
+      "rss": 1602240512
+    },
+    {
+      "report": "plamo.en-zh.dev100.c8.batch3.r1.json",
+      "sha256": "76b54f3c57ae0d5fe27422bea69178b4e875e409dc0c6ec424438f04a554bae3",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 42.39987748139936,
+      "chrf": 36.02453484563585,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0097.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ]
+      },
+      "differences": {},
+      "matchingRows": 100,
+      "mismatches": [],
+      "clients": 8,
+      "cycle": 1,
+      "batches": 34,
+      "seconds": 93.3214442,
+      "sameBatchesAsEightClientsRoundZero": false,
+      "rate": 1.0715650712143607,
+      "charsPerSecond": 133.13124444767217,
+      "tokensPerSecond": 37.83696266457908,
+      "generated": 3531,
+      "sumOfBatchMaxima": 1584,
+      "withinSeconds": {
+        "1": 0.0,
+        "5": 0.11787215783357968,
+        "10": 1.007271166941499,
+        "30": 1.0715650712143607
+      },
+      "p50": 7325.35095,
+      "p95": 10046.3964,
+      "p99": 10672.5969,
+      "queueP95": 6902.9826,
+      "serviceP95": 4495.781199999999,
+      "cpuMsPerSuccess": 3158.90625,
+      "busyCores": 3.3849736007407394,
+      "bytesPerSuccess": 1378931.04,
+      "peak": 1602154496,
+      "rss": 1602154496
+    },
+    {
+      "report": "plamo.en-zh.dev100.c8.batch3.r2.json",
+      "sha256": "5e61d0f3b718c332a9720a664d8d14a4debdadd8c91bdf5599664b9586b22767",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 42.39987748139936,
+      "chrf": 36.02453484563585,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0097.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ]
+      },
+      "differences": {},
+      "matchingRows": 100,
+      "mismatches": [],
+      "clients": 8,
+      "cycle": 2,
+      "batches": 34,
+      "seconds": 81.5269685,
+      "sameBatchesAsEightClientsRoundZero": false,
+      "rate": 1.2265879848089778,
+      "charsPerSecond": 152.39129123266738,
+      "tokensPerSecond": 43.310821743605004,
+      "generated": 3531,
+      "sumOfBatchMaxima": 1566,
+      "withinSeconds": {
+        "1": 0.0,
+        "5": 0.2575834768098853,
+        "10": 1.1775244654166186,
+        "30": 1.2265879848089778
+      },
+      "p50": 6541.07065,
+      "p95": 9113.4735,
+      "p99": 10598.0762,
+      "queueP95": 6913.018,
+      "serviceP95": 3685.0571999999993,
+      "cpuMsPerSuccess": 2892.65625,
+      "busyCores": 3.548097400432594,
+      "bytesPerSuccess": 1386532.8,
+      "peak": 1602560000,
+      "rss": 1598046208
+    },
+    {
+      "report": "plamo.en-zh.dev100.c32.batch3.json",
+      "sha256": "dc1e1bac4694e034a6dac316384d5e192f9e15467f1a943577bf3d872d3b51ff",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 42.39987748139936,
+      "chrf": 36.02453484563585,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0097.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ]
+      },
+      "differences": {},
+      "matchingRows": 100,
+      "mismatches": [],
+      "clients": 32,
+      "cycle": 0,
+      "batches": 34,
+      "seconds": 71.5861253,
+      "sameBatchesAsEightClientsRoundZero": true,
+      "rate": 1.3969187406208168,
+      "charsPerSecond": 173.55318433473028,
+      "tokensPerSecond": 49.32520073132104,
+      "generated": 3531,
+      "sumOfBatchMaxima": 1609,
+      "withinSeconds": {
+        "1": 0.0,
+        "5": 0.083815124437249,
+        "10": 0.20953781109312253,
+        "30": 1.3969187406208168
+      },
+      "p50": 21180.93675,
+      "p95": 26828.6101,
+      "p99": 27428.6671,
+      "queueP95": 24520.6902,
+      "serviceP95": 3654.816799999997,
+      "cpuMsPerSuccess": 2547.8125,
+      "busyCores": 3.559087028837975,
+      "bytesPerSuccess": 1376214.0,
+      "peak": 1602355200,
+      "rss": 1602355200
+    }
+  ]
+}

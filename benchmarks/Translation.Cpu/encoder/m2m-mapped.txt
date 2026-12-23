@@ -1,0 +1,55 @@
+Verified 53 files from frozen reference index SHA-256=d93052973bc67f2bdd454e2bad7cf0faffebfe88dba305531423e84732d6610c
+Loaded m2m100-418m SHA-256=d968a61d41cf0367478c16e2f743df5434b8674c73e9c4401ab37fd8c9948771, kernels=Avx2, FMA=True
+workspace_bytes=4194304 operation_state_bytes=83886080
+  encoder-embedding-position elements=6144 max_abs=0 native_sha256=8f9fafec403c48e5bf331b25b0b560ccd7239c7ffd231f019e49e5a4f5c02ec2
+  encoder-layer0 elements=6144 max_abs=1.52587891E-05 native_sha256=e4067e9f2121e063c8546487d5c70e51915b9b7f80d4a4a5fc54ed38e5025edc
+  encoder-final elements=6144 max_abs=1.90734863E-06 native_sha256=7ace7fe4937702305a4d2b388ef3e30158b28ba24ef81b944ed38a07894e0af5
+  decoder-first-layer0-self-k elements=1024 max_abs=4.76837158E-07 native_sha256=7c6407fa0787b824391510e34d6d933b335c2619900dbd4430fd6cc258ffa2d9
+  decoder-first-layer0-self-v elements=1024 max_abs=9.53674316E-07 native_sha256=24831378e15e9489429228eabd3bd66a3afa934fe4cfa32e0aa532979c39748f
+  decoder-first-layer0-cross-k elements=6144 max_abs=1.96695328E-06 native_sha256=e521ce5bc2079ab7f7e7d81b899a1354e6f8893bb6537420e95a669fb99f3b63
+  decoder-first-layer0-cross-v elements=6144 max_abs=1.43051147E-06 native_sha256=2c42185f7615d5f05d067fa5ef438cc63df9baaf38a316976b4fe4b1f6d4a4e2
+  decoder-first-layer11-self-k elements=1024 max_abs=9.53674316E-07 native_sha256=efc30aa29eec6359886542d84d111c19dec696840db240dc98a0150379c4e9ef
+  decoder-first-layer11-self-v elements=1024 max_abs=6.55651093E-07 native_sha256=7790aceebf4cb105059b06e34d5e300f9d0035a563b8c4cd72a524eac664ef97
+  decoder-first-layer11-cross-k elements=6144 max_abs=2.14576721E-06 native_sha256=0b1d72a57f55be211a60712f85de4674e9e828d4831210b15a602a3338b9f7e1
+  decoder-first-layer11-cross-v elements=6144 max_abs=2.8014183E-06 native_sha256=12f71b8c742c7f4512cec10cd20029d56075258f4aedbf14849b34eb176eeae0
+  decoder-first-hidden elements=1024 max_abs=1.90734863E-06 native_sha256=171dfcc9f0585a7de0c3ca9ed4007ce5ae1fed753b55f751c78f451b1502ae86
+  decoder-first-logits elements=128112 max_abs=2.50339508E-06 native_sha256=d34fe4c5b3600a1e128048d571c77eff53c4683d61aac383418f3d01dec2c8cc
+  decoder-second-layer0-self-k elements=2048 max_abs=1.1920929E-06 native_sha256=06e84b742d93a53f4deb5ee79c654301460affdf8527a99f2742e9a380e4824d
+  decoder-second-layer0-self-v elements=2048 max_abs=9.53674316E-07 native_sha256=5ebc5edc4733c1121df4c67fc31b5c31c6a58b7aebf3e97c7d049a4ee9d7a3c2
+  decoder-second-layer11-self-k elements=2048 max_abs=1.66893005E-06 native_sha256=767e4aa917f72f71c4a6c8ac23f51eb4e78c24396f43d52767c00a22f72c3149
+  decoder-second-layer11-self-v elements=2048 max_abs=1.11758709E-06 native_sha256=db6421433242526818b0aec84b6d0faec332a8b1200badad203e8ee43324acd8
+  decoder-second-logits elements=128112 max_abs=3.33786011E-06 native_sha256=79bae169fe630203565f394495f41ce47dcfda406e42acd4402cf5554c0a5cf7
+  native cached vs frozen full prefix max_abs=4.05311584E-06
+  decoder-second-full-prefix-logits elements=128112 max_abs=4.05311584E-06 native_sha256=79bae169fe630203565f394495f41ce47dcfda406e42acd4402cf5554c0a5cf7
+  native cached vs native full prefix max_abs=0
+PASS m2m100-418m checkpoints=19 ids=[2,128102,22,3051,4,7052,30,2] text=好,世界!
+PASS dedicated-thread and thread-pool caller contexts, custom scheduler, sync/async join, factory failure cleanup and Core operation shutdown guard
+PASS both public token views resist mutation and survive disposal of all owners
+PASS m2m100-418m maxNewTokens=1,2 and zero final reserved bytes
+Loaded small100 SHA-256=e98a0e0faa43836a6fe97b90fe17e4135b9f15d60c7c08275cf4e456ac073a3d, kernels=Avx2, FMA=True
+workspace_bytes=4194304 operation_state_bytes=46137344
+  encoder-embedding-position elements=6144 max_abs=0 native_sha256=1a47cbbc3c1ee39c27ea50a8e314fadbd66762519cdb9e2ee959e6a1001ac89f
+  encoder-layer0 elements=6144 max_abs=0.000244140625 native_sha256=d8e56efa9a51af4a736375f715fde963e037c800ae09699c17b4a4dd65e09a43
+  encoder-final elements=6144 max_abs=5.96046448E-07 native_sha256=f56c2cb56c267b3c3b0d91ab07432fb2abf49af8edaa3d8912d6ca55b6ce9503
+  decoder-first-layer0-self-k elements=1024 max_abs=3.57627869E-07 native_sha256=e6459c4b599a279ed5847742b0689da87fe76043b5011b908c0a028d7b2b8ac7
+  decoder-first-layer0-self-v elements=1024 max_abs=2.68220901E-07 native_sha256=fcfa02e5802ecfe059336743897e0f146c29b23ec6dfa76bb3c985dc1a8cfd7a
+  decoder-first-layer0-cross-k elements=6144 max_abs=2.62260437E-06 native_sha256=1e6133669e415672cf0c8a0691bd3529e12ea6e756a96450be093f56d4b4b63b
+  decoder-first-layer0-cross-v elements=6144 max_abs=1.43051147E-06 native_sha256=f85f576ab7af9ac04943b82f1a9339cf1b2aa535c0bb193fe816d461234495a6
+  decoder-first-layer2-self-k elements=1024 max_abs=4.76837158E-07 native_sha256=e1b3841ce7aaf0ec95d40bbaf5a6a95ebf2c61c74c44f64571c0bba7fca6e9e7
+  decoder-first-layer2-self-v elements=1024 max_abs=4.76837158E-07 native_sha256=78d51c9f4c9bea70108634ccc82e12eee8957bff6b81f508282ac0746677115b
+  decoder-first-layer2-cross-k elements=6144 max_abs=1.95205212E-06 native_sha256=e424485ecc62921db99b826122cbadcd6dbcc81d02cf6e5716e329d06f2154da
+  decoder-first-layer2-cross-v elements=6144 max_abs=3.57627869E-06 native_sha256=e695bc79e880bb855698b17d5c5dd1c03dc2aea40f92a8d58ef79f43f59ac082
+  decoder-first-hidden elements=1024 max_abs=2.38418579E-05 native_sha256=e1f35c648176d0bb146d42ab2939e4445f6778d6c332382a8ca35128fcf13b75
+  decoder-first-logits elements=128112 max_abs=2.28881836E-05 native_sha256=b9acf83c531fc9078ce2b268cd112df63181cc153e7bee360e3fc27eae957c39
+  decoder-second-layer0-self-k elements=2048 max_abs=9.53674316E-07 native_sha256=fa2a94ed749e2827270837de5d723a9d25c4d99e758353a09f6edef53477f861
+  decoder-second-layer0-self-v elements=2048 max_abs=3.57627869E-07 native_sha256=07cada478d062f63628174071536c2fc2a6b67e6686099e72e8c1e5ed251dd6e
+  decoder-second-layer2-self-k elements=2048 max_abs=1.49011612E-06 native_sha256=beaf4188f50849c9ecb15bf7d8c9d320e0ef5eaae0c4310d5d97710ab2da5613
+  decoder-second-layer2-self-v elements=2048 max_abs=1.78813934E-06 native_sha256=2f0c17f250ea08e31d704d0cbcaa1fb1935e889f11bdfc82bc4898e1eceeb29e
+  decoder-second-logits elements=128112 max_abs=2.67028809E-05 native_sha256=a4f417bfaf9335419d73e25604760067e85f4d21e370e95c0e219ff95f74f053
+  native cached vs frozen full prefix max_abs=3.05175781E-05
+  decoder-second-full-prefix-logits elements=128112 max_abs=3.05175781E-05 native_sha256=a4f417bfaf9335419d73e25604760067e85f4d21e370e95c0e219ff95f74f053
+  native cached vs native full prefix max_abs=0
+PASS small100 checkpoints=19 ids=[2,22,11961,3051,4,7052,30,2] text=您好,世界!
+PASS dedicated-thread and thread-pool caller contexts, custom scheduler, sync/async join, factory failure cleanup and Core operation shutdown guard
+PASS both public token views resist mutation and survive disposal of all owners
+PASS small100 maxNewTokens=1,2 and zero final reserved bytes

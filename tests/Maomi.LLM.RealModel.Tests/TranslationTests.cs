@@ -119,6 +119,8 @@ internal static class TranslationTests
             Require(loader.Budget.ReservedBytes == 0, "Source rejection leaked reservation."); loader.CpuScheduler.Dispose();
             context.Output.WriteLine($"PASS translation source rejected without claiming inference support: {source}");
         }
+        CheckPackedDecoder(context, manifest.RootElement.GetProperty("precisions").GetProperty("f16"));
+        CheckBatchedVocabulary(context).GetAwaiter().GetResult();
         CorruptTokenizerBlobs(context);
         // The former failure budget now admits Q8 with the smaller scratch.
         var compact = ModuleComposition.CreateLoader(new() { MaxControlledBytes = 160L * 1024 * 1024 });
@@ -144,6 +146,74 @@ internal static class TranslationTests
         }
         Require(boundedLoader.Budget.ReservedBytes == 0, "Budget rejection/unload leak."); boundedLoader.CpuScheduler.Dispose();
     }
+    private static async Task CheckBatchedVocabulary(RealAssetContext context)
+    {
+        var loader = new ModelLoader(new() { MaxControlledBytes = 1L << 30, MaxCpuConcurrency = 2 },
+            adapters: new Maomi.LLM.Runtime.Extensibility.ModelAdapterRegistry(MarianTranslationRuntime.BatchedAdapter));
+        using var scheduler = loader.CpuScheduler;
+        foreach (string layout in new[] { "f16", "q8_0", "f32" })
+        {
+            string path = context.Model($"opus-mt-en-zh/gguf/maomi-marian-en-zh-{layout}.gguf");
+            using var model = loader.Load(path);
+            var profile = (MarianProfile)model.Descriptor.ValidatedProfile!;
+            Require(profile.BatchVocabulary == (layout == "f32" && model.Kernels.Mode == CpuKernelMode.Avx2),
+                "Batched vocabulary enabled on an unsupported layout.");
+            using var direct = model.CreateMarianTranslationSession();
+            Require(direct.Run("Hello, world!").TokenIds.SequenceEqual(new[] { 65000, 8, 4402, 2072, 873, 13356, 0 }),
+                "Batched adapter single-sentence fallback.");
+            if (layout != "f32") continue;
+
+            string[] texts =
+            [
+                "The server uses TCP port 8080.", "Please do not delete the backup.", "Check the invoice again.",
+                "Wait for all connections to close before shutting down the server.",
+                "Keep the original settings when you restart the computer.", "Hello, world!",
+                "Have you ever been to Canada?", "The train will arrive at 19:40 on Friday."
+            ];
+            var baseline = texts.Select(text => direct.Run(text)).ToArray();
+            await using var runtime = model.CreateInferenceRuntime(new() { WorkerCount = 2, MaxQueuedTasks = 16 });
+            var sessions = texts.Select((_, i) => runtime.CreateMarianTranslationSession(model,
+                new() { MaxProjectionThreads = 1, MaxNewTokens = i == 7 ? 2 : 160 })).ToArray();
+            var tasks = sessions.Select((session, i) => session.Submit(i == 0
+                ? string.Join(" ", Enumerable.Repeat(texts[0], 10)) : texts[i],
+                new() { Streaming = i is 0 or 1 })).ToArray();
+            var streamed = new List<int>();
+            var reader = Task.Run(async () =>
+            {
+                await foreach (var item in tasks[1].Events)
+                    if (!item.IsTerminal && int.TryParse(item.Delta, out int token)) streamed.Add(token);
+            });
+            await foreach (var item in tasks[0].Events)
+            {
+                if (!item.IsTerminal && int.TryParse(item.Delta, out _)) tasks[0].Cancel();
+            }
+            var completed = await Task.WhenAll(tasks.Select(task => task.Completion)).WaitAsync(TimeSpan.FromSeconds(60));
+            await reader;
+            Require(completed[0].Status == InferenceTaskStatus.Cancelled && completed[0].Output is null &&
+                sessions[0].Snapshot.CachedTokenCount == 0, "Cancelled row retained output or KV.");
+            for (int i = 1; i < 7; i++)
+            {
+                var output = completed[i].Output;
+                Require(completed[i].Status == InferenceTaskStatus.Completed && output is not null &&
+                    output.TokenIds.SequenceEqual(baseline[i].TokenIds) && output.Text == baseline[i].Text,
+                    $"Sibling row {i} changed during cancellation.");
+            }
+            Require(streamed.SequenceEqual(baseline[1].GeneratedTokenIds), "Batched stream mixed or lost IDs.");
+            Require(completed[7].Output is { ReachedTokenLimit: true, GeneratedTokenCount: 2 } limited &&
+                limited.GeneratedTokenIds[^1] == 0, "Forced EOS in batched row.");
+            var retry = await sessions[0].Submit(texts[0]).Completion;
+            Require(retry.Output is { } restored && restored.TokenIds.SequenceEqual(baseline[0].TokenIds),
+                "Retry after grouped cancellation.");
+            var timeout = await sessions[0].Submit(texts[1], new() { Timeout = TimeSpan.Zero }).Completion;
+            Require(timeout.Status == InferenceTaskStatus.TimedOut && sessions[0].Snapshot.CachedTokenCount == 0,
+                "Timeout rollback in batched session.");
+            foreach (var session in sessions) await session.DisposeAsync();
+        }
+        Require(loader.Budget.ReservedBytes == 0 && loader.Budget.ActiveSessions == 0 &&
+            scheduler.ActiveCompute == 0 && scheduler.HighWaterCompute <= 2, "Batched admission or unload leaked resources.");
+        context.Output.WriteLine("PASS Marian batched vocabulary: layout fallback, 8 sessions, mixed lengths, streamed IDs, cancellation, EOS, timeout, retry, unload");
+    }
+
     private static void CheckMarianQ8(RealAssetContext context)
     {
         var random = new Random(812);
@@ -253,6 +323,26 @@ internal static class TranslationTests
         public void Checkpoint(MarianTranslationCheckpoint checkpoint, int computedTokens) => Visit(checkpoint.ToString());
         public void Dispose() { Entered.Dispose(); Release.Dispose(); }
     }
+    private static void CheckPackedDecoder(RealAssetContext context, JsonElement fixture)
+    {
+        var loader = new ModelLoader(new() { MaxControlledBytes = 512L << 20, MaxCpuConcurrency = 2 },
+            adapters: new Maomi.LLM.Runtime.Extensibility.ModelAdapterRegistry(MarianTranslationRuntime.PackedAdapter));
+        using var scheduler = loader.CpuScheduler;
+        using (var model = loader.Load(context.Model("opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf")))
+        {
+            var profile = (MarianProfile)model.Descriptor.ValidatedProfile!;
+            Require(profile.PackDecoder == (model.Kernels.Mode == CpuKernelMode.Avx2 && model.Kernels.UsesFma),
+                "Marian compact CPU policy.");
+            var trace = new Trace(context, "f16", fixture);
+            using var session = MarianTranslationSession.Create(model, new(), trace);
+            var result = session.Run("Hello, world!");
+            Require(trace.Checked == 7 && result.TokenIds.SequenceEqual(new[] { 65000, 8, 4402, 2072, 873, 13356, 0 }),
+                "Marian compact prefix and logits.");
+            context.Output.WriteLine($"PASS Marian F16 packed={profile.PackDecoder}, seven checkpoints and complete greedy IDs");
+        }
+        Require(loader.Budget.ReservedBytes == 0 && scheduler.ActiveCompute == 0, "Marian compact release.");
+    }
+
     private static void CorruptTokenizerBlobs(RealAssetContext context)
     {
         string source = context.Model("opus-mt-en-zh/gguf/maomi-marian-en-zh-q8_0.gguf");

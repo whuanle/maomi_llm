@@ -131,7 +131,7 @@ public sealed partial class IndexTranslateTranslationProgram : InferenceProgram<
                     for (int i = 0; i < encoded.PromptIds.Length; i++)
                         model.Forward(encoded.PromptIds.AsSpan(i, 1), i, tracePrefix: i == encoded.PromptIds.Length - 1 ? "incremental" : null);
                 }
-                else model.Forward(encoded.PromptIds, 0, tracePrefix: "prefill");
+                else model.Prefill(encoded);
                 _stage = Stage.Decoder;
             }
             else

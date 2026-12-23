@@ -1,0 +1,14 @@
+PASS Marian Q8 projection parity, allocation and guards on 14 AVX2 shapes/modes plus fallback
+PASS translation all 224679 independent SentencePiece normalization rules and 168 detokenizer outputs
+PASS translation f32/Scalar: 66 tokenizer goldens, 6 numeric tensors, cached sequence, cancellation/reuse/lifetime; max numeric error=1.71661E-05
+PASS translation f32/Auto: 66 tokenizer goldens, 6 numeric tensors, cached sequence, cancellation/reuse/lifetime; max numeric error=1.71661E-05
+PASS translation f16/Scalar: 66 tokenizer goldens, 6 numeric tensors, cached sequence, cancellation/reuse/lifetime; max numeric error=1.71661E-05
+PASS translation f16/Auto: 66 tokenizer goldens, 6 numeric tensors, cached sequence, cancellation/reuse/lifetime; max numeric error=1.71661E-05
+PASS translation q8_0/Scalar: 66 tokenizer goldens, 6 numeric tensors, cached sequence, cancellation/reuse/lifetime; max numeric error=2.47955E-05
+PASS translation q8_0/Auto: 66 tokenizer goldens, 6 numeric tensors, cached sequence, cancellation/reuse/lifetime; max numeric error=2.47955E-05
+PASS translation source rejected without claiming inference support: opus-mt-en-zh/pytorch_model.bin
+PASS translation source rejected without claiming inference support: nllb-200-distilled-600m/pytorch_model.bin
+PASS translation source rejected without claiming inference support: hy-mt2-1.8b/model.safetensors
+PASS Marian F16 packed=True, seven checkpoints and complete greedy IDs
+PASS Marian batched vocabulary: layout fallback, 8 sessions, mixed lengths, streamed IDs, cancellation, EOS, timeout, retry, unload
+PASS translation all 13 tokenizer tensor corruptions rejected before constant construction

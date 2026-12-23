@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels;
 using Maomi.LLM.Runtime.Kernels.Scalar;
-using Maomi.LLM.Runtime.Models.Jev.JevOS;
 using Maomi.LLM.Runtime.Models.Translation;
 
 static partial class Suite
@@ -15,7 +14,7 @@ static partial class Suite
         {
             BinaryPrimitives.WriteUInt16LittleEndian(encoded, (ushort)i);
             float expectedScale = (float)BitConverter.UInt16BitsToHalf((ushort)i);
-            float scale = JevOsQuant.Scale(encoded);
+            float scale = TranslationQuant.Scale(encoded);
             Check.True(BitConverter.SingleToInt32Bits(expectedScale) == BitConverter.SingleToInt32Bits(scale) ||
                 (float.IsNaN(scale) && float.IsNaN(expectedScale)), "all Half scales");
         }
@@ -27,10 +26,11 @@ static partial class Suite
         foreach (uint type in new uint[] { 8, 12, 14 })
         foreach (var (width, rows, columns) in new[] { (1536, 1, 705), (1536, 1, 706), (2048, 1, 5), (6144, 1, 7), (1536, 60, 17),
             (2048, 129, 19), (1536, 3, 230), (2048, 1, 514), (6144, 1, 194),
-            (2048, 2, 258), (6144, 3, 66), (2048, 5, 128), (6144, 61, 10), (6144, 513, 6),
+            (2048, 2, 258), (6144, 3, 66), (6144, 2, 342), (2048, 3, 686), (1536, 2, 1370),
+            (2048, 5, 128), (6144, 61, 10), (6144, 513, 6),
             (1536, 332, 17), (2048, 381, 10), (6144, 384, 9) })
         {
-            int bytes = JevOsQuant.RowBytes(type, width);
+            int bytes = TranslationQuant.RowBytes(type, width);
             var packed = new byte[bytes * columns];
             rng.NextBytes(packed);
             for (int i = 0; i < packed.Length; i += type == 8 ? 34 : type == 14 ? 210 : 144)
@@ -41,7 +41,7 @@ static partial class Suite
                     BinaryPrimitives.WriteHalfLittleEndian(packed.AsSpan(i + 2), (Half)rng.NextSingle());
             }
             var decoded = new float[width * columns];
-            JevOsQuant.Decode(scalar, type, packed, decoded, default);
+            TranslationQuant.Decode(scalar, type, packed, decoded, default);
             var x = new float[width * rows];
             for (int i = 0; i < x.Length; i++) x[i] = rng.NextSingle() - .5f;
             foreach (var cpu in new[] { normal, noFma, scalar })
@@ -84,7 +84,7 @@ static partial class Suite
         {
             var projection = new QuantProjection(scheduler, 4, cpu, type);
             var pair = new QuantizedGate(scheduler, 4, projection, type);
-            int bytes = JevOsQuant.RowBytes(type, width) * columns;
+            int bytes = TranslationQuant.RowBytes(type, width) * columns;
             var packed = new byte[2 * bytes];
             rng.NextBytes(packed);
             for (int i = 0; i < packed.Length; i += type == 8 ? 34 : 144)

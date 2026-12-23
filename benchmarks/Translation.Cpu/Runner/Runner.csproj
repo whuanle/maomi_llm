@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <DefineConstants Condition="'$(PackedM2M)' == 'true'">$(DefineConstants);PACKED_M2M</DefineConstants>
+    <DefineConstants Condition="'$(PackedMarian)' == 'true'">$(DefineConstants);PACKED_MARIAN</DefineConstants>
+    <DefineConstants Condition="'$(BatchedMarian)' == 'true'">$(DefineConstants);BATCHED_MARIAN</DefineConstants>
+    <IsPackable>false</IsPackable>
+    <IsAotCompatible>false</IsAotCompatible>
+    <SourceRootDir Condition="'$(SourceRootDir)' == ''">../../../src</SourceRootDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(SourceRootDir)/Maomi.LLM.Runtime.Translation.*/*.csproj" />
+  </ItemGroup>
+</Project>

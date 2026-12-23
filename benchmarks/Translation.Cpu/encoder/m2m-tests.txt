@@ -1,0 +1,2 @@
+PASS FP32 odd column count, FMA policy, saturated scheduler and guard columns
+PASS compact decoder bit parity, signed zeros, tails, lossy fallback and cancellation

@@ -10,7 +10,9 @@ internal sealed class MarianConstants : LoadedModelConstants
 {
     private MarianTokenizer? _tokenizer;
     internal MarianTokenizer Tokenizer => _tokenizer ?? throw new ObjectDisposedException(nameof(MarianConstants));
-    internal MarianConstants(ModelLoadContext context, CancellationToken ct)
+    internal ushort[]?[]? Packed { get; private set; }
+    internal MarianVocabularyBatch? Vocabulary { get; private set; }
+    internal MarianConstants(ModelLoadContext context, CancellationToken ct, MarianProfile profile)
     {
         byte[][] blobs = new byte[13][];
         foreach (int slot in new[] { 0, 1, 2, 3, 4, 5, 6, 12 })
@@ -20,8 +22,15 @@ internal sealed class MarianConstants : LoadedModelConstants
             byte[] data = new byte[length]; context.WithTensorBytes(slot, 0, length, static (s, d) => s.CopyTo(d), data); blobs[slot] = data;
         }
         _tokenizer = new(blobs, ct);
+        if (profile.PackDecoder) Packed = MarianPackedWeights.Pack(profile, context, ct);
+        if (profile.BatchVocabulary) Vocabulary = new MarianVocabularyBatch();
     }
-    public override void Dispose() => _tokenizer = null;
+    public override void Dispose()
+    {
+        _tokenizer = null;
+        Packed = null;
+        Vocabulary = null;
+    }
 }
 
 internal sealed partial class MarianTokenizer

@@ -7,6 +7,7 @@ namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
 internal sealed class M2M100Constants : LoadedModelConstants
 {
     private float[]? _positions;
+    internal ushort[]?[]? Packed { get; private set; }
     private M2M100Tokenizer? _tokenizer;
 
     internal M2M100Tokenizer Tokenizer => _tokenizer ?? throw new ObjectDisposedException(nameof(M2M100Constants));
@@ -15,6 +16,7 @@ internal sealed class M2M100Constants : LoadedModelConstants
     internal M2M100Constants(M2M100Profile profile, ModelLoadContext context, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        if (profile.PackDecoder) Packed = M2M100PackedProjection.Pack(profile, context, ct);
         var positions = new float[M2M100Profile.PositionRows * M2M100Profile.HiddenSize];
         if (profile.IsOriginal)
         {
@@ -73,5 +75,6 @@ internal sealed class M2M100Constants : LoadedModelConstants
     {
         _tokenizer = null;
         _positions = null;
+        Packed = null;
     }
 }

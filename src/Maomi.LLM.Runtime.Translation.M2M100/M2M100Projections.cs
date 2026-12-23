@@ -55,6 +55,11 @@ internal readonly ref partial struct M2M100Model
 
     private void Multiply(int slot, ReadOnlySpan<float> input, Span<float> output, int rows)
     {
+        if (rows == 1 && packed is not null && constants.Packed?[slot] is { } compact)
+        {
+            packed.Project(compact, input, output, ct);
+            return;
+        }
         int inputWidth = input.Length / rows, outputWidth = output.Length / rows;
         context.WithTensorBytes(slot, 0, checked(inputWidth * outputWidth * sizeof(float)), static (bytes, s) =>
         {

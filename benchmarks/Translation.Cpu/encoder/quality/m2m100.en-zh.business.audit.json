@@ -1,0 +1,105 @@
+{
+  "corpus": "business.en-zh.jsonl",
+  "corpusSha256": "2cd30b905ae38095a40170f7280344a6e730e57684a219a83cda11036dc79385",
+  "scores": [
+    {
+      "report": "m2m100.en-zh.business.base.json",
+      "sha256": "defcc7d8e44f6b898fe6d998ae670900aa6dce20cd474670184d7af5cf15edde",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 32.90431237200492,
+      "chrf": 42.45401849273247,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.07.en-zh": [
+          "git status"
+        ],
+        "business.09.en-zh": [
+          "{name}",
+          "{{order_id}}"
+        ],
+        "business.12.en-zh": [
+          "2025-08-17",
+          "4.2"
+        ],
+        "business.13.en-zh": [
+          "8.5%"
+        ],
+        "business.15.en-zh": [
+          "\n"
+        ],
+        "business.16.en-zh": [
+          "19:40"
+        ]
+      },
+      "reviewFlags": {
+        "business.12.en-zh": [
+          "digits"
+        ],
+        "business.13.en-zh": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "m2m100.en-zh.business.check.json",
+      "sha256": "d226f9b46697d187f71e9f946f26ff9dd5c3a8073c65df5a9e0f1d7978875aa4",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 32.90431237200492,
+      "chrf": 42.45401849273247,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.07.en-zh": [
+          "git status"
+        ],
+        "business.09.en-zh": [
+          "{name}",
+          "{{order_id}}"
+        ],
+        "business.12.en-zh": [
+          "2025-08-17",
+          "4.2"
+        ],
+        "business.13.en-zh": [
+          "8.5%"
+        ],
+        "business.15.en-zh": [
+          "\n"
+        ],
+        "business.16.en-zh": [
+          "19:40"
+        ]
+      },
+      "reviewFlags": {
+        "business.12.en-zh": [
+          "digits"
+        ],
+        "business.13.en-zh": [
+          "digits"
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "m2m100.en-zh.business.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_sourceIds": 20
+      },
+      "matchingRows": 20,
+      "mismatches": []
+    }
+  ]
+}

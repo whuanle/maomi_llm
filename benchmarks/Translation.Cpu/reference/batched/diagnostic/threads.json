@@ -1,0 +1,46 @@
+[
+  {
+    "split": "devtest",
+    "standard": "en-zh.batch8.w1x4.r0.json",
+    "diagnostic": "en-zh.batch8.w1x2.r0.json",
+    "sameBatchMembers": true,
+    "standardHash": "8dc0c52c3ceced5085e2cc4c8adad02f015a33da88ad0f516dc40d99b12a936a",
+    "diagnosticHash": "a0ddb820308372c156fd2158fddfd83eed8beff1efe69b8b6c3c25706062d4a0",
+    "differences": {},
+    "matchingRows": 1012,
+    "mismatches": []
+  },
+  {
+    "split": "devtest",
+    "standard": "zh-en.batch8.w1x4.r0.json",
+    "diagnostic": "zh-en.batch8.w1x2.r0.json",
+    "sameBatchMembers": true,
+    "standardHash": "8971b82dfe9ea12518eeb6334eaa289cf223d5d41bb1d6bb3420fde6ac00510a",
+    "diagnosticHash": "c800d91e3ab7126e2ea09ec046820300ad62407fa32d5d32db35a3172b9bdb5c",
+    "differences": {},
+    "matchingRows": 1012,
+    "mismatches": []
+  },
+  {
+    "split": "dev",
+    "standard": "en-zh.batch8.w1x4.r0.json",
+    "diagnostic": "en-zh.batch8.w1x2.r0.json",
+    "sameBatchMembers": true,
+    "standardHash": "677ecb3252a25aa63f06e2c750787334a53923b35ca972652f2edbea3411eb59",
+    "diagnosticHash": "032a6dd4e4824d2d0dc6144eae6f72c6746a2ea6efef32697183a9682b296b5d",
+    "differences": {},
+    "matchingRows": 100,
+    "mismatches": []
+  },
+  {
+    "split": "dev",
+    "standard": "zh-en.batch8.w1x4.r0.json",
+    "diagnostic": "zh-en.batch8.w1x2.r0.json",
+    "sameBatchMembers": true,
+    "standardHash": "8e0a4b1792d0e7035d015c669525d577227cae78d889110cd26357009992576d",
+    "diagnosticHash": "9e50b2b63d7c7759e8bffff508ac17b1c7d5d7a03015ad9377207961c596b014",
+    "differences": {},
+    "matchingRows": 100,
+    "mismatches": []
+  }
+]

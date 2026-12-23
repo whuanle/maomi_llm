@@ -1,0 +1,920 @@
+{
+  "before": {
+    "f32": {
+      "tokenize": {
+        "calls": 8,
+        "ms": 3.1172,
+        "cpu_ms": 0.0,
+        "allocation": 1507552,
+        "percent": 0.536
+      },
+      "encoder": {
+        "calls": 8,
+        "ms": 59.8759,
+        "cpu_ms": 62.5,
+        "allocation": 0,
+        "percent": 10.287,
+        "weight_read_bytes": 603979776,
+        "projection_write_bytes": 6635520
+      },
+      "cross": {
+        "calls": 8,
+        "ms": 8.9452,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 1.537,
+        "weight_read_bytes": 100663296,
+        "projection_write_bytes": 1474560
+      },
+      "first": {
+        "calls": 8,
+        "ms": 30.2277,
+        "cpu_ms": 62.5,
+        "allocation": 3140672,
+        "percent": 5.193,
+        "weight_read_bytes": 704643072,
+        "projection_write_bytes": 1081344
+      },
+      "vocabulary": {
+        "calls": 60,
+        "ms": 275.9931,
+        "cpu_ms": 328.125,
+        "allocation": 0,
+        "percent": 47.416,
+        "weight_read_bytes": 7987322880,
+        "projection_write_bytes": 15600240
+      },
+      "select": {
+        "calls": 60,
+        "ms": 3.7328,
+        "cpu_ms": 0.0,
+        "allocation": 34056,
+        "percent": 0.641
+      },
+      "later": {
+        "calls": 52,
+        "ms": 199.7828,
+        "cpu_ms": 218.75,
+        "allocation": 0,
+        "percent": 34.323,
+        "weight_read_bytes": 4580179968,
+        "projection_write_bytes": 7028736
+      },
+      "publish": {
+        "calls": 8,
+        "ms": 0.0383,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.007
+      },
+      "return": {
+        "calls": 8,
+        "ms": 0.3542,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.061
+      }
+    },
+    "f16": {
+      "tokenize": {
+        "calls": 8,
+        "ms": 0.6777,
+        "cpu_ms": 0.0,
+        "allocation": 1507544,
+        "percent": 0.09
+      },
+      "encoder": {
+        "calls": 8,
+        "ms": 155.4815,
+        "cpu_ms": 156.25,
+        "allocation": 8200,
+        "percent": 20.549,
+        "weight_read_bytes": 301989888,
+        "projection_write_bytes": 6635520
+      },
+      "cross": {
+        "calls": 8,
+        "ms": 27.4223,
+        "cpu_ms": 46.875,
+        "allocation": 0,
+        "percent": 3.624,
+        "weight_read_bytes": 50331648,
+        "projection_write_bytes": 1474560
+      },
+      "first": {
+        "calls": 8,
+        "ms": 38.1131,
+        "cpu_ms": 78.125,
+        "allocation": 3146240,
+        "percent": 5.037,
+        "weight_read_bytes": 352321536,
+        "projection_write_bytes": 1081344
+      },
+      "vocabulary": {
+        "calls": 60,
+        "ms": 294.0168,
+        "cpu_ms": 390.625,
+        "allocation": 0,
+        "percent": 38.859,
+        "weight_read_bytes": 3993661440,
+        "projection_write_bytes": 15600240
+      },
+      "select": {
+        "calls": 60,
+        "ms": 3.3545,
+        "cpu_ms": 15.625,
+        "allocation": 32800,
+        "percent": 0.443
+      },
+      "later": {
+        "calls": 52,
+        "ms": 237.1808,
+        "cpu_ms": 250.0,
+        "allocation": 0,
+        "percent": 31.347,
+        "weight_read_bytes": 2290089984,
+        "projection_write_bytes": 7028736
+      },
+      "publish": {
+        "calls": 8,
+        "ms": 0.0429,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.006
+      },
+      "return": {
+        "calls": 8,
+        "ms": 0.3313,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.044
+      }
+    },
+    "q8_0": {
+      "tokenize": {
+        "calls": 8,
+        "ms": 0.6048,
+        "cpu_ms": 0.0,
+        "allocation": 1507536,
+        "percent": 0.133
+      },
+      "encoder": {
+        "calls": 8,
+        "ms": 46.1723,
+        "cpu_ms": 31.25,
+        "allocation": 0,
+        "percent": 10.122,
+        "weight_read_bytes": 160432128,
+        "projection_write_bytes": 6635520
+      },
+      "cross": {
+        "calls": 8,
+        "ms": 6.3548,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 1.393,
+        "weight_read_bytes": 26738688,
+        "projection_write_bytes": 1474560
+      },
+      "first": {
+        "calls": 8,
+        "ms": 26.4924,
+        "cpu_ms": 15.625,
+        "allocation": 3140960,
+        "percent": 5.808,
+        "weight_read_bytes": 187170816,
+        "projection_write_bytes": 1081344
+      },
+      "vocabulary": {
+        "calls": 60,
+        "ms": 179.7776,
+        "cpu_ms": 203.125,
+        "allocation": 0,
+        "percent": 39.411,
+        "weight_read_bytes": 2121632640,
+        "projection_write_bytes": 15600240
+      },
+      "select": {
+        "calls": 60,
+        "ms": 2.5962,
+        "cpu_ms": 15.625,
+        "allocation": 25760,
+        "percent": 0.569
+      },
+      "later": {
+        "calls": 52,
+        "ms": 193.7682,
+        "cpu_ms": 218.75,
+        "allocation": 0,
+        "percent": 42.478,
+        "weight_read_bytes": 1216610304,
+        "projection_write_bytes": 7028736
+      },
+      "publish": {
+        "calls": 8,
+        "ms": 0.0401,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.009
+      },
+      "return": {
+        "calls": 8,
+        "ms": 0.3531,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.077
+      }
+    },
+    "small100": {
+      "tokenize": {
+        "calls": 12,
+        "ms": 0.6551,
+        "cpu_ms": 0.0,
+        "allocation": 2384120,
+        "percent": 0.025
+      },
+      "encoder": {
+        "calls": 12,
+        "ms": 494.2884,
+        "cpu_ms": 531.25,
+        "allocation": 0,
+        "percent": 18.827,
+        "weight_read_bytes": 7247757312,
+        "projection_write_bytes": 42467328
+      },
+      "cross": {
+        "calls": 12,
+        "ms": 18.7586,
+        "cpu_ms": 31.25,
+        "allocation": 0,
+        "percent": 0.714,
+        "weight_read_bytes": 301989888,
+        "projection_write_bytes": 2359296
+      },
+      "first": {
+        "calls": 12,
+        "ms": 71.8819,
+        "cpu_ms": 46.875,
+        "allocation": 4702432,
+        "percent": 2.738,
+        "weight_read_bytes": 2113929216,
+        "projection_write_bytes": 1622016
+      },
+      "vocabulary": {
+        "calls": 98,
+        "ms": 1543.3219,
+        "cpu_ms": 1687.5,
+        "allocation": 0,
+        "percent": 58.783,
+        "weight_read_bytes": 51425181696,
+        "projection_write_bytes": 50219904
+      },
+      "select": {
+        "calls": 98,
+        "ms": 13.1395,
+        "cpu_ms": 0.0,
+        "allocation": 57400,
+        "percent": 0.5
+      },
+      "later": {
+        "calls": 86,
+        "ms": 481.2697,
+        "cpu_ms": 484.375,
+        "allocation": 0,
+        "percent": 18.331,
+        "weight_read_bytes": 15149826048,
+        "projection_write_bytes": 11624448
+      },
+      "publish": {
+        "calls": 12,
+        "ms": 0.1224,
+        "cpu_ms": 0.0,
+        "allocation": 8200,
+        "percent": 0.005
+      },
+      "return": {
+        "calls": 12,
+        "ms": 2.0033,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.076
+      }
+    },
+    "small100-raw": {
+      "tokenize": {
+        "calls": 12,
+        "ms": 0.4475,
+        "cpu_ms": 0.0,
+        "allocation": 2384184,
+        "percent": 0.017
+      },
+      "encoder": {
+        "calls": 12,
+        "ms": 505.3641,
+        "cpu_ms": 484.375,
+        "allocation": 0,
+        "percent": 19.028,
+        "weight_read_bytes": 7247757312,
+        "projection_write_bytes": 42467328
+      },
+      "cross": {
+        "calls": 12,
+        "ms": 19.3122,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.727,
+        "weight_read_bytes": 301989888,
+        "projection_write_bytes": 2359296
+      },
+      "first": {
+        "calls": 12,
+        "ms": 72.7718,
+        "cpu_ms": 78.125,
+        "allocation": 4705304,
+        "percent": 2.74,
+        "weight_read_bytes": 2113929216,
+        "projection_write_bytes": 1622016
+      },
+      "vocabulary": {
+        "calls": 98,
+        "ms": 1571.396,
+        "cpu_ms": 1640.625,
+        "allocation": 0,
+        "percent": 59.168,
+        "weight_read_bytes": 51425181696,
+        "projection_write_bytes": 50219904
+      },
+      "select": {
+        "calls": 98,
+        "ms": 10.7265,
+        "cpu_ms": 0.0,
+        "allocation": 44784,
+        "percent": 0.404
+      },
+      "later": {
+        "calls": 86,
+        "ms": 473.7465,
+        "cpu_ms": 437.5,
+        "allocation": 0,
+        "percent": 17.838,
+        "weight_read_bytes": 15149826048,
+        "projection_write_bytes": 11624448
+      },
+      "publish": {
+        "calls": 12,
+        "ms": 0.0751,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.003
+      },
+      "return": {
+        "calls": 12,
+        "ms": 1.9909,
+        "cpu_ms": 0.0,
+        "allocation": 8200,
+        "percent": 0.075
+      }
+    },
+    "m2m100-418m": {
+      "tokenize": {
+        "calls": 12,
+        "ms": 0.5693,
+        "cpu_ms": 0.0,
+        "allocation": 9462064,
+        "percent": 0.012
+      },
+      "encoder": {
+        "calls": 12,
+        "ms": 497.3357,
+        "cpu_ms": 500.0,
+        "allocation": 0,
+        "percent": 10.869,
+        "weight_read_bytes": 7247757312,
+        "projection_write_bytes": 42467328
+      },
+      "cross": {
+        "calls": 12,
+        "ms": 77.1954,
+        "cpu_ms": 93.75,
+        "allocation": 0,
+        "percent": 1.687,
+        "weight_read_bytes": 1207959552,
+        "projection_write_bytes": 9437184
+      },
+      "first": {
+        "calls": 12,
+        "ms": 274.6211,
+        "cpu_ms": 265.625,
+        "allocation": 18861072,
+        "percent": 6.002,
+        "weight_read_bytes": 8455716864,
+        "projection_write_bytes": 6488064
+      },
+      "forced": {
+        "calls": 12,
+        "ms": 0.3434,
+        "cpu_ms": 0.0,
+        "allocation": 22832,
+        "percent": 0.008
+      },
+      "later": {
+        "calls": 96,
+        "ms": 2140.9715,
+        "cpu_ms": 2125.0,
+        "allocation": 0,
+        "percent": 46.791,
+        "weight_read_bytes": 67645734912,
+        "projection_write_bytes": 51904512
+      },
+      "vocabulary": {
+        "calls": 96,
+        "ms": 1572.0129,
+        "cpu_ms": 1578.125,
+        "allocation": 0,
+        "percent": 34.357,
+        "weight_read_bytes": 50375688192,
+        "projection_write_bytes": 49195008
+      },
+      "select": {
+        "calls": 96,
+        "ms": 10.5146,
+        "cpu_ms": 0.0,
+        "allocation": 32800,
+        "percent": 0.23
+      },
+      "publish": {
+        "calls": 12,
+        "ms": 0.0994,
+        "cpu_ms": 0.0,
+        "allocation": 8200,
+        "percent": 0.002
+      },
+      "return": {
+        "calls": 12,
+        "ms": 1.9005,
+        "cpu_ms": 15.625,
+        "allocation": 0,
+        "percent": 0.042
+      }
+    }
+  },
+  "after": {
+    "f32": {
+      "tokenize": {
+        "calls": 8,
+        "ms": 3.6047,
+        "cpu_ms": 0.0,
+        "allocation": 1506120,
+        "percent": 0.431
+      },
+      "encoder": {
+        "calls": 8,
+        "ms": 67.1476,
+        "cpu_ms": 93.75,
+        "allocation": 0,
+        "percent": 8.023,
+        "weight_read_bytes": 603979776,
+        "projection_write_bytes": 6635520
+      },
+      "cross": {
+        "calls": 8,
+        "ms": 10.2356,
+        "cpu_ms": 15.625,
+        "allocation": 8200,
+        "percent": 1.223,
+        "weight_read_bytes": 100663296,
+        "projection_write_bytes": 1474560
+      },
+      "first": {
+        "calls": 8,
+        "ms": 43.4648,
+        "cpu_ms": 31.25,
+        "allocation": 3140672,
+        "percent": 5.193,
+        "weight_read_bytes": 704643072,
+        "projection_write_bytes": 1081344
+      },
+      "vocabulary": {
+        "calls": 60,
+        "ms": 435.1009,
+        "cpu_ms": 656.25,
+        "allocation": 8200,
+        "percent": 51.986,
+        "weight_read_bytes": 7987322880,
+        "projection_write_bytes": 15600240
+      },
+      "select": {
+        "calls": 60,
+        "ms": 4.9112,
+        "cpu_ms": 15.625,
+        "allocation": 24600,
+        "percent": 0.587
+      },
+      "later": {
+        "calls": 52,
+        "ms": 272.1199,
+        "cpu_ms": 125.0,
+        "allocation": 0,
+        "percent": 32.513,
+        "weight_read_bytes": 4580179968,
+        "projection_write_bytes": 7028736
+      },
+      "publish": {
+        "calls": 8,
+        "ms": 0.059,
+        "cpu_ms": 0.0,
+        "allocation": 8192,
+        "percent": 0.007
+      },
+      "return": {
+        "calls": 8,
+        "ms": 0.3144,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.038
+      }
+    },
+    "f16": {
+      "tokenize": {
+        "calls": 8,
+        "ms": 0.8496,
+        "cpu_ms": 0.0,
+        "allocation": 1523936,
+        "percent": 0.095
+      },
+      "encoder": {
+        "calls": 8,
+        "ms": 110.7294,
+        "cpu_ms": 93.75,
+        "allocation": 0,
+        "percent": 12.418,
+        "weight_read_bytes": 301989888,
+        "projection_write_bytes": 6635520
+      },
+      "cross": {
+        "calls": 8,
+        "ms": 16.0396,
+        "cpu_ms": 46.875,
+        "allocation": 0,
+        "percent": 1.799,
+        "weight_read_bytes": 50331648,
+        "projection_write_bytes": 1474560
+      },
+      "first": {
+        "calls": 8,
+        "ms": 59.0337,
+        "cpu_ms": 62.5,
+        "allocation": 3126056,
+        "percent": 6.62,
+        "weight_read_bytes": 352862208,
+        "projection_write_bytes": 1081344
+      },
+      "vocabulary": {
+        "calls": 60,
+        "ms": 362.2135,
+        "cpu_ms": 328.125,
+        "allocation": 8200,
+        "percent": 40.621,
+        "weight_read_bytes": 4001461440,
+        "projection_write_bytes": 15600240
+      },
+      "select": {
+        "calls": 60,
+        "ms": 3.1581,
+        "cpu_ms": 0.0,
+        "allocation": 24600,
+        "percent": 0.354
+      },
+      "later": {
+        "calls": 52,
+        "ms": 339.339,
+        "cpu_ms": 546.875,
+        "allocation": 0,
+        "percent": 38.055,
+        "weight_read_bytes": 2293604352,
+        "projection_write_bytes": 7028736
+      },
+      "publish": {
+        "calls": 8,
+        "ms": 0.0528,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.006
+      },
+      "return": {
+        "calls": 8,
+        "ms": 0.2812,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.032
+      }
+    },
+    "q8_0": {
+      "tokenize": {
+        "calls": 8,
+        "ms": 0.7063,
+        "cpu_ms": 0.0,
+        "allocation": 1491152,
+        "percent": 0.12
+      },
+      "encoder": {
+        "calls": 8,
+        "ms": 50.5857,
+        "cpu_ms": 46.875,
+        "allocation": 8168,
+        "percent": 8.587,
+        "weight_read_bytes": 160432128,
+        "projection_write_bytes": 6635520
+      },
+      "cross": {
+        "calls": 8,
+        "ms": 7.1625,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 1.216,
+        "weight_read_bytes": 26738688,
+        "projection_write_bytes": 1474560
+      },
+      "first": {
+        "calls": 8,
+        "ms": 40.5841,
+        "cpu_ms": 62.5,
+        "allocation": 3141752,
+        "percent": 6.889,
+        "weight_read_bytes": 187170816,
+        "projection_write_bytes": 1081344
+      },
+      "vocabulary": {
+        "calls": 60,
+        "ms": 240.2079,
+        "cpu_ms": 203.125,
+        "allocation": 0,
+        "percent": 40.774,
+        "weight_read_bytes": 2121632640,
+        "projection_write_bytes": 15600240
+      },
+      "select": {
+        "calls": 60,
+        "ms": 2.2385,
+        "cpu_ms": 0.0,
+        "allocation": 24600,
+        "percent": 0.38
+      },
+      "later": {
+        "calls": 52,
+        "ms": 247.3014,
+        "cpu_ms": 343.75,
+        "allocation": 0,
+        "percent": 41.978,
+        "weight_read_bytes": 1216610304,
+        "projection_write_bytes": 7028736
+      },
+      "publish": {
+        "calls": 8,
+        "ms": 0.0511,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.009
+      },
+      "return": {
+        "calls": 8,
+        "ms": 0.2811,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.048
+      }
+    },
+    "small100": {
+      "tokenize": {
+        "calls": 12,
+        "ms": 0.6145,
+        "cpu_ms": 0.0,
+        "allocation": 2392336,
+        "percent": 0.018
+      },
+      "encoder": {
+        "calls": 12,
+        "ms": 631.0569,
+        "cpu_ms": 671.875,
+        "allocation": 0,
+        "percent": 18.97,
+        "weight_read_bytes": 7247757312,
+        "projection_write_bytes": 42467328
+      },
+      "cross": {
+        "calls": 12,
+        "ms": 25.1878,
+        "cpu_ms": 15.625,
+        "allocation": 0,
+        "percent": 0.757,
+        "weight_read_bytes": 301989888,
+        "projection_write_bytes": 2359296
+      },
+      "first": {
+        "calls": 12,
+        "ms": 99.6089,
+        "cpu_ms": 109.375,
+        "allocation": 4693704,
+        "percent": 2.994,
+        "weight_read_bytes": 1057775616,
+        "projection_write_bytes": 1622016
+      },
+      "vocabulary": {
+        "calls": 98,
+        "ms": 1926.362,
+        "cpu_ms": 1937.5,
+        "allocation": 0,
+        "percent": 57.908,
+        "weight_read_bytes": 25737700800,
+        "projection_write_bytes": 50219904
+      },
+      "select": {
+        "calls": 98,
+        "ms": 13.5856,
+        "cpu_ms": 0.0,
+        "allocation": 49200,
+        "percent": 0.408
+      },
+      "later": {
+        "calls": 86,
+        "ms": 628.5649,
+        "cpu_ms": 718.75,
+        "allocation": 0,
+        "percent": 18.895,
+        "weight_read_bytes": 7580725248,
+        "projection_write_bytes": 11624448
+      },
+      "publish": {
+        "calls": 12,
+        "ms": 0.1875,
+        "cpu_ms": 15.625,
+        "allocation": 8200,
+        "percent": 0.006
+      },
+      "return": {
+        "calls": 12,
+        "ms": 1.4364,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.043
+      }
+    },
+    "small100-raw": {
+      "tokenize": {
+        "calls": 12,
+        "ms": 0.5142,
+        "cpu_ms": 0.0,
+        "allocation": 2392336,
+        "percent": 0.017
+      },
+      "encoder": {
+        "calls": 12,
+        "ms": 623.429,
+        "cpu_ms": 656.25,
+        "allocation": 0,
+        "percent": 20.354,
+        "weight_read_bytes": 7247757312,
+        "projection_write_bytes": 42467328
+      },
+      "cross": {
+        "calls": 12,
+        "ms": 24.4539,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.798,
+        "weight_read_bytes": 301989888,
+        "projection_write_bytes": 2359296
+      },
+      "first": {
+        "calls": 12,
+        "ms": 86.3107,
+        "cpu_ms": 140.625,
+        "allocation": 4701392,
+        "percent": 2.818,
+        "weight_read_bytes": 1057775616,
+        "projection_write_bytes": 1622016
+      },
+      "vocabulary": {
+        "calls": 98,
+        "ms": 1746.3475,
+        "cpu_ms": 1687.5,
+        "allocation": 0,
+        "percent": 57.017,
+        "weight_read_bytes": 25737700800,
+        "projection_write_bytes": 50219904
+      },
+      "select": {
+        "calls": 98,
+        "ms": 11.0758,
+        "cpu_ms": 15.625,
+        "allocation": 44784,
+        "percent": 0.362
+      },
+      "later": {
+        "calls": 86,
+        "ms": 569.1304,
+        "cpu_ms": 578.125,
+        "allocation": 0,
+        "percent": 18.582,
+        "weight_read_bytes": 7580725248,
+        "projection_write_bytes": 11624448
+      },
+      "publish": {
+        "calls": 12,
+        "ms": 0.0954,
+        "cpu_ms": 0.0,
+        "allocation": 8200,
+        "percent": 0.003
+      },
+      "return": {
+        "calls": 12,
+        "ms": 1.5019,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.049
+      }
+    },
+    "m2m100-418m": {
+      "tokenize": {
+        "calls": 12,
+        "ms": 0.6821,
+        "cpu_ms": 0.0,
+        "allocation": 9453872,
+        "percent": 0.013
+      },
+      "encoder": {
+        "calls": 12,
+        "ms": 649.6829,
+        "cpu_ms": 671.875,
+        "allocation": 0,
+        "percent": 12.238,
+        "weight_read_bytes": 7247757312,
+        "projection_write_bytes": 42467328
+      },
+      "cross": {
+        "calls": 12,
+        "ms": 101.9183,
+        "cpu_ms": 62.5,
+        "allocation": 0,
+        "percent": 1.92,
+        "weight_read_bytes": 1207959552,
+        "projection_write_bytes": 9437184
+      },
+      "first": {
+        "calls": 12,
+        "ms": 328.849,
+        "cpu_ms": 312.5,
+        "allocation": 18855112,
+        "percent": 6.195,
+        "weight_read_bytes": 4231102464,
+        "projection_write_bytes": 6488064
+      },
+      "forced": {
+        "calls": 12,
+        "ms": 0.3334,
+        "cpu_ms": 0.0,
+        "allocation": 32800,
+        "percent": 0.006
+      },
+      "later": {
+        "calls": 96,
+        "ms": 2500.3438,
+        "cpu_ms": 2484.375,
+        "allocation": 0,
+        "percent": 47.099,
+        "weight_read_bytes": 33848819712,
+        "projection_write_bytes": 51904512
+      },
+      "vocabulary": {
+        "calls": 96,
+        "ms": 1714.6391,
+        "cpu_ms": 1734.375,
+        "allocation": 0,
+        "percent": 32.299,
+        "weight_read_bytes": 25212441600,
+        "projection_write_bytes": 49195008
+      },
+      "select": {
+        "calls": 96,
+        "ms": 10.7157,
+        "cpu_ms": 31.25,
+        "allocation": 16400,
+        "percent": 0.202
+      },
+      "publish": {
+        "calls": 12,
+        "ms": 0.1109,
+        "cpu_ms": 0.0,
+        "allocation": 0,
+        "percent": 0.002
+      },
+      "return": {
+        "calls": 12,
+        "ms": 1.4235,
+        "cpu_ms": 15.625,
+        "allocation": 0,
+        "percent": 0.027
+      }
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "corpus": "devtest.en-zh.jsonl",
+  "corpusSha256": "7a1052652498ac81d17372ed345be84f6865a2aa126019888588bcb21d7d68a3",
+  "scores": [
+    {
+      "report": "plamo.en-zh.devtest1012.c8.batch3.json",
+      "sha256": "149d612d3f4628743f1ed9fd9f86ab2e78bf4b3eb523ddb01f209fda4aa44e84",
+      "count": 1012,
+      "success": 1012,
+      "status": {
+        "ok": 1012
+      },
+      "failures": {},
+      "bleu": 43.28031209578685,
+      "chrf": 37.243928520662976,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.devtest.0018.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0020.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0075.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0102.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0121.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0125.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0207.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0214.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0447.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0545.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0549.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0565.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0586.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0736.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0737.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0770.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0943.en-zh": [
+          "digits"
+        ]
+      }
+    }
+  ],
+  "comparisons": [],
+  "upstreamPrompts": {
+    "file": "lengths/devtest/plamo.jsonl",
+    "sha256": "7fd9f6128212376706ef3ef6d00b931f1bec5c88ec73dbb5b3bd24670eb6d224",
+    "matched": 1012,
+    "mismatches": [],
+    "sourceCountDifferences": {}
+  }
+}

@@ -1,0 +1,121 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Execution;
+using Maomi.LLM.Runtime.Models.Translation.M2M100;
+using Maomi.LLM.Runtime.Models.Translation.Marian;
+
+using var process = Process.GetCurrentProcess();
+if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) process.ProcessorAffinity = 1280;
+Console.WriteLine(RuntimeInformation.FrameworkDescription);
+foreach (var (path, ids) in new (string, int[])[]
+{
+    ("opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf", new[] { 65000, 8, 4402, 2072, 873, 13356, 0 }),
+    ("opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf", new[] { 65000, 8, 4402, 2072, 873, 13356, 0 }),
+    ("small100/maomi-m2m100-f32/model.safetensors", new[] { 2, 22, 11961, 3051, 4, 7052, 30, 2 }),
+    ("m2m100-418m/maomi-m2m100-f32/model.safetensors", new[] { 2, 128102, 22, 3051, 4, 7052, 30, 2 })
+})
+{
+    bool marian = path.EndsWith(".gguf");
+    bool batch = path.EndsWith("-f32.gguf");
+    var adapter = batch ? MarianTranslationRuntime.BatchedAdapter
+        : marian ? MarianTranslationRuntime.PackedAdapter : M2M100TranslationRuntime.PackedAdapter;
+    bool noFma = args.Contains("--no-fma");
+    var loader = new ModelLoader(new() { MaxControlledBytes = 4L << 30, MaxCpuConcurrency = 2,
+        CpuKernels = new() { Fma = noFma ? FmaMode.Disabled : FmaMode.Auto } },
+        adapters: new ModelAdapterRegistry(adapter));
+    long resident;
+    using (var model = loader.Load(Path.Combine(args[0], path)))
+    {
+        resident = model.ControlledBytes;
+        Console.WriteLine($"{path} {model.Kernels.Mode} FMA={model.Kernels.UsesFma} bytes={model.ControlledBytes}");
+        if (noFma && model.Kernels.UsesFma) throw new InvalidDataException("FMA policy ignored");
+        if (args.Contains("--no-avx2") && model.Kernels.Mode != CpuKernelMode.Scalar)
+            throw new InvalidDataException("Expected a scalar fallback");
+        using IDisposable session = marian ? model.CreateMarianTranslationSession() : model.CreateM2M100TranslationSession();
+        IReadOnlyList<int> Translate(CancellationToken ct) => session is MarianTranslationSession opus
+            ? opus.Run("Hello, world!", ct).TokenIds
+            : ((M2M100TranslationSession)session).Run(new("Hello, world!"), ct).TokenIds;
+        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(5));
+        try
+        {
+            Translate(cancel.Token);
+            throw new InvalidDataException("Expected cancellation before completing the full sentence.");
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
+        if (!Translate(default).SequenceEqual(ids)) throw new InvalidDataException("Token mismatch after cancellation");
+        if (batch)
+        {
+            var first = (MarianTranslationSession)session;
+            using var second = model.CreateMarianTranslationSession();
+            const string sentence = "The server uses TCP port 8080.";
+            var reference = second.Run(sentence);
+            using var ready = new Barrier(2);
+            Task<MarianTranslationResult> Start(MarianTranslationSession target, string input) =>
+                Task.Factory.StartNew(() =>
+                {
+                    ready.SignalAndWait();
+                    return target.Run(input);
+                }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            var outputs = await Task.WhenAll(Start(first, "Hello, world!"), Start(second, sentence));
+            if (!outputs[0].TokenIds.SequenceEqual(ids) || !outputs[1].TokenIds.SequenceEqual(reference.TokenIds))
+                throw new InvalidDataException("Concurrent translation differs from the serial IDs");
+            Console.WriteLine("PASS F32 concurrent requests match serial IDs");
+        }
+    }
+    if (loader.Budget.ReservedBytes != 0 || loader.Budget.ActiveSessions != 0 || loader.CpuScheduler.ActiveCompute != 0)
+        throw new InvalidOperationException("Resource leak");
+    loader.CpuScheduler.Dispose();
+    Console.WriteLine("PASS cancellation, exact IDs, release");
+    if (args.Contains("--lifecycle"))
+        CheckLifetime(adapter, Path.Combine(args[0], path), resident);
+}
+
+static void CheckLifetime(ModelAdapter adapter, string path, long resident)
+{
+    var registry = new ModelAdapterRegistry(adapter);
+    var shortBudget = new ModelLoader(new() { MaxControlledBytes = resident - 1 }, adapters: registry);
+    using var lowScheduler = shortBudget.CpuScheduler;
+    try
+    {
+        using var unexpected = shortBudget.Load(path);
+        throw new InvalidOperationException("A packed model exceeded the controlled budget.");
+    }
+    catch (EngineException error) when (error.Code == EngineError.BudgetExceeded) { }
+    if (shortBudget.Budget.ReservedBytes != 0) throw new InvalidOperationException("Failed load leaked its reservation.");
+
+    var shared = new ModelLoader(new() { MaxControlledBytes = resident + (64L << 20) }, adapters: registry);
+    using var sharedScheduler = shared.CpuScheduler;
+    using var cancel = new CancellationTokenSource();
+    var loading = Task.Factory.StartNew(() => shared.Load(path, cancel.Token), CancellationToken.None,
+        TaskCreationOptions.LongRunning, TaskScheduler.Default);
+    if (!SpinWait.SpinUntil(() => shared.Budget.ReservedBytes == resident || loading.IsCompleted, TimeSpan.FromSeconds(30)))
+        throw new TimeoutException("Resident reservation was never acquired.");
+    cancel.Cancel();
+    try
+    {
+        using var unexpected = loading.GetAwaiter().GetResult();
+        throw new InvalidOperationException("Load completed before cancellation.");
+    }
+    catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
+    if (shared.Budget.ReservedBytes != 0) throw new InvalidOperationException("Cancelled load leaked its reservation.");
+
+    using var start = new Barrier(2);
+    LoadedModel? TryLoad()
+    {
+        start.SignalAndWait();
+        try { return shared.Load(path); }
+        catch (EngineException error) when (error.Code == EngineError.BudgetExceeded) { return null; }
+    }
+    var pair = Enumerable.Range(0, 2).Select(_ => Task.Factory.StartNew(TryLoad, CancellationToken.None,
+        TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
+    Task.WaitAll(pair);
+    using (var winner = pair.Select(t => t.Result).OfType<LoadedModel>().Single())
+    {
+        if (shared.Budget.ReservedBytes != resident || winner.ControlledBytes != resident)
+            throw new InvalidOperationException("Concurrent admission charged the wrong amount.");
+    }
+    if (shared.Budget.ReservedBytes != 0) throw new InvalidOperationException("Concurrent load leaked its reservation.");
+    Console.WriteLine($"PASS one-byte short, cancellation after admission, concurrent loads 1/2, release; peak={shared.Budget.HighWaterBytes}");
+}

@@ -19,7 +19,6 @@ using Maomi.LLM.Runtime.Models.Ocr.PpOcrV5;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
 using Maomi.LLM.Runtime.Models.Translation.Hunyuan;
 using Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
-using Maomi.LLM.Runtime.Models.Translation.M2M100;
 using Maomi.LLM.Runtime.Models.Translation.Plamo;
 using Maomi.LLM.Runtime.Models.Translation.QingYi;
 using Maomi.LLM.Runtime.Models.Vision.Yolo;
@@ -46,10 +45,10 @@ internal sealed record Adapter(string Task, Func<string, CancellationToken, obje
         "nomic-embed-text-v1.5" => new("embeddings", (p, t) => NomicEmbeddingRuntime.Load(p, null, t)),
         "paraphrase-multilingual-MiniLM-L12-v2" => new("embeddings", (p, t) => MultilingualMiniLMEmbeddingRuntime.Load(p, null, t)),
         "qingyi-mt-140m" => new("translations", QingYiTranslationRuntime.Load),
-        "index-translate-2b" => new("translations", IndexTranslateRuntime.Load),
-        "hy-mt3-1.8b" => new("translations", HunyuanTranslationRuntime.Load),
-        "plamo-3-translate-0.8b" => new("translations", PlamoTranslationRuntime.Load),
-        "small100" => new("translations", M2M100TranslationRuntime.Load),
+        "index-translate-2b" => new("translations", (p, t) => TranslationBatchModel.Load(p, IndexTranslateRuntime.Adapter, t)),
+        "hy-mt3-1.8b" => new("translations", (p, t) => TranslationBatchModel.Load(p, HunyuanTranslationRuntime.Adapter, t)),
+        "plamo-3-translate-0.8b" => new("translations", (p, t) => TranslationBatchModel.Load(p, PlamoTranslationRuntime.Adapter, t)),
+        "small100" => new("translations", SmallTranslationModel.Load),
         "jevos-v4" => new("decisions", V4.JevOsRuntime.Load),
         "jevos-v4-q4" => new("decisions", Q4.JevOsRuntime.Load),
         "jevos-v5" => new("decisions", V5.JevOsRuntime.Load),
@@ -99,20 +98,9 @@ internal static class Inference
                 new Embedding(request.Model, ((EmbeddingModel)m).Embed(Required(request.Input), ct).ToArray())))
             .Produces<Embedding>().WithSummary("生成文本向量");
 
-        api.MapPost("/translations", (TranslateRequest request, ModelService models, CancellationToken ct) =>
-            models.Run(request.Model, "translations", ct, m =>
-            {
-                string input = Required(request.Input), from = Required(request.Source, 32), to = Required(request.Target, 32);
-                return new TextResult(m switch
-                {
-                    QingYiTranslator x => x.Translate(input, from, to, ct),
-                    ModelHandle<M2M100TranslationSession> x => x.Translate(input, from, to, ct),
-                    ModelHandle<HunyuanTranslationSession> x => x.Translate(input, from, to, ct),
-                    ModelHandle<IndexTranslateTranslationSession> x => x.Translate(input, from, to, ct),
-                    ModelHandle<PlamoTranslationSession> x => x.Translate(input, from, to, ct),
-                    _ => throw new InvalidOperationException()
-                });
-            })).Produces<TextResult>().WithSummary("翻译文本，按模型传入源语言和目标语言代码");
+        api.MapPost("/translations", (TranslateRequest request, ModelService models, HttpContext context) =>
+            models.Translate(request, context)).Produces<TextResult>().Produces(422).Produces(429).Produces(504)
+            .WithSummary("翻译文本，按模型传入源语言和目标语言代码");
 
         api.MapPost("/classifications", (ClassificationRequest request, ModelService models, CancellationToken ct) =>
             models.Run(request.Model, "classifications", ct, m =>

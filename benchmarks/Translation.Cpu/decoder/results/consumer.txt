@@ -1,0 +1,12 @@
+PASS 11.0.0 plamo-3-translate-0.8b: prompt=24, 512 at 491, rejected at 492
+PASS 11.0.0 hy-mt3-1.8b: prompt=27, 512 at 488, rejected at 489
+PASS 11.0.0 index-translate-2b: prompt=34, 512 at 481, rejected at 482
+PASS 10.0.11 plamo-3-translate-0.8b: prompt=24, 512 at 491, rejected at 492
+PASS 10.0.11 hy-mt3-1.8b: prompt=27, 512 at 488, rejected at 489
+PASS 10.0.11 index-translate-2b: prompt=34, 512 at 481, rejected at 482
+PASS 9.0.19 plamo-3-translate-0.8b: prompt=24, 512 at 491, rejected at 492
+PASS 9.0.19 hy-mt3-1.8b: prompt=27, 512 at 488, rejected at 489
+PASS 9.0.19 index-translate-2b: prompt=34, 512 at 481, rejected at 482
+PASS 8.0.30 plamo-3-translate-0.8b: prompt=24, 512 at 491, rejected at 492
+PASS 8.0.30 hy-mt3-1.8b: prompt=27, 512 at 488, rejected at 489
+PASS 8.0.30 index-translate-2b: prompt=34, 512 at 481, rejected at 482

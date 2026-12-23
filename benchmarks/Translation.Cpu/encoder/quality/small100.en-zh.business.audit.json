@@ -1,0 +1,101 @@
+{
+  "corpus": "business.en-zh.jsonl",
+  "corpusSha256": "2cd30b905ae38095a40170f7280344a6e730e57684a219a83cda11036dc79385",
+  "scores": [
+    {
+      "report": "small100.en-zh.business.base.json",
+      "sha256": "f6d16830975951d6e5227ba6003c4d9f81c915ad32f59192609a52c720658f35",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 37.04682132989894,
+      "chrf": 48.665128700799634,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.07.en-zh": [
+          "git status"
+        ],
+        "business.09.en-zh": [
+          "{name}"
+        ],
+        "business.12.en-zh": [
+          "2025-08-17"
+        ],
+        "business.15.en-zh": [
+          "\n"
+        ],
+        "business.16.en-zh": [
+          "19:40"
+        ]
+      },
+      "reviewFlags": {
+        "business.12.en-zh": [
+          "digits"
+        ],
+        "business.13.en-zh": [
+          "digits"
+        ],
+        "business.16.en-zh": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "small100.en-zh.business.check.json",
+      "sha256": "699bf4b2fd0902d535211cc34a6f5e60cae46a9046ad48d2a1c31659e9d81a1b",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 37.04682132989894,
+      "chrf": 48.665128700799634,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.07.en-zh": [
+          "git status"
+        ],
+        "business.09.en-zh": [
+          "{name}"
+        ],
+        "business.12.en-zh": [
+          "2025-08-17"
+        ],
+        "business.15.en-zh": [
+          "\n"
+        ],
+        "business.16.en-zh": [
+          "19:40"
+        ]
+      },
+      "reviewFlags": {
+        "business.12.en-zh": [
+          "digits"
+        ],
+        "business.13.en-zh": [
+          "digits"
+        ],
+        "business.16.en-zh": [
+          "digits"
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "small100.en-zh.business.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_sourceIds": 20
+      },
+      "matchingRows": 20,
+      "mismatches": []
+    }
+  ]
+}

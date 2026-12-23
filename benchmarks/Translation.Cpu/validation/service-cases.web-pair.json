@@ -1,0 +1,521 @@
+{
+  "whileQueued": {
+    "blocker": {
+      "model": "plamo-3-translate-0.8b",
+      "id": "flores200.dev.0952.en-zh",
+      "status": 200,
+      "ms": 524.2397999973036,
+      "text": "你应该仔细选择加盟航空公司。",
+      "queueMs": 0.024,
+      "batch": 1
+    },
+    "survivors": [
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 882.3051999788731,
+        "text": "保存草稿",
+        "queueMs": 389.535,
+        "batch": 2
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 840.7555000158027,
+        "text": "我们没有两次扣除您的卡费。",
+        "queueMs": 334.687,
+        "batch": 2
+      }
+    ],
+    "disconnected": "business.02.en-zh"
+  },
+  "whileGenerating": {
+    "blocker": {
+      "model": "plamo-3-translate-0.8b",
+      "id": "flores200.dev.0952.en-zh",
+      "status": 200,
+      "ms": 491.26260000048205,
+      "text": "你应该仔细选择加盟航空公司。",
+      "queueMs": 0.018,
+      "batch": 1
+    },
+    "survivors": [
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 1122.3476000013761,
+        "text": "保存草稿",
+        "queueMs": 355.369,
+        "batch": 3
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 1060.4462000192143,
+        "text": "我们没有两次扣除您的卡费。",
+        "queueMs": 292.474,
+        "batch": 3
+      }
+    ],
+    "disconnected": "business.02.en-zh"
+  },
+  "pairQueued": {
+    "blocker": {
+      "model": "plamo-3-translate-0.8b",
+      "id": "flores200.dev.0952.en-zh",
+      "status": 200,
+      "ms": 508.5918999975547,
+      "text": "你应该仔细选择加盟航空公司。",
+      "queueMs": 0.018,
+      "batch": 1
+    },
+    "survivors": [
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0038.en-zh",
+        "status": 200,
+        "ms": 510.17720001982525,
+        "text": "PBS的节目有超过两届艾美奖,其跑步只比芝麻街和米斯特罗杰斯的邻里短。",
+        "queueMs": 385.207,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0763.en-zh",
+        "status": 200,
+        "ms": 585.1282000076026,
+        "text": "Couchsurfing成立于2004年1月,在计算机程序员Casey Fenton找到飞往冰岛的廉价航班后,但没有留住的地方。",
+        "queueMs": 378.216,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0097.en-zh",
+        "status": 200,
+        "ms": 574.0236999699846,
+        "text": "伊尔-76自1970年代以来一直是俄罗斯和苏联军队的主要组成部分,上个月已经在俄罗斯发生了严重的事故。",
+        "queueMs": 375.456,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0334.en-zh",
+        "status": 200,
+        "ms": 583.3007000037469,
+        "text": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手费蒂赫·埃尔科切和缪斯吕姆·格勒斯。",
+        "queueMs": 375.156,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0620.en-zh",
+        "status": 200,
+        "ms": 520.8482000161894,
+        "text": "在倾听个人分享他们的个人、家庭和组织故事时,我们对过去和一些影响组织文化良好或 ill的人格有了宝贵的洞察力。",
+        "queueMs": 333.714,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0167.en-zh",
+        "status": 200,
+        "ms": 531.0188999865204,
+        "text": "David Headley的侦察和信息收集帮助使巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动得以实现。",
+        "queueMs": 333.728,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0008.en-zh",
+        "status": 200,
+        "ms": 531.7079999949783,
+        "text": "抗议活动于当地时间11:00左右开始(UTC+1)在首相官邸唐宁街的警控入口对面。",
+        "queueMs": 333.653,
+        "batch": 2
+      }
+    ],
+    "disconnected": "flores200.dev.0045.en-zh"
+  },
+  "pairGenerating": {
+    "blocker": {
+      "model": "plamo-3-translate-0.8b",
+      "id": "flores200.dev.0952.en-zh",
+      "status": 200,
+      "ms": 479.8274000058882,
+      "text": "你应该仔细选择加盟航空公司。",
+      "queueMs": 0.017,
+      "batch": 1
+    },
+    "survivors": [
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0038.en-zh",
+        "status": 200,
+        "ms": 550.634799990803,
+        "text": "PBS的节目有超过两届艾美奖,其跑步只比芝麻街和米斯特罗杰斯的邻里短。",
+        "queueMs": 356.965,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0763.en-zh",
+        "status": 200,
+        "ms": 571.3452000054531,
+        "text": "Couchsurfing成立于2004年1月,在计算机程序员Casey Fenton找到飞往冰岛的廉价航班后,但没有留住的地方。",
+        "queueMs": 356.954,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0097.en-zh",
+        "status": 200,
+        "ms": 552.2600999684073,
+        "text": "伊尔-76自1970年代以来一直是俄罗斯和苏联军队的主要组成部分,上个月已经在俄罗斯发生了严重的事故。",
+        "queueMs": 356.262,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0334.en-zh",
+        "status": 200,
+        "ms": 559.133299975656,
+        "text": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手费蒂赫·埃尔科切和缪斯吕姆·格勒斯。",
+        "queueMs": 329.129,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0620.en-zh",
+        "status": 200,
+        "ms": 497.8879999835044,
+        "text": "在倾听个人分享他们的个人、家庭和组织故事时,我们对过去和一些影响组织文化良好或 ill的人格有了宝贵的洞察力。",
+        "queueMs": 299.175,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0167.en-zh",
+        "status": 200,
+        "ms": 507.11810000939295,
+        "text": "David Headley的侦察和信息收集帮助使巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动得以实现。",
+        "queueMs": 299.205,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0008.en-zh",
+        "status": 200,
+        "ms": 499.58890001289546,
+        "text": "抗议活动于当地时间11:00左右开始(UTC+1)在首相官邸唐宁街的警控入口对面。",
+        "queueMs": 286.34,
+        "batch": 2
+      }
+    ],
+    "disconnected": "flores200.dev.0045.en-zh"
+  },
+  "serial": [
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.12.en-zh",
+      "status": 200,
+      "ms": 56.17370002437383,
+      "text": "2025-08-17,该市开通了4.2公里的铁路线。",
+      "queueMs": 0.018,
+      "batch": 1
+    },
+    {
+      "model": "plamo-3-translate-0.8b",
+      "id": "business.02.zh-en",
+      "status": 200,
+      "ms": 356.1976999626495,
+      "text": "Do you want to log out of all devices?",
+      "queueMs": 0.018,
+      "batch": 1
+    },
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.16.en-zh",
+      "status": 200,
+      "ms": 61.94460002006963,
+      "text": "列车因雾晚点,我们错过了转机,站长安排了公交,19:40离开。",
+      "queueMs": 0.014,
+      "batch": 1
+    },
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.15.en-zh",
+      "status": 200,
+      "ms": 19.298800034448504,
+      "text": "走!你看到了吗?",
+      "queueMs": 0.016,
+      "batch": 1
+    },
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.16.zh-en",
+      "status": 200,
+      "ms": 86.9412999600172,
+      "text": "The fog caused the train to be delayed. We didn't catch the transfer train, so the stationmaster arranged a bus. The bus departs at 19:40.",
+      "queueMs": 0.015,
+      "batch": 1
+    },
+    {
+      "model": "plamo-3-translate-0.8b",
+      "id": "business.01.en-zh",
+      "status": 200,
+      "ms": 152.7988000307232,
+      "text": "保存草稿",
+      "queueMs": 0.019,
+      "batch": 1
+    },
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.19.en-zh",
+      "status": 200,
+      "ms": 31.025399977806956,
+      "text": "不,我直接喝咖啡。",
+      "queueMs": 0.015,
+      "batch": 1
+    },
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.13.en-zh",
+      "status": 200,
+      "ms": 52.8209000476636,
+      "text": "Q3的营收下降了8.5%,运营成本上升了2%。",
+      "queueMs": 0.018,
+      "batch": 1
+    },
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.19.zh-en",
+      "status": 200,
+      "ms": 29.72669998416677,
+      "text": "No, I'm just going to buy a coffee.",
+      "queueMs": 0.016,
+      "batch": 1
+    },
+    {
+      "model": "plamo-3-translate-0.8b",
+      "id": "business.06.zh-en",
+      "status": 200,
+      "ms": 403.99859996978194,
+      "text": "Gateway listens at TCP port 8443.",
+      "queueMs": 0.019,
+      "batch": 1
+    },
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.15.zh-en",
+      "status": 200,
+      "ms": 34.541300032287836,
+      "text": "Wait! Did you see that?",
+      "queueMs": 0.017,
+      "batch": 1
+    },
+    {
+      "model": "plamo-3-translate-0.8b",
+      "id": "business.02.en-zh",
+      "status": 200,
+      "ms": 376.5795999788679,
+      "text": "所有设备都要登出吗？",
+      "queueMs": 0.014,
+      "batch": 1
+    },
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.13.zh-en",
+      "status": 200,
+      "ms": 43.912400025874376,
+      "text": "Revenue fell 8.5% in the third quarter, and operating costs rose 2%.",
+      "queueMs": 0.015,
+      "batch": 1
+    },
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.12.zh-en",
+      "status": 200,
+      "ms": 75.2280000015162,
+      "text": "The city opened a railway line 4.2 kilometers long in 2025-08-17.",
+      "queueMs": 0.016,
+      "batch": 1
+    },
+    {
+      "model": "plamo-3-translate-0.8b",
+      "id": "business.01.zh-en",
+      "status": 200,
+      "ms": 207.59669999824837,
+      "text": "Preservation of Drafts",
+      "queueMs": 0.016,
+      "batch": 1
+    },
+    {
+      "model": "plamo-3-translate-0.8b",
+      "id": "business.06.en-zh",
+      "status": 200,
+      "ms": 608.4899000125006,
+      "text": "该网关在 TCP 端口 8443 监听。",
+      "queueMs": 0.014,
+      "batch": 1
+    }
+  ],
+  "mixed": {
+    "clients": 8,
+    "hz": 0,
+    "seconds": 2.258151700021699,
+    "cpuMs": 8265.625,
+    "peak": 1781854208,
+    "success": 16,
+    "rate": 7.0854407167801225,
+    "results": [
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.12.en-zh",
+        "status": 200,
+        "ms": 58.92049998510629,
+        "text": "2025-08-17,该市开通了4.2公里的铁路线。",
+        "queueMs": 0.013,
+        "batch": 1
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.02.zh-en",
+        "status": 200,
+        "ms": 348.12469995813444,
+        "text": "Do you want to log out of all devices?",
+        "queueMs": 57.114,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.16.en-zh",
+        "status": 200,
+        "ms": 432.11160000646487,
+        "text": "列车因雾晚点,我们错过了转机,站长安排了公交,19:40离开。",
+        "queueMs": 345.448,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.15.en-zh",
+        "status": 200,
+        "ms": 379.31099999696016,
+        "text": "走!你看到了吗?",
+        "queueMs": 345.622,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.16.zh-en",
+        "status": 200,
+        "ms": 456.41350001096725,
+        "text": "The fog caused the train to be delayed. We didn't catch the transfer train, so the stationmaster arranged a bus. The bus departs at 19:40.",
+        "queueMs": 345.795,
+        "batch": 1
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 596.6551000019535,
+        "text": "保存草稿",
+        "queueMs": 453.777,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.19.en-zh",
+        "status": 200,
+        "ms": 374.87569998484105,
+        "text": "不,我直接喝咖啡。",
+        "queueMs": 344.574,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.13.en-zh",
+        "status": 200,
+        "ms": 642.9657000117004,
+        "text": "Q3的营收下降了8.5%,运营成本上升了2%。",
+        "queueMs": 594.27,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.19.zh-en",
+        "status": 200,
+        "ms": 574.9185000313446,
+        "text": "No, I'm just going to buy a coffee.",
+        "queueMs": 538.369,
+        "batch": 1
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.06.zh-en",
+        "status": 200,
+        "ms": 705.6591999717057,
+        "text": "Gateway listens at TCP port 8443.",
+        "queueMs": 277.111,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.15.zh-en",
+        "status": 200,
+        "ms": 1069.8986999923363,
+        "text": "Wait! Did you see that?",
+        "queueMs": 1018.376,
+        "batch": 1
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.02.en-zh",
+        "status": 200,
+        "ms": 1036.8201999808662,
+        "text": "所有设备都要登出吗？",
+        "queueMs": 672.987,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.13.zh-en",
+        "status": 200,
+        "ms": 1045.3633000142872,
+        "text": "Revenue fell 8.5% in the third quarter, and operating costs rose 2%.",
+        "queueMs": 983.313,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.12.zh-en",
+        "status": 200,
+        "ms": 1039.2203999799676,
+        "text": "The city opened a railway line 4.2 kilometers long in 2025-08-17.",
+        "queueMs": 958.316,
+        "batch": 1
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.01.zh-en",
+        "status": 200,
+        "ms": 1080.0345999887213,
+        "text": "Preservation of Drafts",
+        "queueMs": 897.178,
+        "batch": 1
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 1623.887299967464,
+        "text": "该网关在 TCP 端口 8443 监听。",
+        "queueMs": 1043.852,
+        "batch": 1
+      }
+    ]
+  }
+}

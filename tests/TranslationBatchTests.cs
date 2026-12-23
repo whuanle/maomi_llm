@@ -34,6 +34,14 @@ static partial class Suite
             await using var batch = runtime.CreatePlamoTranslationBatchSession(model, options);
 #endif
             var expected = input.Select(x => single.Submit(x).Completion.GetAwaiter().GetResult().Output!).ToArray();
+#if INDEX_TRANSLATE
+            int Count(Request request, CancellationToken ct = default) => model.CountIndexTranslateInputTokens(request, ct);
+#else
+            int Count(Request request, CancellationToken ct = default) => model.CountPlamoInputTokens(request, ct);
+#endif
+            for (int i = 0; i < input.Length; i++)
+                Check.Equal(expected[i].InputTokenCount, Count(input[i]), "formatted input count");
+            Check.Throws<OperationCanceledException>(() => Count(input[0], new(true)), "count cancellation");
             Console.WriteLine("Generated " + string.Join(",", expected.Select(x => x.GeneratedTokenCount)));
             Check.True(expected[1].GeneratedTokenCount < expected[0].GeneratedTokenCount &&
                 expected[0].GeneratedTokenCount < expected[2].GeneratedTokenCount && expected[2].ForcedEos, "compaction fixture");

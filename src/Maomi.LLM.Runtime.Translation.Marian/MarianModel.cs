@@ -21,8 +21,19 @@ internal readonly ref struct MarianModel
     private readonly InferenceContext context;
     private readonly CpuKernelDispatch kernels;
     private readonly float[] cross;
-    internal MarianModel(InferenceContext context, CpuKernelDispatch kernels, float[] cross)
-    { this.context = context; this.kernels = kernels; this.cross = cross; }
+    private readonly MarianParallelProjection? parallel;
+    private readonly CompactDecoderProjection? packed;
+    private readonly ushort[]?[]? packedWeights;
+    internal MarianModel(InferenceContext context, CpuKernelDispatch kernels, float[] cross, MarianParallelProjection? parallel,
+        CompactDecoderProjection? packed = null, ushort[]?[]? packedWeights = null)
+    {
+        this.context = context;
+        this.kernels = kernels;
+        this.cross = cross;
+        this.parallel = parallel;
+        this.packed = packed;
+        this.packedWeights = packedWeights;
+    }
     internal void Encode(Span<byte> arena, ReadOnlySpan<int> ids, ITranslationTrace? trace, CancellationToken ct)
     {
         int n = ids.Length, count = n * 512;
@@ -50,7 +61,8 @@ internal readonly ref struct MarianModel
             Heads(projected, cross.AsSpan(slot * count, count), n, false, ct);
         }
     }
-    internal int Decode(Span<byte> arena, int token, int position, int sourceCount, ITranslationTrace? trace, CancellationToken ct)
+    internal int Decode(Span<byte> arena, int token, int position, int sourceCount, ITranslationTrace? trace, CancellationToken ct,
+        MarianVocabularyBatch.Request? vocabulary = null)
     {
         Span<int> id = stackalloc int[1]; id[0] = token;
         var work = MemoryMarshal.Cast<byte, float>(arena);
@@ -65,13 +77,53 @@ internal readonly ref struct MarianModel
             FeedForward(hidden, scratch, b + 20, 1, ct);
         }
         if (position == 0) trace?.Values("decoder-first-hidden", hidden);
+        if (vocabulary?.TrySubmit(hidden) == true)
+        {
+            context.Cache.WriteTokenIds(position, id);
+            context.Cache.AdvanceTo(position + 1);
+            return MarianVocabularyBatch.Pending;
+        }
         var logits = scratch[..65001]; Affine(14, 13, hidden, logits, 1, 512, 65001, ct);
         if (position < 2) trace?.Values(position == 0 ? "decoder-first-logits" : "decoder-second-logits", logits);
-        int best = 0;
-        for (int i = 1; i < 65000; i++) if (logits[i] > logits[best]) best = i;
         context.Cache.WriteTokenIds(position, id);
         context.Cache.AdvanceTo(position + 1);
+        return BestToken(logits);
+    }
+
+    private static int BestToken(ReadOnlySpan<float> logits)
+    {
+        int best = 0;
+        for (int i = 1; i < 65000; i++) if (logits[i] > logits[best]) best = i;
         return best;
+    }
+
+    internal int CompleteVocabulary(Span<byte> arena, MarianVocabularyBatch.Request request, CancellationToken ct)
+    {
+        var batch = request.Owner;
+        if (batch.TryJoin(request))
+        {
+            bool success = false;
+            try
+            {
+                for (int col = batch.ClaimColumn(); col < MarianVocabularyBatch.Columns; col = batch.ClaimColumn())
+                {
+                    int width = Math.Min(MarianVocabularyBatch.Chunk, MarianVocabularyBatch.Columns - col);
+                    Affine(14, 13, batch.Inputs, batch.Tile(col, width), batch.Rows, 512, width, ct, col);
+                }
+                success = true;
+            }
+            catch (EngineException e) when (e.Code == EngineError.InvalidModelSchema)
+            {
+                // Replay separately to attribute a nonfinite projection to its own row.
+            }
+            finally { batch.Leave(success); }
+        }
+        ct.ThrowIfCancellationRequested();
+        int result = request.Result;
+        if (result != MarianVocabularyBatch.RetryIndividually) return result;
+        var logits = MemoryMarshal.Cast<byte, float>(arena)[..65001];
+        Affine(14, 13, request.Hidden, logits, 1, 512, 65001, ct);
+        return BestToken(logits);
     }
     // Test-only full-prefix path: recomputes self-attention without reading any self KV.
     internal void TraceFullSecondStep(Span<byte> arena, int firstToken, int sourceCount, ITranslationTrace trace, CancellationToken ct)
@@ -170,11 +222,22 @@ internal readonly ref struct MarianModel
         context.WithTensorBytes(positions, position * 512L * 4, ids.Length * 512 * 4, static (bytes, s) =>
         { var p = MemoryMarshal.Cast<byte, float>(bytes); for (int i = 0; i < p.Length; i++) { s.Ct.ThrowIfCancellationRequested(); s.Output[i] += p[i]; } }, s);
     }
-    private void Affine(int weight, int bias, ReadOnlySpan<float> input, Span<float> output, int rows, int width, int outputs, CancellationToken ct)
+    private void Affine(int weight, int bias, ReadOnlySpan<float> input, Span<float> output, int rows, int width, int outputs, CancellationToken ct,
+        int startColumn = 0)
     {
         State s = new() { Math = this, Input = input, Output = output, Rows = rows, Width = width, Outputs = outputs, Ct = ct, Encoding = ((MarianProfile)context.Profile).Storage(weight), RowBytes = ((MarianProfile)context.Profile).RowBytes(weight) };
-        context.WithTensorBytes(weight, 0, checked(s.RowBytes * outputs), static (bytes, s) =>
+        s.Compact = rows == 1 ? packedWeights?[weight] : null;
+        context.WithTensorBytes(weight, (long)startColumn * s.RowBytes, checked(s.RowBytes * outputs), static (bytes, s) =>
         {
+            if (s.Compact is { } compact && s.Math.packed is { } projection)
+            {
+                projection.Project(compact, s.Input, s.Output[..(s.Outputs & ~3)], s.Ct);
+                if (s.Outputs % 4 != 0 && !MarianF16.TryProject(s.Math.Kernels, bytes[^(4 * s.RowBytes)..],
+                    s.Input, s.Output[^4..], 1, s.Ct))
+                    throw new InvalidOperationException("Invalid compact Marian tail.");
+                return;
+            }
+            if (s.Math.parallel?.TryProject(s.Encoding, bytes, s.Input, s.Output, s.Rows, s.RowBytes, s.Ct) == true) return;
             if (s.Encoding == WeightEncoding.Q8_0 && (s.Rows == 1
                 ? MarianQ8.TryProject(s.Math.Kernels, bytes, s.Input, s.Output, s.Ct)
                 : MarianQ8.TryEncode(s.Math.Kernels, bytes, s.Input, s.Output, s.Rows, s.Ct))) return;
@@ -190,7 +253,7 @@ internal readonly ref struct MarianModel
                     new(s.Input[(row * s.Width)..], batch, s.Width, s.Width), new(s.Output[(row * s.Outputs + col)..], batch, n, s.Outputs), s.Ct);
             }
         }, s);
-        context.WithTensorBytes(bias, 0, outputs * 4, static (bytes, s) =>
+        context.WithTensorBytes(bias, (long)startColumn * 4, outputs * 4, static (bytes, s) =>
         {
             var bias = MemoryMarshal.Cast<byte, float>(bytes);
             bool avx2 = s.Math.Kernels.Mode == CpuKernelMode.Avx2 && Avx2.IsSupported;
@@ -236,6 +299,7 @@ internal readonly ref struct MarianModel
     internal ref struct State
     {
         internal MarianModel Math; internal ReadOnlySpan<int> Ids;
+        internal ushort[]? Compact;
         internal ReadOnlySpan<float> Input, Gamma; internal Span<float> Output;
         internal int Rows, Width, Outputs, RowBytes, Bias; internal WeightEncoding Encoding; internal CancellationToken Ct;
     }

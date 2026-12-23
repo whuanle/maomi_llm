@@ -12,8 +12,27 @@ internal readonly ref partial struct IndexTranslateModel(InferenceContext contex
 {
     private readonly InferenceContext context = context;
     private readonly IndexTranslateBuffers buffers = buffers;
+
+    internal void Prefill(IndexTranslateEncodedInput encoded, int cacheStart = 0)
+    {
+        var ids = encoded.PromptIds;
+        var template = trace is null && kernels.Mode == CpuKernelMode.Avx2 && kernels.UsesFma
+            ? constants.Templates.Acquire(encoded.TemplateIds, ids) : null;
+        try
+        {
+            int past = template?.Restore(context.Cache, cacheStart, ct) ?? 0;
+            Forward(ids.AsSpan(past), past, tracePrefix: trace is null ? null : "prefill", cacheStart: cacheStart, template: template);
+            if (past == 0) template?.Publish(context.Cache, cacheStart, ct);
+        }
+        finally
+        {
+            template?.ReleaseWriter();
+        }
+    }
+
     internal void Forward(scoped ReadOnlySpan<int> ids, int past, bool writeCache = true, string? tracePrefix = null,
-        int cacheStart = 0, scoped ReadOnlySpan<BatchRow> batch = default, IndexTranslateLinearState[]? states = null)
+        int cacheStart = 0, scoped ReadOnlySpan<BatchRow> batch = default, IndexTranslateLinearState[]? states = null,
+        TemplateSnapshot? template = null)
     {
         ct.ThrowIfCancellationRequested();
         int rows = ids.Length, total = checked(past + rows);
@@ -40,7 +59,7 @@ internal readonly ref partial struct IndexTranslateModel(InferenceContext contex
             Capture(name, "input_layernorm.input", hidden); Normalize(w.InputNorm, hidden, norm, HiddenSize, 1f);
             Capture(name, "input_layernorm.output", norm);
             if (layer % 4 == 3) FullAttention(w, norm, projected, rows, past, layer, writeCache, name, tracePrefix, cacheStart, batch);
-            else LinearAttention(w, norm, projected, rows, past, linearIndex++, layer, name, tracePrefix, batch, states);
+            else LinearAttention(w, norm, projected, rows, past, linearIndex++, layer, name, tracePrefix, batch, states, template);
             // All mixer and recurrent state is complete. Only the last row
             // of the final MLP feeds generation, except in full diagnostics.
             if (batch.IsEmpty && layer == Layers - 1 && rows > 1 && trace?.CaptureValues != true)

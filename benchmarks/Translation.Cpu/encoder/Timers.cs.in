@@ -1,0 +1,36 @@
+using System.Diagnostics;
+using System.Globalization;
+
+// Serial diagnostics only. Process CPU deltas include helper threads and have OS timer granularity.
+internal static class Probe
+{
+    private static readonly Process Owner = Process.GetCurrentProcess();
+    private static readonly Dictionary<string, (int Calls, long Ticks, long Cpu, long Allocated)> Totals = new();
+    private static string? stage;
+    private static long start, cpu, allocated;
+
+    internal static void Mark(string next)
+    {
+        long end = Stopwatch.GetTimestamp();
+        long cpuEnd = Owner.TotalProcessorTime.Ticks;
+        long allocatedEnd = GC.GetTotalAllocatedBytes(false);
+        if (stage != null)
+        {
+            var value = Totals.GetValueOrDefault(stage);
+            Totals[stage] = (value.Calls + 1, value.Ticks + end - start, value.Cpu + cpuEnd - cpu,
+                value.Allocated + allocatedEnd - allocated);
+        }
+        if (next == "finish")
+        {
+            foreach (var (label, value) in Totals)
+                Console.WriteLine(FormattableString.Invariant($"stage,{label},{value.Calls},{value.Ticks * 1000d / Stopwatch.Frequency:F5},{TimeSpan.FromTicks(value.Cpu).TotalMilliseconds:F5},{value.Allocated}"));
+            Totals.Clear();
+            stage = null;
+            return;
+        }
+        stage = next;
+        start = end;
+        allocated = allocatedEnd;
+        cpu = cpuEnd;
+    }
+}

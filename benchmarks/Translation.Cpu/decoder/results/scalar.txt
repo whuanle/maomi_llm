@@ -1,0 +1,5 @@
+PASS fused quantized gates, exact activation, cancellation, aliasing and scratch guards
+PASS Q4_K, Q6_K and Q8_0 serial/parallel, scalar, no FMA, tails, cancellation and exact projections
+PASS template boundaries, ownership, contention, retry and capacity
+PASS finite checks and exact RMS scaling
+SKIP parallel AVX2/FMA

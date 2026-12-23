@@ -1,0 +1,16 @@
+{
+  "repo": "alirezamsh/small100",
+  "revision": "8ab680e26a596d2e3d2d2d17ae0f68df1037328c",
+  "verifiedFiles": 8,
+  "modelSha256": "dd3b845a36ea4ed90437fd0b9b477e30c21f144d3658679fd5c945e3c96b0fbc",
+  "ctranslate2": "4.9.3",
+  "torch": "2.15.0+cpu",
+  "transformers": "4.57.1",
+  "converted": {
+    "config.json": "72901fbd8abd89fb5cf4a388f26fc681f5c4c58a1e1a88b30b879f107270e7ee",
+    "model.bin": "2ec92643e3188123a8d091ebf4fa066bb9867cb4a95a771cc278f818cc3876f6",
+    "shared_vocabulary.json": "18916ac68f9ac8fbd5250ca603dcb3861aac8672924d93a8dadc82eb3147f941"
+  },
+  "dtype": "float32",
+  "seconds": 6.346010000037495
+}

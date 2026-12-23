@@ -3,10 +3,12 @@
     <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
     <PackageId>Maomi.LLM.Runtime.Translation.QingYi</PackageId>
     <Description>QingYi-MT-140M Chinese and English translation on the CPU in managed C#.</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>true</IsPackable>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
     <ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
     <InternalsVisibleTo Include="Maomi.LLM.QingYi.Tests" />
     <None Include="README.md" Pack="true" PackagePath="/" />

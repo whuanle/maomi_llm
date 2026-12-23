@@ -1,0 +1,397 @@
+{
+  "version": "web-small",
+  "affinity": 61440,
+  "serial": [
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.12.en-zh",
+      "status": 200,
+      "ms": 180.13009999413043,
+      "text": "2025-08-17,该市开通了4.2公里的铁路线。",
+      "queueMs": 0.021,
+      "batch": 1
+    },
+    {
+      "model": "small100",
+      "id": "business.15.en-zh",
+      "status": 200,
+      "ms": 376.0922000510618,
+      "text": "停下来!你看到了吗?",
+      "queueMs": 0.031,
+      "batch": 1
+    },
+    {
+      "model": "hy-mt3-1.8b",
+      "id": "business.16.en-zh",
+      "status": 200,
+      "ms": 6343.26150000561,
+      "text": "火车因雾延误了。我们错过了衔接班次，于是车站经理安排了公交车。它于19点40分离开。",
+      "queueMs": 0.022,
+      "batch": 1
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "business.07.en-zh",
+      "status": 200,
+      "ms": 2861.188799957745,
+      "text": "在编辑 config.yaml 之前，运行 git status。",
+      "queueMs": 0.026,
+      "batch": 1
+    },
+    {
+      "model": "plamo-3-translate-0.8b",
+      "id": "business.14.en-zh",
+      "status": 200,
+      "ms": 1263.734599982854,
+      "text": "在备份完成之前，请勿重启服务器。",
+      "queueMs": 0.022,
+      "batch": 1
+    },
+    {
+      "model": "qingyi-mt-140m",
+      "id": "business.08.en-zh",
+      "status": 200,
+      "ms": 109.28449995117262,
+      "text": "设置MAX_RETRIES=3,等待250米。",
+      "queueMs": 0.021,
+      "batch": 1
+    },
+    {
+      "model": "small100",
+      "id": "business.10.en-zh",
+      "status": 200,
+      "ms": 667.265199997928,
+      "text": "打开 https://example.org/pay?id=71&lang=en 继续。",
+      "queueMs": 0.021,
+      "batch": 1
+    },
+    {
+      "model": "hy-mt3-1.8b",
+      "id": "business.06.en-zh",
+      "status": 200,
+      "ms": 3208.174900035374,
+      "text": "网关监听 TCP 端口 8443。",
+      "queueMs": 0.02,
+      "batch": 1
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "business.01.en-zh",
+      "status": 200,
+      "ms": 1086.044600000605,
+      "text": "保存草稿",
+      "queueMs": 0.015,
+      "batch": 1
+    },
+    {
+      "model": "plamo-3-translate-0.8b",
+      "id": "business.13.en-zh",
+      "status": 200,
+      "ms": 2083.0363999702968,
+      "text": "第三季度营收下降了 8.5%。运营成本上升了 2%。",
+      "queueMs": 0.018,
+      "batch": 1
+    }
+  ],
+  "concurrent": {
+    "clients": 8,
+    "hz": 0,
+    "seconds": 18.698028999962844,
+    "cpuMs": 50593.75,
+    "peak": 11110449152,
+    "success": 10,
+    "rate": 0.5348157284396057,
+    "results": [
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.12.en-zh",
+        "status": 200,
+        "ms": 13217.58990001399,
+        "text": "2025-08-17,该市开通了4.2公里的铁路线。",
+        "queueMs": 13029.484,
+        "batch": 1
+      },
+      {
+        "model": "small100",
+        "id": "business.15.en-zh",
+        "status": 200,
+        "ms": 427.5010999990627,
+        "text": "停下来!你看到了吗?",
+        "queueMs": 0.042,
+        "batch": 1
+      },
+      {
+        "model": "hy-mt3-1.8b",
+        "id": "business.16.en-zh",
+        "status": 200,
+        "ms": 7296.823900018353,
+        "text": "火车因雾延误了。我们错过了衔接班次，于是车站经理安排了公交车。它于19点40分离开。",
+        "queueMs": 425.462,
+        "batch": 1
+      },
+      {
+        "model": "index-translate-2b",
+        "id": "business.07.en-zh",
+        "status": 200,
+        "ms": 16688.396400015336,
+        "text": "在编辑 config.yaml 之前，运行 git status。",
+        "queueMs": 13193.26,
+        "batch": 2
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.14.en-zh",
+        "status": 200,
+        "ms": 8655.534200021066,
+        "text": "在备份完成之前，请勿重启服务器。",
+        "queueMs": 7294.477,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.08.en-zh",
+        "status": 200,
+        "ms": 8770.204100001138,
+        "text": "设置MAX_RETRIES=3,等待250米。",
+        "queueMs": 8653.105,
+        "batch": 1
+      },
+      {
+        "model": "small100",
+        "id": "business.10.en-zh",
+        "status": 200,
+        "ms": 9425.254800007679,
+        "text": "打开 https://example.org/pay?id=71&lang=en 继续。",
+        "queueMs": 8767.464,
+        "batch": 1
+      },
+      {
+        "model": "hy-mt3-1.8b",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 13050.718499987852,
+        "text": "网关监听 TCP 端口 8443。",
+        "queueMs": 9422.922,
+        "batch": 1
+      },
+      {
+        "model": "index-translate-2b",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 16261.46670000162,
+        "text": "保存草稿",
+        "queueMs": 12790.973,
+        "batch": 2
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.13.en-zh",
+        "status": 200,
+        "ms": 11399.817200028338,
+        "text": "第三季度营收下降了 8.5%。运营成本上升了 2%。",
+        "queueMs": 9390.384,
+        "batch": 1
+      }
+    ]
+  },
+  "mixedValidity": {
+    "clients": 20,
+    "hz": 0,
+    "seconds": 1.801119000010658,
+    "cpuMs": 5671.875,
+    "peak": 11125587968,
+    "success": 16,
+    "rate": 8.883366396060072,
+    "results": [
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0707.en-zh",
+        "status": 200,
+        "ms": 296.01230000844225,
+        "text": "在马丘比丘北端的高楼就是这座陡峭的山,通常是许多废墟照片的背景。",
+        "queueMs": 0.009,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0278.en-zh",
+        "status": 200,
+        "ms": 301.804999995511,
+        "text": "马萨诸塞州前州长米特·罗姆尼周二以46%以上的选票赢得了佛罗里达州共和党总统初选。",
+        "queueMs": 0.021,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0241.en-zh",
+        "status": 200,
+        "ms": 532.9282999737188,
+        "text": "昨天,邮局在发现男孩隐藏了600多份邮政文件后,向市民和媒体发出道歉,其中包括429张新年明信片,这些明信片没有送到预定收件人。",
+        "queueMs": 0.009,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0270.en-zh",
+        "status": 200,
+        "ms": 781.8341999663971,
+        "text": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palmatelaras)于2017年1月加入曼城,报告费用为2700英镑。",
+        "queueMs": 0.018,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0538.en-zh",
+        "status": 200,
+        "ms": 294.77169999154285,
+        "text": "如果一个人去某一个地点的目标就是了解它的历史和文化,那么这种旅游就被称为文化旅游。",
+        "queueMs": 0.016,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0373.en-zh",
+        "status": 200,
+        "ms": 813.0515000084415,
+        "text": "其他科学家认为,这些植物非常有毒,因此不太可能任何恐龙都吃掉它们,即使今天像鹦鹉(恐龙的后裔)这样的树槽和其他动物都可以食用有毒的叶子或水果。",
+        "queueMs": 0.019,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0057.en-zh",
+        "status": 200,
+        "ms": 659.2183000175282,
+        "text": "“如果成为商业,我们应该拥有它。也就是说,对核能没有初步异议。” Costello 先生说。",
+        "queueMs": 0.055,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0151.en-zh",
+        "status": 200,
+        "ms": 867.000599973835,
+        "text": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了驳回的投标。",
+        "queueMs": 0.023,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0230.en-zh",
+        "status": 200,
+        "ms": 958.9804999995977,
+        "text": "这个理论与月球完全不存在地质活动的说法相矛盾。",
+        "queueMs": 0.044,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0733.en-zh",
+        "status": 200,
+        "ms": 1169.247199955862,
+        "text": "惠斯特勒(1.5小时车程从温哥华)价格昂贵但众所周知,因为2010年冬奥会。",
+        "queueMs": 0.021,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0155.en-zh",
+        "status": 200,
+        "ms": 1205.2197000011802,
+        "text": "已知陨石约24,000颗落到地球的陨石中,只有约34颗被验证为原产火星。",
+        "queueMs": 0.024,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0828.en-zh",
+        "status": 200,
+        "ms": 1232.6122000231408,
+        "text": "对于那些愿意牺牲舒适度的人来说,时间和可预测性将支出推低接近零,请参阅最低预算旅行。",
+        "queueMs": 0.018,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0056.en-zh",
+        "status": 200,
+        "ms": 1387.3936999589205,
+        "text": "Costello先生说,当核发电变得经济上可行时,澳大利亚应该追求使用。",
+        "queueMs": 74.948,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "invalid.3.en-zh",
+        "status": 400,
+        "ms": 893.3276999741793,
+        "text": null,
+        "queueMs": null,
+        "batch": 0
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0084.en-zh",
+        "status": 200,
+        "ms": 1384.7443999839015,
+        "text": "它的第二个爪子更大,衍生出Hesperonychus这个名字,意思是“西爪”。",
+        "queueMs": 74.933,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "invalid.2.en-zh",
+        "status": 400,
+        "ms": 1165.1909000356682,
+        "text": null,
+        "queueMs": 287.266,
+        "batch": 0
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0383.en-zh",
+        "status": 200,
+        "ms": 1792.4450000282377,
+        "text": "然而,在991年埃瑟利德(Ethelred)中,面对的是一支比古特伦(Guthrum)早百年以来比任何一支更大的维京车队。",
+        "queueMs": 288.43,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "flores200.dev.0166.en-zh",
+        "status": 200,
+        "ms": 1792.1184999868274,
+        "text": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店在内的多个目标。",
+        "queueMs": 288.516,
+        "batch": 2
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "invalid.0.en-zh",
+        "status": 400,
+        "ms": 885.5883000069298,
+        "text": null,
+        "queueMs": null,
+        "batch": 0
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "invalid.1.en-zh",
+        "status": 400,
+        "ms": 885.0691000116058,
+        "text": null,
+        "queueMs": null,
+        "batch": 0
+      }
+    ]
+  },
+  "recovery": {
+    "model": "qingyi-mt-140m",
+    "id": "business.12.en-zh",
+    "status": 200,
+    "ms": 179.0165000129491,
+    "text": "2025-08-17,该市开通了4.2公里的铁路线。",
+    "queueMs": 0.025,
+    "batch": 1
+  }
+}

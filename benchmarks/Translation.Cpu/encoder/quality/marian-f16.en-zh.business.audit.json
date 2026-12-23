@@ -1,0 +1,91 @@
+{
+  "corpus": "business.en-zh.jsonl",
+  "corpusSha256": "2cd30b905ae38095a40170f7280344a6e730e57684a219a83cda11036dc79385",
+  "scores": [
+    {
+      "report": "marian-f16.en-zh.business.base.json",
+      "sha256": "608455dbd6f24421effd9c11181bdf3042ad15e6503dc65246d9c62b71ab2c71",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 35.751025945160784,
+      "chrf": 44.430020205691534,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.07.en-zh": [
+          "git status"
+        ],
+        "business.08.en-zh": [
+          "MAX_RETRIES=3",
+          "ms"
+        ],
+        "business.09.en-zh": [
+          "{name}",
+          "{{order_id}}"
+        ],
+        "business.11.en-zh": [
+          "Wi-Fi"
+        ],
+        "business.15.en-zh": [
+          "\n"
+        ],
+        "business.16.en-zh": [
+          "19:40"
+        ]
+      },
+      "reviewFlags": {}
+    },
+    {
+      "report": "marian-f16.en-zh.business.check.json",
+      "sha256": "52a8fdb3d971965e89b6ea6eaf8e16cd73ff75def2bad94c922a23de0aa62a73",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 35.751025945160784,
+      "chrf": 44.430020205691534,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.07.en-zh": [
+          "git status"
+        ],
+        "business.08.en-zh": [
+          "MAX_RETRIES=3",
+          "ms"
+        ],
+        "business.09.en-zh": [
+          "{name}",
+          "{{order_id}}"
+        ],
+        "business.11.en-zh": [
+          "Wi-Fi"
+        ],
+        "business.15.en-zh": [
+          "\n"
+        ],
+        "business.16.en-zh": [
+          "19:40"
+        ]
+      },
+      "reviewFlags": {}
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "marian-f16.en-zh.business.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_sourceIds": 20
+      },
+      "matchingRows": 20,
+      "mismatches": []
+    }
+  ]
+}

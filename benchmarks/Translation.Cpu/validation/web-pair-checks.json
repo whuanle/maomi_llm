@@ -1,0 +1,402 @@
+{
+  "qingyi-mt-140m": {
+    "invalidLanguage": 400,
+    "serial": [
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 230.38520000409335,
+        "text": "保存草稿",
+        "queueMs": 0.058,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.02.en-zh",
+        "status": 200,
+        "ms": 129.10429999465123,
+        "text": "是否退出所有设备?",
+        "queueMs": 0.015,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 173.1212000013329,
+        "text": "我们没把您的卡充两次。",
+        "queueMs": 0.018,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 195.50229999003932,
+        "text": "网关监听TCP端口8443。",
+        "queueMs": 0.017,
+        "batch": 1
+      }
+    ],
+    "concurrent": [
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 100.59200000250712,
+        "text": "保存草稿",
+        "queueMs": 0.021,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.02.en-zh",
+        "status": 200,
+        "ms": 198.39009997667745,
+        "text": "是否退出所有设备?",
+        "queueMs": 0.046,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 286.16020001936704,
+        "text": "我们没把您的卡充两次。",
+        "queueMs": 0.02,
+        "batch": 1
+      },
+      {
+        "model": "qingyi-mt-140m",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 406.3628999865614,
+        "text": "网关监听TCP端口8443。",
+        "queueMs": 0.019,
+        "batch": 1
+      }
+    ],
+    "matches": true
+  },
+  "small100": {
+    "invalidLanguage": 400,
+    "serial": [
+      {
+        "model": "small100",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 1589.8414999828674,
+        "text": "保存计划",
+        "queueMs": 0.019,
+        "batch": 1
+      },
+      {
+        "model": "small100",
+        "id": "business.02.en-zh",
+        "status": 200,
+        "ms": 1177.950499986764,
+        "text": "登录所有设备?",
+        "queueMs": 0.027,
+        "batch": 1
+      },
+      {
+        "model": "small100",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 1413.5168999782763,
+        "text": "我们没有收费你的卡两次。",
+        "queueMs": 0.021,
+        "batch": 1
+      },
+      {
+        "model": "small100",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 1770.4709999961779,
+        "text": "门口列出 TCP 8443 端口。",
+        "queueMs": 0.019,
+        "batch": 1
+      }
+    ],
+    "concurrent": [
+      {
+        "model": "small100",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 6071.73490000423,
+        "text": "保存计划",
+        "queueMs": 5328.057,
+        "batch": 1
+      },
+      {
+        "model": "small100",
+        "id": "business.02.en-zh",
+        "status": 200,
+        "ms": 1315.2020000270568,
+        "text": "登录所有设备?",
+        "queueMs": 0.024,
+        "batch": 1
+      },
+      {
+        "model": "small100",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 2864.2232999554835,
+        "text": "我们没有收费你的卡两次。",
+        "queueMs": 1305.563,
+        "batch": 1
+      },
+      {
+        "model": "small100",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 5374.111499986611,
+        "text": "门口列出 TCP 8443 端口。",
+        "queueMs": 2854.527,
+        "batch": 1
+      }
+    ],
+    "matches": true
+  },
+  "plamo-3-translate-0.8b": {
+    "invalidLanguage": 400,
+    "serial": [
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 2956.0599999967963,
+        "text": "保存草稿",
+        "queueMs": 0.018,
+        "batch": 1
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.02.en-zh",
+        "status": 200,
+        "ms": 4225.1231999835,
+        "text": "所有设备都要登出吗？",
+        "queueMs": 0.022,
+        "batch": 1
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 4565.910800010897,
+        "text": "我们没有两次扣除您的卡费。",
+        "queueMs": 0.026,
+        "batch": 1
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 7036.303000000771,
+        "text": "该网关在 TCP 端口 8443 监听。",
+        "queueMs": 0.02,
+        "batch": 1
+      }
+    ],
+    "concurrent": [
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 6328.096199955326,
+        "text": "保存草稿",
+        "queueMs": 0.021,
+        "batch": 3
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.02.en-zh",
+        "status": 200,
+        "ms": 6327.898899966385,
+        "text": "所有设备都要登出吗？",
+        "queueMs": 4.391,
+        "batch": 3
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 6327.136899984907,
+        "text": "我们没有两次扣除您的卡费。",
+        "queueMs": 4.302,
+        "batch": 3
+      },
+      {
+        "model": "plamo-3-translate-0.8b",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 13124.82710002223,
+        "text": "该网关在 TCP 端口 8443 监听。",
+        "queueMs": 6317.612,
+        "batch": 1
+      }
+    ],
+    "matches": true
+  },
+  "hy-mt3-1.8b": {
+    "invalidLanguage": 400,
+    "serial": [
+      {
+        "model": "hy-mt3-1.8b",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 5638.875700009521,
+        "text": "保存草稿",
+        "queueMs": 0.027,
+        "batch": 1
+      },
+      {
+        "model": "hy-mt3-1.8b",
+        "id": "business.02.en-zh",
+        "status": 200,
+        "ms": 5837.23879995523,
+        "text": "在所有设备上登出？",
+        "queueMs": 0.022,
+        "batch": 1
+      },
+      {
+        "model": "hy-mt3-1.8b",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 8752.526300027966,
+        "text": "我们没有向您的卡收取两次费用。",
+        "queueMs": 0.025,
+        "batch": 1
+      },
+      {
+        "model": "hy-mt3-1.8b",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 8828.320100030396,
+        "text": "网关监听 TCP 端口 8443。",
+        "queueMs": 0.027,
+        "batch": 1
+      }
+    ],
+    "concurrent": [
+      {
+        "model": "hy-mt3-1.8b",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 2282.8099000034854,
+        "text": "保存草稿",
+        "queueMs": 0.022,
+        "batch": 1
+      },
+      {
+        "model": "hy-mt3-1.8b",
+        "id": "business.02.en-zh",
+        "status": 200,
+        "ms": 15019.05209996039,
+        "text": "在所有设备上登出？",
+        "queueMs": 2267.417,
+        "batch": 3
+      },
+      {
+        "model": "hy-mt3-1.8b",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 15017.76679995237,
+        "text": "我们没有向您的卡收取两次费用。",
+        "queueMs": 2272.099,
+        "batch": 3
+      },
+      {
+        "model": "hy-mt3-1.8b",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 15014.555300003849,
+        "text": "网关监听 TCP 端口 8443。",
+        "queueMs": 2272.313,
+        "batch": 3
+      }
+    ],
+    "matches": true
+  },
+  "index-translate-2b": {
+    "invalidLanguage": 400,
+    "serial": [
+      {
+        "model": "index-translate-2b",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 5766.068099997938,
+        "text": "保存草稿",
+        "queueMs": 0.024,
+        "batch": 1
+      },
+      {
+        "model": "index-translate-2b",
+        "id": "business.02.en-zh",
+        "status": 200,
+        "ms": 6720.457800023723,
+        "text": "在所有设备上退出登录？",
+        "queueMs": 0.02,
+        "batch": 1
+      },
+      {
+        "model": "index-translate-2b",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 8719.809799978975,
+        "text": "我们没有重复收取您的卡费。",
+        "queueMs": 0.022,
+        "batch": 1
+      },
+      {
+        "model": "index-translate-2b",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 12855.914700019639,
+        "text": "该网关监听 TCP 端口 8443。",
+        "queueMs": 0.03,
+        "batch": 1
+      }
+    ],
+    "concurrent": [
+      {
+        "model": "index-translate-2b",
+        "id": "business.01.en-zh",
+        "status": 200,
+        "ms": 3017.040000006091,
+        "text": "保存草稿",
+        "queueMs": 0.022,
+        "batch": 1
+      },
+      {
+        "model": "index-translate-2b",
+        "id": "business.02.en-zh",
+        "status": 200,
+        "ms": 21393.087500007823,
+        "text": "在所有设备上退出登录？",
+        "queueMs": 3010.605,
+        "batch": 3
+      },
+      {
+        "model": "index-translate-2b",
+        "id": "business.04.en-zh",
+        "status": 200,
+        "ms": 21392.535599996336,
+        "text": "我们没有重复收取您的卡费。",
+        "queueMs": 3013.835,
+        "batch": 3
+      },
+      {
+        "model": "index-translate-2b",
+        "id": "business.06.en-zh",
+        "status": 200,
+        "ms": 21391.930799989495,
+        "text": "该网关监听 TCP 端口 8443。",
+        "queueMs": 3015.307,
+        "batch": 3
+      }
+    ],
+    "matches": true
+  }
+}

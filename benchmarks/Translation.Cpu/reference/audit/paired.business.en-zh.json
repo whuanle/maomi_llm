@@ -1,0 +1,119 @@
+{
+  "corpus": "business.en-zh.jsonl",
+  "corpusSha256": "2cd30b905ae38095a40170f7280344a6e730e57684a219a83cda11036dc79385",
+  "scores": [
+    {
+      "report": "qingyi.en-zh.business20.b2.c8.w4.r0.base.json",
+      "sha256": "0b94711fab5314471894111172a0e0c4e280199f02e0bb2a171640f1fd67bcb6",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 46.828390140601634,
+      "chrf": 55.92906687230329,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.07.en-zh": [
+          "git status"
+        ],
+        "business.08.en-zh": [
+          "ms"
+        ],
+        "business.15.en-zh": [
+          "\n"
+        ]
+      },
+      "reviewFlags": {}
+    },
+    {
+      "report": "qingyi.en-zh.business20.b2.c8.w4.r0.check.json",
+      "sha256": "6ef722084dd01582cd916100678a89b5f0f79e8210b57de3a687a1206abf0d58",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 46.828390140601634,
+      "chrf": 55.92906687230329,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.07.en-zh": [
+          "git status"
+        ],
+        "business.08.en-zh": [
+          "ms"
+        ],
+        "business.15.en-zh": [
+          "\n"
+        ]
+      },
+      "reviewFlags": {}
+    },
+    {
+      "report": "ct2.business.en-zh.b2.w4x1.c8.r0.json",
+      "sha256": "4d80a020405b106aa498530bbfa02d962204483d5c8b3b554f4d46e0b2893c78",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 46.68556486072594,
+      "chrf": 55.86816732843726,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.07.en-zh": [
+          "git status"
+        ],
+        "business.08.en-zh": [
+          "ms"
+        ],
+        "business.15.en-zh": [
+          "\n"
+        ]
+      },
+      "reviewFlags": {}
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "qingyi.en-zh.business20.b2.c8.w4.r0.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 20,
+        "unavailable_sourceIds": 20
+      },
+      "matchingRows": 20,
+      "mismatches": []
+    },
+    {
+      "report": "ct2.business.en-zh.b2.w4x1.c8.r0.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 20,
+        "unavailable_sourceIds": 20,
+        "text": 1,
+        "generated": 1
+      },
+      "matchingRows": 19,
+      "mismatches": [
+        {
+          "id": "business.20.en-zh",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "来两个吧。",
+          "after": "来两个吧"
+        }
+      ]
+    }
+  ]
+}
