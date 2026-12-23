@@ -14,9 +14,15 @@ RUN dotnet publish src/Maomi.LLM.Web -c Release -p:PublishAot=true -p:Optimizati
     && find /out -type f \( -name '*.pdb' -o -name '*.dbg' \) -delete
 
 FROM mcr.microsoft.com/dotnet/runtime-deps:11.0 AS aot
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 python3-venv \
+    && python3 -m venv /opt/pleias \
+    && /opt/pleias/bin/pip install --no-cache-dir --disable-pip-version-check \
+        onnxruntime==1.23.2 opencv-python-headless==4.12.0.88 numpy==2.2.6 pillow==11.3.0 \
+        'git+https://github.com/PleIAs/pleias-ocr@cce6d306bfa456e2412070d8046556eaa46033dd' \
+    && rm -rf /var/lib/apt/lists/* /root/.cache/pip
 WORKDIR /app
 COPY --from=publish-aot /out/ ./
-ENV ASPNETCORE_HTTP_PORTS=8080 MAOMI_DATA=/app/data
+ENV ASPNETCORE_HTTP_PORTS=8080 MAOMI_DATA=/app/data PATH="/opt/pleias/bin:${PATH}"
 USER 1654
 EXPOSE 8080
 ENTRYPOINT ["./Maomi.LLM.Web"]
@@ -28,9 +34,15 @@ RUN dotnet publish src/Maomi.LLM.Web -c Release -p:MaomiTargetFrameworks=net11.0
     && find /out -type f -name '*.pdb' -delete
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS jit
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 python3-venv \
+    && python3 -m venv /opt/pleias \
+    && /opt/pleias/bin/pip install --no-cache-dir --disable-pip-version-check \
+        onnxruntime==1.23.2 opencv-python-headless==4.12.0.88 numpy==2.2.6 pillow==11.3.0 \
+        'git+https://github.com/PleIAs/pleias-ocr@cce6d306bfa456e2412070d8046556eaa46033dd' \
+    && rm -rf /var/lib/apt/lists/* /root/.cache/pip
 WORKDIR /app
 COPY --from=publish-jit /out/ ./
-ENV ASPNETCORE_HTTP_PORTS=8080 MAOMI_DATA=/app/data
+ENV ASPNETCORE_HTTP_PORTS=8080 MAOMI_DATA=/app/data PATH="/opt/pleias/bin:${PATH}"
 USER 1654
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Maomi.LLM.Web.dll"]

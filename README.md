@@ -14,11 +14,13 @@ Maomi LLM 是面向 CPU 的纯 C# 模型运行时。核心管理加载、内存�
 
 识别中英文图片可用 [Indra OCR](src/Maomi.LLM.Runtime.Ocr.Indra/README.md)。模型 ID 为 `indra-ocr`，共 16.01 MB，支持单行识别、文字框检测和正向整页识别。当前源码直接读取官方 ONNX 权重，使用纯 C# CPU 推理。
 
+整页文档转 Markdown 可用 [Pleias-OCR](src/Maomi.LLM.Runtime.Ocr.Pleias/README.md)。模型 ID `pleias-ocr` 为 114.43 MiB 基础版，`pleias-ocr-extended` 为 218.32 MiB 扩展版，支持版面分类、阅读顺序、表格、公式与手写模块。它是独立可选包：通过持久 Python 子进程调用官方纯 FP32 ONNX Runtime，不依赖 PyTorch；Web 容器已内置运行环境。
+
 中英互译可用 [QingYi-MT 140M](src/Maomi.LLM.Runtime.Translation.QingYi/README.md)。一份 143.85 MB 的 INT8 模型覆盖两个方向，纯 C# CPU 推理。从 `0.1.0` 起，使用模型 ID `qingyi-mt-140m` 下载。
 
 [Maomi.LLM.Models](https://www.nuget.org/packages/Maomi.LLM.Models/) 可以独立下载模型。从 `0.1.0-beta.3` 起，JevEmbed、Hy-MT3、IndexTranslate、PLaMo 和 SMALL-100 支持[直接加载原始 Safetensors](docs/models/safetensors.md)。
 
-引用同一版本的 `Maomi.LLM.Models` 和 `Maomi.LLM.Runtime.Embedding.Bge` 后，可以在 C# 中下载并加载模型。
+引用同一版本的 `Maomi.LLM.Models` 和 `Maomi.LLM.Runtime.Embedding.Bert` 后，可以在 C# 中下载并加载 BGE 模型。
 
 ```csharp
 using Maomi.LLM.Models;
@@ -32,11 +34,11 @@ Console.WriteLine(model.Embed("猫咪智能助手").Count);
 
 国内网络可使用 `new ModelDownloader(ModelDownloadSource.ModelScope)` 指定 ModelScope；需要自动回退可使用 `new ModelDownloader(ModelDownloadSource.Auto)`。
 
-[模型清单](src/Maomi.LLM.Models/catalog.json)中的 `Ready` 可直接加载，`Source` 需转换，`Reference` 用于评测。图片处理请看 [OCR 示例](src/Maomi.LLM.Runtime.Ocr.StbImageSharp/README.md)。
+[模型清单](src/Maomi.LLM.Models/catalog.json)中的 `Ready` 可直接加载，`Source` 需转换，`Reference` 用于评测。图片处理请看 [OCR Helper 示例](src/Maomi.LLM.Runtime.Ocr.Helper/README.md)。
 
 ## 项目与包命名
 
-解决方案为 `Maomi.LLM.slnx`，项目、程序集、NuGet 包和 C# 命名空间统一使用 `Maomi.LLM.` 前缀。核心包为 `Maomi.LLM.Runtime`，例如 OCR v6 使用 `Maomi.LLM.Runtime.Ocr.PpOcrV6`，BGE 使用 `Maomi.LLM.Runtime.Embedding.Bge`，命令行入口为 `Maomi.LLM.Cli`。
+解决方案为 `Maomi.LLM.slnx`，项目、程序集、NuGet 包和 C# 命名空间统一使用 `Maomi.LLM.` 前缀。核心包为 `Maomi.LLM.Runtime`，例如 OCR v6 使用 `Maomi.LLM.Runtime.Ocr.PpOcrV6`。Embedding 只发布 5 个实现包：`Embedding`、`Embedding.Bert`、`Embedding.Encoders`、`Embedding.MiniLM` 和 `Embedding.JevEmbed`；原 BGE/E5/GTE/Encoder 家族类型仍保留在现有命名空间中。命令行入口为 `Maomi.LLM.Cli`。
 
 升级已有应用时，在本仓库提供的包名和命名空间中将 `LLM.` 插入 `Maomi.` 之后。同步更新项目引用、反射使用的类型名、DLL 路径和部署脚本，重新还原并编译。模型 profile、权重文件和词表无需更名或重新导出。
 
@@ -46,7 +48,7 @@ Console.WriteLine(model.Embed("猫咪智能助手").Count);
 
 ```powershell
 dotnet add package Maomi.LLM.Runtime.Ocr.PpOcrV6 --version 0.1.4
-dotnet add package Maomi.LLM.Runtime.Ocr.StbImageSharp --version 0.1.4
+dotnet add package Maomi.LLM.Runtime.Ocr.Helper --version 0.1.5
 ```
 
 模型权重需要单独准备。其他模块可在 [NuGet.org](https://www.nuget.org/packages?q=Maomi.LLM.Runtime) 查看。

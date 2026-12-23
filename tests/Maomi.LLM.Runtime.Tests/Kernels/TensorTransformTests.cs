@@ -18,7 +18,9 @@ internal static class TensorTransformTests
         new("fp32-panel-scratch-and-tails", FloatPanels),
         new("activation-tails-channel-last", ActivationTails),
         new("cpu-broadcast-planes", Planes),
+        new("clip-simd-bitwise-and-guards", ClipParity),
         new("blocked-gemm-and-top1", Panels),
+        new("packed-expanded-input-panels-and-fallback", ExpandedPanels),
         new("broadcast-rank-scalar-arithmetic", Broadcast),
         new("gemm-transpose-alpha-beta", Gemm), new("batched-matmul-broadcast", MatMul),
         new("reduce-negative-axis-keepdims", Reduce), new("transpose-five-dimensional", Transpose),
@@ -28,6 +30,30 @@ internal static class TensorTransformTests
     ];
     private static void Eq(float[] expected, float[] actual, float tolerance = 0)
     { AssertEx.Equal(expected.Length, actual.Length); for (int i = 0; i < expected.Length; i++) AssertEx.True(float.IsFinite(actual[i]) && Math.Abs(expected[i] - actual[i]) <= tolerance, $"element {i}: expected {expected[i]}, actual {actual[i]}"); }
+    private static void ClipParity(TestContext _)
+    {
+        const TensorUnaryOperation op = TensorUnaryOperation.Clip;
+        float[] samples = [-0f, 0f, float.NaN, float.NegativeInfinity, float.PositiveInfinity,
+            -1f, 6f, 3f, BitConverter.Int32BitsToSingle(0x7fc12345), float.Epsilon];
+        foreach (int count in new[] { 0, 7, 8, 9, 257, 263 })
+        foreach (var (lower, upper) in new[] { (0f, 6f), (-1f, -0f), (-0f, 0f) })
+        {
+            var input = Enumerable.Range(0, count).Select(i => samples[i % samples.Length]).ToArray();
+            var result = new float[count + 2];
+            result[0] = result[^1] = -19;
+            TensorTransformKernels.UnaryCore(input, result.AsSpan(1, count), op, lower, upper, true, default);
+            for (int i = 0; i < count; i++)
+                AssertEx.Equal(BitConverter.SingleToInt32Bits(Math.Clamp(input[i], lower, upper)),
+                    BitConverter.SingleToInt32Bits(result[i + 1]));
+            AssertEx.True(result[0] == -19 && result[^1] == -19);
+        }
+        var output = new float[samples.Length];
+        AssertEx.Throws<ArgumentException>(() => TensorTransformKernels.UnaryCore(samples, output, op, 1, 0, true, default));
+        AssertEx.Throws<ArgumentException>(() => TensorTransformKernels.UnaryCore(samples, samples, op, 0, 1, true, default));
+        AssertEx.Throws<OperationCanceledException>(() => TensorTransformKernels.UnaryCore(samples, output, op, 0, 1, true, new(true)));
+        AssertEx.True(output.All(x => x == 0));
+    }
+
     private static void Sequence(TestContext _)
     {
         var fast = CpuKernelDispatch.Prepare(new() { AllowFp32Accumulation = true });
@@ -285,6 +311,45 @@ internal static class TensorTransformTests
                     AssertEx.Equal(id,ids[i]);
                     AssertEx.Equal(row[id],scores[i]);
                 }
+            }
+        }
+    }
+
+    private static void ExpandedPanels(TestContext _)
+    {
+        var random = new Random(3401);
+        float[] Data(int length) => Enumerable.Range(0, length).Select(i => random.NextSingle() - .5f).ToArray();
+        var scalar = CpuKernelDispatch.Prepare(new() { Mode = CpuKernelMode.Scalar });
+        var choices = new List<CpuKernelDispatch> { CpuKernelDispatch.Prepare(),
+            CpuKernelDispatch.Prepare(new() { Fma = FmaMode.Disabled }) };
+        if (System.Runtime.Intrinsics.X86.Avx2.IsSupported)
+            choices.Add(CpuKernelDispatch.Prepare(new() { Mode = CpuKernelMode.Avx2 }));
+        foreach ((int k, int n) in new[] { (1, 256), (17, 255), (37, 263), (120, 6625), (256, 513), (257, 520) })
+        {
+            var head = PackedLinear.Pack(Data(k * n), k, n);
+            var x = Data(4 * k);
+            var bias = Data(n);
+            var expected = new float[4 * n];
+            head.Project(scalar, x, bias, expected);
+            var ids = new int[4]; var scores = new float[4];
+            var expectedIds = new int[4]; var expectedScores = new float[4];
+            head.Top1(scalar, x, bias, new float[4 * n], expectedIds, expectedScores);
+            foreach (var cpu in choices)
+            foreach (int extra in new[] { 0, 8 * k - 1, 8 * k })
+            {
+                var buffer = new float[4 * n + extra + 2];
+                buffer[0] = buffer[^1] = -19;
+                void Run() => head.Top1(cpu, x, bias, buffer.AsSpan(1, buffer.Length - 2), ids, scores);
+                Run();
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                Run();
+                AssertEx.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+                AssertEx.True(buffer[0] == -19 && buffer[^1] == -19);
+                AssertEx.True(ids.SequenceEqual(expectedIds));
+                for (int i = 0; i < scores.Length; i++)
+                    AssertEx.Equal(BitConverter.SingleToInt32Bits(expectedScores[i]), BitConverter.SingleToInt32Bits(scores[i]));
+                AssertEx.True(System.Runtime.InteropServices.MemoryMarshal.AsBytes(expected.AsSpan()).SequenceEqual(
+                    System.Runtime.InteropServices.MemoryMarshal.AsBytes(buffer.AsSpan(1, expected.Length))));
             }
         }
     }

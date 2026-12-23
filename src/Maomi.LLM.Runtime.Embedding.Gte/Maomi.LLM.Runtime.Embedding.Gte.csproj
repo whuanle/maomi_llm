@@ -1,4 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.LLM.Runtime.Embedding.Gte</PackageId><Description>Pure C# CPU Gte embedding family for Maomi Core tasks.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Bert/Maomi.LLM.Runtime.Embedding.Bert.csproj" /><None Include="README.md" Pack="true" PackagePath="/" /><None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" /></ItemGroup>
-</Project>

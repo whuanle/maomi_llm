@@ -113,7 +113,7 @@ Maomi 加载文件：**待 Qwen3.5 视觉、混合注意力和 tokenizer 适配�
 
 ### 3.4 飞桨 PP-OCRv6 文字检测和识别
 
-在 Console 项目中引用 [Maomi.LLM.Models](https://www.nuget.org/packages/Maomi.LLM.Models)、[Maomi.LLM.Runtime.Ocr.PpOcrV6](https://www.nuget.org/packages/Maomi.LLM.Runtime.Ocr.PpOcrV6) 和 [Maomi.LLM.Runtime.Ocr.StbImageSharp](https://www.nuget.org/packages/Maomi.LLM.Runtime.Ocr.StbImageSharp)。新 ID 及检测入口需要对应源码版。将待识别的图片放在项目目录，命名为 `agenda.png`。
+在 Console 项目中引用 [Maomi.LLM.Models](https://www.nuget.org/packages/Maomi.LLM.Models)、[Maomi.LLM.Runtime.Ocr.PpOcrV6](https://www.nuget.org/packages/Maomi.LLM.Runtime.Ocr.PpOcrV6) 和 [Maomi.LLM.Runtime.Ocr.Helper](https://www.nuget.org/packages/Maomi.LLM.Runtime.Ocr.Helper)。新 ID 及检测入口需要对应源码版。将待识别的图片放在项目目录，命名为 `agenda.png`。
 
 ```csharp
 using Maomi.LLM.Models;

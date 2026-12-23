@@ -67,7 +67,14 @@ Invoke-RestMethod http://localhost:8080/v1/translations -Headers $headers -Metho
 | /v1/vision/detect | 本地 YOLO 包目录名 | `image`，可选 `confidence`、`iou` | `boxes` 数组，元素含 x、y、width、height、classId、className、confidence |
 | /v1/ocr/line | pp-ocrv6-tiny-rec-gguf-f16 | `image`，裁好的文字行 | text、confidence |
 | /v1/ocr/detect | pp-ocrv6-tiny-det-onnx | `image`，正向页面 | 文字框数组，含 x、y、width、height、score |
-| /v1/ocr/document | indra-ocr | `image` | text、termination |
+| /v1/ocr/document | indra-ocr / pleias-ocr / pleias-ocr-extended | `image` | text、termination；Pleias 另返回 markdown、document |
+
+JevOS 根据模型 ID 加载对应的量化包。`jevos-v4` 和 `jevos-v5` 分别使用 v4、v5 的 Q8_0 权重，`jevos-v4-q4` 使用 v4 的 Q4_K_M 权重。
+
+```powershell
+$body = @{ model = 'jevos-v4-q4'; evidence = 'The store is closed on Sundays.'; question = 'Is the store open on Sunday?' } | ConvertTo-Json
+Invoke-RestMethod http://localhost:8080/v1/decisions -Headers $headers -Method Post -ContentType application/json -Body $body
+```
 
 JevOS 根据模型 ID 加载对应的量化包。`jevos-v4` 和 `jevos-v5` 分别使用 v4、v5 的 Q8_0 权重，`jevos-v4-q4` 使用 v4 的 Q4_K_M 权重。
 
@@ -87,6 +94,8 @@ Invoke-RestMethod 'http://localhost:8080/v1/ocr/detect/raw?model=pp-ocrv6-tiny-d
 对 `pp-ocrv6-tiny-det-onnx`，可设置 `MAOMI_OCR_TINY_REUSE_RGB=1` 让每个检测会话按需保留一块 16 MiB RGB24 缓冲，默认值为 0。四会话合计最多保留 64 MiB，另计模型、工作区、原生解码和请求内存。只有同步检测期间使用图片，响应保存独立的框数据。停用模型后释放缓冲引用。该选项不改变其他检测、识别或整页接口。小负载场景可保留默认设置。
 
 在「整页识别」下启用 [Indra OCR](../Maomi.LLM.Runtime.Ocr.Indra/README.md) 后，以上三个 OCR 接口都可使用 `model = 'indra-ocr'`。整页接口逐行返回以换行符分隔的纯文本，`termination` 为 `Completed`。输入应为正向横排图片。
+
+[Pleias-OCR](../Maomi.LLM.Runtime.Ocr.Pleias/README.md) 通过独立 `pleias-ocr` 子进程运行纯 CPU FP32 ONNX 模块，支持版面、阅读顺序、表格、公式和 Markdown。`pleias-ocr` 为 114.43 MiB 基础版，`pleias-ocr-extended` 为 218.32 MiB 扩展版。容器已固定安装 Python 运行时；在容器外运行 Web 时还需按 Pleias 包 README 安装官方 Python 包。
 
 图片字段传 PNG 或 JPEG 字节的 Base64 字符串，去掉 data URI 前缀。编码前最多 4 MiB，宽高各不超过 4096，解码后的 RGB 最多 16 MiB。翻译语言代码随模型变化，例如 PLaMo 简体中文使用 `zh-hans`。
 
