@@ -48,6 +48,7 @@ def schedule(a):
 def arguments():
     p = argparse.ArgumentParser()
     p.add_argument("--dll", type=Path, help="OcrHttp.dll or Maomi.LLM.Web.dll")
+    p.add_argument("--binary", action="store_true", help="Send original encoded image bytes with the model query parameter")
     p.add_argument("--manifest", type=Path)
     p.add_argument("--det", type=Path, default=OLD / "web-data/models" / DET / "inference.onnx")
     p.add_argument("--v4", type=Path, default=OLD / "image-benchmark/ocr-point-swish-20261221-2152/models/rec-f32.gguf")
@@ -77,6 +78,8 @@ def arguments():
         p.error("--large-workers requires --large-lines")
     if a.sequential and (a.large_workers or a.large_lines):
         p.error("--sequential already limits each page to one worker")
+    if a.binary and a.mode not in ("v4", "v6", "detect"):
+        p.error("--binary supports v4, v6 and detect")
     a.web = a.mode in ("detect", "line")
     a.manifest = a.manifest or ART / ("data/lines.jsonl" if a.mode == "line" else "data/pages.jsonl")
     a.dll = a.dll or (HTTP / "frozen/src/Maomi.LLM.Web/bin/Release/net11.0/Maomi.LLM.Web.dll" if a.web
@@ -117,7 +120,7 @@ def inputs(a):
             raise ValueError(row["id"])
         model = (["v4", "v6"][i % 2] if a.mode == "mix" else
                  DET if a.mode == "detect" else REC if a.mode == "line" else a.mode)
-        body = json.dumps({"model": model, "image": base64.b64encode(data).decode("ascii")}).encode()
+        body = data if a.binary else json.dumps({"model": model, "image": base64.b64encode(data).decode("ascii")}).encode()
         info = {k: row[k] for k in ("id", "width", "height", "sha256", "group") if k in row}
         return dict(info, model=model, uploadBytes=len(body)), body
 
@@ -173,14 +176,16 @@ async def request(client, route, row, seq, started):
     begin = time.perf_counter()
     result = dict(info, seq=seq, offsetMs=(begin - started) * 1000, status="error")
     try:
-        async with client.post(route, data=data, headers={"Content-Type": "application/json"}) as response:
+        raw = route.endswith("/raw")
+        async with client.post(route, data=data, params={"model":info["model"]} if raw else None,
+                               headers={"Content-Type": "application/octet-stream" if raw else "application/json"}) as response:
             body = await response.read()
             result.update(ms=1000 * (time.perf_counter() - begin), status=response.status, bytes=len(body))
             if "X-Maomi-Queue-Ms" in response.headers:
                 result["queueMs"] = float(response.headers["X-Maomi-Queue-Ms"])
             if response.status == 200:
                 obj = json.loads(body)
-                if route.endswith("/document"):
+                if route.endswith(("/document","/document/raw")):
                     if obj["model"] != info["model"]:
                         raise ValueError("Response model mismatch")
                     result.update({k: obj[k] for k in ("queueMs", "decodeMs", "detectMs", "recognitionMs", "wide")})
@@ -293,6 +298,7 @@ async def main(a):
                 manifest=sha(a.manifest.read_bytes()), seed=20261222 + a.round)
     dump(a.out / "config.json", meta)
     route = "/v1/ocr/" + (a.mode if a.web else "document")
+    if a.binary: route += "/raw"
     startup = time.perf_counter()
     with (a.out / "server.log").open("wb") as log:
         caller.cpu_affinity(cpus)

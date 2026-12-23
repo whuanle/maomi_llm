@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 395" role="img" aria-labelledby="title desc">
+<title id="title">双会话的五轮 P95 延迟</title><desc id="desc">每个点为一轮完整测试的 P95，纵轴相同，单位毫秒。</desc>
+<rect width="960" height="395" rx="16" fill="#f5f8fc"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#19324c" font-size="15">
+<text x="24" y="36" font-size="24" font-weight="700">两张图并行时的 P95 · 毫秒</text>
+<text x="24" y="66">每轮更换输入顺序与框架执行顺序。纵轴从零开始，每个点代表一轮，越低越好。</text>
+<circle cx="525" cy="28" r="5" fill="#71849a"/><text x="537" y="34">第八轮</text>
+<circle cx="660" cy="28" r="5" fill="#008677"/><text x="672" y="34">第九轮</text>
+<circle cx="795" cy="28" r="5" fill="#b86b18"/><text x="807" y="34">OpenVINO</text>
+<text x="32" y="106" font-size="18" font-weight="700">RCTW-17</text>
+<path d="M72 346.0h360" stroke="#d3dfef"/><text x="60" text-anchor="end" y="351.0">0</text>
+<path d="M72 322.6666666666667h360" stroke="#d3dfef"/><text x="60" text-anchor="end" y="327.6666666666667">5</text>
+<path d="M72 299.3333333333333h360" stroke="#d3dfef"/><text x="60" text-anchor="end" y="304.3333333333333">10</text>
+<path d="M72 276.0h360" stroke="#d3dfef"/><text x="60" text-anchor="end" y="281.0">15</text>
+<path d="M72 252.66666666666669h360" stroke="#d3dfef"/><text x="60" text-anchor="end" y="257.6666666666667">20</text>
+<path d="M72 229.33333333333331h360" stroke="#d3dfef"/><text x="60" text-anchor="end" y="234.33333333333331">25</text>
+<path d="M72 206.0h360" stroke="#d3dfef"/><text x="60" text-anchor="end" y="211.0">30</text>
+<path d="M72 182.66666666666666h360" stroke="#d3dfef"/><text x="60" text-anchor="end" y="187.66666666666666">35</text>
+<path d="M72 159.33333333333334h360" stroke="#d3dfef"/><text x="60" text-anchor="end" y="164.33333333333334">40</text>
+<path d="M72 136.0h360" stroke="#d3dfef"/><text x="60" text-anchor="end" y="141.0">45</text>
+<text x="72" y="375" text-anchor="middle">第 1 轮</text>
+<text x="162" y="375" text-anchor="middle">第 2 轮</text>
+<text x="252" y="375" text-anchor="middle">第 3 轮</text>
+<text x="342" y="375" text-anchor="middle">第 4 轮</text>
+<text x="432" y="375" text-anchor="middle">第 5 轮</text>
+<polyline fill="none" stroke="#71849a" stroke-width="2.5" points="72,248.37 162,243.83 252,252.80 342,215.52 432,225.14"/>
+<circle cx="72" cy="248.37" r="4.5" fill="#71849a"><title>第八轮 20.92 ms</title></circle>
+<circle cx="162" cy="243.83" r="4.5" fill="#71849a"><title>第八轮 21.89 ms</title></circle>
+<circle cx="252" cy="252.80" r="4.5" fill="#71849a"><title>第八轮 19.97 ms</title></circle>
+<circle cx="342" cy="215.52" r="4.5" fill="#71849a"><title>第八轮 27.96 ms</title></circle>
+<circle cx="432" cy="225.14" r="4.5" fill="#71849a"><title>第八轮 25.90 ms</title></circle>
+<polyline fill="none" stroke="#008677" stroke-width="2.5" points="72,269.66 162,266.07 252,266.66 342,209.18 432,145.32"/>
+<circle cx="72" cy="269.66" r="4.5" fill="#008677"><title>第九轮 16.36 ms</title></circle>
+<circle cx="162" cy="266.07" r="4.5" fill="#008677"><title>第九轮 17.13 ms</title></circle>
+<circle cx="252" cy="266.66" r="4.5" fill="#008677"><title>第九轮 17.00 ms</title></circle>
+<circle cx="342" cy="209.18" r="4.5" fill="#008677"><title>第九轮 29.32 ms</title></circle>
+<circle cx="432" cy="145.32" r="4.5" fill="#008677"><title>第九轮 43.00 ms</title></circle>
+<polyline fill="none" stroke="#b86b18" stroke-width="2.5" points="72,268.31 162,243.09 252,265.67 342,138.85 432,257.64"/>
+<circle cx="72" cy="268.31" r="4.5" fill="#b86b18"><title>OpenVINO 16.65 ms</title></circle>
+<circle cx="162" cy="243.09" r="4.5" fill="#b86b18"><title>OpenVINO 22.05 ms</title></circle>
+<circle cx="252" cy="265.67" r="4.5" fill="#b86b18"><title>OpenVINO 17.21 ms</title></circle>
+<circle cx="342" cy="138.85" r="4.5" fill="#b86b18"><title>OpenVINO 44.39 ms</title></circle>
+<circle cx="432" cy="257.64" r="4.5" fill="#b86b18"><title>OpenVINO 18.94 ms</title></circle>
+<text x="492" y="106" font-size="18" font-weight="700">Total-Text</text>
+<path d="M532 346.0h360" stroke="#d3dfef"/><text x="520" text-anchor="end" y="351.0">0</text>
+<path d="M532 322.6666666666667h360" stroke="#d3dfef"/><text x="520" text-anchor="end" y="327.6666666666667">5</text>
+<path d="M532 299.3333333333333h360" stroke="#d3dfef"/><text x="520" text-anchor="end" y="304.3333333333333">10</text>
+<path d="M532 276.0h360" stroke="#d3dfef"/><text x="520" text-anchor="end" y="281.0">15</text>
+<path d="M532 252.66666666666669h360" stroke="#d3dfef"/><text x="520" text-anchor="end" y="257.6666666666667">20</text>
+<path d="M532 229.33333333333331h360" stroke="#d3dfef"/><text x="520" text-anchor="end" y="234.33333333333331">25</text>
+<path d="M532 206.0h360" stroke="#d3dfef"/><text x="520" text-anchor="end" y="211.0">30</text>
+<path d="M532 182.66666666666666h360" stroke="#d3dfef"/><text x="520" text-anchor="end" y="187.66666666666666">35</text>
+<path d="M532 159.33333333333334h360" stroke="#d3dfef"/><text x="520" text-anchor="end" y="164.33333333333334">40</text>
+<path d="M532 136.0h360" stroke="#d3dfef"/><text x="520" text-anchor="end" y="141.0">45</text>
+<text x="532" y="375" text-anchor="middle">第 1 轮</text>
+<text x="622" y="375" text-anchor="middle">第 2 轮</text>
+<text x="712" y="375" text-anchor="middle">第 3 轮</text>
+<text x="802" y="375" text-anchor="middle">第 4 轮</text>
+<text x="892" y="375" text-anchor="middle">第 5 轮</text>
+<polyline fill="none" stroke="#71849a" stroke-width="2.5" points="532,246.95 622,252.74 712,249.59 802,222.22 892,248.16"/>
+<circle cx="532" cy="246.95" r="4.5" fill="#71849a"><title>第八轮 21.23 ms</title></circle>
+<circle cx="622" cy="252.74" r="4.5" fill="#71849a"><title>第八轮 19.98 ms</title></circle>
+<circle cx="712" cy="249.59" r="4.5" fill="#71849a"><title>第八轮 20.66 ms</title></circle>
+<circle cx="802" cy="222.22" r="4.5" fill="#71849a"><title>第八轮 26.52 ms</title></circle>
+<circle cx="892" cy="248.16" r="4.5" fill="#71849a"><title>第八轮 20.97 ms</title></circle>
+<polyline fill="none" stroke="#008677" stroke-width="2.5" points="532,268.96 622,267.75 712,263.15 802,175.46 892,233.64"/>
+<circle cx="532" cy="268.96" r="4.5" fill="#008677"><title>第九轮 16.51 ms</title></circle>
+<circle cx="622" cy="267.75" r="4.5" fill="#008677"><title>第九轮 16.77 ms</title></circle>
+<circle cx="712" cy="263.15" r="4.5" fill="#008677"><title>第九轮 17.75 ms</title></circle>
+<circle cx="802" cy="175.46" r="4.5" fill="#008677"><title>第九轮 36.54 ms</title></circle>
+<circle cx="892" cy="233.64" r="4.5" fill="#008677"><title>第九轮 24.08 ms</title></circle>
+<polyline fill="none" stroke="#b86b18" stroke-width="2.5" points="532,253.44 622,265.74 712,256.11 802,159.71 892,187.30"/>
+<circle cx="532" cy="253.44" r="4.5" fill="#b86b18"><title>OpenVINO 19.84 ms</title></circle>
+<circle cx="622" cy="265.74" r="4.5" fill="#b86b18"><title>OpenVINO 17.20 ms</title></circle>
+<circle cx="712" cy="256.11" r="4.5" fill="#b86b18"><title>OpenVINO 19.26 ms</title></circle>
+<circle cx="802" cy="159.71" r="4.5" fill="#b86b18"><title>OpenVINO 39.92 ms</title></circle>
+<circle cx="892" cy="187.30" r="4.5" fill="#b86b18"><title>OpenVINO 34.01 ms</title></circle>
+</g></svg>

@@ -4,6 +4,8 @@ Use `using var ocr = PpOcrV4Runtime.Load(path);` for a single reusable recogniti
 
 ## Opt into FP32 accumulation
 
+For a standalone FP32 line reader install `Maomi.LLM.Runtime.Ocr.PpOcrV4.Fp32` and call `PpOcrV4Fp32Runtime.Load(path)` from `Maomi.LLM.Runtime.Models.Ocr.PpOcrV4.Fp32`. Existing applications can continue using this package, including its batch and task APIs. Both v4 adapters register the same architecture, so choose one per loader.
+
 For the fixed v4 recognition graph, use `using var ocr = PpOcrV4Runtime.LoadFp32(path);` to select the FP32 accumulation policy. With an explicit loader, set `CpuKernels = new() { AllowFp32Accumulation = true }` on the options before loading weights. Supported AVX2/FMA machines can reuse packed HWC weights across sessions. The default `Load` keeps the original accumulation policy. Floating point scores may differ between policies. The optimized path checks all channel bits before coalescing adjacent identical pixels and restores their original positions after any fused pointwise activation. The fixed v4 squeeze gates share about 1.14 MiB of extra packed weights per model. Their accumulation stays in double precision. Tracing retains the individual graph outputs.
 
 The model expects a line fitting 320 × 48. The [CPU study](../../benchmarks/OcrCpu/README.md) uses an explicit resize for wider inputs and reports errors by width. It leaves the public image policy unchanged.

@@ -1,5 +1,23 @@
 # 原生 C# OCR 的 CPU 优化与验收
 
+[第十轮检测头重复窗口](tenth/README.md)对比单核和四核纯检测、八客户端 HTTP 检测和整页识别，复核上一轮的双会话延迟。查看[图表与结论](tenth/article.md)。
+
+[第九轮双会话调度与卷积](ninth/README.md)对比四个性能核下的单图、双图和四图并行，单列机器繁忙时的波动与交替复测。查看[图表和结论](ninth/article.md)。
+
+[第八轮检测专包与二进制上传](eighth/README.md)按四核下 1、2、4 会话比较 OpenVINO，核对 420 张整图概率，另测八路 HTTP 工作集和排队。查看[图表与结论](eighth/article.md)。
+
+[第七轮检测专包与方向复核](seventh/README.md)记录固定图部分和复用、两套场景图的单核和四核复测、八路 HTTP 及低置信度复核的代价。查看[图表和结论](seventh/article.md)。
+
+[第六轮场景文字对照](sixth/README.md)使用 RCTW-17 和 Total-Text，涵盖三套同权重实现、llama.cpp 跨模型对照、分层耗时和标注评分。查看[图表和结论](sixth/article.md)。
+
+[第五轮门控点卷积与整页并发](fifth/README.md)包含单核、四核、完整概率与 HTTP 对照，旧版本数据按轮次归档。
+
+[第四轮跨层压紧、全概率会话与 RGB 复用](fourth/README.md)包含长时间解码、托管堆预算与独立检测接口实测。
+
+[第三轮 PP-OCRv4 FP32 识别优化](recognition/README.md)包含逐位概率验证、四核整页对照、并发 HTTP 数据与复现步骤。
+
+[第二轮专项报告](specialized/README.md)记录了以 ad246ee 为基线的 v6 Tiny FP32 检测、v4 FP32 识别和生产 Web 并发优化。以下保留首轮对照。
+
 2026-12-22，隔离开发构建。起点为 47ab2cc 加原工作树 388 项文件状态，见 `artifacts/ocr-cpu/inherited.json`。代码边界由 [changes.csv](changes.csv) 按内容哈希记录。只在本机编译和测量，未推送或发布。下文的 A 代表仓库根目录下的 `artifacts/ocr-cpu`。
 
 ## 测了多少工作

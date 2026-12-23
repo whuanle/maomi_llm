@@ -3,7 +3,7 @@ import argparse, shutil, subprocess, pathlib
 P = pathlib.Path
 a = argparse.ArgumentParser()
 a.add_argument('name')
-a.add_argument('--kind',choices=['normal','profile','net'],default='normal')
+a.add_argument('--kind',choices=['normal','profile','net','v4net'],default='normal')
 opt = a.parse_args()
 out = P('artifacts/ocr-cpu')/opt.name
 root = P('.')
@@ -14,7 +14,7 @@ v4 = src/'Maomi.LLM.Runtime.Ocr.PpOcrV4/Models/Ocr'
 v6 = src/'Maomi.LLM.Runtime.Ocr.PpOcrV6'
 onnx = src/'Maomi.LLM.Runtime.Onnx'
 if opt.kind != 'normal':
-    root = out.parent/(opt.name+'-src')
+    root = out.parent/(opt.name+('-public-src' if opt.kind=='v4net' else '-src'))
     root.mkdir(parents=True,exist_ok=True)
     for path in [*P().glob('Directory.*'),P('global.json')]:
         if path.is_file(): shutil.copy(path,root)
@@ -51,6 +51,17 @@ if opt.kind=='net':
     }
 
     private void Compute(RunState state)""")
+if opt.kind=='v4net':
+    # Use the public full-probability API. Only modify the copied console runner.
+    replace(bench/'Program.cs','when fp32 && !network','when fp32 || mode == "rec-net"')
+    replace(bench/'Program.cs','var readers = Enumerable.Range(0, workers).Select(_ => model != null ?',"""
+var probabilitySessions = Enumerable.Range(0, workers).Select(_ => mode == "rec-net" ?
+    Maomi.LLM.Runtime.Models.Ocr.PpOcrV4.Fp32.PpOcrV4Fp32Runtime.CreateProbabilitySession(model!) : null).ToArray();
+var readers = Enumerable.Range(0, workers).Select(_ => model != null && mode != "rec-net" ?""")
+    replace(bench/'Program.cs','((PpOcrV4RecSession)readers[worker]!).RunNetwork(',
+        'probabilitySessions[worker]!.Run(')
+    replace(bench/'Program.cs','foreach (var reader in readers) reader?.Dispose();',
+        'foreach (var reader in readers) reader?.Dispose();\nforeach (var probability in probabilitySessions) probability?.Dispose();')
 if opt.kind=='profile':
     replace(bench/'Program.cs','long controlled = loader.Budget.ReservedBytes;', 'Environment.SetEnvironmentVariable("OCR_MEASURE", "1"); long controlled = loader.Budget.ReservedBytes;')
     for project,key in [(family,'rec'),(onnx,'det'),(v6,'detstage'),(v4,'recstage')]:
@@ -94,14 +105,14 @@ internal readonly struct NodeTimer : IDisposable
             using var timer = new NodeTimer(i,n.Op,n.Shape,n.Inputs.Length>1 ? n.Inputs[1].Shape : null);''')
     for file,idx,key,start,end in [
         (v6/'PpOcrV6Detector.cs',0,'resize','ImagePreprocessor.ResizeBgr','if (width != _side'),
-        (v6/'PpOcrV6Detector.cs',1,'normalize','if (width != _side','RunMap(cancellationToken);'),
-        (v6/'PpOcrV6Detector.cs',2,'network','RunMap(cancellationToken);','return Extract('),
+        (v6/'PpOcrV6Detector.cs',1,'normalize','if (width != _side','RunMap(cancellationToken, allowWorkers);'),
+        (v6/'PpOcrV6Detector.cs',2,'network','RunMap(cancellationToken, allowWorkers);','return Extract('),
         (v4/'PpOcrV4RecSession.cs',0,'prepare','ImagePreprocessor.Recognition(','// Input storage'),
-        (family/'CtcProjection.cs',900,'projection','_projection.Top1(','return CtcDecoder.Collapse(')]:
+        (family/'CtcProjection.cs',900,'projection','if (_classifier != null)','return CtcDecoder.Collapse(')]:
         replace(file,start,'var t'+str(idx)+' = new NodeTimer('+str(idx)+',"'+key+'"); '+start)
         replace(file,end,'t'+str(idx)+'.Dispose(); '+end)
     replace(v6/'PpOcrV6Detector.cs','return Extract(','using var db = new NodeTimer(3,"extract"); return Extract(')
     replace(family/'CtcProjection.cs','return CtcDecoder.Collapse(','using var ctc = new NodeTimer(901,"ctc"); return CtcDecoder.Collapse(')
 subprocess.run(['dotnet','build',root/bench,'-c','Release','-p:NuGetAudit=false',
-    '-p:OcrNetwork='+str(opt.kind=='net').lower(),'-o',out],check=True)
+    '-p:OcrNetwork='+str(opt.kind in ('net','v4net')).lower(),'-o',out],check=True)
 

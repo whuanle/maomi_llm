@@ -6,12 +6,13 @@ namespace Maomi.LLM.Web;
 
 internal sealed class ModelService : BackgroundService
 {
-    private sealed class Slot(ModelInfo info, Adapter adapter, string root) : IProgress<ModelDownloadProgress>
+    private sealed class Slot(ModelInfo info, Adapter adapter, string root, int parallelism) : IProgress<ModelDownloadProgress>
     {
         public readonly ModelInfo Info = info;
         public readonly Adapter Adapter = adapter;
         public readonly string Marker = Path.Combine(root, "enabled", info.Id);
-        public readonly SemaphoreSlim Gate = new(1, 1);
+        public readonly int Parallelism = parallelism;
+        public readonly SemaphoreSlim Gate = new(parallelism, parallelism);
         public volatile ModelStatus Status = new(info.Id, adapter.Task, Path.GetExtension(info.Entry)[1..],
             info.TotalBytes, "missing");
         public object? Handle;
@@ -31,10 +32,20 @@ internal sealed class ModelService : BackgroundService
                 OcrWaiting?.Dispose();
                 OcrWaiting = null;
             }
-            var handle = Handle;
-            Handle = null;
-            if (handle is IAsyncDisposable asyncOwner) await asyncOwner.DisposeAsync();
-            else if (handle is IDisposable owner) owner.Dispose();
+            // The lifecycle caller holds one permit. All pending requests were
+            // cancelled above. Drain in-flight leases before releasing the model.
+            for (int i = 1; i < Parallelism; i++) await Gate.WaitAsync();
+            try
+            {
+                var handle = Handle;
+                Handle = null;
+                if (handle is IAsyncDisposable asyncOwner) await asyncOwner.DisposeAsync();
+                else if (handle is IDisposable owner) owner.Dispose();
+            }
+            finally
+            {
+                if (Parallelism > 1) Gate.Release(Parallelism - 1);
+            }
         }
     }
 
@@ -56,7 +67,7 @@ internal sealed class ModelService : BackgroundService
         foreach (var info in ModelCatalog.All.OrderBy(m => m.TotalBytes))
         {
             if (info.Kind != ModelKind.Ready || Adapter.Find(info.Id) is not { } adapter) continue;
-            var slot = new Slot(info, adapter, root);
+            var slot = new Slot(info, adapter, root, info.Id == "pp-ocrv6-tiny-det-onnx" ? _ocr.TinySessions : 1);
             _slots.Add(info.Id, slot);
             bool enabled = File.Exists(slot.Marker);
             bool present = slot.HasFiles(_models);
@@ -117,7 +128,9 @@ internal sealed class ModelService : BackgroundService
                 }
 
                 slot.Status = slot.Status with { State = "loading" };
-                slot.Handle = slot.Adapter.Load(file.EntryPath, stoppingToken);
+                slot.Handle = slot.Parallelism > 1 || (_ocr.ReuseTinyRgb && slot.Info.Id == "pp-ocrv6-tiny-det-onnx")
+                    ? new TinyDetectors(file.EntryPath, slot.Parallelism, _ocr.ReuseTinyRgb, stoppingToken)
+                    : slot.Adapter.Load(file.EntryPath, stoppingToken);
                 if (!File.Exists(slot.Marker)) File.WriteAllText(slot.Marker, slot.Info.Revision);
                 lock (slot)
                 {
@@ -143,10 +156,10 @@ internal sealed class ModelService : BackgroundService
         }
     }
 
-    public Task<IResult> RunOcr<T>(string id, string task, HttpContext context, Func<object, T> run)
+    public Task<IResult> RunOcr<T>(string id, string task, HttpContext context, Func<object, bool, T> run)
     {
         if (string.IsNullOrWhiteSpace(id) || !id.StartsWith("pp-ocr", StringComparison.Ordinal))
-            return Run(id, task, context.RequestAborted, run);
+            return Run(id, task, context.RequestAborted, m => run(m, false));
         if (!_slots.TryGetValue(id, out var slot)) return Task.FromResult(Results.NotFound());
         if (!slot.Adapter.Supports(task)) return Task.FromResult(Results.BadRequest());
         CancellationToken unloaded;
@@ -155,12 +168,15 @@ internal sealed class ModelService : BackgroundService
             if (slot.Status.State != "active" || slot.OcrWaiting is null) return Task.FromResult(Results.Conflict());
             unloaded = slot.OcrWaiting.Token;
         }
-        return _ocr.Run(context, slot.Gate, unloaded, task == "ocr/detect", () =>
+        return _ocr.Run(context, slot.Gate, unloaded, task == "ocr/detect" && slot.Parallelism == 1,
+            () => Execute(slot.Parallelism > 1), slot.Parallelism > 1 ? () => Execute(false) : null);
+
+        IResult Execute(bool singleThread)
         {
             if (slot.Status.State != "active" || slot.Handle is null) return Results.Conflict();
-            try { return Results.Ok(run(slot.Handle)); }
+            try { return Results.Ok(slot.Handle is TinyDetectors pool ? pool.Run(run, singleThread) : run(slot.Handle, false)); }
             catch (Exception ex) when (InvalidInput(ex)) { return BadInput(); }
-        });
+        }
     }
 
     private static bool InvalidInput(Exception ex) => ex is ArgumentException or InvalidDataException or

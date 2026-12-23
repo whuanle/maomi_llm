@@ -38,7 +38,7 @@ def part(text, begin, end):
 # geometry and tiny-model foreground thresholds. Only replace the network call.
 det = read(src / "Maomi.LLM.Runtime.Ocr.PpOcrV6/PpOcrV6Detector.cs")
 detect = part(det, "    public IReadOnlyList<PpOcrV6Box> Detect(", "    /// <summary>Detect and read")
-detect = detect.replace("RunMap(cancellationToken);","_session.Run(_input, _map, cancellationToken);")
+detect = detect.replace("RunMap(cancellationToken, allowWorkers);","_session.Run(_input, _map, cancellationToken);")
 extract = part(det, "    private List<PpOcrV6Box> Extract(", "    public void Dispose()")
 write("Detector.cs", """
 using Maomi.LLM.Runtime.Models.Ocr.PaddleCtc;

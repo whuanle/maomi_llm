@@ -25,6 +25,9 @@ if (Environment.GetEnvironmentVariable("OCR_MIN_WORKERS") == "1")
     ThreadPool.SetMinThreads(Math.Max(workers, min), io);
 }
 bool fp32 = bool.Parse(args[7]);
+int permits = mode == "det-net" && Environment.GetEnvironmentVariable("OCR_DET_PERMITS") is string limit
+    ? int.Parse(limit) : workers;
+if (permits < workers || permits > 64) throw new ArgumentOutOfRangeException(nameof(permits));
 bool export = mode.StartsWith("export-");
 bool network = mode.EndsWith("-net");
 bool pages = mode is "page" or "pixels" or "export-det" or "det-net";
@@ -51,12 +54,13 @@ var process = Process.GetCurrentProcess();
 var module = args[8] switch
 {
     "v3" => PpOcrV3Runtime.Module, "v5" => PpOcrV5Runtime.Module,
+    "v4" when fp32 && !network => Maomi.LLM.Runtime.Models.Ocr.PpOcrV4.Fp32.PpOcrV4Fp32Runtime.Module,
     "v6" => PpOcrV6Runtime.Module, "v4" or "svtr" => null, _ => throw new ArgumentException()
 };
 var timer = Stopwatch.StartNew();
 var loader = new ModelLoader(new()
 {
-    MaxControlledBytes = 2048L << 20, MaxCpuConcurrency = workers, MaxSessions = workers,
+    MaxControlledBytes = 2048L << 20, MaxCpuConcurrency = permits, MaxSessions = workers,
     CpuKernels = new() { AllowFp32Accumulation = fp32 }
 }, adapters: new ModelAdapterRegistry(module?.Adapter ?? PpOcrV4Runtime.Adapter));
 var model = rec && !export && args[8] != "svtr" ? loader.Load(args[4]) : null;
@@ -65,8 +69,16 @@ var readers = Enumerable.Range(0, workers).Select(_ => model != null ?
     args[8] == "svtr" ? PpOcrV6Runtime.Load(args[4]) : null).ToArray();
 var detectors = Enumerable.Range(0, workers).Select(_ => pages && !network ?
     PpOcrV6Runtime.LoadDetector(args[5], side) : null).ToArray();
-var detModel = mode == "det-net" ? loader.LoadOnnx(args[5], [1,3,side,side]) : null;
+var detModel = mode == "det-net" ? Maomi.LLM.Runtime.Models.Ocr.PpOcrV6.Tiny.Det.Fp32.TinyDetectorFp32.Load(loader, args[5]) : null;
 var sessions = Enumerable.Range(0, workers).Select(_ => detModel?.CreateSession()).ToArray();
+#if OCR_REUSE_RGB
+// Only file-to-result modes borrow pixels. Each synchronous worker finishes
+// every crop before its next decode. Never overwrite the predecoded fixtures.
+bool reuseRgb = (mode is "page" or "line") && Environment.GetEnvironmentVariable("OCR_REUSE_RGB") == "1";
+byte[][] rgb = reuseRgb
+    ? Enumerable.Range(0, workers).Select(_ => GC.AllocateUninitializedArray<byte>(16 << 20)).ToArray()
+    : [];
+#endif
 var loadMs = timer.Elapsed.TotalMilliseconds;
 var buffers = Enumerable.Range(0, workers).Select(_ => network ? new float[pages ? side*side : 40*6625] : []).ToArray();
 bool dump = network && Environment.GetEnvironmentVariable("OCR_DUMP") == "1";
@@ -108,7 +120,10 @@ var remaining = loader.Budget.ReservedBytes;
 var success = results.Count(r => r.Error == null);
 var summary = new
 {
-    mode, split, workers, fp32, version=args[8], loadMs, firstMs=first.Ms, seconds, cpuMs,
+    mode, split, workers, permits, highWater = loader.CpuScheduler.HighWaterCompute, fp32, version=args[8], loadMs, firstMs=first.Ms, seconds, cpuMs,
+#if OCR_REUSE_RGB
+    reuseRgb, rgbCapacityBytes = (long)rgb.Length * (16 << 20),
+#endif
     success, count = cases.Length, rate=success/seconds, cores=cpuMs/seconds/1000,
     working, peak, allocation, controlled, remaining, gc, os=Environment.OSVersion.ToString(),
     runtime=Environment.Version.ToString(), processors=Environment.ProcessorCount,
@@ -144,7 +159,11 @@ Result Run(Sample item, int worker, int index)
             var raw = File.ReadAllBytes(item.Path);
             row.ReadMs = Elapsed(begin);
             long decode = Stopwatch.GetTimestamp();
+#if OCR_REUSE_RGB
+            image = reuseRgb ? OcrImage.LoadInto(raw, rgb[worker]) : OcrImage.Load(raw);
+#else
             image = OcrImage.Load(raw);
+#endif
             row.DecodeMs = Elapsed(decode);
         }
         if (!pages)

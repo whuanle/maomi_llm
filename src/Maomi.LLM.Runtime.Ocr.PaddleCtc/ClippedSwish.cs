@@ -17,22 +17,31 @@ internal sealed class ClippedSwish(float offset, float bias, float lower, float 
         for (int i = 0; i <= g.Nodes.Length - Length; i++)
         {
             ct.ThrowIfCancellationRequested();
-            if (!Matches(g, i)) continue;
-            var nodes = g.Nodes;
-            float min = slots.Scalar(g.Values[nodes[i + 2].Inputs[1]]);
-            float max = slots.Scalar(g.Values[nodes[i + 2].Inputs[2]]);
-            if (!float.IsFinite(min) || !float.IsFinite(max) || min > max) continue;
-            nodes[i].Activation = new(
-                slots.Scalar(g.Values[nodes[i].Inputs[1]]),
-                slots.Scalar(g.Values[nodes[i + 1].Inputs[1]]), min, max,
-                slots.Scalar(g.Values[nodes[i + 4].Inputs[1]]),
-                slots.Scalar(g.Values[nodes[i + 5].Inputs[0]]),
-                slots.Scalar(g.Values[nodes[i + 6].Inputs[1]]));
+            var activation = Create(g, i, slots);
+            if (activation is null) continue;
+            g.Nodes[i].Activation = activation;
             i += Length - 1;
         }
     }
 
-    private static bool Matches(FixedGraph g, int i)
+    // A packed convolution may target the final activation slot directly.
+    // In that case its original output slot is never read or written.
+    internal static ClippedSwish? Create(FixedGraph g, int i, GraphSlots slots, bool direct = false)
+    {
+        if (i < 0 || i > g.Nodes.Length - Length || !Matches(g, i, direct)) return null;
+        var nodes = g.Nodes;
+        float min = slots.Scalar(g.Values[nodes[i + 2].Inputs[1]]);
+        float max = slots.Scalar(g.Values[nodes[i + 2].Inputs[2]]);
+        if (!float.IsFinite(min) || !float.IsFinite(max) || min > max) return null;
+        return new(
+            slots.Scalar(g.Values[nodes[i].Inputs[1]]),
+            slots.Scalar(g.Values[nodes[i + 1].Inputs[1]]), min, max,
+            slots.Scalar(g.Values[nodes[i + 4].Inputs[1]]),
+            slots.Scalar(g.Values[nodes[i + 5].Inputs[0]]),
+            slots.Scalar(g.Values[nodes[i + 6].Inputs[1]]));
+    }
+
+    private static bool Matches(FixedGraph g, int i, bool direct)
     {
         var nodes = g.Nodes.AsSpan(i, Length);
         if (nodes is not [{ Op: FixedOp.Add }, { Op: FixedOp.Add }, { Op: FixedOp.Clip },
@@ -60,7 +69,7 @@ internal sealed class ClippedSwish(float offset, float bias, float lower, float 
             if (j < Length - 1 && g.Graph.Consumers[id] != (j == 0 ? 2 : 1)) return false;
         }
         int distance = Math.Abs(g.Offsets[input] - g.Offsets[nodes[^1].Output]);
-        return distance == 0 || distance >= source.Elements * sizeof(float);
+        return direct || distance == 0 || distance >= source.Elements * sizeof(float);
     }
 
     internal readonly struct Vectors(float offset, float bias, float lower, float upper,
@@ -136,10 +145,26 @@ internal sealed class ClippedSwish(float offset, float bias, float lower, float 
         if (Avx2.IsSupported)
         {
             var vectors = Broadcast();
+            // Eight independent vectors keep the divide pipeline busy. All
+            // seven arithmetic steps and the cancellation interval stay intact.
+            ref float src = ref MemoryMarshal.GetReference(x);
+            ref float dst = ref MemoryMarshal.GetReference(y);
+            for (; i <= x.Length - 64; i += 64)
+            {
+                if ((i & 255) == 0) ct.ThrowIfCancellationRequested();
+                vectors.Apply(Vector256.LoadUnsafe(ref src, (nuint)i)).StoreUnsafe(ref dst, (nuint)i);
+                vectors.Apply(Vector256.LoadUnsafe(ref src, (nuint)(i + 8))).StoreUnsafe(ref dst, (nuint)(i + 8));
+                vectors.Apply(Vector256.LoadUnsafe(ref src, (nuint)(i + 16))).StoreUnsafe(ref dst, (nuint)(i + 16));
+                vectors.Apply(Vector256.LoadUnsafe(ref src, (nuint)(i + 24))).StoreUnsafe(ref dst, (nuint)(i + 24));
+                vectors.Apply(Vector256.LoadUnsafe(ref src, (nuint)(i + 32))).StoreUnsafe(ref dst, (nuint)(i + 32));
+                vectors.Apply(Vector256.LoadUnsafe(ref src, (nuint)(i + 40))).StoreUnsafe(ref dst, (nuint)(i + 40));
+                vectors.Apply(Vector256.LoadUnsafe(ref src, (nuint)(i + 48))).StoreUnsafe(ref dst, (nuint)(i + 48));
+                vectors.Apply(Vector256.LoadUnsafe(ref src, (nuint)(i + 56))).StoreUnsafe(ref dst, (nuint)(i + 56));
+            }
             for (; i <= x.Length - 8; i += 8)
             {
                 if ((i & 255) == 0) ct.ThrowIfCancellationRequested();
-                vectors.Apply(Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(x), (nuint)i)).CopyTo(y[i..]);
+                vectors.Apply(Vector256.LoadUnsafe(ref src, (nuint)i)).StoreUnsafe(ref dst, (nuint)i);
             }
         }
         for (; i < x.Length; i++)

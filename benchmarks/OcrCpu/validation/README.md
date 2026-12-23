@@ -1,5 +1,9 @@
 # OCR 工程验证
 
+[第四轮](../fourth/README.md)增加 321 个填充边界、完整概率会话与复用 RGB 的验证。当前集成矩阵中的 QuickStart 分两次运行，分别验证页面链路与调用者提供的缓冲区。
+
+下面的历史数据来自首轮。当前模型清单按当前工作树中实际存在的项目生成。专用包还需在常规矩阵之后运行 `python benchmarks/OcrCpu/validation/specialized.py --name check1`，再加 `--aot` 验证 NativeAOT。见[第二轮报告](../specialized/README.md)。
+
 从仓库根目录运行。构建、打包、进程启动与性能采样分时执行。所有构建输出和本地包源位于 `artifacts/ocr-cpu/validation/<name>`。每次修改模型代码后换一个新的 `--name`，便于区分结果，也能防止 NuGet 复用旧包。
 
 ```powershell

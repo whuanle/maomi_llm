@@ -3,7 +3,7 @@ using Maomi.LLM.Image;
 namespace Maomi.LLM.Runtime.Models.Ocr;
 
 /// <summary>Decoded RGB pixels. Crops share storage and can be recognized independently.</summary>
-public sealed class OcrImage
+public sealed partial class OcrImage
 {
     private readonly ReadOnlyMemory<byte> _pixels;
     private readonly int _offset;
@@ -31,6 +31,12 @@ public sealed class OcrImage
     public static OcrImage Load(byte[] encodedImage, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(encodedImage);
+        return LoadEncoded(encodedImage, cancellationToken);
+    }
+
+    /// <summary>Decode just the supplied bytes. The RGB result owns its pixels.</summary>
+    public static OcrImage LoadEncoded(ReadOnlySpan<byte> encodedImage, CancellationToken cancellationToken = default)
+    {
         cancellationToken.ThrowIfCancellationRequested();
         ImageBuffer image = SkiaImageDecoder.Decode(encodedImage,
             Maomi.LLM.Image.ImagePixelFormat.Rgb24,

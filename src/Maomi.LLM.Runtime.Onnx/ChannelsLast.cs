@@ -16,7 +16,7 @@ internal sealed partial class CompiledGraph
     private PackedConvolution?[] _packed = [];
     private float[] _zeros = [];
 
-    private ReadOnlySpan<float> Constant(Value input) => MemoryMarshal.Cast<byte, float>(constants[input.Slot].Span);
+    internal ReadOnlySpan<float> Constant(Value input) => MemoryMarshal.Cast<byte, float>(constants[input.Slot].Span);
 
     // Populate once before the graph is published. Keep SSA slots, offsets and lifetimes unchanged.
     internal MemoryReservation? Optimize(MemoryBudget budget, long parseBytes, CancellationToken ct)

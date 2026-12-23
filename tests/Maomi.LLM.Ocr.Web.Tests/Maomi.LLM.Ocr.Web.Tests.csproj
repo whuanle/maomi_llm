@@ -4,6 +4,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/Maomi.LLM.Web/OcrUpload.cs" Link="OcrUpload.cs" />
     <Compile Include="../../src/Maomi.LLM.Web/OcrDispatcher.cs" Link="OcrDispatcher.cs" />
   </ItemGroup>
 </Project>

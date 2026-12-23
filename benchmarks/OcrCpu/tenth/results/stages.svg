@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 374" role="img" aria-labelledby="title desc">
+<title id="title">整页 HTTP 各阶段 · 毫秒</title><desc id="desc">第十轮，先取每轮所有请求的平均耗时，再取三轮中位数。。按请求记录墙钟时间。识别含行任务等待，图中未列出上传、返回及其他开销。</desc>
+<rect width="960" height="374" rx="16" fill="#f5f8fc"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#19324c">
+<text x="24" y="35" font-size="24" font-weight="700" fill="#19324c">整页 HTTP 各阶段 · 毫秒</text>
+<text x="24" y="63" font-size="16" font-weight="400" fill="#44617b">第十轮，先取每轮所有请求的平均耗时，再取三轮中位数。</text>
+<text x="24" y="102" font-size="19" font-weight="650" fill="#19324c">RCTW-17</text>
+<text x="24" y="138" font-size="16" font-weight="400" fill="#19324c">排队</text>
+<rect x="151" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="119" width="200.270" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="138" font-size="17" font-weight="650" fill="#19324c">59.79</text>
+<text x="24" y="190" font-size="16" font-weight="400" fill="#19324c">解码</text>
+<rect x="151" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="171" width="55.298" height="25" rx="4" fill="#2565a9"/>
+<text x="392" y="190" font-size="17" font-weight="650" fill="#19324c">16.51</text>
+<text x="24" y="242" font-size="16" font-weight="400" fill="#19324c">检测</text>
+<rect x="151" y="223" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="223" width="99.031" height="25" rx="4" fill="#008677"/>
+<text x="392" y="242" font-size="17" font-weight="650" fill="#19324c">29.57</text>
+<text x="24" y="294" font-size="16" font-weight="400" fill="#19324c">识别与等待</text>
+<rect x="151" y="275" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="275" width="95.454" height="25" rx="4" fill="#b86b18"/>
+<text x="392" y="294" font-size="17" font-weight="650" fill="#19324c">28.50</text>
+<text x="484" y="102" font-size="19" font-weight="650" fill="#19324c">Total-Text</text>
+<text x="484" y="138" font-size="16" font-weight="400" fill="#19324c">排队</text>
+<rect x="611" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="119" width="230.000" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="138" font-size="17" font-weight="650" fill="#19324c">68.67</text>
+<text x="484" y="190" font-size="16" font-weight="400" fill="#19324c">解码</text>
+<rect x="611" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="171" width="17.175" height="25" rx="4" fill="#2565a9"/>
+<text x="852" y="190" font-size="17" font-weight="650" fill="#19324c">5.13</text>
+<text x="484" y="242" font-size="16" font-weight="400" fill="#19324c">检测</text>
+<rect x="611" y="223" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="223" width="95.273" height="25" rx="4" fill="#008677"/>
+<text x="852" y="242" font-size="17" font-weight="650" fill="#19324c">28.44</text>
+<text x="484" y="294" font-size="16" font-weight="400" fill="#19324c">识别与等待</text>
+<rect x="611" y="275" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="275" width="145.897" height="25" rx="4" fill="#b86b18"/>
+<text x="852" y="294" font-size="17" font-weight="650" fill="#19324c">43.56</text>
+<text x="24" y="355" font-size="15" font-weight="400" fill="#44617b">按请求记录墙钟时间。识别含行任务等待，图中未列出上传、返回及其他开销。</text>
+</g></svg>

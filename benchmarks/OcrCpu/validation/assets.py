@@ -83,7 +83,7 @@ def prepare():
     if image.size != (820, 520):
         raise ValueError(image.size)
     (ART / "page.rgb").write_bytes(image.tobytes())
-    if not WORKER.is_file():
+    if (ROOT / "src/Maomi.LLM.Runtime.Ocr.Pleias").exists() and not WORKER.is_file():
         raise FileNotFoundError(WORKER)
     data = dict(
         models=collection,

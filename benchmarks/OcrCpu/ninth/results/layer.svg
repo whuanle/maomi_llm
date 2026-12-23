@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 270" role="img" aria-labelledby="title desc">
+<title id="title">5×5 逐通道卷积 · 微秒</title><desc id="desc">每层 64 个通道，相同的合成输入、权重与偏置，单核交替测量九轮，越低越好。每次广播一个权重，更新的向量从 5 个增加至 10 个。这组数字只说明卷积本身的变化。</desc>
+<rect width="960" height="270" rx="16" fill="#f5f8fc"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#19324c">
+<text x="24" y="35" font-size="24" font-weight="700" fill="#19324c">5×5 逐通道卷积 · 微秒</text>
+<text x="24" y="63" font-size="16" font-weight="400" fill="#44617b">每层 64 个通道，相同的合成输入、权重与偏置，单核交替测量九轮，越低越好</text>
+<text x="24" y="102" font-size="19" font-weight="650" fill="#19324c">80 × 80</text>
+<text x="24" y="138" font-size="16" font-weight="400" fill="#19324c">40 像素一组</text>
+<rect x="151" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="119" width="57.851" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="138" font-size="17" font-weight="650" fill="#19324c">227.83</text>
+<text x="24" y="190" font-size="16" font-weight="400" fill="#19324c">80 像素一组</text>
+<rect x="151" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="171" width="53.584" height="25" rx="4" fill="#008677"/>
+<text x="392" y="190" font-size="17" font-weight="650" fill="#19324c">211.03</text>
+<text x="484" y="102" font-size="19" font-weight="650" fill="#19324c">160 × 160</text>
+<text x="484" y="138" font-size="16" font-weight="400" fill="#19324c">40 像素一组</text>
+<rect x="611" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="119" width="230.000" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="138" font-size="17" font-weight="650" fill="#19324c">905.79</text>
+<text x="484" y="190" font-size="16" font-weight="400" fill="#19324c">80 像素一组</text>
+<rect x="611" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="171" width="211.914" height="25" rx="4" fill="#008677"/>
+<text x="852" y="190" font-size="17" font-weight="650" fill="#19324c">834.56</text>
+<text x="24" y="251" font-size="15" font-weight="400" fill="#44617b">每次广播一个权重，更新的向量从 5 个增加至 10 个。这组数字只说明卷积本身的变化。</text>
+</g></svg>

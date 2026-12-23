@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 270" role="img" aria-labelledby="title desc">
+<title id="title">标注框内的字符错误率 · %</title><desc id="desc">按原图划分开发组和留出组。这里只统计留出组，越低越好。仅对符合条件的低置信度竖长裁剪重试。2,329 个裁剪中有 221 个触发，额外推理 442 次。</desc>
+<rect width="960" height="270" rx="16" fill="#f5f8fc"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#19324c">
+<text x="24" y="35" font-size="24" font-weight="700" fill="#19324c">标注框内的字符错误率 · %</text>
+<text x="24" y="63" font-size="16" font-weight="400" fill="#44617b">按原图划分开发组和留出组。这里只统计留出组，越低越好</text>
+<text x="24" y="102" font-size="19" font-weight="650" fill="#19324c">RCTW-17 · 784 行</text>
+<text x="24" y="138" font-size="16" font-weight="400" fill="#19324c">原识别</text>
+<rect x="151" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="119" width="230.000" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="138" font-size="17" font-weight="650" fill="#19324c">23.05</text>
+<text x="24" y="190" font-size="16" font-weight="400" fill="#19324c">双向旋转</text>
+<rect x="151" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="171" width="141.446" height="25" rx="4" fill="#008677"/>
+<text x="392" y="190" font-size="17" font-weight="650" fill="#19324c">14.18</text>
+<text x="484" y="102" font-size="19" font-weight="650" fill="#19324c">Total-Text · 1,545 个词框</text>
+<text x="484" y="138" font-size="16" font-weight="400" fill="#19324c">原识别</text>
+<rect x="611" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="119" width="202.601" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="138" font-size="17" font-weight="650" fill="#19324c">20.31</text>
+<text x="484" y="190" font-size="16" font-weight="400" fill="#19324c">双向旋转</text>
+<rect x="611" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="171" width="168.022" height="25" rx="4" fill="#008677"/>
+<text x="852" y="190" font-size="17" font-weight="650" fill="#19324c">16.84</text>
+<text x="24" y="251" font-size="15" font-weight="400" fill="#44617b">仅对符合条件的低置信度竖长裁剪重试。2,329 个裁剪中有 221 个触发，额外推理 442 次。</text>
+</g></svg>

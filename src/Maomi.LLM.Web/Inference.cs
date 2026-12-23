@@ -86,9 +86,11 @@ internal static class Inference
     private static string Required(string? value, int max = 8192) =>
         !string.IsNullOrWhiteSpace(value) && value.Length <= max ? value : throw new ArgumentException();
 
+    private static byte[] Encoded(ImageRequest request) =>
+        request.Image is { Length: > 0 and <= 4194304 } bytes ? bytes : throw new ArgumentException();
+
     private static OcrImage Decode(ImageRequest request, CancellationToken token) =>
-        request.Image is { Length: > 0 and <= 4194304 } bytes
-            ? OcrImage.Load(bytes, token) : throw new ArgumentException();
+        OcrImage.Load(Encoded(request), token);
 
     public static void MapInference(this RouteGroupBuilder api)
     {
@@ -140,22 +142,38 @@ internal static class Inference
             })).Produces<Decision>().WithSummary("根据证据回答是非问题");
 
         api.MapPost("/ocr/line", (ImageRequest request, ModelService models, HttpContext context, CancellationToken ct) =>
-            models.RunOcr(request.Model, "ocr/line", context, m =>
+            models.RunOcr(request.Model, "ocr/line", context, (m, _) =>
             {
                 var line = ((IOcrRecognitionSession)m).Recognize(Decode(request, ct), ct);
                 return new Line(line.Text, line.MeanConfidence);
             })).Produces<Line>().Produces(429).Produces(504).WithSummary("识别单行文字，image 为图片的 Base64 编码");
 
-        api.MapPost("/ocr/detect", (ImageRequest request, ModelService models, HttpContext context, CancellationToken ct) =>
-            models.RunOcr(request.Model, "ocr/detect", context, m =>
+        static Task<IResult> Detect(string model, ReadOnlyMemory<byte> bytes, ModelService models, HttpContext context) =>
+            models.RunOcr(model, "ocr/detect", context, (m, singleThread) =>
             {
-                var image = Decode(request, ct);
+                if (bytes.Length is < 1 or > 4194304) throw new ArgumentException();
+                var ct = context.RequestAborted;
+                if (m is TinyDetectors.Worker worker)
+                    return worker.Detect(bytes.Span, singleThread, ct);
+                var image = OcrImage.LoadEncoded(bytes.Span, ct);
                 if (m is IndraReader indra)
                     return indra.Detect(image.AsView(), ct)
                         .Select(b => new PpOcrV6Box(b.X, b.Y, b.Width, b.Height, b.Score)).ToArray();
-                return ((PpOcrV6Detector)m).Detect(image.AsView(), ct).ToArray();
-            }))
+                var detector = (PpOcrV6Detector)m;
+                return (singleThread ? detector.DetectSingleThread(image.AsView(), ct)
+                    : detector.Detect(image.AsView(), ct)).ToArray();
+            });
+
+        api.MapPost("/ocr/detect", (ImageRequest request, ModelService models, HttpContext context) =>
+            Detect(request.Model, request.Image, models, context))
             .Produces<PpOcrV6Box[]>().Produces(429).Produces(504).WithSummary("检测文字区域，返回原图像素坐标");
+
+        var uploads = new OcrUpload();
+        api.MapPost("/ocr/detect/raw", (string model, ModelService models, HttpContext context) =>
+            uploads.Read(context.Request, data => Detect(model, data, models, context)))
+            .Accepts<Stream>("application/octet-stream", "image/png", "image/jpeg")
+            .Produces<PpOcrV6Box[]>().Produces(400).Produces(411).Produces(413).Produces(415).Produces(429).Produces(504)
+            .WithSummary("直接上传最多 4 MiB 的图片，按 model 参数检测文字区域");
 
         api.MapPost("/ocr/document", (ImageRequest request, ModelService models, CancellationToken ct) =>
             models.Run(request.Model, "ocr/document", ct, m =>

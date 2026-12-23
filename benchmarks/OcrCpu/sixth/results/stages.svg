@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 610" role="img" aria-label="单张图片的时间花在哪里">
+<style>text{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect x="0" y="0" width="1080.000" height="610" rx="16" fill="#f5f8fb"/>
+<text x="34" y="46" font-size="26" font-weight="700" fill="#19314b" text-anchor="start">单张图片的时间花在哪里</text>
+<text x="34" y="79" font-size="17" font-weight="400" fill="#47556a" text-anchor="start">每段取三轮单图均值的中位数，单位为毫秒。四路并行时，单图耗时与整体吞吐的倒数不同。</text>
+<rect x="38" y="104" width="15.000" height="15" rx="3" fill="#71849f"/>
+<text x="64" y="118" font-size="16" font-weight="500" fill="#19314b" text-anchor="start">文件读取和解码</text>
+<rect x="256" y="104" width="15.000" height="15" rx="3" fill="#3861a7"/>
+<text x="282" y="118" font-size="16" font-weight="500" fill="#19314b" text-anchor="start">检测及后处理</text>
+<rect x="474" y="104" width="15.000" height="15" rx="3" fill="#0c8170"/>
+<text x="500" y="118" font-size="16" font-weight="500" fill="#19314b" text-anchor="start">裁剪和识别</text>
+<rect x="23" y="139" width="1034.000" height="209" rx="10" fill="white"/>
+<text x="42" y="172" font-size="21" font-weight="700" fill="#19314b" text-anchor="start">RCTW-17</text>
+<text x="42" y="215" font-size="18" font-weight="600" fill="#19314b" text-anchor="start">Maomi</text>
+<rect x="156" y="193" width="74.929" height="30" rx="0" fill="#71849f"/>
+<rect x="230.92924965" y="193" width="143.166" height="30" rx="0" fill="#3861a7"/>
+<rect x="374.0950866" y="193" width="138.271" height="30" rx="0" fill="#0c8170"/>
+<text x="1038" y="215" font-size="17" font-weight="600" fill="#294562" text-anchor="end">18.0 + 34.3 + 33.2</text>
+<text x="42" y="267" font-size="18" font-weight="600" fill="#19314b" text-anchor="start">OpenVINO</text>
+<rect x="156" y="245" width="71.581" height="30" rx="0" fill="#71849f"/>
+<rect x="227.58132345" y="245" width="132.317" height="30" rx="0" fill="#3861a7"/>
+<rect x="359.89851759" y="245" width="202.506" height="30" rx="0" fill="#0c8170"/>
+<text x="1038" y="267" font-size="17" font-weight="600" fill="#294562" text-anchor="end">17.2 + 31.7 + 48.6</text>
+<text x="42" y="319" font-size="18" font-weight="600" fill="#19314b" text-anchor="start">PyTorch</text>
+<rect x="156" y="297" width="70.583" height="30" rx="0" fill="#71849f"/>
+<rect x="226.58257926" y="297" width="199.045" height="30" rx="0" fill="#3861a7"/>
+<rect x="425.62732944" y="297" width="256.539" height="30" rx="0" fill="#0c8170"/>
+<text x="1038" y="319" font-size="17" font-weight="600" fill="#294562" text-anchor="end">16.9 + 47.7 + 61.5</text>
+<rect x="23" y="368" width="1034.000" height="209" rx="10" fill="white"/>
+<text x="42" y="401" font-size="21" font-weight="700" fill="#19314b" text-anchor="start">Total-Text</text>
+<text x="42" y="444" font-size="18" font-weight="600" fill="#19314b" text-anchor="start">Maomi</text>
+<rect x="156" y="422" width="24.683" height="30" rx="0" fill="#71849f"/>
+<rect x="180.68296392" y="422" width="140.116" height="30" rx="0" fill="#3861a7"/>
+<rect x="320.79932991" y="422" width="211.033" height="30" rx="0" fill="#0c8170"/>
+<text x="1038" y="444" font-size="17" font-weight="600" fill="#294562" text-anchor="end">5.9 + 33.6 + 50.6</text>
+<text x="42" y="496" font-size="18" font-weight="600" fill="#19314b" text-anchor="start">OpenVINO</text>
+<rect x="156" y="474" width="22.409" height="30" rx="0" fill="#71849f"/>
+<rect x="178.40877102" y="474" width="131.624" height="30" rx="0" fill="#3861a7"/>
+<rect x="310.03281942" y="474" width="330.407" height="30" rx="0" fill="#0c8170"/>
+<text x="1038" y="496" font-size="17" font-weight="600" fill="#294562" text-anchor="end">5.4 + 31.6 + 79.2</text>
+<text x="42" y="548" font-size="18" font-weight="600" fill="#19314b" text-anchor="start">PyTorch</text>
+<rect x="156" y="526" width="22.597" height="30" rx="0" fill="#71849f"/>
+<rect x="178.59676296" y="526" width="197.161" height="30" rx="0" fill="#3861a7"/>
+<rect x="375.75730281" y="526" width="422.725" height="30" rx="0" fill="#0c8170"/>
+<text x="1038" y="548" font-size="17" font-weight="600" fill="#294562" text-anchor="end">5.4 + 47.3 + 101.4</text>
+</svg>

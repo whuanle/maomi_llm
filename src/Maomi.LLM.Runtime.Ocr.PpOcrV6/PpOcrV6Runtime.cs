@@ -21,6 +21,32 @@ public static class PpOcrV6Runtime
         return new SvtrRecognitionSession(path, profile, cancellationToken);
     }
 
+    /// <summary>Create independent 640px detectors sharing one verified Tiny FP32 model.
+    /// Dispose every returned detector before disposing the caller-owned scheduler.</summary>
+    public static PpOcrV6Detector[] LoadTinyDetectorSessions(ModelLoader loader, string path, int count,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(loader);
+        if (count < 1 || count > loader.CpuScheduler.MaxConcurrency || count > loader.Budget.SessionCapacity)
+            throw new ArgumentOutOfRangeException(nameof(count));
+        using var model = Tiny.Det.Fp32.TinyDetectorFp32.Load(loader, path, cancellationToken);
+        var sessions = new PpOcrV6Detector[count];
+        try
+        {
+            for (int i = 0; i < count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                sessions[i] = new(loader, model);
+            }
+            return sessions;
+        }
+        catch
+        {
+            foreach (var session in sessions) session?.Dispose();
+            throw;
+        }
+    }
+
     /// <summary>Loads an official Tiny or Small ONNX text detector. Input side must be a multiple of 32.</summary>
     public static PpOcrV6Detector LoadDetector(string path, int side = 640, CancellationToken cancellationToken = default)
     {

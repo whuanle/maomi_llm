@@ -9,9 +9,9 @@ namespace Maomi.LLM.Runtime.Models.Ocr.PaddleCtc;
 /// Compare all bits, including sign bits of zero. No approximation or padding assumption.</summary>
 internal static class CompactPointwise
 {
-    internal static void Run(CpuKernelDispatch cpu, PackedConvolution kernel, Span<float> input,
+    internal static void Run(CpuKernelDispatch cpu, PackedConvolution? kernel, Span<float> input,
         ReadOnlySpan<float> bias, Span<float> output, int channels, CancellationToken ct,
-        ClippedSwish? swish = null, Span<float> result = default)
+        ClippedSwish? swish = null, Span<float> result = default, ChannelsLastPlan.PoolKernel? point = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channels);
         int pixels = input.Length / channels;
@@ -24,9 +24,12 @@ internal static class CompactPointwise
         int stride = bias.Length;
         // The packed kernel handles six pixels at a time. A few extra rows
         // of already initialized input avoid its scalar tail. Discard those outputs.
-        int count = swish == null ? kept : (kept + 5) / 6 * 6;
+        int count = swish == null && point == null ? kept : (kept + 5) / 6 * 6;
         if (count > pixels) count = kept;
-        kernel.Run(cpu, input[..(count * channels)], bias, output[..(count * stride)], 1, count, 1, 1, false, ct);
+        if (point != null)
+            point(input[..(count * channels)], output[..(count * stride)], ct);
+        else
+            kernel!.Run(cpu, input[..(count * channels)], bias, output[..(count * stride)], 1, count, 1, 1, false, ct);
         if (swish != null)
         {
             if (result.Length != output.Length) throw new ArgumentException("Unexpected activation extent.");

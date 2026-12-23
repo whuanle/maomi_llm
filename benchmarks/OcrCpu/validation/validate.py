@@ -23,8 +23,9 @@ PACKAGES = [
     "Maomi.LLM.Image.SkiaSharp",
     *sorted(x.name for x in (ROOT / "src").glob("Maomi.LLM.Runtime.Ocr*") if x.is_dir()),
 ]
-FAMILIES = ["PpOcrV3", "PpOcrV4", "PpOcrV5", "PpOcrV6", "Indra", "Pleias"]
 PREFIX = "Maomi.LLM.Runtime.Ocr."
+FAMILIES = [f for f in ("PpOcrV3", "PpOcrV4", "PpOcrV5", "PpOcrV6", "Indra", "Pleias")
+            if PREFIX + f in PACKAGES]
 FLAGS = ["-m:4", "-p:NuGetAudit=false", "-p:RestoreIgnoreFailedSources=true", "--nologo", "-v:q"]
 
 
@@ -310,9 +311,11 @@ class Validation:
                 ["--suite", suite, *real] for suite in ("ocr-plans", "ocr-graphs", "ocr-rec")
             ],
             "Ocr.PublicConsumer": [["--model", self.models["v4"]["entry"], "--fixtures", FIX]],
-            "Ocr.QuickStart.Tests": [["v6-page", quick]],
+            "Ocr.QuickStart.Tests": [["v6-page", quick], ["load-into", quick / "images/agenda.png", quick / "images/line-0.png"]],
+            "Ocr.PpOcrV4.Fp32.Consumer": [[self.models["v4"]["entry"], FIX]],
             "Indra.Tests": [[self.models["indra-ocr"]["entry"]]],
-            "Pleias.Tests": [[]],
+            **({"Pleias.Tests": [[]]} if PREFIX + "Pleias" in PACKAGES else {}),
+            "Ocr.Web.Tests": [[]],
         }
         for suffix, commands in groups.items():
             name = "Maomi.LLM." + suffix

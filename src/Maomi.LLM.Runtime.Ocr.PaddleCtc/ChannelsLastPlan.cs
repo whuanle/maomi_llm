@@ -9,7 +9,31 @@ namespace Maomi.LLM.Runtime.Models.Ocr.PaddleCtc;
 /// All activation offsets remain those of the validated graph.</summary>
 internal sealed class ChannelsLastPlan
 {
-    private readonly record struct Layer(PackedConvolution Convolution, float[] Bias, bool Compact);
+    // A pinned model can execute a closed prefix between the stem and its
+    // first reduction. The observer and truncated graph always use full tensors.
+    internal delegate bool PrefixKernel(FixedGraphExecutor executor, Span<byte> arena, CancellationToken ct);
+    private PrefixKernel? _prefix;
+    private int _prefixEnd;
+    internal void SetPrefix(int end, PrefixKernel kernel)
+    {
+        if (end < 1 || end >= End || _prefix != null) throw new ArgumentOutOfRangeException(nameof(end));
+        _prefixEnd = end;
+        _prefix = kernel;
+    }
+
+    internal Layer GetLayer(int i) => _layers[i] ?? throw new InvalidDataException("Expected packed layer.");
+    internal readonly record struct Layer(PackedConvolution? Convolution, float[] Bias, bool Compact,
+        ClippedSwish? Direct = null, DepthKernel? Depth = null);
+
+    private readonly PoolKernel?[]? _points;
+    internal delegate PoolKernel? PackPoint(int node, int inputs, ReadOnlySpan<float> weights, float[] bias);
+
+    internal delegate void DepthKernel(ReadOnlySpan<float> x, Span<float> y, int height, int strideY, CancellationToken ct);
+    internal delegate DepthKernel? PackDepth(int channels, int width, int size, int strideX,
+        ReadOnlySpan<float> weights, float[] bias);
+
+    internal delegate void PoolKernel(ReadOnlySpan<float> x, Span<float> y, CancellationToken ct);
+    private readonly PoolKernel? _pool;
     private readonly record struct Affine(float Offset, float Scale, float Shift);
     private readonly record struct ErfGate(float Divisor, float Offset);
     private readonly ErfGate?[] _erfGates;
@@ -125,8 +149,11 @@ internal sealed class ChannelsLastPlan
         : this(g, layout, context, ct, 0) { }
 
     internal ChannelsLastPlan(FixedGraph g, Layout layout, GraphSlots context, CancellationToken ct,
-        int compactMinimumChannels, int compactMaximumPixels = 2048)
+        int compactMinimumChannels, int compactMaximumPixels = 2048,
+        PoolKernel? pool = null, int[]? directPoints = null, PackDepth? packDepth = null, PackPoint? packPoint = null)
     {
+        _pool = pool;
+        if (packPoint != null) _points = new PoolKernel?[layout.End];
         _erfGates = new ErfGate?[layout.End + 1];
         _layers = new Layer?[layout.End + 1];
         if (layout.Gates != null) _gates = new IGate?[layout.End + 1];
@@ -151,19 +178,39 @@ internal sealed class ChannelsLastPlan
             }
             var w = g.Values[n.Inputs[1]];
             var b = g.Values[n.Inputs[2]];
-            PackedConvolution? kernel = null;
-            context.WithTensorBytes(w.TensorSlot, 0, checked(w.Elements * 4), (data, _) =>
-                kernel = PackedConvolution.Pack(MemoryMarshal.Cast<byte, float>(data), input[1],
-                    w.Shape[0], w.Shape[2], n.Groups != 1, ct), 0);
             float[] bias = new float[b.Elements];
             context.WithTensorBytes(b.TensorSlot, 0, checked(b.Elements * 4), static (data, dest) =>
                 MemoryMarshal.Cast<byte, float>(data).CopyTo(dest), bias);
+            PackedConvolution? kernel = null;
+            DepthKernel? depth = null;
+            PoolKernel? point = null;
+            context.WithTensorBytes(w.TensorSlot, 0, checked(w.Elements * 4), (data, _) =>
+            {
+                var values = MemoryMarshal.Cast<byte, float>(data);
+                if (n.Groups != 1 && packDepth != null)
+                    depth = packDepth(input[1], input[3], w.Shape[2], n.Strides[1], values, bias);
+                if (n.Groups == 1 && w.Shape[2] == 1 && packPoint != null)
+                    point = packPoint(i, input[1], values, bias);
+                if (depth == null && point == null)
+                    kernel = PackedConvolution.Pack(values, input[1], w.Shape[0], w.Shape[2], n.Groups != 1, ct);
+            }, 0);
             // A root lifetime includes every alias created by view operations.
             bool canCompact = compactMinimumChannels > 0 && w.Shape[2] == 1 && input[1] >= compactMinimumChannels &&
                 input[2] * input[3] >= 120 && input[2] * input[3] <= compactMaximumPixels &&
                 g.Plan.Buffers.Any(buffer => buffer.Offset == g.Offsets[n.Inputs[0]] &&
                     buffer.Lifetime.LastOperation == i);
-            _layers[i] = new(kernel!, bias, canCompact);
+            ClippedSwish? direct = null;
+            if (canCompact && directPoints != null && Array.IndexOf(directPoints, i) >= 0 &&
+                i + ClippedSwish.Length < layout.End && g.Nodes[i + 1].Inputs[0] == n.Output &&
+                g.Graph.Consumers[n.Output] == 1)
+            {
+                int src = g.Offsets[n.Inputs[0]], dst = g.Offsets[g.Nodes[i + ClippedSwish.Length].Output];
+                if (src + 4L * g.Values[n.Inputs[0]].Elements <= dst ||
+                    dst + 4L * g.Values[n.Output].Elements <= src)
+                    direct = ClippedSwish.Create(g, i + 1, context, direct: true);
+            }
+            if (point != null) _points![i] = point;
+            _layers[i] = new(kernel, bias, canCompact, direct, depth);
             if (i + 4 < layout.End && CanFuseErf(g, i))
             {
                 float divisor = context.Scalar(g.Values[g.Nodes[i + 1].Inputs[1]]);
@@ -223,6 +270,11 @@ internal sealed class ChannelsLastPlan
         skip = 0;
         var n = g.Nodes[i];
         var shape = g.Values[n.Inputs[0]].Shape;
+        if (i == 1 && !trace && length > _prefixEnd && _prefix != null && _prefix(executor, arena, ct))
+        {
+            skip = _prefixEnd - i;
+            return true;
+        }
         if (!trace && _erfGates[i] is { } erf)
         {
             executor.Kernels.ErfGate(executor.Buffer(arena, n.Inputs[0]), executor.Buffer(arena, g.Nodes[i + 3].Output),
@@ -245,19 +297,40 @@ internal sealed class ChannelsLastPlan
         }
         if (_layers[i] is { } layer)
         {
+            if (layer.Depth != null)
+            {
+                layer.Depth(executor.Buffer(arena, n.Inputs[0]), executor.Buffer(arena, n.Output),
+                    shape[2], n.Strides[0], ct);
+                return true;
+            }
+            var kernel = layer.Convolution;
+            var point = _points?[i];
             if (!trace && layer.Compact)
             {
+                if (layer.Direct is { } direct && i + ClippedSwish.Length < length)
+                {
+                    skip = ClippedSwish.Length;
+                    var activated = executor.Buffer(arena, g.Nodes[i + skip].Output);
+                    CompactPointwise.Run(executor.Kernels, kernel, executor.Buffer(arena, n.Inputs[0]),
+                        layer.Bias, activated, shape[1], ct, direct, activated, point);
+                    return true;
+                }
                 var next = g.Nodes[i + 1];
                 // Only a closed activation chain consuming this convolution can move before expansion.
                 var swish = next.Inputs[0] == n.Output && g.Graph.Consumers[n.Output] == 1 &&
                     i + ClippedSwish.Length < length && i + ClippedSwish.Length <= End ? next.Activation : null;
                 if (swish != null) skip = ClippedSwish.Length;
-                CompactPointwise.Run(executor.Kernels, layer.Convolution, executor.Buffer(arena, n.Inputs[0]), layer.Bias,
+                CompactPointwise.Run(executor.Kernels, kernel, executor.Buffer(arena, n.Inputs[0]), layer.Bias,
                     executor.Buffer(arena, n.Output), shape[1], ct, swish,
-                    swish == null ? default : executor.Buffer(arena, g.Nodes[i + skip].Output));
+                    swish == null ? default : executor.Buffer(arena, g.Nodes[i + skip].Output), point);
                 return true;
             }
-            layer.Convolution.Run(executor.Kernels, executor.Buffer(arena, n.Inputs[0]), layer.Bias,
+            if (point != null)
+            {
+                point(executor.Buffer(arena, n.Inputs[0]), executor.Buffer(arena, n.Output), ct);
+                return true;
+            }
+            kernel!.Run(executor.Kernels, executor.Buffer(arena, n.Inputs[0]), layer.Bias,
                 executor.Buffer(arena, n.Output), shape[2], shape[3], n.Strides[0], n.Strides[1], i == 0, ct);
             return true;
         }
@@ -329,6 +402,11 @@ internal sealed class ChannelsLastPlan
         if (i != End) return false;
         var input = executor.Buffer(arena, n.Inputs[0]);
         var output = executor.Buffer(arena, n.Output);
+        if (!trace && _pool != null)
+        {
+            _pool(input, output, ct);
+            return true;
+        }
         int channels = shape[1], width = shape[3], stride = width * channels;
         for (int x = 0; x < width; x += 2)
         {

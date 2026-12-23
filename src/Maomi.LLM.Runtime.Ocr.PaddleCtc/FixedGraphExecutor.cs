@@ -132,6 +132,11 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
         switch (n.Op)
         {
             case FixedOp.Conv:
+                if (n.Convolution != null)
+                {
+                    n.Convolution(s.A, s.B, s.C, y, ct);
+                    break;
+                }
                 if (s.SwishIndex != 0)
                 {
                     int result = g.Nodes[s.SwishIndex + ClippedSwish.Length - 1].Output;

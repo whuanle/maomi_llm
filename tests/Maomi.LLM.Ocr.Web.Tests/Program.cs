@@ -22,6 +22,21 @@ static IResult Echo() => Results.Ok();
 static IResult Unexpected() => throw new InvalidOperationException("Stale callback was invoked.");
 
 using var dispatcher = Create();
+Check(!dispatcher.ReuseTinyRgb, "Borrowed decoding must be opt-in.");
+foreach (string setting in new[] { "0", "1", "-1", "2", "bad" })
+{
+    var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["MAOMI_OCR_TINY_REUSE_RGB"] = setting
+    }).Build();
+    try
+    {
+        using var configured = new OcrDispatcher(config);
+        Check(setting is "0" or "1" && configured.ReuseTinyRgb == (setting == "1"), "Unexpected RGB policy.");
+    }
+    catch (InvalidOperationException ex) when (setting is not ("0" or "1") &&
+        ex.Message.StartsWith("MAOMI_OCR_TINY_REUSE_RGB", StringComparison.Ordinal)) { }
+}
 using var model = new SemaphoreSlim(0, 1);
 using var next = new SemaphoreSlim(1, 1);
 using var unloaded = new CancellationTokenSource();
@@ -85,4 +100,111 @@ catch (InvalidDataException) { }
 await Status(dispatcher.Run(new DefaultHttpContext(), next, default, true, Echo), 200);
 Check(model.CurrentCount == 1 && next.CurrentCount == 1, "A session is still locked.");
 
+if (Environment.ProcessorCount > 1)
+{
+    // An idle pool may borrow every spare permit. Under mixed load the
+    // second callback is unavailable and a page still gets one worker.
+    using var busy = new ManualResetEventSlim();
+    using var release = new ManualResetEventSlim();
+    await Status(dispatcher.Run(new DefaultHttpContext(), model, default, false, Unexpected, Echo), 200);
+    var line = Task.Run(() => dispatcher.Run(new DefaultHttpContext(), model, default, false, () =>
+    {
+        busy.Set();
+        if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException();
+        return Results.Ok();
+    }));
+    Check(busy.Wait(TimeSpan.FromSeconds(10)), "Recognizer did not start.");
+    try { await Status(dispatcher.Run(new DefaultHttpContext(), next, default, false, Echo, Unexpected), 200); }
+    finally { release.Set(); }
+    await Status(line, 200);
+    await Status(dispatcher.Run(new DefaultHttpContext(), model, default, false, Unexpected, Echo), 200);
+}
+
 Console.WriteLine("OCR admission passed: saturation, timeout, disconnect, disable, mixed CPU budget, recovery.");
+
+static HttpRequest Body(long? length, string type = "image/jpeg")
+{
+    var request = new DefaultHttpContext().Request;
+    request.ContentType = type;
+    request.ContentLength = length;
+    request.Body = new MemoryStream([1, 2, 3]);
+    return request;
+}
+
+var scratch = new TestPool();
+var upload = new OcrUpload(1, scratch);
+static Task<IResult> Reject(ReadOnlyMemory<byte> _) => throw new Exception("Unexpected invocation.");
+await Status(upload.Read(Body(null), Reject), 411);
+await Status(upload.Read(Body(0), Reject), 400);
+await Status(upload.Read(Body((4 << 20) + 1), Reject), 413);
+await Status(upload.Read(Body(3, "application/json"), Reject), 415);
+Check(scratch.Rents == 0, "Rejected input rented storage.");
+await Status(upload.Read(Body(4), Reject), 400);
+Check(scratch.Returns == 1, "Short read leaked the buffer.");
+var uploadCompletion = new TaskCompletionSource<IResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+var uploadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+var firstUpload = upload.Read(Body(3), async data =>
+{
+    uploadStarted.SetResult();
+    var result = await uploadCompletion.Task;
+    Check(data.Span.SequenceEqual(new byte[] { 1, 2, 3 }), "Stale or overlong upload.");
+    return result;
+});
+await uploadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+await Status(upload.Read(Body(3), Reject), 429);
+Check(scratch.Returns == 1, "The detector is still borrowing its input.");
+uploadCompletion.SetResult(Results.Ok());
+await Status(firstUpload, 200);
+try
+{
+    await upload.Read(Body(3), _ => throw new InvalidDataException());
+    throw new InvalidOperationException("Expected consumer failure.");
+}
+catch (InvalidDataException) { }
+using (var cancelledUpload = new CancellationTokenSource())
+{
+    var req = Body(3);
+    req.HttpContext.RequestAborted = cancelledUpload.Token;
+    req.Body = new CancelBody(cancelledUpload);
+    try
+    {
+        await upload.Read(req, Reject);
+        throw new InvalidOperationException("Aborted upload reached the consumer.");
+    }
+    catch (OperationCanceledException) when (cancelledUpload.IsCancellationRequested) { }
+}
+await Status(upload.Read(Body(3, "application/octet-stream"), _ => Task.FromResult(Results.Ok())), 200);
+Check(scratch.Rents == 5 && scratch.Returns == 5, "Outstanding or duplicated lease.");
+Console.WriteLine("OCR binary upload passed: bounds, slot limit, short read, cancellation, clearing, reuse.");
+
+sealed class CancelBody(CancellationTokenSource stop) : MemoryStream
+{
+    public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+    {
+        buffer.Span[0] = 73;
+        stop.Cancel();
+        return ValueTask.FromCanceled<int>(ct);
+    }
+}
+
+sealed class TestPool : System.Buffers.ArrayPool<byte>
+{
+    private readonly byte[] _buffer = new byte[20];
+    private int _length;
+    public int Rents { get; private set; }
+    public int Returns { get; private set; }
+    public override byte[] Rent(int minimumLength)
+    {
+        if (Rents != Returns) throw new InvalidOperationException("Concurrent use of one array.");
+        Rents++;
+        _length = minimumLength;
+        Array.Fill(_buffer, (byte)44);
+        return _buffer;
+    }
+    public override void Return(byte[] array, bool clearArray = false)
+    {
+        if (_buffer != array || array.AsSpan(0, _length).ContainsAnyExcept((byte)0))
+            throw new InvalidOperationException("Image data left in returned storage.");
+        Returns++;
+    }
+}

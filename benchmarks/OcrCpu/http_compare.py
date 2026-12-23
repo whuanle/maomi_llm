@@ -20,8 +20,16 @@ def build():
     shutil.copy(B/'http/LineSchedule.cs',ref)
     proj=(source/'Host.csproj').read_text().replace('Microsoft.NET.Sdk','Microsoft.NET.Sdk.Web').replace(
         '<OutputType>','<ServerGarbageCollection>false</ServerGarbageCollection><OutputType>')
+    # The reference cache may be a junction to a different worktree.
+    base=source.resolve().parents[1]/'base'
+    if base.is_dir():
+        from xml.sax.saxutils import escape
+        proj=proj.replace('../../base/',escape(base.as_posix())+'/')
     (ref/'OcrHttpReference.csproj').write_text(proj)
     s=(B/'http/Program.cs').read_text().replace('using Maomi.LLM.Runtime.Models.Ocr.PpOcrV4;','')
+    # The reference build supplies both networks, so it has no v4 assembly.
+    if '#if OCR_V4_FP32' in s:
+        s=s[:s.index('#if OCR_V4_FP32')]+s[s.index('// Loopback-only'):]
     s=s[:s.index('var loader =')] + """
 if (detThreads != 1) throw new ArgumentException("This comparison requires one thread per request");
 var clock = Stopwatch.StartNew();
@@ -34,7 +42,7 @@ var chars = System.Text.Json.JsonSerializer.Deserialize<string[]>(File.ReadAllBy
 var sessions = networks.Load(config["v4"]!, [1,3,48,320], [1,40,6625]).Select(r => new Reader(r,chars)).ToArray();
 """ + s[s.index('var loadMs ='):]
     s=s.replace('reserved = loader.Budget.ReservedBytes,','engine,').replace(
-        'input.Model == "v4" || input.Model == "v6" && v6 is not null','input.Model == "v4"')
+        'model == "v4" || model == "v6" && v6 is not null','model == "v4"')
     s=s[:s.index('    foreach (var pair in sessions)')] + """
     networks.Dispose();
     Console.WriteLine($"Released: engine={engine}, pixels={pixels.Current}, permits={permits.Current}");

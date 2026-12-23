@@ -37,9 +37,11 @@ def audit(run):
         "Runtime.Tests": 1,
         "RealModel.Tests": 3,
         "Ocr.PublicConsumer": 1,
-        "Ocr.QuickStart.Tests": 1,
+        "Ocr.QuickStart.Tests": 2,
+        "Ocr.PpOcrV4.Fp32.Consumer": 1,
         "Indra.Tests": 1,
-        "Pleias.Tests": 1,
+        **({"Pleias.Tests": 1} if "Pleias" in FAMILIES else {}),
+        "Ocr.Web.Tests": 1,
     }
     required = {"info", "build-Debug", "build-Release", "publish-aot"}
     required.update("pack-" + package for package in PACKAGES)
@@ -50,6 +52,8 @@ def audit(run):
     cases = []
     models = json.loads((ART / "models.json").read_bytes())["models"]
     for name in models.values():
+        if name["package"] == "Pleias" and "Pleias" not in FAMILIES:
+            continue
         if name["package"] and name["package"] not in FAMILIES:
             raise ValueError(f"Unexpected model package: {name['package']}")
     models["v4-fp32"] = models["v4"]

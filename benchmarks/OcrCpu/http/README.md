@@ -1,5 +1,7 @@
 # PP-OCR 的 HTTP 排队与整页调度
 
+本文记录首轮。第二轮在生产检测路由加入共享模型的多会话调度，参数、长测与整页实验的区别见[专用包报告](../specialized/README.md)。
+
 ## Web 检测接口实测
 
 真实的 `Maomi.LLM.Web` 通过 `POST /v1/ocr/detect` 接收 JSON Base64 图片，返回 PP-OCRv6 Tiny 的水平文字框。测量包含 HTTP、JSON、排队、RGB 解码、640 × 640 检测、后处理及完整响应读取。没有执行行识别。
@@ -110,3 +112,12 @@ python @common --bucket-width 64 --chunk-lines 2 --large-lines 64 --large-worker
 
 最终版持续测试使用相同进程 8 路连续 12 轮，共 1,200 页、35,436 个框和识别结果，103.19 秒，11.63 页/s。每 10 秒分窗，中位工作集从首个窗口 680 MiB 增至 723 MiB，后续完整窗口在 702–739 MiB 间波动，全程最高 796.71 MiB，末值 734.19 MiB。详见 A/http/soak 的 940 条采样、requests.jsonl、rounds.csv 和释放日志。该短程试验没有覆盖数小时常驻服务。
 
+
+## 可选的 RGB24 缓冲复用
+
+使用带 `OcrImage.LoadInto` 的 Helper 重新构建原生 Runner 和独立 Kestrel 宿主。在启动子进程前设置 `$env:OCR_REUSE_RGB = '1'` 启用实验，设为 `'0'` 恢复默认的 `OcrImage.Load`。参考实现和旧版 Helper 构建保留原路径。比较外部框架时应关闭该开关，单独记录复用实验结果。
+
+- Runner 仅对 `page`、`line` 生效。每个 worker 在加载阶段分配 16 MiB，计入 `loadMs`，通过 `summary.json` 中的 `reuseRgb` 与 `rgbCapacityBytes` 核对。输入文件读取、已解码样本和纯网络计时方式不变。
+- HTTP 宿主通过页面和可选的像素准入后，按需从进程内专用池借用一块 16 MiB 缓冲。四个在途页最多保留 64 MiB。等待此页全部行结束后归还，发生取消或异常时同样执行。初次扩容计入当轮分配。检查 `before` 与 `after` 中的 `reuseRgb`、`rgbCapacityBytes` 和 `rgbInUse`。全部请求完成后 `rgbInUse` 应为 0。池容量、运行时受控字节和进程工作集分别统计。
+- 原始文件和 HTTP Base64 请求仍使用原有路径。复用只改变解码后的 RGB24 存储，转向、缩放、颜色、检测和识别处理保持相同。没有在借用时清空整块缓冲，当前页面及其裁剪只能访问本次写入的像素前缀。
+- 使用两次不同的 `--out` 运行 `run.py`，保持模式、轮次和配置相同。随后通过 `python benchmarks/OcrCpu/http/verify.py --compare <默认目录> <复用目录> --out <汇总.csv>` 校验响应。比较首轮扩容和持续运行可另用 `--cycles 10`。

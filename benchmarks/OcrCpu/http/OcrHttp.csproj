@@ -5,11 +5,17 @@
     <IsAotCompatible>false</IsAotCompatible>
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <OcrRoot Condition="'$(OcrRoot)' == ''">../../..</OcrRoot>
+    <DefineConstants Condition="Exists('$(OcrRoot)/src/Maomi.LLM.Web/OcrUpload.cs')">$(DefineConstants);OCR_RAW</DefineConstants>
+    <V4Fp32Project>$(OcrRoot)/src/Maomi.LLM.Runtime.Ocr.PpOcrV4.Fp32/Maomi.LLM.Runtime.Ocr.PpOcrV4.Fp32.csproj</V4Fp32Project>
+    <DefineConstants Condition="Exists('$(V4Fp32Project)')">$(DefineConstants);OCR_V4_FP32</DefineConstants>
+    <DefineConstants Condition="Exists('$(OcrRoot)/src/Maomi.LLM.Runtime.Ocr.Helper/OcrImage.Borrowed.cs')">$(DefineConstants);OCR_REUSE_RGB</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../src/Maomi.LLM.Web/OcrUpload.cs" Link="OcrUpload.cs" />
     <Compile Include="../Runner/LineFit.cs" Link="LineFit.cs" />
     <ProjectReference Include="$(OcrRoot)/src/Maomi.LLM.Runtime.Ocr.Helper/Maomi.LLM.Runtime.Ocr.Helper.csproj" />
     <ProjectReference Include="$(OcrRoot)/src/Maomi.LLM.Runtime.Ocr.PpOcrV4/Maomi.LLM.Runtime.Ocr.PpOcrV4.csproj" />
+    <ProjectReference Include="$(V4Fp32Project)" Condition="Exists('$(V4Fp32Project)')" />
     <ProjectReference Include="$(OcrRoot)/src/Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 426" role="img" aria-labelledby="title desc">
+<title id="title">检测头 3×3 卷积 · 单核毫秒</title><desc id="desc">固定一张合成特征图，分别按 160 行和 8 行分片。每次测量都计算完整输出，越短越好。。内部直读 G 使用 AVX2 Gather。第十轮改用标量取样后组装向量。两者的差距很小。</desc>
+<rect width="960" height="426" rx="16" fill="#f5f8fc"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#19324c">
+<text x="24" y="35" font-size="24" font-weight="700" fill="#19324c">检测头 3×3 卷积 · 单核毫秒</text>
+<text x="24" y="63" font-size="16" font-weight="400" fill="#44617b">固定一张合成特征图，分别按 160 行和 8 行分片。每次测量都计算完整输出，越短越好。</text>
+<text x="24" y="102" font-size="19" font-weight="650" fill="#19324c">整幅运行</text>
+<text x="24" y="138" font-size="16" font-weight="400" fill="#19324c">第九轮</text>
+<rect x="151" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="119" width="230.000" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="138" font-size="17" font-weight="650" fill="#19324c">2.89</text>
+<text x="24" y="190" font-size="16" font-weight="400" fill="#19324c">整行缓冲</text>
+<rect x="151" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="171" width="191.036" height="25" rx="4" fill="#2565a9"/>
+<text x="392" y="190" font-size="17" font-weight="650" fill="#19324c">2.40</text>
+<text x="24" y="242" font-size="16" font-weight="400" fill="#19324c">逐块复制</text>
+<rect x="151" y="223" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="223" width="199.070" height="25" rx="4" fill="#2565a9"/>
+<text x="392" y="242" font-size="17" font-weight="650" fill="#19324c">2.50</text>
+<text x="24" y="294" font-size="16" font-weight="400" fill="#19324c">内部直读 G</text>
+<rect x="151" y="275" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="275" width="188.668" height="25" rx="4" fill="#2565a9"/>
+<text x="392" y="294" font-size="17" font-weight="650" fill="#19324c">2.37</text>
+<text x="24" y="346" font-size="16" font-weight="400" fill="#19324c">第十轮</text>
+<rect x="151" y="327" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="327" width="188.820" height="25" rx="4" fill="#008677"/>
+<text x="392" y="346" font-size="17" font-weight="650" fill="#19324c">2.37</text>
+<text x="484" y="102" font-size="19" font-weight="650" fill="#19324c">每 8 行重新开始</text>
+<text x="484" y="138" font-size="16" font-weight="400" fill="#19324c">第九轮</text>
+<rect x="611" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="119" width="219.408" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="138" font-size="17" font-weight="650" fill="#19324c">2.75</text>
+<text x="484" y="190" font-size="16" font-weight="400" fill="#19324c">整行缓冲</text>
+<rect x="611" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="171" width="191.548" height="25" rx="4" fill="#2565a9"/>
+<text x="852" y="190" font-size="17" font-weight="650" fill="#19324c">2.40</text>
+<text x="484" y="242" font-size="16" font-weight="400" fill="#19324c">逐块复制</text>
+<rect x="611" y="223" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="223" width="198.146" height="25" rx="4" fill="#2565a9"/>
+<text x="852" y="242" font-size="17" font-weight="650" fill="#19324c">2.49</text>
+<text x="484" y="294" font-size="16" font-weight="400" fill="#19324c">内部直读 G</text>
+<rect x="611" y="275" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="275" width="187.723" height="25" rx="4" fill="#2565a9"/>
+<text x="852" y="294" font-size="17" font-weight="650" fill="#19324c">2.36</text>
+<text x="484" y="346" font-size="16" font-weight="400" fill="#19324c">第十轮</text>
+<rect x="611" y="327" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="327" width="188.337" height="25" rx="4" fill="#008677"/>
+<text x="852" y="346" font-size="17" font-weight="650" fill="#19324c">2.36</text>
+<text x="24" y="407" font-size="15" font-weight="400" fill="#44617b">内部直读 G 使用 AVX2 Gather。第十轮改用标量取样后组装向量。两者的差距很小。</text>
+</g></svg>

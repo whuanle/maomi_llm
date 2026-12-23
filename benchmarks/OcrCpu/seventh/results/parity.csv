@@ -1,0 +1,7 @@
+dataset,round,pages,boxes,different_boxes,probabilities,different_bytes
+rctw,0,120,480,0,49152000,0
+rctw,1,120,480,0,,
+rctw,2,120,480,0,,
+total,0,300,1978,0,122880000,0
+total,1,300,1978,0,,
+total,2,300,1978,0,,

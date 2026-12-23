@@ -7,9 +7,11 @@ internal static class ImageHeader
 
     // Use the same codec as OcrImage. EXIF orientation can swap axes but
     // preserves their product. Never trust dimensions sent by the client.
-    internal static int ReadPixels(byte[] bytes)
+    internal static int ReadPixels(ReadOnlyMemory<byte> bytes)
     {
-        using var stream = new MemoryStream(bytes, writable: false);
+        if (!System.Runtime.InteropServices.MemoryMarshal.TryGetArray(bytes, out var segment) || segment.Array == null)
+            throw new InvalidDataException("Expected an array-backed image");
+        using var stream = new MemoryStream(segment.Array, segment.Offset, segment.Count, writable: false);
         using var codec = SKCodec.Create(stream) ?? throw new InvalidDataException("Invalid image header");
         var info = codec.Info;
         if (info.Width is < 1 or > 4096 || info.Height is < 1 or > 4096 ||

@@ -8,6 +8,7 @@
     <Description>Bounded ONNX inference on Maomi.LLM.Runtime CPU kernels.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PpOcrV6.Tiny.Det.Fp32" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PpOcrV6" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Vision.Yolo" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime" />

@@ -8,6 +8,12 @@ using Maomi.LLM.Runtime.Models.Ocr;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV4;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
 
+#if OCR_V4_FP32
+using V4Fp32 = Maomi.LLM.Runtime.Models.Ocr.PpOcrV4.Fp32.PpOcrV4Fp32Runtime;
+#else
+using V4Fp32 = Maomi.LLM.Runtime.Models.Ocr.PpOcrV4.PpOcrV4Runtime;
+#endif
+
 // Loopback-only benchmark. POST and response timings include the complete JSON body.
 var builder = WebApplication.CreateSlimBuilder(args);
 var config = builder.Configuration;
@@ -54,7 +60,7 @@ var loader = new ModelLoader(new()
 {
     MaxControlledBytes = 1L << 30, MaxCpuConcurrency = cores, MaxSessions = cores * 2,
     CpuKernels = new() { AllowFp32Accumulation = fp32 }
-}, adapters: new(PpOcrV4Runtime.Adapter, PpOcrV6Runtime.Adapter));
+}, adapters: new(fp32 ? V4Fp32.Adapter : PpOcrV4Runtime.Adapter, PpOcrV6Runtime.Adapter));
 using var scheduler = loader.CpuScheduler;
 var clock = Stopwatch.StartNew();
 using var v4 = loader.Load(config["v4"]!);
@@ -63,7 +69,13 @@ var detectors = new ConcurrentQueue<PpOcrV6Detector>();
 for (int i = 0; i < Math.Min(pages, cores / detThreads); ++i)
     detectors.Enqueue(PpOcrV6Runtime.LoadDetector(config["det"]!));
 var sessions = Enumerable.Range(0, cores).Select(_ => new Sessions(
+#if OCR_V4_FP32
+    fp32 ? V4Fp32.Module.CreateRecognitionSession(v4) :
+#endif
     v4.CreatePpOcrV4RecSession(), v6 is null ? null : PpOcrV6Runtime.Module.CreateRecognitionSession(v6))).ToArray();
+#if OCR_REUSE_RGB
+var rgbPool = Environment.GetEnvironmentVariable("OCR_REUSE_RGB") == "1" ? new RgbPagePool(pages) : null;
+#endif
 var loadMs = clock.Elapsed.TotalMilliseconds;
 
 // One token per page, including pages with thousands of boxes. A worker takes
@@ -78,17 +90,29 @@ var app = builder.Build();
 app.MapGet("/stats", () => new
 {
     cores, pages, queue, waitMs, detThreads, fair, fp32, loadMs,
+#if OCR_REUSE_RGB
+    reuseRgb = rgbPool != null, rgbCapacityBytes = rgbPool?.CapacityBytes ?? 0L, rgbInUse = rgbPool?.InUse ?? 0,
+#endif
     pixelLimit, reservedPixels, bucketWidth, chunkLines, largeLines, largeWorkers,
     queued = admission.GetStatistics()!.CurrentQueuedCount,
     active = pages - admission.GetStatistics()!.CurrentAvailablePermits,
     cancelled, rejected, timedOut, pixels, permits,
     reserved = loader.Budget.ReservedBytes, allocated = GC.GetTotalAllocatedBytes(true),
+    availableManagedBytes = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
     collections = new[] { GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2) }
 });
-app.MapPost("/v1/ocr/document", async Task<IResult> (Input input, CancellationToken ct) =>
+app.MapPost("/v1/ocr/document", (Input input, CancellationToken ct) =>
+    ProcessPage(input.Model, input.Image, ct));
+#if OCR_RAW
+var uploads = new Maomi.LLM.Web.OcrUpload();
+app.MapPost("/v1/ocr/document/raw", (string model, HttpContext context) =>
+    uploads.Read(context.Request, bytes => ProcessPage(model, bytes, context.RequestAborted)));
+#endif
+
+async Task<IResult> ProcessPage(string model, ReadOnlyMemory<byte> encoded, CancellationToken ct)
 {
-    if (input.Image is not { Length: > 0 and <= 4194304 } ||
-        !(input.Model == "v4" || input.Model == "v6" && v6 is not null))
+    if (encoded.Length is < 1 or > 4194304 ||
+        !(model == "v4" || model == "v6" && v6 is not null))
         return Results.BadRequest();
     try
     {
@@ -109,7 +133,7 @@ app.MapPost("/v1/ocr/document", async Task<IResult> (Input input, CancellationTo
             using (await Acquire(1, deadline.Token))
             {
                 start = Stopwatch.GetTimestamp();
-                requested = ImageHeader.ReadPixels(input.Image);
+                requested = ImageHeader.ReadPixels(encoded);
                 headerMs = Millis(start);
             }
             if (requested > pixelLimit)
@@ -130,10 +154,25 @@ app.MapPost("/v1/ocr/document", async Task<IResult> (Input input, CancellationTo
         deadline.CancelAfter(Timeout.Infinite);
         using var held = reservation == null ? null : reservedPixels.Add(requested);
         OcrImage image;
+#if OCR_REUSE_RGB
+        // This lease is inside page/pixel admission and outlives page.Done.
+        // Cancellation and inference errors also join all borrowers first.
+        using var rgb = rgbPool?.Rent();
+#endif
         using (await Acquire(1, ct))
         {
             start = Stopwatch.GetTimestamp();
-            image = OcrImage.Load(input.Image, ct);
+#if OCR_RAW
+            image = rgb != null ? rgb.Decode(encoded.Span, ct) : OcrImage.LoadEncoded(encoded.Span, ct);
+#else
+            if (!System.Runtime.InteropServices.MemoryMarshal.TryGetArray(encoded, out var segment) ||
+                segment.Array == null || segment.Array.Length != encoded.Length) throw new InvalidDataException();
+#if OCR_REUSE_RGB
+            image = rgb != null ? rgb.Decode(encoded.Span, ct) : OcrImage.Load(segment.Array, ct);
+#else
+            image = OcrImage.Load(segment.Array, ct);
+#endif
+#endif
         }
         double decodeMs = Millis(start);
         if (reservation != null && requested != image.Width * image.Height)
@@ -153,7 +192,7 @@ app.MapPost("/v1/ocr/document", async Task<IResult> (Input input, CancellationTo
         start = Stopwatch.GetTimestamp();
         int maxWorkers = !fair ? 1 : largeLines > 0 && boxes.Count >= largeLines ? largeWorkers : cores;
         var plan = planned ? new LineSchedule(boxes, bucketWidth, chunkLines, maxWorkers) : null;
-        var page = new Page(image, boxes, input.Model, ct, plan);
+        var page = new Page(image, boxes, model, ct, plan);
         if (boxes.Count > 0)
         {
             Submit(page);
@@ -163,10 +202,10 @@ app.MapPost("/v1/ocr/document", async Task<IResult> (Input input, CancellationTo
         double recognitionMs = Millis(start);
         int wide = boxes.Count(b => b.Width * 48 > b.Height * 320);
         if (planned || reservation != null)
-            return Results.Ok(new { input.Model, queueMs, decodeMs, detectMs, recognitionMs, wide, page.Lines,
+            return Results.Ok(new { model, queueMs, decodeMs, detectMs, recognitionMs, wide, page.Lines,
                 headerMs, pixelWaitMs, chunks = plan?.Chunks ?? boxes.Count, moved = plan?.Moved ?? 0,
                 workerLimit = maxWorkers, peakWorkers = plan?.PeakWorkers });
-        return Results.Ok(new { input.Model, queueMs, decodeMs, detectMs, recognitionMs, wide, page.Lines });
+        return Results.Ok(new { model, queueMs, decodeMs, detectMs, recognitionMs, wide, page.Lines });
     }
     catch (OperationCanceledException) when (ct.IsCancellationRequested)
     {
@@ -183,13 +222,16 @@ app.MapPost("/v1/ocr/document", async Task<IResult> (Input input, CancellationTo
     {
         return Results.BadRequest();
     }
-});
+}
 app.MapPost("/stop", (IHostApplicationLifetime lifetime) => lifetime.StopApplication());
 try { await app.RunAsync(); }
 finally
 {
     work.Writer.Complete();
     await Task.WhenAll(workers);
+#if OCR_REUSE_RGB
+    rgbPool?.Dispose();
+#endif
     foreach (var pair in sessions) { pair.V4.Dispose(); pair.V6?.Dispose(); }
     foreach (var detector in detectors) detector.Dispose();
     v4.Dispose();

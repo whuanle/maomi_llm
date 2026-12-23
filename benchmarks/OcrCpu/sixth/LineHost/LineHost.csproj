@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsAotCompatible>false</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Runner/LineFit.cs" />
+    <ProjectReference Include="../../../../src/Maomi.LLM.Runtime.Ocr.Helper/Maomi.LLM.Runtime.Ocr.Helper.csproj" />
+    <ProjectReference Include="../../../../src/Maomi.LLM.Runtime.Ocr.PpOcrV4.Fp32/Maomi.LLM.Runtime.Ocr.PpOcrV4.Fp32.csproj" />
+  </ItemGroup>
+</Project>

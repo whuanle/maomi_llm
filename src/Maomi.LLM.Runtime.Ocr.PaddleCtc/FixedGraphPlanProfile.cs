@@ -23,6 +23,9 @@ internal sealed class FixedNode
     internal required FixedOp Op { get; init; }
     internal required int[] Inputs { get; init; }
     internal required int Output { get; init; }
+    internal delegate void ConvKernel(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
+        ReadOnlySpan<float> bias, Span<float> output, CancellationToken ct);
+    internal ConvKernel? Convolution { get; set; }
     internal ClippedSwish? Activation { get; set; }
     internal int PointwiseScratchOffset { get; set; } = -1;
     internal int[] Strides { get; init; } = [];
@@ -94,7 +97,7 @@ internal sealed partial class FixedGraphPlanProfile : ValidatedModelProfile
             checked((ulong)workspace + (ulong)layout.TraceBytes + RecognitionScratchBytes + 4096 + 256 + 63))
     { _definition = definition; _json = json; _characters = characters; WorkspaceCapacity = workspace; FastWorkspaceCapacity = fastWorkspace; _layout = layout; }
     public override string? ProfileName => _sourceName ?? _definition.Profile;
-    internal FixedGraphConstants BuildConstants(ModelLoadContext context, CancellationToken ct)
+    internal FixedGraphConstants BuildConstants(ModelLoadContext context, CancellationToken ct, IFp32RecognitionPlan? fp32Plan = null)
     {
         var graph = Compile(_json, _definition, ct);
         if (graph.Plan.PeakWorkspaceBytes != WorkspaceCapacity) throw new InvalidDataException("Workspace drift.");
@@ -113,10 +116,13 @@ internal sealed partial class FixedGraphPlanProfile : ValidatedModelProfile
             for (int i = 0; i < characters.Length; i++) { ct.ThrowIfCancellationRequested(); characters[i] = (string)_characters.Items[i].Value; }
         }
         var slots = new GraphSlots(context, graph.Folded);
-        var region = _layout.End > 0 ? new ChannelsLastPlan(graph, _layout, slots, ct, _definition.CompactMinimumChannels) : null;
-        return new(graph, characters, CtcProjection.Create(graph, slots, ct), region);
+        var region = fp32Plan is not null
+            ? fp32Plan.Prepare(graph, _layout, slots, ct)
+            : _layout.End > 0 ? new ChannelsLastPlan(graph, _layout, slots, ct, _definition.CompactMinimumChannels) : null;
+        return new(graph, characters, CtcProjection.Create(graph, slots, ct, _layout.End > 0 ? fp32Plan : null), region);
     }
-    internal static FixedGraphPlanProfile? Validate(ModelValidationContext context, PaddleCtcDefinition definition, CancellationToken ct)
+    internal static FixedGraphPlanProfile? Validate(ModelValidationContext context, PaddleCtcDefinition definition, CancellationToken ct,
+        IFp32RecognitionPlan? fp32Plan = null)
     {
         var doc = context.Document;
         try
@@ -125,6 +131,7 @@ internal sealed partial class FixedGraphPlanProfile : ValidatedModelProfile
             if (Text(doc, "maomi.profile") != definition.Profile || Text(doc, "general.architecture") != definition.Architecture)
             { context.Diagnostics.Add(EngineError.UnsupportedProfile, "maomi.profile", null, "Only explicitly pinned family profiles are accepted."); return null; }
             if (!BitConverter.IsLittleEndian) Invalid("Little endian required.");
+            fp32Plan?.Validate(doc);
             string json = Text(doc, "maomi.execution_plan") ?? throw new InvalidDataException("Missing plan.");
             if (json.Length > 1048576 || Encoding.UTF8.GetByteCount(json) != definition.PlanBytes || Hash(json) != definition.PlanSha256 || Text(doc, "maomi.execution_plan_sha256") != definition.PlanSha256) Invalid("Plan hash/length.");
             if (Text(doc, "maomi.source_sha256") != definition.StaticSha256) Invalid("Static source.");
@@ -171,9 +178,9 @@ internal sealed partial class FixedGraphPlanProfile : ValidatedModelProfile
             ValidateCharacters(characters!, definition, ct);
             var graph = Compile(json, definition, ct);
             var layout = definition.SupportsChannelsLast && context.Kernels.UsesFp32Fma
-                ? ChannelsLastPlan.Inspect(graph) : default;
+                ? fp32Plan?.Inspect(graph) ?? ChannelsLastPlan.Inspect(graph) : default;
             if (checked(graph.Plan.PeakWorkspaceBytes + layout.TraceBytes) > definition.MaxWorkspaceBytes) Invalid("Workspace exceeds family cap.");
-            return new(definition, json, slots.ToArray(), graph.Plan.PeakWorkspaceBytes, characters!, CtcProjection.Reservation(graph), CtcProjection.WorkspaceBytes(graph), layout);
+            return new(definition, json, slots.ToArray(), graph.Plan.PeakWorkspaceBytes, characters!, CtcProjection.Reservation(graph), CtcProjection.WorkspaceBytes(graph, layout.End > 0 && fp32Plan != null), layout);
         }
         catch (Exception error) when (error is JsonException or InvalidDataException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException or ArgumentException)
         { context.Diagnostics.Add(EngineError.InvalidModelSchema, "maomi.paddle_ctc", null, $"Pinned profile mismatch: {error.Message}"); return null; }

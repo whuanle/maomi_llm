@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 634" role="img" aria-labelledby="title desc">
+<title id="title">四核纯检测 · P95 毫秒</title><desc id="desc">固定四个性能核，各会话数下分别取五轮中位数。越短越好。。左侧数字为会话数。模型、权重、输入相同，计时范围从预处理好的张量到完整概率图。</desc>
+<rect width="960" height="634" rx="16" fill="#f5f8fc"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#19324c">
+<text x="24" y="35" font-size="24" font-weight="700" fill="#19324c">四核纯检测 · P95 毫秒</text>
+<text x="24" y="63" font-size="16" font-weight="400" fill="#44617b">固定四个性能核，各会话数下分别取五轮中位数。越短越好。</text>
+<text x="24" y="102" font-size="19" font-weight="650" fill="#19324c">RCTW-17</text>
+<text x="24" y="138" font-size="16" font-weight="400" fill="#19324c">1 · 第九轮</text>
+<rect x="151" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="119" width="60.218" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="138" font-size="17" font-weight="650" fill="#19324c">9.23</text>
+<text x="24" y="190" font-size="16" font-weight="400" fill="#19324c">1 · 第十轮</text>
+<rect x="151" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="171" width="63.240" height="25" rx="4" fill="#008677"/>
+<text x="392" y="190" font-size="17" font-weight="650" fill="#19324c">9.69</text>
+<text x="24" y="242" font-size="16" font-weight="400" fill="#19324c">1 · OpenVINO</text>
+<rect x="151" y="223" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="223" width="59.307" height="25" rx="4" fill="#b86b18"/>
+<text x="392" y="242" font-size="17" font-weight="650" fill="#19324c">9.09</text>
+<text x="24" y="294" font-size="16" font-weight="400" fill="#19324c">2 · 第九轮</text>
+<rect x="151" y="275" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="275" width="106.451" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="294" font-size="17" font-weight="650" fill="#19324c">16.31</text>
+<text x="24" y="346" font-size="16" font-weight="400" fill="#19324c">2 · 第十轮</text>
+<rect x="151" y="327" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="327" width="104.593" height="25" rx="4" fill="#008677"/>
+<text x="392" y="346" font-size="17" font-weight="650" fill="#19324c">16.03</text>
+<text x="24" y="398" font-size="16" font-weight="400" fill="#19324c">2 · OpenVINO</text>
+<rect x="151" y="379" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="379" width="110.375" height="25" rx="4" fill="#b86b18"/>
+<text x="392" y="398" font-size="17" font-weight="650" fill="#19324c">16.91</text>
+<text x="24" y="450" font-size="16" font-weight="400" fill="#19324c">4 · 第九轮</text>
+<rect x="151" y="431" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="431" width="213.119" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="450" font-size="17" font-weight="650" fill="#19324c">32.66</text>
+<text x="24" y="502" font-size="16" font-weight="400" fill="#19324c">4 · 第十轮</text>
+<rect x="151" y="483" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="483" width="196.499" height="25" rx="4" fill="#008677"/>
+<text x="392" y="502" font-size="17" font-weight="650" fill="#19324c">30.11</text>
+<text x="24" y="554" font-size="16" font-weight="400" fill="#19324c">4 · OpenVINO</text>
+<rect x="151" y="535" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="535" width="230.000" height="25" rx="4" fill="#b86b18"/>
+<text x="392" y="554" font-size="17" font-weight="650" fill="#19324c">35.24</text>
+<text x="484" y="102" font-size="19" font-weight="650" fill="#19324c">Total-Text</text>
+<text x="484" y="138" font-size="16" font-weight="400" fill="#19324c">1 · 第九轮</text>
+<rect x="611" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="119" width="59.393" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="138" font-size="17" font-weight="650" fill="#19324c">9.10</text>
+<text x="484" y="190" font-size="16" font-weight="400" fill="#19324c">1 · 第十轮</text>
+<rect x="611" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="171" width="66.226" height="25" rx="4" fill="#008677"/>
+<text x="852" y="190" font-size="17" font-weight="650" fill="#19324c">10.15</text>
+<text x="484" y="242" font-size="16" font-weight="400" fill="#19324c">1 · OpenVINO</text>
+<rect x="611" y="223" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="223" width="83.902" height="25" rx="4" fill="#b86b18"/>
+<text x="852" y="242" font-size="17" font-weight="650" fill="#19324c">12.86</text>
+<text x="484" y="294" font-size="16" font-weight="400" fill="#19324c">2 · 第九轮</text>
+<rect x="611" y="275" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="275" width="106.156" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="294" font-size="17" font-weight="650" fill="#19324c">16.27</text>
+<text x="484" y="346" font-size="16" font-weight="400" fill="#19324c">2 · 第十轮</text>
+<rect x="611" y="327" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="327" width="104.020" height="25" rx="4" fill="#008677"/>
+<text x="852" y="346" font-size="17" font-weight="650" fill="#19324c">15.94</text>
+<text x="484" y="398" font-size="16" font-weight="400" fill="#19324c">2 · OpenVINO</text>
+<rect x="611" y="379" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="379" width="113.768" height="25" rx="4" fill="#b86b18"/>
+<text x="852" y="398" font-size="17" font-weight="650" fill="#19324c">17.43</text>
+<text x="484" y="450" font-size="16" font-weight="400" fill="#19324c">4 · 第九轮</text>
+<rect x="611" y="431" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="431" width="205.055" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="450" font-size="17" font-weight="650" fill="#19324c">31.42</text>
+<text x="484" y="502" font-size="16" font-weight="400" fill="#19324c">4 · 第十轮</text>
+<rect x="611" y="483" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="483" width="198.956" height="25" rx="4" fill="#008677"/>
+<text x="852" y="502" font-size="17" font-weight="650" fill="#19324c">30.49</text>
+<text x="484" y="554" font-size="16" font-weight="400" fill="#19324c">4 · OpenVINO</text>
+<rect x="611" y="535" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="535" width="226.517" height="25" rx="4" fill="#b86b18"/>
+<text x="852" y="554" font-size="17" font-weight="650" fill="#19324c">34.71</text>
+<text x="24" y="615" font-size="15" font-weight="400" fill="#44617b">左侧数字为会话数。模型、权重、输入相同，计时范围从预处理好的张量到完整概率图。</text>
+</g></svg>

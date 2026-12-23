@@ -76,6 +76,16 @@ $body = @{ model = 'jevos-v4-q4'; evidence = 'The store is closed on Sundays.'; 
 Invoke-RestMethod http://localhost:8080/v1/decisions -Headers $headers -Method Post -ContentType application/json -Body $body
 ```
 
+检测也可以直接上传图片字节。模型 ID 放在查询参数中，认证和框数组响应沿用 JSON 接口。以下示例使用上面的 Bearer 请求头。
+
+```powershell
+Invoke-RestMethod 'http://localhost:8080/v1/ocr/detect/raw?model=pp-ocrv6-tiny-det-onnx' -Headers $headers -Method Post -ContentType image/jpeg -InFile .\page.jpg
+```
+
+请求体为单张图片，支持 `image/jpeg`、`image/png` 和 `application/octet-stream`。必须给出 Content-Length，允许 1 字节至 4 MiB。缺失长度返回 411，超过上限返回 413，类型不支持返回 415。上传与推理合计最多同时持有 16 份二进制请求缓冲，满时返回 429。推理仍受原有模型并发限制。请求体读取完毕后才进入模型队列。整图基准程序中的二进制识别路由只用于实验。
+
+对 `pp-ocrv6-tiny-det-onnx`，可设置 `MAOMI_OCR_TINY_REUSE_RGB=1` 让每个检测会话按需保留一块 16 MiB RGB24 缓冲，默认值为 0。四会话合计最多保留 64 MiB，另计模型、工作区、原生解码和请求内存。只有同步检测期间使用图片，响应保存独立的框数据。停用模型后释放缓冲引用。该选项不改变其他检测、识别或整页接口。小负载场景可保留默认设置。
+
 在「整页识别」下启用 [Indra OCR](../Maomi.LLM.Runtime.Ocr.Indra/README.md) 后，以上三个 OCR 接口都可使用 `model = 'indra-ocr'`。整页接口逐行返回以换行符分隔的纯文本，`termination` 为 `Completed`。输入应为正向横排图片。
 
 图片字段传 PNG 或 JPEG 字节的 Base64 字符串，去掉 data URI 前缀。编码前最多 4 MiB，宽高各不超过 4096，解码后的 RGB 最多 16 MiB。翻译语言代码随模型变化，例如 PLaMo 简体中文使用 `zh-hans`。

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 270" role="img" aria-labelledby="title desc">
+<title id="title">上轮调度复测 · 双会话 P95 毫秒</title><desc id="desc">同一套图片顺序交替运行两版。每组四轮，图中展示各轮 P95 的中位数。。这是第八轮和第九轮的独立复测，未使用第十轮的检测头。</desc>
+<rect width="960" height="270" rx="16" fill="#f5f8fc"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#19324c">
+<text x="24" y="35" font-size="24" font-weight="700" fill="#19324c">上轮调度复测 · 双会话 P95 毫秒</text>
+<text x="24" y="63" font-size="16" font-weight="400" fill="#44617b">同一套图片顺序交替运行两版。每组四轮，图中展示各轮 P95 的中位数。</text>
+<text x="24" y="102" font-size="19" font-weight="650" fill="#19324c">RCTW-17</text>
+<text x="24" y="138" font-size="16" font-weight="400" fill="#19324c">第八轮</text>
+<rect x="151" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="119" width="230.000" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="138" font-size="17" font-weight="650" fill="#19324c">21.45</text>
+<text x="24" y="190" font-size="16" font-weight="400" fill="#19324c">第九轮</text>
+<rect x="151" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="171" width="176.780" height="25" rx="4" fill="#2565a9"/>
+<text x="392" y="190" font-size="17" font-weight="650" fill="#19324c">16.49</text>
+<text x="484" y="102" font-size="19" font-weight="650" fill="#19324c">Total-Text</text>
+<text x="484" y="138" font-size="16" font-weight="400" fill="#19324c">第八轮</text>
+<rect x="611" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="119" width="221.265" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="138" font-size="17" font-weight="650" fill="#19324c">20.63</text>
+<text x="484" y="190" font-size="16" font-weight="400" fill="#19324c">第九轮</text>
+<rect x="611" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="171" width="176.166" height="25" rx="4" fill="#2565a9"/>
+<text x="852" y="190" font-size="17" font-weight="650" fill="#19324c">16.43</text>
+<text x="24" y="251" font-size="15" font-weight="400" fill="#44617b">这是第八轮和第九轮的独立复测，未使用第十轮的检测头。</text>
+</g></svg>
