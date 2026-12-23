@@ -3,8 +3,9 @@ from pathlib import Path
 from report import OUT
 import csv,xml.etree.ElementTree as ET,re
 root=Path('../maomi-docs/docs/zh/maomi_runtime')
-history=root/'appendix/ocr-history.md'
-path=history if history.exists() else root/'04-ocr.md'
+path=root/'04-ocr.md'
+if 'ocr-vm-' in path.read_text(encoding='utf-8-sig'):
+    raise SystemExit('The OCR page now uses the VM measurements. Keep this report in the benchmark directory.')
 charts=['speed','stages','density']
 tables=['median','rounds','stages','density','width','detection','quality','verification','probabilities','tuning','extra','profile','http','http-repeated','http-median','routing']
 article=(OUT.parent/'article.md').read_text(encoding='utf8').strip()
@@ -42,7 +43,5 @@ assert {p.name for p in files}==set(re.findall(r'ocr-six-[\w-]+\.(?:csv|svg)',ar
 for p,data in files.items():
     p.write_bytes(data)
     assert p.read_bytes()==data
-if path==history:
-    article=article.replace('](images/','](../images/')
 path.write_text(original.replace(header,article+'\n\n'+header),encoding='utf8')
 print('Validated',len(files),'local assets')

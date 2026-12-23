@@ -1,0 +1,3 @@
+dataset,images,sessions,fp32Values,sha256Matches
+rctw,120,4,49152000,120
+total,300,4,122880000,300

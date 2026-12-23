@@ -1,0 +1,2 @@
+dataset,images,gt,pred,excluded,matched,precision,recall,f1,exact_spot_f1
+total,297,2120,1648,319,533,32.34223301,25.14150943,28.29087049,12.7388535
