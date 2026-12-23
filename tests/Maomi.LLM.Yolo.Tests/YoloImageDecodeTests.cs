@@ -1,3 +1,5 @@
+using System.Buffers;
+using Maomi.LLM.Image;
 using Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 internal static class YoloImageDecodeTests
@@ -20,6 +22,17 @@ internal static class YoloImageDecodeTests
         Check(decodedPng.Pixels.SequenceEqual(
             new byte[] { 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255 }),
             "PNG RGB24 channel and row order.");
+
+        var writer = new ArrayBufferWriter<byte>();
+        writer.Write(new byte[] { 77 });
+        var size = SkiaImageDecoder.DecodeToWriter(png, writer);
+        Check(size == (2, 2) && writer.WrittenSpan[0] == 77 &&
+            writer.WrittenSpan[1..].SequenceEqual(decodedPng.Pixels), "Writer appends packed pixels.");
+        int written = writer.WrittenCount;
+        Expect<InvalidDataException>(() => SkiaImageDecoder.DecodeToWriter(
+            Convert.FromBase64String(WidePngBase64), writer, options: YoloImageDecoder.DecodeOptions),
+            "Writer rejects oversized images.");
+        Check(writer.WrittenCount == written, "Failed decode does not advance the writer.");
 
         YoloDecodedImage decodedJpeg = YoloImageDecoder.Load(
             Convert.FromBase64String(JpegBase64), CancellationToken.None);
@@ -99,6 +112,14 @@ internal static class YoloImageDecodeTests
         byte[] png = Convert.FromBase64String(PngBase64);
         IReadOnlyList<YoloBox> expected = session.Detect(png);
         CheckSmallBoxes(expected);
+        Expect<InvalidDataException>(() => session.Detect(new byte[20]), "Invalid pooled input.");
+        Expect<InvalidDataException>(() => session.Detect(Convert.FromBase64String(LargePngBase64)),
+            "Reject oversized RGB output before renting storage.");
+        using var stop = new CancellationTokenSource();
+        stop.Cancel();
+        Expect<OperationCanceledException>(() => session.Detect(png, cancellationToken: stop.Token),
+            "Cancel before renting RGB storage.");
+        CheckBoxesEqual(expected, session.Detect(png), "Pooled recovery after failure.");
 
         string directory = Path.Combine(Path.GetTempPath(), "maomi-yolo-extension-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);

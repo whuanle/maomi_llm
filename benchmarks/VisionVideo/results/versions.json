@@ -1,0 +1,60 @@
+{
+  "pyav": "17.0.1",
+  "opencv": "4.11.0",
+  "pyav_libraries": {
+    "libavutil": [
+      60,
+      8,
+      100
+    ],
+    "libavcodec": [
+      62,
+      11,
+      100
+    ],
+    "libavformat": [
+      62,
+      3,
+      100
+    ],
+    "libavdevice": [
+      62,
+      1,
+      100
+    ],
+    "libavfilter": [
+      11,
+      4,
+      100
+    ],
+    "libswscale": [
+      9,
+      1,
+      100
+    ],
+    "libswresample": [
+      6,
+      1,
+      100
+    ]
+  },
+  "ffmpeg": "ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+  "model_sha256": "a8f4aed72b690cfd6d36c35025d5360dea85ec58d9c0c1ed450a8054461e751d",
+  "clip_sha256": "20dbde98ddee40cbbdd780fa05b19f4d594818930d07155ba173ecfe2f2fc107",
+  "parameters": {
+    "model": "yolov8n",
+    "file": "MOT17-03-SDP-1080p.mp4",
+    "output": "ref4",
+    "mask": "55",
+    "threads": "4",
+    "decoder_threads": "1",
+    "rounds": "3",
+    "frames": "180",
+    "engines": "ffmpeg,ffmpeg-rgb,ffmpeg-scale,opencv,pyav,pyav-rgb,pyav-ort,pyav-openvino,ultralytics",
+    "weights": "yolov8n.pt"
+  },
+  "ort": "1.20.1",
+  "openvino": "2026.5.1-23908-ab249a03430-releases/2026/5.1",
+  "ultralytics": "8.3.85",
+  "torch": "2.6.0+cpu"
+}

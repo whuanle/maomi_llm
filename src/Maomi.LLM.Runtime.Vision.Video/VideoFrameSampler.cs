@@ -68,6 +68,27 @@ internal sealed class VideoFrameSampler
         }
     }
 
+    // Arrival-based sampling depends on when the converted RGB owner becomes ready.
+    // For PTS we can commit a rejected slot without converting. Selected slots are
+    // committed by Select only after the session has checked the owner's age.
+    internal bool TrySkipPresentation(in YoloVideoFrameInfo frame)
+    {
+        if (_clock != SamplingClock.PresentationTimestamp)
+            return false;
+
+        try
+        {
+            if (PresentationSlot(frame) >= _nextSlot)
+                return false;
+            _lastPosition = frame.PresentationTimestamp!.Value.EpochValue;
+            return true;
+        }
+        catch (OverflowException error)
+        {
+            throw FormatError(error);
+        }
+    }
+
     private bool SelectFirst(in YoloVideoFrameInfo frame)
     {
         if (frame.PresentationTimestamp is YoloVideoTimestamp timestamp)
@@ -92,6 +113,13 @@ internal sealed class VideoFrameSampler
 
     private bool SelectLaterPresentation(in YoloVideoFrameInfo frame)
     {
+        long slot = PresentationSlot(frame);
+        _lastPosition = frame.PresentationTimestamp!.Value.EpochValue;
+        return Advance(slot);
+    }
+
+    private long PresentationSlot(in YoloVideoFrameInfo frame)
+    {
         if (frame.PresentationTimestamp is not YoloVideoTimestamp timestamp ||
             timestamp.EpochValue <= _lastPosition ||
             timestamp.TimeBaseNumerator != _timeBaseNumerator ||
@@ -99,12 +127,10 @@ internal sealed class VideoFrameSampler
             throw FormatError();
 
         long positionDelta = checked(timestamp.EpochValue - _originPosition);
-        long weightedPosition = checked(positionDelta * _timeBaseNumerator);
-        long slot = DivideFloor(
-            checked(weightedPosition * _intervalDenominator),
-            checked((long)_timeBaseDenominator * _intervalNumerator));
-        _lastPosition = timestamp.EpochValue;
-        return Advance(slot);
+        Int128 weightedPosition = (Int128)positionDelta * _timeBaseNumerator;
+        return DivideFloor(
+            weightedPosition, _intervalDenominator,
+            (Int128)_timeBaseDenominator * _intervalNumerator);
     }
 
     private bool SelectLaterArrival(in YoloVideoFrameInfo frame)
@@ -115,8 +141,8 @@ internal sealed class VideoFrameSampler
 
         long positionDelta = checked(frame.MonotonicArrivalTicks - _originPosition);
         long slot = DivideFloor(
-            checked(positionDelta * _intervalDenominator),
-            checked(Stopwatch.Frequency * _intervalNumerator));
+            positionDelta, _intervalDenominator,
+            (Int128)Stopwatch.Frequency * _intervalNumerator);
         _lastPosition = frame.MonotonicArrivalTicks;
         return Advance(slot);
     }
@@ -129,11 +155,15 @@ internal sealed class VideoFrameSampler
         return true;
     }
 
-    private static long DivideFloor(long numerator, long denominator)
+    private static long DivideFloor(Int128 position, long rate, Int128 denominator)
     {
-        if (denominator <= 0 || numerator < 0)
+        if (denominator <= 0 || position < 0)
             throw FormatError();
-        return numerator / denominator;
+        // Decimal FPS (e.g. 30000 / 1001) may have a 16-digit numerator.
+        // Use arbitrary precision only for products wider than 128 bits.
+        if (position > Int128.MaxValue / rate)
+            return checked((long)((BigInteger)position * rate / (BigInteger)denominator));
+        return checked((long)(position * rate / denominator));
     }
 
     private static void ParseDecimalRational(

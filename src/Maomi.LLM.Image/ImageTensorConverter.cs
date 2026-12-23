@@ -316,83 +316,57 @@ public static class ImageTensorConverter
         cancellationToken.ThrowIfCancellationRequested();
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static bool TryConvertRgbAvx2(in ImageView source, Span<float> destination,
         ReadOnlySpan<float> mean, ReadOnlySpan<float> standardDeviation, float scale,
         bool hasNormalization, CancellationToken cancellationToken)
     {
         if (source.Width < 8)
             return false;
-        bool isBgr = source.Format == ImagePixelFormat.Bgr24;
-        Vector128<byte> redMask = ChannelMask(isBgr ? 2 : 0);
-        Vector128<byte> greenMask = ChannelMask(1);
-        Vector128<byte> blueMask = ChannelMask(isBgr ? 0 : 2);
-        Vector256<float> vectorScale = Vector256.Create(scale);
-        Vector256<float> redMean = Vector256.Create(hasNormalization ? mean[0] : 0f);
-        Vector256<float> greenMean = Vector256.Create(hasNormalization ? mean[1] : 0f);
-        Vector256<float> blueMean = Vector256.Create(hasNormalization ? mean[2] : 0f);
-        Vector256<float> redDeviation = Vector256.Create(hasNormalization ?
-            standardDeviation[0] : 1f);
-        Vector256<float> greenDeviation = Vector256.Create(hasNormalization ?
-            standardDeviation[1] : 1f);
-        Vector256<float> blueDeviation = Vector256.Create(hasNormalization ?
-            standardDeviation[2] : 1f);
-        int rowBytes = source.Width * 3;
-        int vectorPixels = ((rowBytes - 16) / 12 + 1) * 4;
+        bool bgr = source.Format == ImagePixelFormat.Bgr24;
         int plane = source.Width * source.Height;
+        Vector256<float> factor = Vector256.Create(scale);
         for (int y = 0; y < source.Height; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            ReadOnlySpan<byte> inputRow = source.Pixels.Slice(y * source.StrideBytes,
-                source.Width * 3);
-            Span<float> redOutput = destination.Slice(y * source.Width, source.Width);
-            Span<float> greenOutput = destination.Slice(plane + y * source.Width, source.Width);
-            Span<float> blueOutput = destination.Slice(2 * plane + y * source.Width, source.Width);
-            for (int x = 0; x < vectorPixels; x += 4)
+            var row = source.Pixels.Slice(y * source.StrideBytes, source.Width * 3);
+            int x = 0;
+            while (true)
             {
-                Vector128<byte> packed = MemoryMarshal.Read<Vector128<byte>>(
-                    inputRow.Slice(x * 3));
-                ConvertRgbBlock(packed, redMask, vectorScale, redMean, redDeviation,
-                    redOutput.Slice(x));
-                ConvertRgbBlock(packed, greenMask, vectorScale, greenMean, greenDeviation,
-                    greenOutput.Slice(x));
-                ConvertRgbBlock(packed, blueMask, vectorScale, blueMean, blueDeviation,
-                    blueOutput.Slice(x));
-            }
-            for (int x = vectorPixels; x < source.Width; x++)
-            {
-                int pixelOffset = x * 3;
-                byte red = inputRow[pixelOffset + (isBgr ? 2 : 0)];
-                byte green = inputRow[pixelOffset + 1];
-                byte blue = inputRow[pixelOffset + (isBgr ? 0 : 2)];
-                redOutput[x] = Normalize(red, 0, mean, standardDeviation, scale,
-                    hasNormalization);
-                greenOutput[x] = Normalize(green, 1, mean, standardDeviation, scale,
-                    hasNormalization);
-                blueOutput[x] = Normalize(blue, 2, mean, standardDeviation, scale,
-                    hasNormalization);
+                // The final block overlaps the previous one. Read exactly 24 bytes,
+                // including when the last row has no stride padding.
+                var left = MemoryMarshal.Read<Vector128<byte>>(row[(3 * x)..]);
+                var right = MemoryMarshal.Read<Vector128<byte>>(row[(3 * x + 8)..]);
+                var r = UnpackRgb(left, right, (byte)(bgr ? 2 : 0)) * factor;
+                var g = UnpackRgb(left, right, 1) * factor;
+                var b = UnpackRgb(left, right, (byte)(bgr ? 0 : 2)) * factor;
+                if (hasNormalization)
+                {
+                    r = (r - Vector256.Create(mean[0])) / Vector256.Create(standardDeviation[0]);
+                    g = (g - Vector256.Create(mean[1])) / Vector256.Create(standardDeviation[1]);
+                    b = (b - Vector256.Create(mean[2])) / Vector256.Create(standardDeviation[2]);
+                }
+                int i = y * source.Width + x;
+                r.CopyTo(destination[i..]);
+                g.CopyTo(destination[(i + plane)..]);
+                b.CopyTo(destination[(i + 2 * plane)..]);
+                if (x == source.Width - 8)
+                    break;
+                x = Math.Min(x + 8, source.Width - 8);
             }
         }
         cancellationToken.ThrowIfCancellationRequested();
         return true;
     }
 
-    private static Vector128<byte> ChannelMask(int offset)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Vector256<float> UnpackRgb(Vector128<byte> left, Vector128<byte> right, byte channel)
     {
-        Span<byte> mask = stackalloc byte[16];
-        mask.Fill(0xff);
-        for (int pixel = 0; pixel < 4; pixel++)
-            mask[pixel] = (byte)(pixel * 3 + offset);
-        return Vector128.Create(mask);
-    }
-
-    private static void ConvertRgbBlock(Vector128<byte> packed, Vector128<byte> mask,
-        Vector256<float> scale, Vector256<float> mean, Vector256<float> standardDeviation,
-        Span<float> destination)
-    {
-        Vector256<float> values = Vector256.ConvertToSingle(
-            Avx2.ConvertToVector256Int32(Ssse3.Shuffle(packed, mask)));
-        values = (values * scale - mean) / standardDeviation;
-        MemoryMarshal.Write(MemoryMarshal.AsBytes(destination), values.GetLower());
+        var mask = Vector128.Create(0x09060300u).AsByte() + Vector128.Create(channel);
+        var low = Ssse3.Shuffle(left, mask).AsUInt32();
+        var high = Ssse3.Shuffle(right, mask + Vector128.Create((byte)4)).AsUInt32();
+        var pixels = Sse2.UnpackLow(low, high).AsByte();
+        return Vector256.ConvertToSingle(Avx2.ConvertToVector256Int32(pixels));
     }
 
     private static float Normalize(byte value, int channel, ReadOnlySpan<float> mean,

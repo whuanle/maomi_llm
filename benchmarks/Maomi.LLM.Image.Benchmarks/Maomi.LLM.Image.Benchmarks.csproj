@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <VisionSourceRoot Condition="'$(VisionSourceRoot)' == ''">../../src</VisionSourceRoot>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(CompareImageSharp)' == 'true'">
+    <DefineConstants>$(DefineConstants);COMPARE_IMAGESHARP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Condition="'$(CompareImageSharp)' == 'true'" Include="SixLabors.ImageSharp" Version="3.1.12" />
+    <ProjectReference Include="$(VisionSourceRoot)/Maomi.LLM.Image/Maomi.LLM.Image.csproj" />
+    <ProjectReference Include="$(VisionSourceRoot)/Maomi.LLM.Image.SkiaSharp/Maomi.LLM.Image.SkiaSharp.csproj" />
+    <ProjectReference Include="$(VisionSourceRoot)/Maomi.LLM.Image.TurboJpeg/Maomi.LLM.Image.TurboJpeg.csproj" />
+    <ProjectReference Include="$(VisionSourceRoot)/Maomi.LLM.Runtime.Vision.Yolo/Maomi.LLM.Runtime.Vision.Yolo.csproj" />
+  </ItemGroup>
+</Project>

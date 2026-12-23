@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Maomi.LLM.VisionVideo</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+    <VisionSourceRoot Condition="'$(VisionSourceRoot)' == ''">$(MSBuildThisFileDirectory)../../src</VisionSourceRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(VisionSourceRoot)/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Maomi.LLM.Runtime.Vision.Video.FFmpeg.csproj" />
+    <None Include="$(VisionSourceRoot)/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/**/*"
+          Link="runtimes/%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

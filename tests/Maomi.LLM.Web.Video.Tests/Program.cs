@@ -40,6 +40,7 @@ else if (args is ["--retention"] or ["--retention", _])
 }
 else
 {
+    await YoloAdmissionTests.RunAsync(args[1]);
     await YoloVideoShutdownTests.RunAsync(args[1]);
     Console.WriteLine("PASS video-first host shutdown.");
 }

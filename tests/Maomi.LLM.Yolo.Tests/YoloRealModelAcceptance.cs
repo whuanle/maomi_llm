@@ -3,9 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Models.Vision.Yolo;
-using Maomi.LLM.Runtime.Onnx;
 
 internal static class YoloRealModelAcceptance
 {
@@ -91,7 +89,7 @@ internal static class YoloRealModelAcceptance
         {
             if (string.IsNullOrWhiteSpace(tensorDumpDirectory))
                 throw new ArgumentException("Argument --tensor-dump cannot be blank.");
-            DumpTensors(modelDirectory, decoded, tensorDumpDirectory);
+            DumpTensors(model, session, tensorDumpDirectory);
         }
         Console.WriteLine("PASS YOLO real-model acceptance.");
     }
@@ -533,47 +531,22 @@ internal static class YoloRealModelAcceptance
     private static InvalidDataException Invalid(string message, Exception? innerException = null) =>
         innerException is null ? new InvalidDataException(message) : new InvalidDataException(message, innerException);
 
-    private static void DumpTensors(string modelDirectory, YoloDecodedImage decoded,
-        string destinationDirectory)
+    private static void DumpTensors(YoloModel model, YoloSession session, string destinationDirectory)
     {
-        string[] onnxPaths = Directory.GetFiles(modelDirectory, "*.onnx");
-        if (onnxPaths.Length != 1)
-            throw new InvalidOperationException("The model directory must contain exactly one ONNX file for tensor comparison.");
-
-        float[] input = new float[3 * 640 * 640];
-        var preprocessor = new YoloPreprocessor();
-        YoloImage image = decoded.AsImage();
-        preprocessor.Prepare(in image, 640, input, CancellationToken.None);
-
-        var loader = new ModelLoader(new EngineOptions
-        {
-            MaxControlledBytes = 512L << 20,
-            MaxSessions = 1,
-            MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount),
-        });
-        try
-        {
-            using var graph = loader.LoadOnnx(onnxPaths[0], [1, 3, 640, 640]);
-            using var session = graph.CreateSession();
-            float[] output = new float[graph.Output.Elements];
-            session.Run(input, output);
-
-            Directory.CreateDirectory(destinationDirectory);
-            WriteFloats(Path.Combine(destinationDirectory, "input.f32le.bin"), input);
-            WriteFloats(Path.Combine(destinationDirectory, "output.f32le.bin"), output);
-            File.WriteAllLines(Path.Combine(destinationDirectory, "shape.txt"),
-            [
-                $"input={string.Join(',', graph.Input.Shape)}",
-                $"output={string.Join(',', graph.Output.Shape)}",
-            ]);
-        }
-        finally
-        {
-            loader.CpuScheduler.Dispose();
-        }
+        // Dump the actual invocation. Reopening the graph through a second generic
+        // loader measures a different execution plan and a different precision policy.
+        var inference = YoloKernelTests.GetEngine(session);
+        Directory.CreateDirectory(destinationDirectory);
+        WriteFloats(Path.Combine(destinationDirectory, "input.f32le.bin"), inference.Input.Span);
+        WriteFloats(Path.Combine(destinationDirectory, "output.f32le.bin"), inference.Output.Span);
+        File.WriteAllLines(Path.Combine(destinationDirectory, "shape.txt"),
+        [
+            $"input={string.Join(',', model.InputShape)}",
+            $"output={string.Join(',', model.OutputShape)}",
+        ]);
     }
 
-    private static void WriteFloats(string path, float[] values)
+    private static void WriteFloats(string path, ReadOnlySpan<float> values)
     {
         using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         using var writer = new BinaryWriter(stream);

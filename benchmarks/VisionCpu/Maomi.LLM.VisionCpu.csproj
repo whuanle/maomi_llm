@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsAotCompatible>false</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime/Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Image.TurboJpeg/Maomi.LLM.Image.TurboJpeg.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Vision.StbImageSharp/Maomi.LLM.Runtime.Vision.StbImageSharp.csproj" />
+  </ItemGroup>
+</Project>

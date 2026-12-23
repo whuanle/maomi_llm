@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Description>Optional TurboJPEG decoder with SkiaSharp fallback for x64 image preprocessing.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <ProjectReference Include="../Maomi.LLM.Image.SkiaSharp/Maomi.LLM.Image.SkiaSharp.csproj" />
+    <PackageReference Include="TurboJpeg.Wrapper.Native.win-x64" Version="3.2.2.1" />
+    <PackageReference Include="TurboJpeg.Wrapper.Native.linux-x64" Version="3.2.2.1" />
+  </ItemGroup>
+</Project>

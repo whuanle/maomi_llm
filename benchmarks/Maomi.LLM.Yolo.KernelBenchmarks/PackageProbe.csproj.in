@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)packages</RestorePackagesPath>
+    <RestoreSources>$(MSBuildThisFileDirectory)feed</RestoreSources>
+    <RestoreAdditionalProjectSources>$(FrameworkPackages)</RestoreAdditionalProjectSources>
+    <NuGetAudit>false</NuGetAudit>
+    <UseSharedCompilation>false</UseSharedCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Maomi.LLM.Runtime.Vision.Yolo" Version="[0.1.5]" />
+  </ItemGroup>
+</Project>

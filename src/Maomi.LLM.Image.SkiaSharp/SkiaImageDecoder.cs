@@ -59,6 +59,25 @@ public static class SkiaImageDecoder
             result.Height, stride, destinationFormat);
     }
 
+    /// <summary>Appends packed pixels to a writer after checking the image dimensions
+    /// and byte limits. Returns the oriented width and height. The writer advances only
+    /// after a successful decode. Input and output storage must be separate.</summary>
+    public static (int Width, int Height) DecodeToWriter(ReadOnlySpan<byte> encodedImage,
+        IBufferWriter<byte> writer, ImagePixelFormat destinationFormat = ImagePixelFormat.Rgb24,
+        ImageDecodeOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        options = ImageDecoder.ResolveOptions(options);
+        ImageDecoder.RejectEncodedLength(encodedImage.Length, options);
+        int channels = destinationFormat.BytesPerPixel();
+        cancellationToken.ThrowIfCancellationRequested();
+        var result = SkiaImageDecoderBackend.DecodePixels(encodedImage, default,
+            destinationFormat, options, cancellationToken, writer);
+        cancellationToken.ThrowIfCancellationRequested();
+        writer.Advance(checked(result.Width * result.Height * channels));
+        return (result.Width, result.Height);
+    }
+
     /// <summary>Decodes from the current stream position without closing it.
     /// The returned view borrows the caller's destination until it is reused.</summary>
     public static ImageView DecodeInto(Stream stream, Span<byte> destination,

@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="763.2pt" height="331.2pt" viewBox="0 0 763.2 331.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.9.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 331.2
+L 763.2 331.2
+L 763.2 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 186.2208 278.208
+L 725.04 278.208
+L 725.04 89.424
+L 186.2208 89.424
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <path d="M 186.2208 278.208
+L 186.2208 89.424
+" clip-path="url(#p62a1ae207b)" style="fill: none; stroke: #e7edf1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_2"/>
+     <g id="text_1">
+      <text style="fill: #577089; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: middle" x="186.2208" y="290.501125" transform="rotate(-0 186.2208 290.501125)">0</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_3">
+      <path d="M 270.687592 278.208
+L 270.687592 89.424
+" clip-path="url(#p62a1ae207b)" style="fill: none; stroke: #e7edf1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_4"/>
+     <g id="text_2">
+      <text style="fill: #577089; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: middle" x="270.687592" y="290.501125" transform="rotate(-0 270.687592 290.501125)">10</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_5">
+      <path d="M 355.154384 278.208
+L 355.154384 89.424
+" clip-path="url(#p62a1ae207b)" style="fill: none; stroke: #e7edf1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_6"/>
+     <g id="text_3">
+      <text style="fill: #577089; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: middle" x="355.154384" y="290.501125" transform="rotate(-0 355.154384 290.501125)">20</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_7">
+      <path d="M 439.621176 278.208
+L 439.621176 89.424
+" clip-path="url(#p62a1ae207b)" style="fill: none; stroke: #e7edf1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_8"/>
+     <g id="text_4">
+      <text style="fill: #577089; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: middle" x="439.621176" y="290.501125" transform="rotate(-0 439.621176 290.501125)">30</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_9">
+      <path d="M 524.087968 278.208
+L 524.087968 89.424
+" clip-path="url(#p62a1ae207b)" style="fill: none; stroke: #e7edf1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_10"/>
+     <g id="text_5">
+      <text style="fill: #577089; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: middle" x="524.087968" y="290.501125" transform="rotate(-0 524.087968 290.501125)">40</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_11">
+      <path d="M 608.55476 278.208
+L 608.55476 89.424
+" clip-path="url(#p62a1ae207b)" style="fill: none; stroke: #e7edf1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_12"/>
+     <g id="text_6">
+      <text style="fill: #577089; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: middle" x="608.55476" y="290.501125" transform="rotate(-0 608.55476 290.501125)">50</text>
+     </g>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_13">
+      <path d="M 693.021552 278.208
+L 693.021552 89.424
+" clip-path="url(#p62a1ae207b)" style="fill: none; stroke: #e7edf1; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_14"/>
+     <g id="text_7">
+      <text style="fill: #577089; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: middle" x="693.021552" y="290.501125" transform="rotate(-0 693.021552 290.501125)">60</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_15"/>
+     <g id="text_8">
+      <text style="fill: #152d46; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: end" x="182.7208" y="113.268537" transform="rotate(-0 182.7208 113.268537)">Maomi optimized</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_16"/>
+     <g id="text_9">
+      <text style="fill: #152d46; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: end" x="182.7208" y="150.708753" transform="rotate(-0 182.7208 150.708753)">PyAV + OpenVINO</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_17"/>
+     <g id="text_10">
+      <text style="fill: #152d46; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: end" x="182.7208" y="188.180766" transform="rotate(-0 182.7208 188.180766)">PyAV + ORT</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_18"/>
+     <g id="text_11">
+      <text style="fill: #152d46; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: end" x="182.7208" y="225.684575" transform="rotate(-0 182.7208 225.684575)">OpenCV + Ultralytics</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_19"/>
+     <g id="text_12">
+      <text style="fill: #152d46; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: end" x="182.7208" y="263.156588" transform="rotate(-0 182.7208 263.156588)">Maomi baseline</text>
+     </g>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 186.2208 98.005091
+L 650.72011 98.005091
+L 650.72011 119.738858
+L 186.2208 119.738858
+z
+" clip-path="url(#p62a1ae207b)" style="fill: #008579"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 186.2208 135.477104
+L 487.314426 135.477104
+L 487.314426 157.210871
+L 186.2208 157.210871
+z
+" clip-path="url(#p62a1ae207b)" style="fill: #2464ac"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 186.2208 172.949116
+L 429.798164 172.949116
+L 429.798164 194.682884
+L 186.2208 194.682884
+z
+" clip-path="url(#p62a1ae207b)" style="fill: #2464ac"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 186.2208 210.421129
+L 428.935957 210.421129
+L 428.935957 232.154896
+L 186.2208 232.154896
+z
+" clip-path="url(#p62a1ae207b)" style="fill: #2464ac"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 186.2208 247.893142
+L 228.879558 247.893142
+L 228.879558 269.626909
+L 186.2208 269.626909
+z
+" clip-path="url(#p62a1ae207b)" style="fill: #577089"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 186.2208 278.208
+L 725.04 278.208
+" style="fill: none; stroke: #cfdbe4; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="text_13">
+    <text style="fill: #152d46; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: start" x="657.72011" y="111.901271" transform="rotate(-0 657.72011 111.901271)">54.99</text>
+   </g>
+   <g id="text_14">
+    <text style="fill: #152d46; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: start" x="494.314426" y="149.373284" transform="rotate(-0 494.314426 149.373284)">35.65</text>
+   </g>
+   <g id="text_15">
+    <text style="fill: #152d46; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: start" x="436.798164" y="186.845297" transform="rotate(-0 436.798164 186.845297)">28.84</text>
+   </g>
+   <g id="text_16">
+    <text style="fill: #152d46; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: start" x="435.935957" y="224.31731" transform="rotate(-0 435.935957 224.31731)">28.73</text>
+   </g>
+   <g id="text_17">
+    <text style="fill: #152d46; font: 11px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: start" x="235.879558" y="261.789322" transform="rotate(-0 235.879558 261.789322)">5.05</text>
+   </g>
+  </g>
+  <g id="text_18">
+   <text style="fill: #152d46; font: 700 16px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: start" x="25.1856" y="24.84" transform="rotate(-0 25.1856 24.84)">1080p file to detection boxes</text>
+  </g>
+  <g id="text_19">
+   <text style="fill: #577089; font: 10px 'Microsoft YaHei', 'DejaVu Sans'; text-anchor: start" x="25.1856" y="49.68" transform="rotate(-0 25.1856 49.68)">i5-13600KF · 4 P-cores · YOLOv8n 640 · 180 frames per run · median FPS of three runs</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p62a1ae207b">
+   <rect x="186.2208" y="89.424" width="538.8192" height="188.784"/>
+  </clipPath>
+ </defs>
+</svg>

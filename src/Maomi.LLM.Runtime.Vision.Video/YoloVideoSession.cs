@@ -11,6 +11,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
     private readonly object _stateGate = new();
     private readonly CancellationTokenSource _lifecycleCancellation = new();
     private readonly YoloVideoStatisticsAccumulator _statistics = new();
+    private readonly VideoLatencyWindow _latency = new();
     private readonly IYoloVideoSessionProbe _probe;
     private readonly IYoloVideoPhaseObserver? _phaseObserver;
     private YoloSession? _detectionSession;
@@ -38,6 +39,8 @@ public sealed class YoloVideoSession : IAsyncDisposable
         new(model, NoOpYoloVideoSessionProbe.Instance);
 
     public YoloVideoStatistics Statistics => _statistics.Snapshot();
+
+    public YoloVideoLatencyStatistics GetLatencyStatistics() => _latency.Snapshot();
 
     internal bool HasDetectionSessionForTest =>
         Volatile.Read(ref _detectionSession) is not null;
@@ -90,7 +93,11 @@ public sealed class YoloVideoSession : IAsyncDisposable
                         throw;
                     }
                     if (result is not null)
+                    {
+                        _latency.Add(result.QueueDelay, result.ProcessingDuration,
+                            Stopwatch.GetElapsedTime(result.Frame.MonotonicArrivalTicks));
                         yield return YoloVideoEvent.FromFrame(result);
+                    }
                 }
                 else
                 {
@@ -165,8 +172,11 @@ public sealed class YoloVideoSession : IAsyncDisposable
         {
             options.Validate();
             YoloVideoSourceInfo sourceInfo = source.Info ?? throw ContractViolation();
-            if (sourceInfo.MaximumFrameBytes <= 0 ||
-                sourceInfo.MaximumFrameBytes > options.MaximumOwnedBytes)
+            long reservation = source is IDecodedVideoSource
+                ? sourceInfo.Geometry.PixelExtentBytes
+                : sourceInfo.MaximumFrameBytes;
+            if (reservation <= 0 || reservation > sourceInfo.MaximumFrameBytes ||
+                reservation > options.MaximumOwnedBytes)
             {
                 throw new ArgumentException(
                     "The source maximum frame size must be positive and within the owned byte cap.",
@@ -176,6 +186,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
             var run = new VideoRunContext(
                 source,
                 sourceInfo,
+                reservation,
                 options,
                 _statistics,
                 _lifecycleCancellation.Token,
@@ -198,15 +209,23 @@ public sealed class YoloVideoSession : IAsyncDisposable
     private async Task ProduceAsync(VideoRunContext run)
     {
         ExceptionDispatchInfo? producerFailure = null;
-        bool hasReadReservation = false;
+        IDecodedVideoSource? decoded = run.Source as IDecodedVideoSource;
         YoloVideoFrame? handoff = null;
         try
         {
             while (true)
             {
-                await run.Queue.ReserveReadAsync(run.CancellationToken);
-                hasReadReservation = true;
-                YoloVideoReadResult? result = await run.Source.ReadAsync(run.CancellationToken);
+                YoloVideoReadResult? result;
+                if (decoded is not null)
+                {
+                    result = await decoded.ReadAsync(run, run.CancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    await run.Queue.ReserveReadAsync(run.CancellationToken);
+                    run.HasReadReservation = true;
+                    result = await run.Source.ReadAsync(run.CancellationToken);
+                }
                 if (result is null)
                     throw ContractViolation();
                 handoff = result.Frame;
@@ -218,29 +237,19 @@ public sealed class YoloVideoSession : IAsyncDisposable
                             throw ContractViolation();
                         ValidateFrame(run, handoff);
                         run.Queue.ExchangeReadReservation(handoff);
-                        hasReadReservation = false;
+                        run.HasReadReservation = false;
                         run.Queue.Statistics.Increment(YoloVideoStatistic.FramesRead);
                         ValidateSequenceAndEpoch(run, handoff.Info);
                         if (IsFrameTooOld(run.Options, handoff.Info))
                         {
-                            run.Queue.ReleaseOwnedFrame(handoff);
+                            YoloVideoFrame skipped = handoff;
                             handoff = null;
+                            run.Queue.ReleaseOwnedFrame(skipped);
                             run.Statistics.Increment(YoloVideoStatistic.FramesDroppedByAge);
                             continue;
                         }
 
-                        bool selected;
-                        try
-                        {
-                            selected = run.Sampler.Select(handoff.Info);
-                        }
-                        catch
-                        {
-                            run.Queue.ReleaseOwnedFrame(handoff);
-                            handoff = null;
-                            throw;
-                        }
-
+                        bool selected = run.Sampler.Select(handoff.Info);
                         if (selected)
                         {
                             run.Statistics.Increment(YoloVideoStatistic.FramesSelected);
@@ -249,8 +258,9 @@ public sealed class YoloVideoSession : IAsyncDisposable
                         }
                         else
                         {
-                            run.Queue.ReleaseOwnedFrame(handoff);
+                            YoloVideoFrame skipped = handoff;
                             handoff = null;
+                            run.Queue.ReleaseOwnedFrame(skipped);
                             run.Statistics.Increment(YoloVideoStatistic.FramesDroppedByRate);
                         }
                         break;
@@ -262,16 +272,24 @@ public sealed class YoloVideoSession : IAsyncDisposable
                             result.Transition is not YoloVideoSourceTransition transition ||
                             transition.Kind != result.Kind)
                             throw ContractViolation();
-                        run.Queue.RefundReadReservation();
-                        hasReadReservation = false;
+                        if (run.HasReadReservation)
+                        {
+                            run.HasReadReservation = false;
+                            run.Queue.RefundReadReservation();
+                        }
+                        await run.Queue.WaitForTransitionCapacityAsync(run.CancellationToken)
+                            .ConfigureAwait(false);
                         HandleTransition(run, transition);
                         break;
 
                     case YoloVideoReadKind.EndOfStream:
                         if (result.Frame is not null || result.Transition is not null)
                             throw ContractViolation();
-                        run.Queue.RefundReadReservation();
-                        hasReadReservation = false;
+                        if (run.HasReadReservation)
+                        {
+                            run.HasReadReservation = false;
+                            run.Queue.RefundReadReservation();
+                        }
                         ValidateEndOfStream(run);
                         return;
 
@@ -300,10 +318,10 @@ public sealed class YoloVideoSession : IAsyncDisposable
             {
                 try
                 {
-                    if (hasReadReservation)
+                    if (run.HasReadReservation)
                     {
+                        run.HasReadReservation = false;
                         run.Queue.RejectReservedFrame(handoff);
-                        hasReadReservation = false;
                     }
                     else
                     {
@@ -316,7 +334,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
                 }
             }
 
-            if (hasReadReservation)
+            if (run.HasReadReservation)
             {
                 try { run.Queue.RefundReadReservation(); }
                 catch (Exception error) { cleanupFailure ??= ExceptionDispatchInfo.Capture(error); }
@@ -338,7 +356,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
         YoloVideoFrame frame)
     {
         long sequenceNumber = frame.Info.SequenceNumber;
-        Stopwatch processing = Stopwatch.StartNew();
+        long processing = Stopwatch.GetTimestamp();
         TimeSpan queueDelay = Stopwatch.GetElapsedTime(
             frame.Info.MonotonicArrivalTicks,
             Stopwatch.GetTimestamp());
@@ -393,13 +411,16 @@ public sealed class YoloVideoSession : IAsyncDisposable
             TimeSpan borrowedElapsed = _phaseObserver is null
                 ? default
                 : Stopwatch.GetElapsedTime(borrowedStarted, Stopwatch.GetTimestamp());
-            Stopwatch detect = Stopwatch.StartNew();
+            long detect = Stopwatch.GetTimestamp();
             YoloBox[] boxes = _detectionSession?.Detect(
                 in image,
+                run.SourceInfo.Geometry.DecodedWidth,
+                run.SourceInfo.Geometry.DecodedHeight,
                 run.Options.Detection,
                 run.CancellationToken) ??
                 throw new ObjectDisposedException(nameof(YoloVideoSession));
-            detect.Stop();
+            TimeSpan detectElapsed = Stopwatch.GetElapsedTime(detect);
+            run.Statistics.InferenceCompleted();
             if (_phaseObserver is IYoloVideoPhaseObserver phaseObserver)
             {
                 phaseObserver.QueueWaitAndAgeAccounted(sequenceNumber, queueDelay);
@@ -411,7 +432,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
             for (int index = 0; index < boxes.Length; index++)
             {
                 run.CancellationToken.ThrowIfCancellationRequested();
-                boxes[index] = VideoCoordinateMapper.ToDisplay(boxes[index], frame.Info.Geometry);
+                boxes[index] = VideoCoordinateMapper.ToDisplay(boxes[index], run.SourceInfo.Geometry);
             }
 
             YoloVideoFrameResult result;
@@ -426,13 +447,12 @@ public sealed class YoloVideoSession : IAsyncDisposable
                 }
 
                 run.Statistics.Increment(YoloVideoStatistic.FramesProcessed);
-                processing.Stop();
                 result = new YoloVideoFrameResult(
-                    frame.Info,
+                    frame.Info with { Geometry = run.SourceInfo.Geometry },
                     boxes,
                     queueDelay,
-                    processing.Elapsed,
-                    detect.Elapsed,
+                    Stopwatch.GetElapsedTime(processing),
+                    detectElapsed,
                     run.Statistics.DroppedTotal());
             }
             return result;
@@ -491,7 +511,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
                     run.ResetSampler();
                     int dropped = run.Queue.DiscardEpochFrames(run.ActiveEpoch);
                     run.Statistics.AddDroppedReconnect(dropped);
-                    run.Statistics.Increment(YoloVideoStatistic.ReconnectAttempts);
+                    run.Statistics.ReconnectAttempted();
                     break;
 
                 case YoloVideoReadKind.Reconnected:
@@ -507,7 +527,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
                     run.ActiveEpoch = transition.ConnectionEpoch;
                     run.EpochValid = true;
                     run.ResetSampler();
-                    run.Statistics.Increment(YoloVideoStatistic.Reconnects);
+                    run.Statistics.Reconnected();
                     break;
 
                 default:
@@ -529,7 +549,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
                 frame.Length > run.SourceInfo.MaximumFrameBytes ||
                 frame.Length > run.Options.MaximumOwnedBytes)
                 throw ContractViolation();
-            if (frame.Info.Geometry != run.SourceInfo.Geometry)
+            if (frame.Info.Geometry != run.ReservedGeometry)
                 throw new YoloVideoSourceException(
                     YoloVideoSourceError.UnsupportedFormatChange,
                     false);
@@ -705,7 +725,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
         DisposeFailed,
     }
 
-    private sealed class VideoRunContext
+    private sealed class VideoRunContext : IVideoFrameAdmission
     {
         private readonly object _teardownGate = new();
         private readonly TaskCompletionSource<Task> _producerSource =
@@ -724,6 +744,7 @@ public sealed class YoloVideoSession : IAsyncDisposable
         internal VideoRunContext(
             IYoloVideoSource source,
             YoloVideoSourceInfo sourceInfo,
+            long reservation,
             YoloVideoOptions options,
             YoloVideoStatisticsAccumulator statistics,
             CancellationToken lifecycleToken,
@@ -731,17 +752,50 @@ public sealed class YoloVideoSession : IAsyncDisposable
         {
             Source = source;
             SourceInfo = sourceInfo;
+            ReservedGeometry = sourceInfo.Geometry;
+            // At 640 x 640 this reduction has a single non-zero interpolation
+            // weight on both axes. A decoder can supply the exact centre pixels.
+            RequestedGeometry = sourceInfo.Geometry is { DecodedWidth: 1920, DecodedHeight: 1080 }
+                ? sourceInfo.Geometry with { DecodedWidth = 640, DecodedHeight = 360, StrideBytes = 1920 }
+                : sourceInfo.Geometry;
             Options = options;
             Statistics = statistics;
             _linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(
                 lifecycleToken,
                 callerToken);
             _cancellationToken = _linkedCancellation.Token;
-            Queue = new VideoFrameQueue(
-                options,
-                sourceInfo.MaximumFrameBytes,
-                statistics);
+            Queue = new VideoFrameQueue(options, reservation, statistics);
             Sampler = VideoFrameSampler.Create(options.TargetFramesPerSecond);
+        }
+
+        internal bool HasReadReservation { get; set; }
+
+        public bool SkipPresentationFrame(in YoloVideoFrameInfo info)
+        {
+            if (!Sampler.TrySkipPresentation(info))
+                return false;
+            // Only the producer advances sequence numbers and connection epochs.
+            if (!EpochValid || info.ConnectionEpoch != ActiveEpoch ||
+                info.SequenceNumber <= LastSequenceNumber)
+                throw ContractViolation();
+            LastSequenceNumber = info.SequenceNumber;
+            ReconnectAttempt = 0;
+            Statistics.Increment(YoloVideoStatistic.FramesRead);
+            Statistics.Increment(YoloVideoStatistic.FramesDroppedByRate);
+            return true;
+        }
+
+        public YoloVideoGeometry RequestedGeometry { get; }
+        internal YoloVideoGeometry ReservedGeometry { get; private set; }
+
+        public async ValueTask ReserveAsync(YoloVideoGeometry geometry, CancellationToken sourceDisposal)
+        {
+            if (geometry != SourceInfo.Geometry && geometry != RequestedGeometry)
+                throw ContractViolation();
+            await Queue.ReserveReadAsync(CancellationToken, sourceDisposal, decoded: true,
+                decodedBytes: geometry.PixelExtentBytes).ConfigureAwait(false);
+            ReservedGeometry = geometry;
+            HasReadReservation = true;
         }
 
         internal IYoloVideoSource Source { get; }

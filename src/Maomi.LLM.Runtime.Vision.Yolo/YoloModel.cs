@@ -12,6 +12,7 @@ public sealed class YoloModel : IDisposable
     {
         ArgumentNullException.ThrowIfNull(inference);
         ArgumentNullException.ThrowIfNull(metadata);
+        YoloWindowsScheduling.ApplyIfRequested();
         _inference = inference;
         _metadata = metadata;
     }

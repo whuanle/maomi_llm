@@ -15,6 +15,7 @@ internal static class YoloVideoSessionTests
         await RunEarlyBreakFaultAsync(fixture);
         await RunSharedDisposalAsync(fixture);
         await RunCleanupFailureAsync(fixture);
+        await RunRejectedOwnerFailureAsync(fixture);
         await RunCancellationCallbackFailuresAsync(fixture);
         Console.WriteLine("PASS YOLO video managed session lifecycle.");
     }
@@ -272,6 +273,42 @@ internal static class YoloVideoSessionTests
         await processing;
         await iterator.DisposeAsync();
         AssertZeroOwners(source, session, "shared explicit disposal");
+    }
+
+    private static async Task RunRejectedOwnerFailureAsync(ManagedVideoFixture fixture)
+    {
+        foreach (bool invalidLength in new[] { false, true })
+        {
+            var source = SyntheticVideoSource.Script([
+                SyntheticVideoSource.Connected(),
+                SyntheticVideoSource.Frame(1, timestamp: new(0, 0, 1, 30)),
+                SyntheticVideoSource.Frame(2, timestamp: new(1, 1, 1, 30),
+                    exposedLengthAfterCreation: invalidLength ? 1 : null, throwOnDispose: true),
+            ]);
+            var session = fixture.Model.CreateVideoSession();
+            var options = new YoloVideoOptions { MaximumQueuedFrames = 2, TargetFramesPerSecond = 5 };
+            await using var iterator = session.ProcessAsync(source, options).GetAsyncEnumerator();
+            Check(await iterator.MoveNextAsync() && iterator.Current.Transition is not null,
+                "The consumer pauses after Connected while the producer rejects the second frame.");
+            await WaitUntilAsync(() => source.OwnerDisposals == 1 && session.Statistics.CurrentOwnedFrames < 2,
+                "The rejected owner must finish its cleanup.");
+            Check(session.Statistics.CurrentOwnedFrames == 1 &&
+                session.Statistics.CurrentOwnedBytes == source.Geometry.PixelExtentBytes,
+                "A throwing owner must not release the preceding queued frame's reservation.");
+            Check(await iterator.MoveNextAsync() && iterator.Current.Frame?.Frame.SequenceNumber == 1,
+                "The first frame remains readable after the next frame's disposer fails.");
+            try
+            {
+                await iterator.MoveNextAsync();
+                throw new InvalidOperationException("A producer failure must reach the reader.");
+            }
+            catch (SyntheticOwnerDisposeException) when (!invalidLength) { }
+            catch (YoloVideoSourceException) when (invalidLength) { }
+            AssertZeroOwners(source, session, "throwing rejected frame");
+            Check(source.OwnerDisposals == 2, "Both frame owners are released exactly once.");
+            try { await session.DisposeAsync(); }
+            catch (SyntheticOwnerDisposeException) when (invalidLength) { }
+        }
     }
 
     private static async Task RunCleanupFailureAsync(ManagedVideoFixture fixture)

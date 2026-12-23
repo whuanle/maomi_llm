@@ -18,11 +18,11 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
         return ImageBuffer.Create(result.Owned!, result.Width, result.Height, destinationFormat);
     }
 
-    // Only the owning Decode entry point passes an empty destination.
+    // Allocate an owning array only when the caller supplies neither a span nor a writer.
     internal static unsafe (int Width, int Height, byte[]? Owned) DecodePixels(
         ReadOnlySpan<byte> encodedImage, Span<byte> destination,
         ImagePixelFormat destinationFormat, ImageDecodeOptions options,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, IBufferWriter<byte>? writer = null)
     {
         try
         {
@@ -30,7 +30,8 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
             {
                 using SKData data = SKData.Create((IntPtr)encoded, encodedImage.Length);
                 using SKCodec? codec = SKCodec.Create(data);
-                return Decode(codec, destination, destinationFormat, options, cancellationToken);
+                return Decode(codec, destination, destinationFormat, options, cancellationToken,
+                    writer, encodedImage);
             }
         }
         catch (Exception error) when (IsDecodeError(error) &&
@@ -42,7 +43,8 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
 
     private static (int Width, int Height, byte[]? Owned) Decode(SKCodec? codec,
         Span<byte> destination, ImagePixelFormat destinationFormat,
-        ImageDecodeOptions options, CancellationToken cancellationToken)
+        ImageDecodeOptions options, CancellationToken cancellationToken,
+        IBufferWriter<byte>? writer, ReadOnlySpan<byte> encodedImage)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (codec is null)
@@ -59,8 +61,8 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
         var origin = options.ApplyOrientation ? codec.EncodedOrigin : SKEncodedOrigin.Default;
         bool applyOrientation = origin is not
             (SKEncodedOrigin.TopLeft or SKEncodedOrigin.Default);
-        bool directDecode = !applyOrientation && destinationFormat is
-            ImagePixelFormat.Rgba32 or ImagePixelFormat.Bgra32;
+        bool nativeLayout = destinationFormat is ImagePixelFormat.Rgba32 or ImagePixelFormat.Bgra32;
+        bool directDecode = !applyOrientation && nativeLayout;
         bool swapDimensions = applyOrientation && SwapsDimensions(origin);
         int outputWidth = swapDimensions ? height : width;
         int outputHeight = swapDimensions ? width : height;
@@ -78,7 +80,7 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
             long rgbaBytes = checked(pixelCount * 4);
             workingBytes = directDecode
                 ? decodedBytes
-                : checked(rgbaBytes + decodedBytes + (applyOrientation ? rgbaBytes : 0));
+                : checked(rgbaBytes + decodedBytes + (applyOrientation && !nativeLayout ? rgbaBytes : 0));
         }
         catch (OverflowException error)
         {
@@ -91,7 +93,13 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
 
         byte[]? owned = null;
         int length = checked((int)decodedBytes);
-        if (destination.IsEmpty)
+        if (writer is not null)
+        {
+            destination = writer.GetSpan(length);
+            if (encodedImage.Overlaps(destination))
+                throw new ArgumentException("Encoded image and output must be separate.", nameof(destination));
+        }
+        else if (destination.IsEmpty)
         {
             owned = directDecode ? new byte[length] : GC.AllocateUninitializedArray<byte>(length);
             destination = owned;
@@ -101,7 +109,7 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
         destination = destination[..length];
         int outputStride = checked(outputWidth * destinationFormat.BytesPerPixel());
 
-        SKColorType colorType = directDecode && destinationFormat == ImagePixelFormat.Bgra32
+        SKColorType colorType = destinationFormat == ImagePixelFormat.Bgra32
             ? SKColorType.Bgra8888
             : SKColorType.Rgba8888;
         var info = new SKImageInfo(width, height, colorType, SKAlphaType.Unpremul);
@@ -168,10 +176,17 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
             ImagePixelFormat.Rgba32);
         if (applyOrientation)
         {
-            byte[] oriented = ApplyOrientation(in source, origin, cancellationToken,
-                out int orientedWidth, out int orientedHeight);
-            source = new ImageView(oriented, orientedWidth, orientedHeight,
-                checked(orientedWidth * 4), ImagePixelFormat.Rgba32);
+            // The codec can already supply the requested channel order. Rotate those
+            // bytes directly into the final span, including caller-owned destinations.
+            if (nativeLayout)
+            {
+                ApplyOrientation(in source, origin, outputWidth, destination, cancellationToken);
+                return (outputWidth, outputHeight, owned);
+            }
+            byte[] oriented = GC.AllocateUninitializedArray<byte>(checked(outputWidth * outputHeight * 4));
+            ApplyOrientation(in source, origin, outputWidth, oriented, cancellationToken);
+            source = new ImageView(oriented, outputWidth, outputHeight,
+                checked(outputWidth * 4), ImagePixelFormat.Rgba32);
         }
         ImageConverter.Convert(in source, destination, outputStride, destinationFormat,
             options.ConversionOptions, cancellationToken);
@@ -189,13 +204,9 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
         SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or
         SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
 
-    private static byte[] ApplyOrientation(in ImageView source, SKEncodedOrigin origin,
-        CancellationToken cancellationToken, out int width, out int height)
+    private static void ApplyOrientation(in ImageView source, SKEncodedOrigin origin,
+        int width, Span<byte> result, CancellationToken cancellationToken)
     {
-        bool swapDimensions = SwapsDimensions(origin);
-        width = swapDimensions ? source.Height : source.Width;
-        height = swapDimensions ? source.Width : source.Height;
-        byte[] result = new byte[checked(width * height * 4)];
         for (int y = 0; y < source.Height; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -215,10 +226,10 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
                 };
                 int sourceOffset = checked(y * source.StrideBytes + x * 4);
                 int destinationOffset = checked((destinationY * width + destinationX) * 4);
-                source.Pixels.Slice(sourceOffset, 4).CopyTo(result.AsSpan(destinationOffset, 4));
+                source.Pixels.Slice(sourceOffset, 4).CopyTo(result.Slice(destinationOffset, 4));
             }
         }
-        return result;
+        cancellationToken.ThrowIfCancellationRequested();
     }
 
     private static bool IsDecodeError(Exception error) => error is not

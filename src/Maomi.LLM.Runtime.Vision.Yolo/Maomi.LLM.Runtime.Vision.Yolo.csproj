@@ -4,10 +4,15 @@
     <PackageId>Maomi.LLM.Runtime.Vision.Yolo</PackageId>
     <Description>Bounded pure C# CPU object detection for exported YOLO ONNX models.</Description>
     <IsPackable>true</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Maomi.LLM.VisionVideo" />
     <InternalsVisibleTo Include="Maomi.LLM.Yolo.Tests" />
+    <InternalsVisibleTo Include="Maomi.LLM.VisionCpu" />
+    <InternalsVisibleTo Include="Maomi.LLM.Image.Benchmarks" />
+    <InternalsVisibleTo Include="Maomi.LLM.Yolo.KernelBenchmarks" />
     <InternalsVisibleTo Include="Maomi.LLM.Video.Tests" />
     <InternalsVisibleTo Include="Maomi.LLM.Yolo.Video.Benchmarks" />
     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Vision.Video" />

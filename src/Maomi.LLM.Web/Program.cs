@@ -10,7 +10,7 @@ var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions
     Args = args,
     ContentRootPath = AppContext.BaseDirectory
 });
-builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 6 * 1024 * 1024);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = YoloImageAdmission.BodyLimit);
 var adminKey = builder.Configuration["MAOMI_ADMIN_KEY"];
 var apiKey = builder.Configuration["MAOMI_API_KEY"];
 if (string.IsNullOrWhiteSpace(adminKey))
@@ -66,6 +66,11 @@ app.Use(async (context, next) =>
             context.Response.Headers.WWWAuthenticate = "Bearer";
             return;
         }
+    }
+    if (context.GetEndpoint()?.Metadata.GetMetadata<YoloImageAdmission>() is { } admission)
+    {
+        await admission.InvokeAsync(context, next);
+        return;
     }
     await next(context);
 });

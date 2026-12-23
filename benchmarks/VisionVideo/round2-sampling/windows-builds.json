@@ -1,0 +1,241 @@
+{
+  "platform": "win-x64",
+  "mask": "f0000",
+  "sdk": "11.0.100",
+  "framework": "net11.0",
+  "aot": "x86-64-v3",
+  "package_version": "0.1.5",
+  "consumers": [
+    "jit",
+    "aot"
+  ],
+  "package_runtimes": [
+    "win-x64",
+    "linux-x64"
+  ],
+  "packages": {
+    "Maomi.LLM.Image": {
+      "package_sha256": "4ab3bdb15c66ac1906d3b21b9053286d93cf4d258668be1679870f56be73fd5b",
+      "assembly_sha256": {
+        "net10.0": "658f2d7caee1afee7b6916ee5e7220a3a439eeaea1b8accc91dda694c8d66ff2",
+        "net11.0": "99bc3c8b5b725bfad9ec55cf019730a9912bd1bf9e868f93e692c1058d63aaf8",
+        "net8.0": "7bd9eed69bb60aa5e2aefe756400ec19548622f277d6ecc831737bb3b1120b30",
+        "net9.0": "74dd3ddb3763c3952a949152cbfcf9fbaa9dde0d89b39f8f0a25a6f947124440"
+      }
+    },
+    "Maomi.LLM.Image.SkiaSharp": {
+      "package_sha256": "e96dea948df2f348fe3230f7c8ad131bbae4d50d2192f285cea0fa9860f17f76",
+      "assembly_sha256": {
+        "net10.0": "5c98e4924bcb065241947a0b3a505e37de092adfb0e216fb550914d1fe71cbe2",
+        "net11.0": "815e7fccfeb0e87303e7bfaa4e00e46434e087bdf13c23475844435ace7a8d23",
+        "net8.0": "b9d32a03ea1bd65815706af23964a95c9345a8091e60664d10468ac793edb7a5",
+        "net9.0": "742027efa19f512c016261f5e1efda2f6da738b75c4c51d7c3cea424a31e75a6"
+      }
+    },
+    "Maomi.LLM.Runtime": {
+      "package_sha256": "de8ab0b98de8d3812a35195409c56adc771e6863ea62322cea7eadb42d853a81",
+      "assembly_sha256": {
+        "net10.0": "30a3ba2cd0ff3fd0d4db48dd82359a758c600f553cc8cb7bf2b6ff071593e470",
+        "net11.0": "29131fc9855d1b33188b7f218a89178f63332b095f95304cb950aefb647cbc79",
+        "net8.0": "7a5bbee8f805c65d7c86c3d622a52ec205ad84e2734ef87c3edac0bb70f4141f",
+        "net9.0": "966be4983267db06b57355303c66ca738af8583a9d8b6c5009c5ec84377500c6"
+      }
+    },
+    "Maomi.LLM.Runtime.Onnx": {
+      "package_sha256": "979ca4f6c152eebaa5927b751d310b1b126fbdef1827a7fc2e8102c18cb83f43",
+      "assembly_sha256": {
+        "net10.0": "89a857ed53449cd4b6f4c71ae9514e5fbd5cf9ded30b88697daada2d48dbc562",
+        "net11.0": "5bf3e2a7c0e0263d41a2ddf1737c6b08df9eaa12a14931e03940dad544d16091",
+        "net8.0": "aafe219bb6122c94fb8bdabdcbecaf7458fdaeac3a0b63a2772cab1182b32cb0",
+        "net9.0": "ba7e5e8f337a02714ada55046e4a0b11941ae5a81cacead1526ab59974769ba8"
+      }
+    },
+    "Maomi.LLM.Runtime.Vision.StbImageSharp": {
+      "package_sha256": "72aa74f1869b572e8acdab4b0faa29eecb9b4fad5e0a0a1e3effda0a6999f185",
+      "assembly_sha256": {
+        "net10.0": "794ff9b2ce513db0a89e530d3c47e405fa18605f02e86f08013d62870ac12114",
+        "net11.0": "c927cba280aa850fee200ab84b46af001828a7a021681ee4789d477b484d4694",
+        "net8.0": "3e664ea200368b6c788b563767c076e92bcaeacb504ea653b7ea5632e7339e2a",
+        "net9.0": "f6ce4d87d22146a6de9837350cc5f376b250adfcfcc61c3a24514676c7d9893c"
+      }
+    },
+    "Maomi.LLM.Runtime.Vision.Video": {
+      "package_sha256": "840292b4ce31a2b566ad1ff1ac8ab8fec0fc739e993094442cec778981bf1bae",
+      "assembly_sha256": {
+        "net10.0": "6062438d7d31bf5f69436833a3268e3a6cfb8f6c87add2c8bb4ce1d21b933222",
+        "net11.0": "fda7cfe2d92e931d74ce6b503e4f58afbd8cac0d901751134d9164e8bd8bb988",
+        "net8.0": "b7a6743b12b680e7dc0f225f322d0de85d9f2a6f81288d629c8b73d826d45c2a",
+        "net9.0": "c8d106a555046b661275225968e3e74e0e570964cf21b46f9430b73411913b12"
+      }
+    },
+    "Maomi.LLM.Runtime.Vision.Video.FFmpeg": {
+      "package_sha256": "55ad9972509300f7dbe69ff4e59cca4f53079868ee1a56cb51688dcaaf9001ca",
+      "assembly_sha256": {
+        "net10.0": "6e5e687945b92888554f6f7e34c464b507d63556c3e70b2a800d78be3ce7f0a7",
+        "net11.0": "b5108c6a25186b95c2f5ac8f01d8b6e043b45f7b630f6168be7d286e02526b34",
+        "net8.0": "72306724c79876caae2c3a0f05d19ec43589af0ca8fddf94957e5e672f9978ac",
+        "net9.0": "de9180072105e933167bd0120a2becdfcabff18527a70edf67cc1feef1f4af56"
+      }
+    },
+    "Maomi.LLM.Runtime.Vision.Yolo": {
+      "package_sha256": "2c9672508ed6add11e95c603b0cc54e0c390cb96cca6dbbeccbe753eec13c734",
+      "assembly_sha256": {
+        "net10.0": "37232849b36386dbac3f76b2336dd2ed3254c93fa2a6ff5b9dce48575cf653df",
+        "net11.0": "e05b2311e58db7e7e44a2fd97ad8da63dbfe631f15c354222cf8e54386ecbec6",
+        "net8.0": "1e77c922c04d05e139397a8869e15f470d954ed0ecc037fb82c92c17e1fca17e",
+        "net9.0": "77aebfc22942686a2115d9cb4283f1e0bec1fff723759248fda8979adce81542"
+      }
+    },
+    "Maomi.LLM.Runtime.Vision.Yolo.Media": {
+      "package_sha256": "2f2f3b70f5852b7db3f98984ea78fc05e69199011535d28009046fd8713a856a",
+      "assembly_sha256": {
+        "net10.0": "a6d1d16ea8c95f85a9f82f1ec9ef24a4ead8ce7e653509dc8829016f24694d35",
+        "net11.0": "3f743de4700865ccd95d1b2a5b74e971f5ae0b8db8e5e4812939aebddca45bcd",
+        "net8.0": "ceef604faf4e2118f597dd0bc23f78c8154f3f617fd3664a49a06e90793d3760",
+        "net9.0": "fbbe1fe6af22c36dad3f8a43215a6c43d6d997f232f311e3cce4d02ca0eecdbb"
+      }
+    }
+  },
+  "sources": {
+    "src/Maomi.LLM.Runtime.Vision.Video/VideoContracts.cs": "7f95c9c64c620c95fb521fd687a65ba442ac9e5c073abd999fe9f6ef9eeebdcc",
+    "src/Maomi.LLM.Runtime.Vision.Video/VideoCoordinateMapper.cs": "a633493eb7f0dba086fd1d21fd7de0b2cf1c5ccfcdbb9fbcb158598d84769d14",
+    "src/Maomi.LLM.Runtime.Vision.Video/VideoFrame.cs": "3d79d142b54900b92255b14d94c29e1d3c61ed07910d396fd78f476ff93de201",
+    "src/Maomi.LLM.Runtime.Vision.Video/VideoFrameQueue.cs": "be5944f112a26c5ac78754c70fd7e3625c2003aeef08bd4f4822f373fc9149b9",
+    "src/Maomi.LLM.Runtime.Vision.Video/VideoFrameSampler.cs": "d6f883dd6bd85c89e83efb693382e9e5d09162964726a01407cd5f90851930e4",
+    "src/Maomi.LLM.Runtime.Vision.Video/VideoLatencyWindow.cs": "4d21931be2ae7bdf84cdebc94eb5622f75620432c2c905d144d1394390eabffa",
+    "src/Maomi.LLM.Runtime.Vision.Video/YoloVideoOptions.cs": "4567551318ace08ef7f719280cc638ce93a293640db02bbc6035a898c1b3593d",
+    "src/Maomi.LLM.Runtime.Vision.Video/YoloVideoSession.cs": "d488937b61b0356e1d66ed2b3878c210cec37454a0383b56b881a53e4689427d",
+    "src/Maomi.LLM.Runtime.Vision.Video/YoloVideoStatistics.cs": "51fc182ab751bcd546b0824552a5327323a9cff66b34727b489077a2ddb69815",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/FfmpegErrors.cs": "b015d115e6097a407dc312919ffcff4c85d8da3d8ad71fb531d40f58173dab53",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/FfmpegFrameConverter.cs": "b08999629703395f855253fda7bbd2341845d5a5ec51d0de075b18602851db46",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/FfmpegGeometry.cs": "10ab0001f35a2898485d6f26e6675d879ea3336329453cf8d98a3c7bf5c521da",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/FfmpegPts.cs": "de77815d05ccaf88f3bc9e16cf2bcbe1a9015828992e98f80feaf33cd831afd6",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/FfmpegRtspClock.cs": "bf9e2d3a1d2bb9b0cbb720f77d46d433340d248af78882941bf803795ff5f5c8",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/FfmpegRtspOptions.cs": "3564847e1c0e49a0c3651685b17db9003510d173e6fe9793ed1f9c3ed3634240",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/FfmpegRtspReconnectPolicy.cs": "09a1f066c12409a555f5a7d2ca7f64e15c263a660596edbcd5cf3ec714f55e18",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/FfmpegVideoOptions.cs": "4c0847c5bbd396d8a7c14118f7e5907764f5ba4a6af4f85a5e86a11fd44eef38",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/FfmpegVideoSource.cs": "116352797a5551a93a7204af0990b2757e52e97646249f87b82fce00991b1834",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/FfmpegYuv420Sampler.cs": "726f2143351eb4263cf83a647cc9f8e371f61fe09535f5a769302495d3a90c36",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/AvCodecNative.cs": "7b97d9b86c93eb21ae1017a645911c9ae505b30ddc8c95c9ab2e5b4f7a69eaf0",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/AvCodecTypes.cs": "b17ff091d51094226bc0475bbc44b974e3ff18f942079720d93fae047d7371b2",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/AvFormatNative.cs": "889d6dd95ca09c893daa85bd5bf8f05d7ecab65b247c8d5a0eba72b6acb011f5",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/AvFormatTypes.cs": "118a4022d5e15daa48205341220875fe768b147baadb250d4712152b5dc18493",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/AvFrameTypes.cs": "b743e296c47e0536bc2c4766e09c22d59dbbb8600ac7b327152c26eec54fda97",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/AvSafeHandles.cs": "bcd680e789af06a467c47e360d2f3e2c15bcb3cd7a6c62ec0f7783665a45b37a",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/AvUtilNative.cs": "c35664fd9adbcce0886366eccc354429479099bbe5b092a0eecc34a3d960faf7",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegAbiConstants.g.cs": "d5ecfe3232b25081fea74b2b7601158b0ca135032121fae7a14e8a74c7fe24db",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegExactMemoryOwner.cs": "018f4b88398d58911836c6bae10b3176386e47db927374aff3aefa376aee2aaa",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegInterruptCallback.cs": "ba47d191e1bea8f7909950ca2ac5d9285b9a99daceffd41f3c2f71255027776a",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegLinuxElf.cs": "1d7b4c612600fb66c9b621cc74dd62c3e3e19d9d02ce55ab77f5a663aebd5e1c",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegLinuxNativeLibrary.cs": "fc01e00b59e3a465db591795eba68128f6900c38ed82451194ecbdd2147f6f27",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegNativeLibrary.cs": "9820a0ee61c19bbbfb56ecc768b436abc67dd30daf4e1631be9417113f80a821",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/FfmpegNativeLifetime.cs": "62a888535f9403a022860766a5c10c124f06a210cdc41d2359267ef816feef04",
+    "src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/Interop/SwScaleNative.cs": "f4372c4fe2574f9029270e83382dab283659cea7b1894fa8e93d8a043b95793a",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloContracts.cs": "f46cc090e944aaf6a3354b07e71c96616d304ebbe9b358539b5798d47346c2c1",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloInference.cs": "cfba610304ec8dee43a28c8b9c52b51d9724ca828b5a93071e6bd4663e4c40a9",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloMeta.cs": "55de9af2b5d734a0f20a1c74eff195bf9811e6bec0d86970ebf593a239a3bee2",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloModel.cs": "2349e184d705f117889651364015a701b28274c92c6087643e89b4e69b8c0675",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloOutput.cs": "5f537888329be16a9ea115f74eefd1031a19abccacd2622a3ca00ae561ee31e2",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloPostProcessor.cs": "0013c42036b5bc3018ed24cba851fc35e5a948f5bf454a27710ff849ba920114",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloPreprocessor.cs": "7e8c36ef693610f9c6bb091e36cc042d7f38794d49dfc584773cd50a45f7069f",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloRuntime.cs": "e2415e180e6eeec11575bcd5457dd9d636a15aa05fe5af759afdbb73f25b9c2b",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloSession.cs": "6d006aaf849cb4684e2d49349898df1a1d6cb88ba220846567e04f3a400e4467",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloV8Convolution.Avx512.cs": "3783840ae92af7489bc43bd9f3a36825d74b8815ed58ad3d59f62933e0c664da",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloV8Convolution.cs": "973493b6b4c74f406a669d39c4db54d999cbd1a038fb76ed786c1756dc2449a4",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloV8Convolution.Sse2.cs": "3c2c2227ffe4e75639046359cc727b958884cf4d8fe444bf67355b2d8d3eb333",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloV8Inference.cs": "46965a30d81109e58ec7df951a6ad45116c32ee35b9ddd43708140ac1452fb88",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloV8Plan.cs": "8bd622118c0e519e96eb0901991b737eee3a170cb9c0db16fa69cd27c9dc3f9e",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloV8Winograd.cs": "ccbfcc9b1e413a04475b0bd55560a0c6b2dfb85bff6b7f82bd6272dcadc3056f",
+    "src/Maomi.LLM.Runtime.Vision.Yolo/YoloWindowsScheduling.cs": "6b04bf8089440803621641c753d385bb62b8b794bebd5704ae98e66fef6d8b8d",
+    "tests/Maomi.LLM.Video.Tests/FfmpegAbiContractTests.cs": "7f8fcd1d9ba7799f4b88775e64ffe301ad8822fdc64fc3f3a6b8cba0f58a28b0",
+    "tests/Maomi.LLM.Video.Tests/FfmpegCancellationTests.cs": "126934d062a465214e496f2c0cb64d3286388ef97830e547f29363bc0f7a2cd0",
+    "tests/Maomi.LLM.Video.Tests/FfmpegFailureMappingTests.cs": "9a3aeef7b77e2ccafd3149a3a9fb0e44a61ba1eebeaf4e4e4c1043aaf6580b6f",
+    "tests/Maomi.LLM.Video.Tests/FfmpegFileDecodeTests.cs": "b73d7af2f70a63ccfb4bc99628ee8effe4218eab7aca1a5e3c3ee583f51bd67a",
+    "tests/Maomi.LLM.Video.Tests/FfmpegFixtureManifestTests.cs": "482ad0abbbd28cebdd947a6953d913f4575d7b2090e1d7d5103d44dd4928ca72",
+    "tests/Maomi.LLM.Video.Tests/FfmpegImageParityTests.cs": "aefe418589c7cc7b677f8787e5969a880a1b06ced267fee9bd9912b52ba56539",
+    "tests/Maomi.LLM.Video.Tests/FfmpegInterruptCallbackTests.cs": "dfae497d3ef1ae123acfc2386c18346bc94b49a311d4962b62afaf770bd44976",
+    "tests/Maomi.LLM.Video.Tests/FfmpegNativeLibraryTests.cs": "e26ee603841e25488d29242aeef07d039ee6b97b0ced53fe51905d95fd11c6bc",
+    "tests/Maomi.LLM.Video.Tests/FfmpegOptionTests.cs": "ac715003efb9cc6c58e20d595a2822187e53a565c27c1df2db8189daf8d39dc6",
+    "tests/Maomi.LLM.Video.Tests/FfmpegRtspFailureTests.cs": "7a642ff43ffd673d640dedaf1517bfcf33a800cbebba76e26b33ef8975582568",
+    "tests/Maomi.LLM.Video.Tests/FfmpegRtspFixtureGenerator.cs": "597447ce74cafaab21077185de344b39eb86598ac250790cf667f1ae2079ca4b",
+    "tests/Maomi.LLM.Video.Tests/FfmpegRtspTests.cs": "884e9827fef8c58841d071f4cecc7b6bdb9009e6b180b09ac471127fbb599ef3",
+    "tests/Maomi.LLM.Video.Tests/FfmpegYuv420SamplerTests.cs": "c7761bfaf3ac24f8d8b1d53dd53d0e4f882839f65c7d71ecec71151d9944d957",
+    "tests/Maomi.LLM.Video.Tests/Program.cs": "c1e295f346d57720dabd05ce7bb151adc2ce01a3114fdbe4b28a2c759116eaec",
+    "tests/Maomi.LLM.Video.Tests/ScriptedRtspServer.cs": "9e2fbb070075692986569378f7312248a545a821c7144ab668c9f5a38cffc9d3",
+    "tests/Maomi.LLM.Video.Tests/SyntheticVideoSource.cs": "ed9ddf3c6122bdeb9a7123666943fb0f2d2af0cc32358f7d2d427ec0aedf97e7",
+    "tests/Maomi.LLM.Video.Tests/VideoContractTests.cs": "2cd7b8dd152b42fa970ad7e114ec7d86ecdce2adcc3d97315eff2b76a0314a6c",
+    "tests/Maomi.LLM.Video.Tests/VideoGeometryTests.cs": "40ad18f9b95b7c5074e53c40f59634b8f8c344ff34238634d0c0b66950a7d43c",
+    "tests/Maomi.LLM.Video.Tests/VideoImageViewTests.cs": "888488d1b1d5608c185ca913994361d27a7a2265ba3dd6cdc19360219e8c4ce3",
+    "tests/Maomi.LLM.Video.Tests/VideoOwnershipTests.cs": "71837cb3444da4990c157ceb185bd037144efe1d96d03c96d01b874879b742dc",
+    "tests/Maomi.LLM.Video.Tests/VideoQueueTests.cs": "0ebfb4c31de3b95b8fb8db60481fdf6aff1c20862c250385d7624f89dfcc0c30",
+    "tests/Maomi.LLM.Video.Tests/YoloMediaConvenienceTests.cs": "5ffbee557b74db260fbe208bfd552b2dedfae621de2f5a938488f85265371d95",
+    "tests/Maomi.LLM.Video.Tests/YoloVideoSessionTests.cs": "f52af3212e081587399d9edf935022ff788e1880052e5a2e3c6d464b7eafae34"
+  },
+  "test_binaries": {
+    "jit": {
+      "Maomi.LLM.Image.dll": "9d638a137a61440a45bde44936c7e50f8efd8e9597089c527f46049a80da1342",
+      "Maomi.LLM.Image.SkiaSharp.dll": "ed2519d6f30aec28a52bfc729fb6bb0c6047d5afc3078b5cd9797b7049887744",
+      "Maomi.LLM.Runtime.dll": "08708985ca0f9d093fa1bf638d111bdd0327d168de5ae863285c262a41bebc69",
+      "Maomi.LLM.Runtime.Onnx.dll": "5005c281adb9121889fab2b9e87705b5bdb99566058ac369f92a961b3105bf90",
+      "Maomi.LLM.Runtime.Vision.StbImageSharp.dll": "9d948fb511a25de1e82769fdb5e7dc31b2f0fa6a48857ba0a86417694973fa8a",
+      "Maomi.LLM.Runtime.Vision.Video.dll": "4b1ccf5d18b035adbc480fd7f3c97ff9288b3d886da3fa8b8645fc6e333b76f9",
+      "Maomi.LLM.Runtime.Vision.Video.FFmpeg.dll": "4e7ac67fc9a6f8a71d305e799d9b8db711fddd5c716790dd175b6cadfd2d7f58",
+      "Maomi.LLM.Runtime.Vision.Yolo.dll": "48eed7d5f3bce023c6d1c6cfcc303da27418822e44f9b63df6f3fb9c83d7104b",
+      "Maomi.LLM.Runtime.Vision.Yolo.Media.dll": "62fcffcc11ded0744e49703cad2509b761e2ba8ea7eb201fcef10cdcb214830d",
+      "Maomi.LLM.Video.Tests.dll": "b8cea2a5cd5a0db75d33f94a1b9dfc654d19a084c94ef52ecdf29b083720f3cd",
+      "Maomi.LLM.Video.Tests.exe": "028e253ce6d02f2bf7f52a6f8c444c43735169d1a7a6e9b670d503cba10186a3"
+    },
+    "aot": {
+      "Maomi.LLM.Video.Tests.exe": "7164dc0f8e22e4b7236b147fb0f4bca8ae97dd7a3feee54f79cf9c07c546193c"
+    },
+    "web": {
+      "Maomi.LLM.Image.dll": "9d638a137a61440a45bde44936c7e50f8efd8e9597089c527f46049a80da1342",
+      "Maomi.LLM.Image.SkiaSharp.dll": "ed2519d6f30aec28a52bfc729fb6bb0c6047d5afc3078b5cd9797b7049887744",
+      "Maomi.LLM.Models.dll": "21ac12c6a065a55f45122298e6e1f231959761998b4e3635ff7bb55627a90161",
+      "Maomi.LLM.Runtime.Decision.Common.dll": "b368b3c37c9959cf63f69fe489bdaae030b092259392642a62c15596d0cbd173",
+      "Maomi.LLM.Runtime.Decision.VerdictSmall.dll": "8dc435d1ebf14511325071348f2f4d870377b3ab730891b0b11a9431e8e2f6a3",
+      "Maomi.LLM.Runtime.Decision.WattFlash.dll": "87b0282c2a0cb38a29514c73d60661aca74d68860aa4c1530bb14327a69615e9",
+      "Maomi.LLM.Runtime.dll": "08708985ca0f9d093fa1bf638d111bdd0327d168de5ae863285c262a41bebc69",
+      "Maomi.LLM.Runtime.Embedding.Bert.dll": "e37b3e55df174b003baa40c0af05238d2da13011923a00ce88f3b556edd889dd",
+      "Maomi.LLM.Runtime.Embedding.Bge.dll": "f90fb20b534e811edf572ff9e1e7985f7e3a2d2eeadda2e293547f2b53c66f5f",
+      "Maomi.LLM.Runtime.Embedding.dll": "237e4d9d1bbae721c78b6e660cbec1821c8fb2f71e9974e5274a691fb8539055",
+      "Maomi.LLM.Runtime.Embedding.E5.dll": "6dda89b102163517664364c82bd37ae1e74bcf37eeb9318a0dca9b2e05962049",
+      "Maomi.LLM.Runtime.Embedding.Encoders.dll": "20085164020abc11670d0dcef6ee3cc3fb84724eb5e3682f116fa2fe63a5a855",
+      "Maomi.LLM.Runtime.Embedding.Granite.dll": "0c5352d147eca2a448f11474506be5a290589d2fcf990ae37a5651125fb62fdd",
+      "Maomi.LLM.Runtime.Embedding.Gte.dll": "4204dd1cd15cbc2ea91980162bf049c2a6fe5abd3e313afd3ba55621500e727e",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "d6f53ccdc72758fd8c0be2916130089cfc9df0013faa16fe09f40e8facbd630f",
+      "Maomi.LLM.Runtime.Embedding.MiniLM.dll": "e958c5ded142402eb73c819960e35bf60fd4e5b457fa2a8370f8c567048a468b",
+      "Maomi.LLM.Runtime.Embedding.MpNet.dll": "46891eccf64346875a7ac8d639c6715feeae46f2b9990204c52fc7b91318feb4",
+      "Maomi.LLM.Runtime.Embedding.MultilingualE5.dll": "9d0503f5080e8449014cd5512323b3ee23b37b2bff2c8f170bf84e12da45af66",
+      "Maomi.LLM.Runtime.Embedding.MultilingualMiniLM.dll": "5695ea30b9c918eebcfe5eb6ec8b1dd59acce8a1643eac6274318e4e28b2e2ba",
+      "Maomi.LLM.Runtime.Embedding.Nomic.dll": "8fbd8ccab3807973c93c85392da5425440a95993a4b7b830776e82b5c05d86e1",
+      "Maomi.LLM.Runtime.Jev.JevOS.dll": "7d1a062fe464a701449e7c8f9a48ad4b28162ed62257545a0097a95901d8c21e",
+      "Maomi.LLM.Runtime.Jev.JevOS.Q4.dll": "520c873c9979cb658051b7b0198a162ef6de483fb98a06be1438f6f9282ac854",
+      "Maomi.LLM.Runtime.Jev.JevOS.V5.dll": "7ae13e8a3987f9b9911056efbefa5eade25539fa3a44268ec5b0db420692bb51",
+      "Maomi.LLM.Runtime.Ocr.dll": "d6f319e0dc9430a69413aa9f0c5cbc955ee374de636605dd89e78903175e0741",
+      "Maomi.LLM.Runtime.Ocr.Helper.dll": "fa1faac52ff6c986e292a69d0e1efc112d1fbfe2decbe3c577cc222421242ffb",
+      "Maomi.LLM.Runtime.Ocr.Indra.dll": "3cec66a9dae216091c5f6aae65a054ce13f7d1ca4cdf48a168853e48c45fbefb",
+      "Maomi.LLM.Runtime.Ocr.PaddleCtc.dll": "7a178275503e914d42d324ee307cd1f68e4fd4565bfb8ee6feaf50010543746f",
+      "Maomi.LLM.Runtime.Ocr.PpOcrV5.dll": "1457b1753e6a01f32685a044df051d2b5b3857983fe666427a549ae1b49d9c14",
+      "Maomi.LLM.Runtime.Ocr.PpOcrV6.dll": "f233512d73fffb88fedeb3d50b423cf44d386485ec80e7d69eaa52e5a34a8903",
+      "Maomi.LLM.Runtime.Ocr.StbImageSharp.dll": "95c9e24396443dded79b83ca74ca63f61a58ee8676b9359a825a31b5d05b9373",
+      "Maomi.LLM.Runtime.Onnx.dll": "5005c281adb9121889fab2b9e87705b5bdb99566058ac369f92a961b3105bf90",
+      "Maomi.LLM.Runtime.Translation.Hunyuan.dll": "9b99dca8b5989ff14c22361dab7626518ac818756bb528ecefd5189d452a058f",
+      "Maomi.LLM.Runtime.Translation.IndexTranslate.dll": "1db74b8e2e1e5c47a3ed960a40ec1e11389c67a3d4aca317fb66fbd3f3959fc1",
+      "Maomi.LLM.Runtime.Translation.M2M100.dll": "39f08a918c59eda20dae3fd5bdb75e3be938befbbcee5bb364c95b5ca4b61167",
+      "Maomi.LLM.Runtime.Translation.Plamo.dll": "8c859ab842744ae4631335c418f5d6fa33d9cf1e16d5b732269a6c52e891c970",
+      "Maomi.LLM.Runtime.Translation.QingYi.dll": "08a9fde2e355b1c5353355b3a39491840f8a95b40efa964e8151aaaff4cd56a3",
+      "Maomi.LLM.Runtime.Vision.StbImageSharp.dll": "9d948fb511a25de1e82769fdb5e7dc31b2f0fa6a48857ba0a86417694973fa8a",
+      "Maomi.LLM.Runtime.Vision.Video.dll": "4b1ccf5d18b035adbc480fd7f3c97ff9288b3d886da3fa8b8645fc6e333b76f9",
+      "Maomi.LLM.Runtime.Vision.Video.FFmpeg.dll": "4e7ac67fc9a6f8a71d305e799d9b8db711fddd5c716790dd175b6cadfd2d7f58",
+      "Maomi.LLM.Runtime.Vision.Yolo.dll": "48eed7d5f3bce023c6d1c6cfcc303da27418822e44f9b63df6f3fb9c83d7104b",
+      "Maomi.LLM.Runtime.Vision.Yolo.Media.dll": "62fcffcc11ded0744e49703cad2509b761e2ba8ea7eb201fcef10cdcb214830d",
+      "Maomi.LLM.Web.dll": "f87814fba875a687055d0933a1d3138f39e6a6cc9a26d03341e9067ce7694140",
+      "Maomi.LLM.Web.exe": "4b3214de79a6f0bcf09a052b6b4831f95943af7e8c39ed4318c3e79249dab1d9",
+      "Maomi.LLM.Web.Video.Tests.dll": "ae09782967389fad0fc31ca0a7613d72f9faf11d845cf1b46a08963049c20b68",
+      "Maomi.LLM.Web.Video.Tests.exe": "0148d8231c4f902e202b0c3840abb0dbe8be9ad39b92b2d9dcda1824f51ce293"
+    }
+  },
+  "vendor_negative_matrix": "passed",
+  "fixture_model_sha256": "ba40b6afa29b810f6d45308bbd301e22da0528a2b4632fb7f3ffa5936d81d7bf"
+}

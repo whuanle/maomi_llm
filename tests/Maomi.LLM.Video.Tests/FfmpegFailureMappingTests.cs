@@ -34,6 +34,15 @@ internal static class FfmpegFailureMappingTests
         FfmpegFixtureManifestTests.Check(
             pts.Convert(FfmpegPts.AlternateNoTimestamp, 1, 30) is null,
             "Alternate historical NOPTS sentinel produces no video timestamp.");
+        using var pool = new FfmpegFramePool();
+        using var outstanding = FfmpegExactMemoryOwner.Rent(9, pool);
+        outstanding.Memory.Span.Fill(17);
+        using (var other = FfmpegExactMemoryOwner.Rent(9, pool))
+            other.Memory.Span.Fill(19);
+        pool.Dispose();
+        FfmpegFixtureManifestTests.Check(outstanding.Memory.Span[0] == 17 &&
+            outstanding.Memory.Length == 9, "Outstanding owners survive decoder disposal.");
+        outstanding.Dispose();
         FfmpegPtsResult first = pts.Convert(0, 1, 30)!;
         FfmpegPtsResult duplicate = pts.Convert(0, 1, 30)!;
         FfmpegFixtureManifestTests.Check(first.EpochValue == 0 && duplicate.EpochValue == 0,

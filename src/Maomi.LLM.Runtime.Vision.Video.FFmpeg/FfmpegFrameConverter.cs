@@ -1,6 +1,4 @@
-using System.Buffers;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Models.Vision.Video;
 using Maomi.LLM.Runtime.Vision.Video.FFmpeg.Interop;
 
@@ -12,6 +10,7 @@ internal sealed class FfmpegFrameConverter : IDisposable
     private readonly FfmpegGeometryPlan _plan;
     private readonly int _maximumFrameBytes;
     private readonly IFfmpegVideoPhaseObserver? _phaseObserver;
+    private readonly FfmpegFramePool _pool = new();
     private SwsContextHandle? _scaleContext;
     private int _sourceFormat;
 
@@ -25,11 +24,18 @@ internal sealed class FfmpegFrameConverter : IDisposable
         _phaseObserver = phaseObserver;
     }
 
+    // The source holds the decoded AVFrame across admission and conversion.
+    internal unsafe YoloVideoGeometry SelectGeometry(
+        AvFrameHandle frameHandle, in YoloVideoGeometry requested)
+    {
+        var frame = (AvFrame*)frameHandle.DangerousGetHandle();
+        return FfmpegYuv420Sampler.Supports(frame, _plan.Geometry, requested)
+            ? requested : _plan.Geometry;
+    }
+
     internal unsafe YoloVideoFrame Convert(
         AvFrameHandle frameHandle,
-        FfmpegPtsResult? timestamp,
-        long sequenceNumber,
-        long connectionEpoch)
+        in YoloVideoFrameInfo decoded)
     {
         bool acquired = false;
         long convertStarted = _phaseObserver is null ? 0 : Stopwatch.GetTimestamp();
@@ -37,15 +43,17 @@ internal sealed class FfmpegFrameConverter : IDisposable
         {
             frameHandle.DangerousAddRef(ref acquired);
             AvFrame* frame = (AvFrame*)frameHandle.DangerousGetHandle();
-            ValidateFrame(frame);
             SwsContextHandle scaleContext = GetScaleContext(frame->Format);
 
-            long pixelExtent = _plan.Geometry.PixelExtentBytes;
+            bool sampled = decoded.Geometry != _plan.Geometry;
+            if (sampled && !FfmpegYuv420Sampler.Supports(frame, _plan.Geometry, decoded.Geometry))
+                throw new FfmpegVideoException(0, YoloVideoSourceError.UnsupportedFormatChange, false);
+            long pixelExtent = decoded.Geometry.PixelExtentBytes;
             if (pixelExtent <= 0 || pixelExtent > _maximumFrameBytes)
                 throw new FfmpegVideoException(
                     0, YoloVideoSourceError.LimitExceeded, false);
             FfmpegExactMemoryOwner finalOwner = FfmpegExactMemoryOwner.Rent(
-                checked((int)pixelExtent));
+                checked((int)pixelExtent), _pool);
             bool finalOwnershipTransferred = false;
             try
             {
@@ -53,14 +61,17 @@ internal sealed class FfmpegFrameConverter : IDisposable
                     _plan.UnrotatedWidth * _plan.UnrotatedHeight * 3);
                 bool rotated = _plan.Geometry.RotationDegrees != 0;
                 FfmpegExactMemoryOwner? intermediateOwner = rotated
-                    ? FfmpegExactMemoryOwner.Rent(unrotatedLength)
+                    ? FfmpegExactMemoryOwner.Rent(unrotatedLength, _pool)
                     : null;
                 try
                 {
                     Memory<byte> scaleDestination = rotated
                         ? intermediateOwner!.Memory
                         : finalOwner.Memory;
-                    Scale(frame, scaleContext, scaleDestination);
+                    if (sampled)
+                        FfmpegYuv420Sampler.Convert(frame, scaleDestination.Span);
+                    else
+                        Scale(frame, scaleContext, scaleDestination);
                     if (rotated)
                     {
                         Rotate(
@@ -73,26 +84,17 @@ internal sealed class FfmpegFrameConverter : IDisposable
                             _plan.Geometry.RotationDegrees);
                     }
 
-                    var info = new YoloVideoFrameInfo(
-                        sequenceNumber,
-                        connectionEpoch,
-                        timestamp is null ? null : new YoloVideoTimestamp(
-                            timestamp.RawValue,
-                            timestamp.EpochValue,
-                            timestamp.TimeBaseNumerator,
-                            timestamp.TimeBaseDenominator),
-                        Stopwatch.GetTimestamp(),
-                        _plan.Geometry);
+                    var info = decoded with { MonotonicArrivalTicks = Stopwatch.GetTimestamp() };
                     YoloVideoFrame converted = YoloVideoFrame.CreateOwned(
                         info,
                         finalOwner,
                         checked((int)pixelExtent));
-                    finalOwnershipTransferred = true;
                     if (_phaseObserver is IFfmpegVideoPhaseObserver observer)
                         observer.ConvertCompleted(
-                            sequenceNumber,
+                            info.SequenceNumber,
                             Stopwatch.GetElapsedTime(
                                 convertStarted, Stopwatch.GetTimestamp()).Ticks);
+                    finalOwnershipTransferred = true;
                     return converted;
                 }
                 finally
@@ -113,9 +115,13 @@ internal sealed class FfmpegFrameConverter : IDisposable
         }
     }
 
-    public void Dispose() => Interlocked.Exchange(ref _scaleContext, null)?.Dispose();
+    public void Dispose()
+    {
+        _pool.Dispose();
+        Interlocked.Exchange(ref _scaleContext, null)?.Dispose();
+    }
 
-    private unsafe void ValidateFrame(AvFrame* frame)
+    internal unsafe void ValidateFrame(AvFrame* frame)
     {
         if (frame->Width != _plan.Geometry.EncodedWidth ||
             frame->Height != _plan.Geometry.EncodedHeight)
@@ -124,6 +130,10 @@ internal sealed class FfmpegFrameConverter : IDisposable
                 0, YoloVideoSourceError.UnsupportedFormatChange, false);
         }
         if ((frame->Flags & FfmpegAbiConstants.AvFrameFlagCorrupt) != 0)
+            throw new FfmpegVideoException(0, YoloVideoSourceError.DecodeError, false);
+        if (_scaleContext is not null && frame->Format != _sourceFormat)
+            throw new FfmpegVideoException(0, YoloVideoSourceError.UnsupportedFormatChange, false);
+        if (((byte**)frame)[0] is null || ((int*)frame->LineSize)[0] == 0)
             throw new FfmpegVideoException(0, YoloVideoSourceError.DecodeError, false);
         if (frame->Format < 0)
             throw new FfmpegVideoException(0, YoloVideoSourceError.FormatError, false);
@@ -141,14 +151,7 @@ internal sealed class FfmpegFrameConverter : IDisposable
     private unsafe SwsContextHandle GetScaleContext(int sourceFormat)
     {
         if (_scaleContext is SwsContextHandle existing)
-        {
-            if (_sourceFormat != sourceFormat)
-            {
-                throw new FfmpegVideoException(
-                    0, YoloVideoSourceError.UnsupportedFormatChange, false);
-            }
             return existing;
-        }
 
         nint pointer = SwScaleNative.GetContext(
             _plan.Geometry.EncodedWidth,
@@ -176,25 +179,17 @@ internal sealed class FfmpegFrameConverter : IDisposable
     {
         byte** sourceData = (byte**)frame;
         int* sourceStride = (int*)((byte*)frame + FfmpegAbiConstants.AvFrameLinesizeOffset);
-        if (sourceData[0] is null || sourceStride[0] == 0)
-            throw new FfmpegVideoException(0, YoloVideoSourceError.DecodeError, false);
-
-        using MemoryHandle pin = destination.Pin();
-        byte* destinationPlane = (byte*)pin.Pointer;
-        byte*[] destinationData = [destinationPlane, null, null, null, null, null, null, null];
+        byte** destinationData = stackalloc byte*[8];
         int* destinationStride = stackalloc int[8];
+        new Span<nint>(destinationData, 8).Clear();
+        new Span<int>(destinationStride, 8).Clear();
         destinationStride[0] = checked(_plan.UnrotatedWidth * 3);
-
-        fixed (byte** data = destinationData)
+        fixed (byte* destinationPlane = destination.Span)
         {
+            destinationData[0] = destinationPlane;
             int scaled = SwScaleNative.Scale(
-                scaleContext,
-                sourceData,
-                sourceStride,
-                0,
-                _plan.Geometry.EncodedHeight,
-                data,
-                destinationStride);
+                scaleContext, sourceData, sourceStride, 0, _plan.Geometry.EncodedHeight,
+                destinationData, destinationStride);
             if (scaled != _plan.UnrotatedHeight)
             {
                 throw new FfmpegVideoException(

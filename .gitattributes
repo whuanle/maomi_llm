@@ -12,7 +12,7 @@ src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/win-x64/native/FFMPEG-VENDOR-
 src/Maomi.LLM.Runtime.Vision.Video.FFmpeg/runtimes/linux-x64/native/FFMPEG-VENDOR-MANIFEST.json text eol=lf
 tools/video/ffmpeg-vendor-linux-x64.lock.json text eol=lf
 tools/video/ffmpeg-vendor-linux-x64.archive-entries.txt text eol=lf
-tools/video/ffmpeg-vendor-linux-x64.exports.txt text eol=lf
+tools/video/ffmpeg-vendor-linux-x64.exports.txt text eol=crlf
 tools/video/ffmpeg-vendor-linux-x64.design.md text eol=lf
 tools/video/export-ffmpeg-vendor-linux-exports.ps1 text eol=lf
 tools/video/verify-ffmpeg-vendor-linux.ps1 text eol=lf

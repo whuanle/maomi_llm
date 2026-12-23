@@ -1,6 +1,8 @@
 using System.Buffers;
+using System.Runtime.Intrinsics.X86;
 using System.Security.Cryptography;
 using System.Text;
+using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Memory;
 using Maomi.LLM.Runtime.Onnx;
 
@@ -19,7 +21,14 @@ public static class YoloRuntime
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(sharedBudget);
-        return LoadCore(directory, CreateDefaultEngineOptions(), sharedBudget, cancellationToken);
+        var options = CreateDefaultEngineOptions() with
+        {
+            MaxControlledBytes = sharedBudget.CapacityBytes,
+            MaxSessions = sharedBudget.SessionCapacity,
+            MaxCpuConcurrency = sharedBudget.CpuScheduler.MaxConcurrency,
+            MaxQueuedCompute = sharedBudget.CpuScheduler.MaxQueuedOperations,
+        };
+        return LoadCore(directory, options, sharedBudget, cancellationToken);
     }
 
     internal static YoloModel LoadWithOptions(string directory, EngineOptions options,
@@ -40,6 +49,22 @@ public static class YoloRuntime
         var loader = new ModelLoader(options, sharedBudget);
         bool ownsScheduler = sharedBudget is null;
         MemoryReservation? resident = null;
+        MemoryReservation? expansion = null;
+        bool ReserveExpansion(int bytes)
+        {
+            try
+            {
+                // Loading already holds the parsing allowance. Check that replacing
+                // it with one session still fits, including any other live models.
+                using var headroom = loader.Budget.Reserve(YoloV8Plan.SessionBytes - ParseReservationBytes);
+                expansion = loader.Budget.Reserve(bytes);
+                return true;
+            }
+            catch (EngineException error) when (error.Code == EngineError.BudgetExceeded)
+            {
+                return false;
+            }
+        }
         OnnxModel? graph = null;
         try
         {
@@ -52,6 +77,24 @@ public static class YoloRuntime
             cancellationToken.ThrowIfCancellationRequested();
             MemoryReservation transfer = resident ??
                 throw new InvalidOperationException("The ONNX resident reservation was not created.");
+            // Generic x64 AOT can expose only SSE2 even on an AVX2-capable host.
+            // Explicit scalar, disabled FMA and strict accumulation retain the generic graph.
+            bool autoSimd = Sse2.IsSupported && options.CpuKernels is
+                { Mode: CpuKernelMode.Auto, Fma: FmaMode.Auto, AllowFp32Accumulation: true };
+            if ((loader.Kernels.UsesFp32Fma || autoSimd) &&
+                YoloV8Plan.TryCompile(package, cancellationToken, ReserveExpansion,
+                    options.CpuKernels.Mode == CpuKernelMode.Auto && loader.Kernels.UsesFp32Fma) is { } plan)
+            {
+                // The original image stays in the resident reservation during packing.
+                // The 16 MiB parse allowance covers the 12,607,552 learned bytes.
+                // Winograd's additional coefficients have their own reservation.
+                var specialized = new YoloV8InferenceModel(plan, loader, transfer, expansion, ownsScheduler);
+                ValidateInference(specialized, package.Metadata);
+                cancellationToken.ThrowIfCancellationRequested();
+                var model = new YoloModel(specialized, package.Metadata);
+                resident = null;
+                return model;
+            }
             resident = null;
             graph = OnnxLoaderExtensions.CompileImage(loader, package.OnnxBytes, [1, 3, 640, 640],
                 transfer, parse.Bytes, null, cancellationToken);
@@ -69,7 +112,11 @@ public static class YoloRuntime
             }
             finally
             {
-                try { resident?.Dispose(); }
+                try
+                {
+                    expansion?.Dispose();
+                    resident?.Dispose();
+                }
                 finally
                 {
                     if (ownsScheduler)
