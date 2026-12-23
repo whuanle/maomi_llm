@@ -1,0 +1,1303 @@
+{
+  "FrameworkDescription": ".NET 11.0.0",
+  "ProcessorCount": 20,
+  "mask": 1280,
+  "results": [
+    {
+      "layout": "f32",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 0,
+      "packed": false,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 65.4086,
+      "firstMs": 419.9908,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 1386.1543,
+      "cpuMs": 1468.75,
+      "rate": 3.6071020376302987,
+      "WorkingSet64": 384032768,
+      "PeakWorkingSet64": 384032768,
+      "rows": [
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 250.8739
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u672C\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 492.4638
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425 \u9700\u8981\u540E\u56FD\u8BB8\u53EF",
+          "ms": 143.1161
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 317.2521
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 182.3742
+        }
+      ]
+    },
+    {
+      "layout": "f32",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 1,
+      "packed": false,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 21.3096,
+      "firstMs": 322.368,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 1620.1805,
+      "cpuMs": 1609.375,
+      "rate": 3.0860759032712712,
+      "WorkingSet64": 400187392,
+      "PeakWorkingSet64": 400187392,
+      "rows": [
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425 \u9700\u8981\u540E\u56FD\u8BB8\u53EF",
+          "ms": 133.9254
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 192.778
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 240.0119
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u672C\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 529.3266
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 524.1313
+        }
+      ]
+    },
+    {
+      "layout": "f32",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 2,
+      "packed": false,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 30.7157,
+      "firstMs": 543.7836,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 2135.8544,
+      "cpuMs": 2156.25,
+      "rate": 2.340983542698416,
+      "WorkingSet64": 424472576,
+      "PeakWorkingSet64": 424472576,
+      "rows": [
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 417.2202
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425 \u9700\u8981\u540E\u56FD\u8BB8\u53EF",
+          "ms": 247.4976
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u672C\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 552.7317
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 358.7635
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 559.6324
+        }
+      ]
+    },
+    {
+      "layout": "f16",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 0,
+      "packed": false,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 32.2177,
+      "firstMs": 456.9642,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 1803.1072,
+      "cpuMs": 1812.5,
+      "rate": 2.772990979127586,
+      "WorkingSet64": 255172608,
+      "PeakWorkingSet64": 424472576,
+      "rows": [
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 307.6105
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u672C\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 761.2889
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425 \u9700\u8981\u540E\u56FD\u8BB8\u53EF",
+          "ms": 171.5146
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 370.0585
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 192.6237
+        }
+      ]
+    },
+    {
+      "layout": "f16",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 0,
+      "packed": true,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 127.4751,
+      "firstMs": 358.4404,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 1431.2775,
+      "cpuMs": 1437.5,
+      "rate": 3.493382659896491,
+      "WorkingSet64": 350126080,
+      "PeakWorkingSet64": 424472576,
+      "rows": [
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 279.1148
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u672C\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 477.4692
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425 \u9700\u8981\u540E\u56FD\u8BB8\u53EF",
+          "ms": 144.4815
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 340.0123
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 190.1929
+        }
+      ]
+    },
+    {
+      "layout": "f16",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 1,
+      "packed": true,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 120.863,
+      "firstMs": 275.2217,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 1375.2342,
+      "cpuMs": 1390.625,
+      "rate": 3.6357443699407708,
+      "WorkingSet64": 477298688,
+      "PeakWorkingSet64": 477298688,
+      "rows": [
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425 \u9700\u8981\u540E\u56FD\u8BB8\u53EF",
+          "ms": 139.9642
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 192.8529
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 231.3254
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u672C\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 467.3448
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 343.7385
+        }
+      ]
+    },
+    {
+      "layout": "f16",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 1,
+      "packed": false,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 23.6375,
+      "firstMs": 405.3479,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 1768.2972,
+      "cpuMs": 1765.625,
+      "rate": 2.8275789838947887,
+      "WorkingSet64": 505167872,
+      "PeakWorkingSet64": 505167872,
+      "rows": [
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425 \u9700\u8981\u540E\u56FD\u8BB8\u53EF",
+          "ms": 175.938
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 241.7926
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 303.3725
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u672C\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 640.1306
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 407.0442
+        }
+      ]
+    },
+    {
+      "layout": "f16",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 2,
+      "packed": false,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 22.179,
+      "firstMs": 365.8476,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 1748.8189,
+      "cpuMs": 1750,
+      "rate": 2.8590724860075563,
+      "WorkingSet64": 534065152,
+      "PeakWorkingSet64": 534065152,
+      "rows": [
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 315.9475
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425 \u9700\u8981\u540E\u56FD\u8BB8\u53EF",
+          "ms": 224.2283
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u672C\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 636.3454
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 193.7606
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 378.52
+        }
+      ]
+    },
+    {
+      "layout": "f16",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 2,
+      "packed": true,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 99.2544,
+      "firstMs": 288.0527,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 1331.5242,
+      "cpuMs": 1328.125,
+      "rate": 3.7550951007875035,
+      "WorkingSet64": 546734080,
+      "PeakWorkingSet64": 546734080,
+      "rows": [
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 227.2181
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425 \u9700\u8981\u540E\u56FD\u8BB8\u53EF",
+          "ms": 107.3335
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u672C\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 445.278
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 199.9879
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 351.7005
+        }
+      ]
+    },
+    {
+      "layout": "q8_0",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-q8_0.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 0,
+      "packed": false,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 22.4379,
+      "firstMs": 287.2637,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 957.5238,
+      "cpuMs": 968.75,
+      "rate": 5.221802319691688,
+      "WorkingSet64": 422264832,
+      "PeakWorkingSet64": 546734080,
+      "rows": [
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 200.6095
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u90E8\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 288.158
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425\u9700\u8981\u4E61\u95F4\u8BB8\u53EF",
+          "ms": 83.5556
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 246.8749
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 138.3204
+        }
+      ]
+    },
+    {
+      "layout": "q8_0",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-q8_0.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 1,
+      "packed": false,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 19.9927,
+      "firstMs": 217.8235,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 971.2502,
+      "cpuMs": 953.125,
+      "rate": 5.148004087927086,
+      "WorkingSet64": 432386048,
+      "PeakWorkingSet64": 546734080,
+      "rows": [
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425\u9700\u8981\u4E61\u95F4\u8BB8\u53EF",
+          "ms": 96.2565
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 136.2834
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 185.1272
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u90E8\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 368.346
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 185.2285
+        }
+      ]
+    },
+    {
+      "layout": "q8_0",
+      "path": "G:/models/maomi-bench\\opus-mt-en-zh/gguf/maomi-marian-en-zh-q8_0.gguf",
+      "binary": "a18b52288b4fa74470c57b6ac370a7cb5edc5d654819050f3f42a8f2398a9a47",
+      "round": 2,
+      "packed": false,
+      "threads": 1,
+      "budget": 1073741824,
+      "loadMs": 15.7047,
+      "firstMs": 188.6108,
+      "warmup": "\u9ED1\u7329\u7329\u7684\u624B\u811A\u5927\u5C0F\u548C\u957F\u5EA6\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6307\u5173\u8282\u8D70\u8DEF\u65F6\u7528\u6765\u627F\u62C5\u91CD\u91CF\u3002",
+      "elapsedMs": 1007.0283,
+      "cpuMs": 1015.625,
+      "rate": 4.965103761234913,
+      "WorkingSet64": 432635904,
+      "PeakWorkingSet64": 546734080,
+      "rows": [
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4ECA\u65E9\u5F53\u5730\u65F6\u95F4\u5341\u70B9\u5DE6\u53F3,\u9EA6\u52A0(\u4F0A\u65AF\u5170\u5723\u5730)\u7684\u4E00\u5BB6\u65C5\u5E97\u5012\u584C\u3002",
+          "ms": 188.7942
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u5927\u5CE1\u8C37\u8FB9\u7684\u9732\u8425\u9700\u8981\u4E61\u95F4\u8BB8\u53EF",
+          "ms": 97.1862
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u65E9\u5728\u300A\u6BCF\u65E5\u79C0\u300B\u548C\u300A\u9AD8\u62D4\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548CJohnson\u5C31\u8BBE\u60F3\u51FA\u7248\u4E00\u90E8\u51FA\u7248\u7269,\u57281988\u5E74\u4ED6\u4EEC\u6210\u4E3A\u5927\u5B66\u5B66\u751F\u65F6,\u5C06\u6A21\u4EFF\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u3002",
+          "ms": 342.5679
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u524D\u7F8E\u56FD\u65B0\u5BAB\u7684\u8BAE\u957F \u5C3C\u7279\u30FB\u91D1\u91CC\u5947\u7B2C\u4E8C\u540D \u536032%",
+          "ms": 145.2636
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u9A6C\u978D\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u4E9A\u8FF0\u9A91\u5175\u8D64\u8EAB\u88F8\u4F53\u5730\u9A91\u9A6C\u3002",
+          "ms": 233.2065
+        }
+      ]
+    },
+    {
+      "layout": "small100-raw",
+      "path": "G:/models/maomi-bench\\small100/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 0,
+      "packed": false,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 957.7978,
+      "firstMs": 1449.0673,
+      "warmup": "\u9999\u8549\u7684\u624B\u548C\u817F\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u5B50\u884C\u8D70\u65F6\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 8114.4138,
+      "cpuMs": 15625,
+      "rate": 1.1091374216089398,
+      "WorkingSet64": 1654108160,
+      "PeakWorkingSet64": 1688141824,
+      "rows": [
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548C\u7EA6\u7FF0\u900A\u66FE\u60F3\u8FC7\u4E00\u4EFD\u4F1A\u5BF9\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u544A\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6,\u4ED6\u4EEC\u4F1A\u5BF9\u8BDD\u3002",
+          "ms": 1833.8744
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 689.84
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5927\u5CE1\u8C37\u7684\u8FB9\u7F18\u4E0B\u7684\u8425\u5730\u9700\u8981\u9000\u51FA\u8BB8\u53EF\u3002",
+          "ms": 549.0056
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was conducted under the leadership of Dun Chong.",
+          "ms": 568.4012
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To improve the volume of the hand-guitary, you can pull the windbox with more power or faster speed.",
+          "ms": 875.8737
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to Six Flags St. Louis Park in Missouri, where the group played in front of a full room.",
+          "ms": 929.4087
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u8BAE\u4F1A\u53D1\u8A00\u4EBA\u7EBD\u7279\u00B7\u5409\u683C\u91CC\u5E0C\u5728\u7B2C\u4E8C\u4F4D,\u536032%\u3002",
+          "ms": 730.9666
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4E00\u4E2A\u65C5\u9986\u5728\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0,\u4ECA\u5929\u65E9\u4E0A10\u70B9\u5DE6\u53F3\u5F53\u5730\u65F6\u95F4\u5D29\u6E83\u3002",
+          "ms": 721.185
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u8FD9\u5EA7\u5EA7\u6905\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u4ED6\u4EEC\u7684\u9A6C\u7684\u80CC\u540E\u6218\u6597\u3002",
+          "ms": 1215.842
+        }
+      ]
+    },
+    {
+      "layout": "small100-raw",
+      "path": "G:/models/maomi-bench\\small100/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 0,
+      "packed": true,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 1135.0678,
+      "firstMs": 960.8186,
+      "warmup": "\u9999\u8549\u7684\u624B\u548C\u817F\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u5B50\u884C\u8D70\u65F6\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 5335.9982,
+      "cpuMs": 10359.375,
+      "rate": 1.6866572406265055,
+      "WorkingSet64": 1936101376,
+      "PeakWorkingSet64": 1940283392,
+      "rows": [
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548C\u7EA6\u7FF0\u900A\u66FE\u60F3\u8FC7\u4E00\u4EFD\u4F1A\u5BF9\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u544A\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6,\u4ED6\u4EEC\u4F1A\u5BF9\u8BDD\u3002",
+          "ms": 1096.1689
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 365.3723
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5927\u5CE1\u8C37\u7684\u8FB9\u7F18\u4E0B\u7684\u8425\u5730\u9700\u8981\u9000\u51FA\u8BB8\u53EF\u3002",
+          "ms": 424.5233
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was conducted under the leadership of Dun Chong.",
+          "ms": 377.1154
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To improve the volume of the hand-guitary, you can pull the windbox with more power or faster speed.",
+          "ms": 601.2397
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to Six Flags St. Louis Park in Missouri, where the group played in front of a full room.",
+          "ms": 576.4616
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u8BAE\u4F1A\u53D1\u8A00\u4EBA\u7EBD\u7279\u00B7\u5409\u683C\u91CC\u5E0C\u5728\u7B2C\u4E8C\u4F4D,\u536032%\u3002",
+          "ms": 461.6943
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4E00\u4E2A\u65C5\u9986\u5728\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0,\u4ECA\u5929\u65E9\u4E0A10\u70B9\u5DE6\u53F3\u5F53\u5730\u65F6\u95F4\u5D29\u6E83\u3002",
+          "ms": 580.2821
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u8FD9\u5EA7\u5EA7\u6905\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u4ED6\u4EEC\u7684\u9A6C\u7684\u80CC\u540E\u6218\u6597\u3002",
+          "ms": 853.1256
+        }
+      ]
+    },
+    {
+      "layout": "small100-raw",
+      "path": "G:/models/maomi-bench\\small100/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 1,
+      "packed": true,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 1211.0257,
+      "firstMs": 705.1728,
+      "warmup": "\u9999\u8549\u7684\u624B\u548C\u817F\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u5B50\u884C\u8D70\u65F6\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 4838.1387,
+      "cpuMs": 9218.75,
+      "rate": 1.8602195096225744,
+      "WorkingSet64": 2246635520,
+      "PeakWorkingSet64": 2246635520,
+      "rows": [
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5927\u5CE1\u8C37\u7684\u8FB9\u7F18\u4E0B\u7684\u8425\u5730\u9700\u8981\u9000\u51FA\u8BB8\u53EF\u3002",
+          "ms": 364.9426
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4E00\u4E2A\u65C5\u9986\u5728\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0,\u4ECA\u5929\u65E9\u4E0A10\u70B9\u5DE6\u53F3\u5F53\u5730\u65F6\u95F4\u5D29\u6E83\u3002",
+          "ms": 508.954
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u8BAE\u4F1A\u53D1\u8A00\u4EBA\u7EBD\u7279\u00B7\u5409\u683C\u91CC\u5E0C\u5728\u7B2C\u4E8C\u4F4D,\u536032%\u3002",
+          "ms": 435.7622
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To improve the volume of the hand-guitary, you can pull the windbox with more power or faster speed.",
+          "ms": 508.8812
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to Six Flags St. Louis Park in Missouri, where the group played in front of a full room.",
+          "ms": 441.1687
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548C\u7EA6\u7FF0\u900A\u66FE\u60F3\u8FC7\u4E00\u4EFD\u4F1A\u5BF9\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u544A\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6,\u4ED6\u4EEC\u4F1A\u5BF9\u8BDD\u3002",
+          "ms": 1039.5295
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u8FD9\u5EA7\u5EA7\u6905\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u4ED6\u4EEC\u7684\u9A6C\u7684\u80CC\u540E\u6218\u6597\u3002",
+          "ms": 782.8451
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was conducted under the leadership of Dun Chong.",
+          "ms": 358.8937
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 397.1475
+        }
+      ]
+    },
+    {
+      "layout": "small100-raw",
+      "path": "G:/models/maomi-bench\\small100/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 1,
+      "packed": false,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 928.4426,
+      "firstMs": 1277.0721,
+      "warmup": "\u9999\u8549\u7684\u624B\u548C\u817F\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u5B50\u884C\u8D70\u65F6\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 7880.3362,
+      "cpuMs": 15343.75,
+      "rate": 1.14208325274244,
+      "WorkingSet64": 2125094912,
+      "PeakWorkingSet64": 2246635520,
+      "rows": [
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5927\u5CE1\u8C37\u7684\u8FB9\u7F18\u4E0B\u7684\u8425\u5730\u9700\u8981\u9000\u51FA\u8BB8\u53EF\u3002",
+          "ms": 616.7719
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4E00\u4E2A\u65C5\u9986\u5728\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0,\u4ECA\u5929\u65E9\u4E0A10\u70B9\u5DE6\u53F3\u5F53\u5730\u65F6\u95F4\u5D29\u6E83\u3002",
+          "ms": 863.9881
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u8BAE\u4F1A\u53D1\u8A00\u4EBA\u7EBD\u7279\u00B7\u5409\u683C\u91CC\u5E0C\u5728\u7B2C\u4E8C\u4F4D,\u536032%\u3002",
+          "ms": 703.8209
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To improve the volume of the hand-guitary, you can pull the windbox with more power or faster speed.",
+          "ms": 918.8702
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to Six Flags St. Louis Park in Missouri, where the group played in front of a full room.",
+          "ms": 866.0304
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548C\u7EA6\u7FF0\u900A\u66FE\u60F3\u8FC7\u4E00\u4EFD\u4F1A\u5BF9\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u544A\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6,\u4ED6\u4EEC\u4F1A\u5BF9\u8BDD\u3002",
+          "ms": 1483.0543
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u8FD9\u5EA7\u5EA7\u6905\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u4ED6\u4EEC\u7684\u9A6C\u7684\u80CC\u540E\u6218\u6597\u3002",
+          "ms": 1256.5406
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was conducted under the leadership of Dun Chong.",
+          "ms": 547.0093
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 624.2338
+        }
+      ]
+    },
+    {
+      "layout": "small100-raw",
+      "path": "G:/models/maomi-bench\\small100/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 2,
+      "packed": false,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 897.4551,
+      "firstMs": 1307.503,
+      "warmup": "\u9999\u8549\u7684\u624B\u548C\u817F\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u5B50\u884C\u8D70\u65F6\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 7983.6977,
+      "cpuMs": 15328.125,
+      "rate": 1.1272971921269013,
+      "WorkingSet64": 2146775040,
+      "PeakWorkingSet64": 2246635520,
+      "rows": [
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was conducted under the leadership of Dun Chong.",
+          "ms": 470.3762
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548C\u7EA6\u7FF0\u900A\u66FE\u60F3\u8FC7\u4E00\u4EFD\u4F1A\u5BF9\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u544A\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6,\u4ED6\u4EEC\u4F1A\u5BF9\u8BDD\u3002",
+          "ms": 1734.9435
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 616.2592
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4E00\u4E2A\u65C5\u9986\u5728\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0,\u4ECA\u5929\u65E9\u4E0A10\u70B9\u5DE6\u53F3\u5F53\u5730\u65F6\u95F4\u5D29\u6E83\u3002",
+          "ms": 882.3506
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5927\u5CE1\u8C37\u7684\u8FB9\u7F18\u4E0B\u7684\u8425\u5730\u9700\u8981\u9000\u51FA\u8BB8\u53EF\u3002",
+          "ms": 608.7444
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u8FD9\u5EA7\u5EA7\u6905\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u4ED6\u4EEC\u7684\u9A6C\u7684\u80CC\u540E\u6218\u6597\u3002",
+          "ms": 1141.3134
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u8BAE\u4F1A\u53D1\u8A00\u4EBA\u7EBD\u7279\u00B7\u5409\u683C\u91CC\u5E0C\u5728\u7B2C\u4E8C\u4F4D,\u536032%\u3002",
+          "ms": 734.3016
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To improve the volume of the hand-guitary, you can pull the windbox with more power or faster speed.",
+          "ms": 872.3992
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to Six Flags St. Louis Park in Missouri, where the group played in front of a full room.",
+          "ms": 922.9972
+        }
+      ]
+    },
+    {
+      "layout": "small100-raw",
+      "path": "G:/models/maomi-bench\\small100/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 2,
+      "packed": true,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 1140.2085,
+      "firstMs": 860.6185,
+      "warmup": "\u9999\u8549\u7684\u624B\u548C\u817F\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u5B50\u884C\u8D70\u65F6\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 5532.6044,
+      "cpuMs": 9937.5,
+      "rate": 1.6267203199997455,
+      "WorkingSet64": 2209144832,
+      "PeakWorkingSet64": 2246635520,
+      "rows": [
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was conducted under the leadership of Dun Chong.",
+          "ms": 373.0571
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,Heck\u548C\u7EA6\u7FF0\u900A\u66FE\u60F3\u8FC7\u4E00\u4EFD\u4F1A\u5BF9\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u544A\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6,\u4ED6\u4EEC\u4F1A\u5BF9\u8BDD\u3002",
+          "ms": 1138.3977
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 463.6682
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4E00\u4E2A\u65C5\u9986\u5728\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0,\u4ECA\u5929\u65E9\u4E0A10\u70B9\u5DE6\u53F3\u5F53\u5730\u65F6\u95F4\u5D29\u6E83\u3002",
+          "ms": 562.4392
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5927\u5CE1\u8C37\u7684\u8FB9\u7F18\u4E0B\u7684\u8425\u5730\u9700\u8981\u9000\u51FA\u8BB8\u53EF\u3002",
+          "ms": 396.6528
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u9A91\u9A6C\u7684\u519B\u961F,\u8FD9\u5EA7\u5EA7\u6905\u8FD8\u6CA1\u6709\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u4ED6\u4EEC\u7684\u9A6C\u7684\u80CC\u540E\u6218\u6597\u3002",
+          "ms": 669.5437
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u8BAE\u4F1A\u53D1\u8A00\u4EBA\u7EBD\u7279\u00B7\u5409\u683C\u91CC\u5E0C\u5728\u7B2C\u4E8C\u4F4D,\u536032%\u3002",
+          "ms": 451.5017
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To improve the volume of the hand-guitary, you can pull the windbox with more power or faster speed.",
+          "ms": 639.11
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to Six Flags St. Louis Park in Missouri, where the group played in front of a full room.",
+          "ms": 838.2193
+        }
+      ]
+    },
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 0,
+      "packed": false,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 77.7059,
+      "firstMs": 3130.4784,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 22450.1874,
+      "cpuMs": 25703.125,
+      "rate": 0.4008875222128436,
+      "WorkingSet64": 2534670336,
+      "PeakWorkingSet64": 2840588288,
+      "rows": [
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 4786.1663
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 1605.9045
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 2001.701
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 1386.4617
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 2204.518
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 2808.6426
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 1804.4617
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 1979.7447
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 3872.5701
+        }
+      ]
+    },
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 0,
+      "packed": true,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 599.8096,
+      "firstMs": 1894.2351,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 14995.7249,
+      "cpuMs": 15578.125,
+      "rate": 0.6001710527511744,
+      "WorkingSet64": 2746228736,
+      "PeakWorkingSet64": 2840588288,
+      "rows": [
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 3155.1098
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 1063.3452
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 1270.5085
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 1096.8969
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 1475.4585
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 1834.0918
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 1321.8068
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 1445.1808
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 2333.3109
+        }
+      ]
+    },
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 1,
+      "packed": true,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 665.2283,
+      "firstMs": 2002.0127,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 14794.9241,
+      "cpuMs": 16843.75,
+      "rate": 0.608316740198755,
+      "WorkingSet64": 3272941568,
+      "PeakWorkingSet64": 3316117504,
+      "rows": [
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 1342.0809
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 1188.6702
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 1346.7355
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 1357.7084
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 1870.9414
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 2714.8119
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 2808.7214
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 1042.222
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 1123.018
+        }
+      ]
+    },
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 1,
+      "packed": false,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 68.7864,
+      "firstMs": 3712.3995,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 18305.0331,
+      "cpuMs": 26234.375,
+      "rate": 0.4916680538534508,
+      "WorkingSet64": 3258056704,
+      "PeakWorkingSet64": 3317547008,
+      "rows": [
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 1469.6016
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 1774.0491
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 1727.6757
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 1811.7918
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 1771.3435
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 4173.1516
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 3104.0994
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 1190.0174
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 1283.2884
+        }
+      ]
+    },
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 2,
+      "packed": false,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 117.6139,
+      "firstMs": 4096.3069,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 24830.1793,
+      "cpuMs": 25843.75,
+      "rate": 0.36246214299386875,
+      "WorkingSet64": 2998054912,
+      "PeakWorkingSet64": 3317547008,
+      "rows": [
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 1744.4394
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 4882.6445
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 1875.1658
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 2269.4299
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 1588.8176
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 4483.6678
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 2644.4767
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 3148.0975
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 2193.4265
+        }
+      ]
+    },
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 2,
+      "packed": true,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 662.499,
+      "firstMs": 2420.835,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 19130.5402,
+      "cpuMs": 15593.75,
+      "rate": 0.47045195305044235,
+      "WorkingSet64": 2984386560,
+      "PeakWorkingSet64": 3317547008,
+      "rows": [
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 954.1251
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 4468.5318
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 1515.1536
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 1681.6265
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 1927.887
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 2904.6199
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 2195.4923
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 1489.1577
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 1993.9344
+        }
+      ]
+    }
+  ]
+}

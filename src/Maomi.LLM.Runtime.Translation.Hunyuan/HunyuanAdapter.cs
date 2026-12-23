@@ -8,6 +8,20 @@ public static partial class HunyuanTranslationRuntime
     internal static readonly HunyuanAdapter Instance = new();
     public static ModelAdapter Adapter => Instance;
 
+    /// <summary>Counts the exact formatted prompt with the loaded tokenizer, applying the same input limits as translation.</summary>
+    public static int CountHunyuanInputTokens(this LoadedModel model, HunyuanTranslationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(request);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var lease = model.AcquireSessionLease(Instance);
+        int count = 0;
+        lease.WithConstants((constants, _) => count = constants.Tokenizer.EncodeInput(
+            request.Source, request.SourceLanguage, request.TargetLanguage, ct: cancellationToken).PromptIds.Length, 0);
+        return count;
+    }
+
     public static ModelHandle<HunyuanTranslationSession> Load(string path, CancellationToken cancellationToken = default)
         => ModelHandle<HunyuanTranslationSession>.Load(path,
             new() { MaxControlledBytes = 8L << 30, MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount) },

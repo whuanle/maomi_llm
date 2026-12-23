@@ -1,0 +1,57 @@
+{
+  "corpus": "dev.fr-en.jsonl",
+  "corpusSha256": "dac6b33c0a9ba49e511cf647019ddc8984e2ad062f3941be36e2295f27b1ece7",
+  "scores": [
+    {
+      "report": "m2m100.fr-en.dev.base.json",
+      "sha256": "4247d5a46d384e674263f555e127a2155d6a8c2793b43bd96162fa45202f9684",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 39.31124787902685,
+      "chrf": 65.56212785666857,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0009.fr-en": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "m2m100.fr-en.dev.check.json",
+      "sha256": "03d6c14e6d4bec675f5fdab26b866a8238f52642d7482e00585c0ca2b653e15d",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 39.31124787902685,
+      "chrf": 65.56212785666857,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0009.fr-en": [
+          "digits"
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "m2m100.fr-en.dev.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_sourceIds": 100
+      },
+      "matchingRows": 100,
+      "mismatches": []
+    }
+  ]
+}

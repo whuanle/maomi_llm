@@ -5,9 +5,34 @@ using Maomi.LLM.Runtime.Models.Translation;
 
 static partial class Suite
 {
+    private static void CheckTemplateOwnership()
+    {
+        var cache = new TemplateCache(1, 1);
+        int[] prefix = [2, 4];
+        int[] prompt = [2, 4, 6];
+        Check.True(cache.Acquire(prefix, [2, 5, 6]) is null, "changed token at template boundary");
+        Check.True(cache.Acquire(prefix, prefix) is null, "must leave at least one forward row");
+        Check.True(cache.Acquire(new int[33], new int[34]) is null, "template bound");
+        var writer = cache.Acquire(prefix, prompt)!;
+        prefix[0] = 8;
+        Check.True(writer.Ids[0] == 2, "template IDs owned by model");
+        Check.True(Task.Run(() => cache.Acquire([2, 4], prompt)).GetAwaiter().GetResult() is null,
+            "concurrent prefill bypasses pending template");
+        writer.ReleaseWriter();
+        var retry = cache.Acquire([2, 4], prompt);
+        Check.True(ReferenceEquals(writer, retry) && !writer.IsReady, "cancelled writer can retry");
+        writer.ReleaseWriter();
+        Check.True(cache.Acquire([4], [4, 5]) is not null, "second template");
+        Check.True(cache.Acquire([5], [5, 6]) is null, "two-template capacity");
+        cache.Clear();
+        Check.True(cache.Acquire([5], [5, 6]) is not null, "cleared model drops templates");
+        Console.WriteLine("PASS template boundaries, ownership, contention, retry and capacity");
+    }
+
     internal static void CheckParallelProjection()
     {
         var cpu = CpuKernelDispatch.Prepare();
+        CheckTemplateOwnership();
         CheckActivations(cpu);
         if (!cpu.UsesFma) { Console.WriteLine("SKIP parallel AVX2/FMA"); return; }
         using var scheduler = new CpuScheduler(4, 0);

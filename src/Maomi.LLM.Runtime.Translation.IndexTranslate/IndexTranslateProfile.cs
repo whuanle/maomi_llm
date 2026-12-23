@@ -16,8 +16,11 @@ internal sealed class IndexTranslateProfile : ValidatedModelProfile
     // Covers tokenizer JSON/DOM overlap, 248077 token strings/byte fragments, rank dictionary
     // and its construction vocabulary, NFC/category tables, all 12 auxiliary copies and positions.
     // Neural tensors remain mapped. No session workspace is admitted by this foundation.
-    internal const ulong ConstantAllowance = 512UL * 1024 * 1024;
-    internal const ulong ConstructionAllowance = ConstantAllowance - IndexTranslateStatePool.Capacity * IndexTranslateStatePool.Allowance;
+    // Two 32-token templates include six full KV layers and 18 sets of QKV/A/B.
+    private const ulong TemplateAllowance = 29UL * 1024 * 1024;
+    internal const ulong ConstantAllowance = 512UL * 1024 * 1024 + TemplateAllowance;
+    internal const ulong ConstructionAllowance = ConstantAllowance - TemplateAllowance -
+        IndexTranslateStatePool.Capacity * IndexTranslateStatePool.Allowance;
     private readonly Dictionary<string, int> _slots;
     internal static readonly ModelCompanion TokenizerFile = new("tokenizer.json", 12807196,
         "fe000e3ed39ed12b8d2481d527d44f93c65d37e87645d2dcc80d1bf9d50d2927");

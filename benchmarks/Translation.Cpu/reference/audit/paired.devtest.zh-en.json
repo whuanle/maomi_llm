@@ -1,0 +1,2402 @@
+{
+  "corpus": "devtest.zh-en.jsonl",
+  "corpusSha256": "9b3478d3ade22040c3841b61880e0b9242969bf8d23688ab2fcc83f4adeb214d",
+  "scores": [
+    {
+      "report": "qingyi.zh-en.devtest1012.b2.c8.w4.r0.base.json",
+      "sha256": "a5662f5bb7582a64e55cf6cc153a273d5e1116a75256326ab720578218d4be68",
+      "count": 1012,
+      "success": 1012,
+      "status": {
+        "ok": 1012
+      },
+      "failures": {},
+      "bleu": 22.44478500545999,
+      "chrf": 53.832632806396155,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.devtest.0019.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0020.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0043.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0069.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0075.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0102.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0113.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0119.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0184.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0194.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0226.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0227.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0252.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0266.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0269.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0301.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0329.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0404.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0409.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0422.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0427.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0447.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0472.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0493.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0548.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0549.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0555.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0569.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0571.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0572.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0586.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0629.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0724.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0736.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0737.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0744.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0745.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0752.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0769.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0813.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0816.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0817.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0887.zh-en": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "qingyi.zh-en.devtest1012.b2.c8.w4.r0.release.json",
+      "sha256": "cc151ac09baf7344ec021fcb4da66bb37168c65000ebfed2cc06afdfe787b3de",
+      "count": 1012,
+      "success": 1012,
+      "status": {
+        "ok": 1012
+      },
+      "failures": {},
+      "bleu": 22.44478500545999,
+      "chrf": 53.832632806396155,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.devtest.0019.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0020.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0043.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0069.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0075.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0102.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0113.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0119.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0184.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0194.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0226.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0227.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0252.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0266.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0269.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0301.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0329.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0404.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0409.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0422.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0427.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0447.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0472.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0493.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0548.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0549.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0555.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0569.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0571.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0572.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0586.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0629.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0724.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0736.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0737.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0744.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0745.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0752.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0769.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0813.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0816.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0817.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0887.zh-en": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "ct2.devtest.zh-en.b2.w4x1.c8.r0.json",
+      "sha256": "1628658747ec66288711306810155a409dce86f87670d4b3caa13433c6454675",
+      "count": 1012,
+      "success": 1012,
+      "status": {
+        "ok": 1012
+      },
+      "failures": {},
+      "bleu": 22.413878977779287,
+      "chrf": 53.79712387555745,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.devtest.0019.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0020.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0043.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0069.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0075.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0102.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0113.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0119.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0184.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0194.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0226.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0227.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0252.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0266.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0269.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0279.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0301.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0329.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0404.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0409.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0422.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0427.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0447.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0472.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0493.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0548.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0549.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0555.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0569.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0571.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0572.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0586.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0629.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0724.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0736.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0737.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0744.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0745.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0752.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0769.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0813.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0816.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0817.zh-en": [
+          "digits"
+        ],
+        "flores200.devtest.0887.zh-en": [
+          "digits"
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "qingyi.zh-en.devtest1012.b2.c8.w4.r0.release.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 1012,
+        "unavailable_sourceIds": 1012
+      },
+      "matchingRows": 1012,
+      "mismatches": []
+    },
+    {
+      "report": "ct2.devtest.zh-en.b2.w4x1.c8.r0.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 1012,
+        "unavailable_sourceIds": 1012,
+        "text": 200,
+        "generated": 122
+      },
+      "matchingRows": 811,
+      "mismatches": [
+        {
+          "id": "flores200.devtest.0001.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "He added: “We now have 4 months old mice without diabetes, but they have ever had the disease.”",
+          "after": "He added: “We now have 4 months old mice without diabetes, but they used to have the disease.”"
+        },
+        {
+          "id": "flores200.devtest.0003.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Like some other experts, he is skeptical about whether diabetes can be cured. He pointed out that these findings are unrelated to those who already have type 1 diabetes.",
+          "after": "Like some other experts, he is skeptical about whether diabetes can be cured. He pointed out that these findings are unrelated to those who have type 1 diabetes."
+        },
+        {
+          "id": "flores200.devtest.0014.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The American Gymnastics Association expressed support for a letter from the U.S. Olympic Committee and accepted strict requirements from family members of the Olympics, creating a safe training environment for all athletes.",
+          "after": "The American Gymnastics Association expressed support for a letter from the U.S. Olympic Committee and accepted strict requirements from the Olympic family, creating a safe training environment for all athletes."
+        },
+        {
+          "id": "flores200.devtest.0017.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The American Gymnastics Association and the American Olympic Committee have a common goal: to ensure the safety of gymnastic sports and other sports as much as possible, allowing athletes to pursue their dreams in a safe, positive, and supportive environment.",
+          "after": "The American Gymnastics Association and the American Olympic Committee have a common goal: to ensure the safety of gymnastic sports and other sports as much as possible, allowing athletes to pursue their dreams in safe, positive, and supportive environments."
+        },
+        {
+          "id": "flores200.devtest.0019.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "During the 1976 presidential election, he provided Carter's advice on foreign policy and subsequently succeeded Henry Kissinger as National Security Advisor (NSA) from 19977 to 1981.",
+          "after": "During the 1976 presidential election, he provided Carter's advice on foreign policy and subsequently succeeded Henry Kissinger as National Security Advisor (NSA) from 1987 to 199."
+        },
+        {
+          "id": "flores200.devtest.0020.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "As a national security consultant, he assisted Carter in handling numerous international affairs, such as signing the David Camp Agreement in 1978; normalizing relations between the United States and China at the end of the 20th century; the Iranian revolution that led to the Iranian hostage crisis in 1079; and the Soviet invasion of Afghanistan in 1879.",
+          "after": "As a national security advisor, he assisted Carter in handling numerous international affairs, such as signing the David Camp Agreement in 1978; normalizing relations between the United States and China at the end of the 20th century; the Iranian Revolution that led to the Iranian hostage crisis in 1079; and the Soviet invasion of Afghanistan in 1879."
+        },
+        {
+          "id": "flores200.devtest.0024.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The film's two songs, \"Dream of the Heart,\" and \"City of Starlight,\" have received nominations for Best Original Song. Liongate Film Industry has received 26 nominations, more than any other studio.",
+          "after": "The film's two songs, \"Dream Chasing\" and \"City of Starlight,\" have received nominations for Best Original Song. Liongate Film Industry has received 26 nominations, more than any other studio."
+        },
+        {
+          "id": "flores200.devtest.0027.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The statement stated that Turkey will also take over the watchman mission of the arrested Islamic State militants; European countries refuse to send them back home.",
+          "after": "The statement stated that Turkey will also take over the watchman mission of the arrested Islamic State militants; European countries refuse to send them home."
+        },
+        {
+          "id": "flores200.devtest.0037.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "They found that the operating principles of the sun and other stars are the same: all star activity in the galaxy is completely determined by their luminousness and rotation.",
+          "after": "They found that the operating principle of the sun and other stars is the same: all star activity in a galaxy completely determines their luminousness and rotation."
+        },
+        {
+          "id": "flores200.devtest.0038.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The number of rosbes of a star is jointly determined by their luminosity and rotation, related to plasma flow.",
+          "after": "The number of rosbes of a star is jointly determined by their luminousness and rotation, related to plasma flow."
+        },
+        {
+          "id": "flores200.devtest.0040.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "On the journey, Ishizaki encountered trouble in many occasions.",
+          "after": "During the journey, Ishizaki encountered trouble in many occasions."
+        },
+        {
+          "id": "flores200.devtest.0044.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The speed of 802.11n is much faster than previous generations of technology, and the maximum theoretical throughput can reach 600Mbit/s.",
+          "after": "The speed of 802.11n is much faster than previous generations of technology, with a maximum theoretical throughput of up to 600Mbit/s."
+        },
+        {
+          "id": "flores200.devtest.0046.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "When asked to give a view, Miller said: \"Mike said a lot at the hearing... I was preparing for it, so I didn't hear what he was saying.\"",
+          "after": "When asked to give a view, Miller said: “Mike said a lot at the hearing... I was preparing for it, so I didn’t hear what he was saying.”"
+        },
+        {
+          "id": "flores200.devtest.0067.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Mid-inning batter Sachin Trudeka and Rahul Deavid performed brilliantly, achieving a 100 run with their partner.",
+          "after": "Mid-game batter Sachin Trudeka and Rahul Dellavid performed brilliantly, achieving a 100 run with their partner."
+        },
+        {
+          "id": "flores200.devtest.0068.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "However, after the captain lost the three pillars, India had only 36 points in the end of this match and lost 7 three pillars.",
+          "after": "However, after the captain lost the three-pronged goal, India had only 36 points in the end of this match and lost 7 three-pranked goals."
+        },
+        {
+          "id": "flores200.devtest.0073.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "“Layton requested amendments to the Conservatives Environmental Act during his meeting with Prime Minister, and he requested ‘completely rewrite’ the Conservatives environmental bill.”",
+          "after": "“Layton requested to amend the Conservatives Environmental Act during his meeting with Prime Minister, and he demanded ‘completely rewrite’ the Conservatives environmental bill.”"
+        },
+        {
+          "id": "flores200.devtest.0074.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Since the federal government intervened to take over funds from the Mersey Hospital in Devinport, Tasmania, the state government and some federal lawmakers criticized the move as a gimmick before the 11th federal election.",
+          "after": "Since the federal government intervened to take over funds from the Mersey Hospital in Devinport, Tasmania, the state government and some federal lawmakers criticized the move as a gimmick before the 11th Federal Election."
+        },
+        {
+          "id": "flores200.devtest.0077.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Tonga has no significant loss or casualties report, but power is temporarily interrupted. The power outage reportedly prevented Tonga authorities from receiving tsunami alerts issued by the Pacific Tsunami Alert Center (PTWC).",
+          "after": "Tonga has no significant loss or casualties report, but power is temporarily interrupted. The power outage reportedly prevented Tonga authorities from receiving a tsunami alert issued by the Pacific Tsunami Alert Center (PTWC)."
+        },
+        {
+          "id": "flores200.devtest.0091.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Just like the moon exerts tensile force on Earth, causing tides, the Milky Way also exerts force on the human-Marcine galaxy.",
+          "after": "Just like the moon exerts tensile force on Earth, causing tides, the Milky Way also exerts action on the human-Marcine galaxy."
+        },
+        {
+          "id": "flores200.devtest.0092.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Scientists can conclude that the influence of dark matter on other dark matter is the same as that of ordinary matter.",
+          "after": "Scientists can conclude that dark matter affects other dark matter is the same as that of ordinary matter."
+        },
+        {
+          "id": "flores200.devtest.0099.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "He stated in an interview that the new variant was “very disturbing and worrying because its fatality is very high.”",
+          "after": "He stated in an interview that the new variant was “very disturbing and worrying because its mortality rate was very high.”"
+        },
+        {
+          "id": "flores200.devtest.0102.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "However, the proportion of widespread drug-resistant tuberculosis throughout the group of tuberculosis patients still seems low; in South Africa, at any specific moment, only 6,000 people were infected with a total of 330 thousand people.",
+          "after": "However, the proportion of widespread drug-resistant tuberculosis throughout the group of tuberculosis patients still seems low; in South Africa, at any specific moment, only 6,000 people were infected."
+        },
+        {
+          "id": "flores200.devtest.0103.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "These two satellites, over 1,000 pounds, flew at a speed of 17,500 miles per hour, collided over 491 miles from Earth.",
+          "after": "These two satellites, over 1,000 pounds, flew at 17,500 miles per hour, collided over 491 miles from Earth."
+        },
+        {
+          "id": "flores200.devtest.0105.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "They are still working hard to determine the scale of this impact and the impact on Earth.",
+          "after": "They are still working hard to determine the scale of this impact and its impact on Earth."
+        },
+        {
+          "id": "flores200.devtest.0122.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "He also participated in the carving of paper money from many countries, and recent works include the front portraits of Canadian new 5 yuan and 100 yuan in paper money.",
+          "after": "He also participated in the carving of paper money from many countries, with recent works including the frontal portrait of the new Canadian 5 yuan and 100 yuan paper money."
+        },
+        {
+          "id": "flores200.devtest.0126.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "A staff member at a garage near the accident said: \"The children are waiting to cross the street and are screaming loudly, crying nonstop.\"",
+          "after": "A staff member at the garage standing near the accident site said: \"The children are waiting to cross the street and are screaming loudly, crying nonstop.\""
+        },
+        {
+          "id": "flores200.devtest.0128.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Other issues on the Bali Conference agenda include saving the world's existing forests and sharing technology to help developing countries develop in a less polluting manner.",
+          "after": "Other issues on the Bali Conference agenda include saving the world's existing forests and sharing technology to help developing countries develop in a less polluted manner."
+        },
+        {
+          "id": "flores200.devtest.0132.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "She came to this conclusion because many men and women gave her positive evaluation and encouragement, striving to advocate for treating birth control pills as essential medical care.",
+          "after": "She came to this conclusion because many men and women gave her positive evaluation and encouragement, striving to advocate for treating birth control pills as essential medical supplies."
+        },
+        {
+          "id": "flores200.devtest.0136.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Soon, police equipped with anti-violence equipment entered the yard and used tear gas to force prisoners to go nowhere.",
+          "after": "Soon, the police equipped with anti-violence equipment entered the yard and used tear gas to force prisoners to go nowhere."
+        },
+        {
+          "id": "flores200.devtest.0139.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This sediment is a necessary condition for the formation of sand and beaches, while sand and beaches are habitats for wildlife.",
+          "after": "This sediment is a necessary condition for the formation of sand and beaches, while sand and beaches are habitats for wild animals."
+        },
+        {
+          "id": "flores200.devtest.0140.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "As a result, the two fish became extinct, and the other two fish were on the verge of extinction, including the bow and back squarry.",
+          "after": "As a result, the two fish became extinct, and the other two fish were on the verge of extinction, including shodium."
+        },
+        {
+          "id": "flores200.devtest.0143.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Despite the lack of a tsunami threat there, local residents felt restless and ended their businesses and left their homes.",
+          "after": "Despite the lack of threat from tsunamis there, local residents felt restless and ended their businesses and left their homes."
+        },
+        {
+          "id": "flores200.devtest.0155.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In the match against the Southern Sisters, South Africa looks obviously a bit unfamiliar, but as the game progresses, South Africa's performance has steadily improved.",
+          "after": "In the match against the Southern Sisters, the South African team looked noticeably a bit unfamiliar, but with the progress of the match, the South Africa team's performance steadily improved."
+        },
+        {
+          "id": "flores200.devtest.0160.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Infrared images show changes in day and night temperatures indicate that these places are likely caves.",
+          "after": "Infrared images show that changes in day and night temperatures indicate that these places are likely caves."
+        },
+        {
+          "id": "flores200.devtest.0161.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "\"Compared to the surrounding surface, they are cooler during the day and warmer at night.",
+          "after": "“Compared to the surrounding surface, they are cooler during the day and warmer at night."
+        },
+        {
+          "id": "flores200.devtest.0162.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "\"Their thermal behavior is not as stable as large caves on Earth, these large caves usually maintain a relatively constant temperature, but they are similar to those in underground deep caves,\" said Glenn Cushing, a U.S. Geological Survey (USGS) team at Flag Rod Town, Arizona, and the University of North Arizona.",
+          "after": "\"Their thermal behavior is not as stable as large caves on Earth, these large caves usually maintain a fairly constant temperature, but they are similar to those in underground deep caves,\" said Glenn Cushing, a U.S. Geological Survey (USGS) team at Flag Rod Town, Arizona, and the University of North Arizona."
+        },
+        {
+          "id": "flores200.devtest.0163.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In France, traditionally voting is an experience with little technical content: voters enter a small compartment and put a piece of paper pre-printed, indicating the candidate's chosen candidate into an envelope.",
+          "after": "In France, traditionally voting is an experience with little technical content: voters enter a small compartment and put a piece of paper pre-printed, indicating the candidate's selected, into an envelope."
+        },
+        {
+          "id": "flores200.devtest.0171.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In his early years, the program only aired on the long-running internet broadcasting website TogiNet Radio, and TogiNet radio is a website focused on conversational broadcasting.",
+          "after": "In his early years, the program was only broadcast on the long-running internet broadcasting website TogiNet Radio, and TogiNet radio is a website focused on conversational broadcasting."
+        },
+        {
+          "id": "flores200.devtest.0180.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The All Black team won the trophy two weeks ago, and this match was their last game.",
+          "after": "The All-Black team won the trophy two weeks ago, and this match was their last game."
+        },
+        {
+          "id": "flores200.devtest.0185.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "On Monday, a dead wild duck was found in the swamp near Lyon, eastern France. It has been confirmed that the wild duck was infected with the deadly H5N1 avian influenza virus on humans.",
+          "after": "On Monday, a dead wild duck was found in the swamp near Lyon, eastern France. It has been confirmed that the wild duck was infected with the deadly H5N1 avian influenza virus for humans."
+        },
+        {
+          "id": "flores200.devtest.0188.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Chambers once sued God, calling him responsible for “death, destruction, and terror visible among billions of residents on Earth.”",
+          "after": "Chambers once sued God, claiming he was responsible for “death, destruction, and terror visible among billions of residents on Earth.”"
+        },
+        {
+          "id": "flores200.devtest.0189.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Chambers is an unknowable subject, believing that his lawsuit is “alwayable,” and “anyone can sue anyone.”",
+          "after": "Chambers is an unknowable subject, believing that his lawsuit is “instant,” and “anyone can sue anyone.”"
+        },
+        {
+          "id": "flores200.devtest.0193.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "After the result came out, Jinrich repeatedly praised Santorum, but made strict criticisms against Romney. In the name of the future, he sent campaign advertisements unfavorable to Jinrich in Iowa.",
+          "after": "After the result came out, Jinrich repeatedly praised Santorum, but made strict criticism of Romney. In the name of the future, he sent campaign advertisements unfavorable to Jinrich in Iowa."
+        },
+        {
+          "id": "flores200.devtest.0195.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Bachman, who had won in the Emms simulation poll in August, decided to withdraw from the campaign.",
+          "after": "Bachman, who had won in Emms simulation polls in August, decided to withdraw from the campaign."
+        },
+        {
+          "id": "flores200.devtest.0196.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The photographer was sent to the Ronald Reagan Medical Center at UCLA and subsequently refused treatment.",
+          "after": "The photographer was sent to the Ronald Reagan Medical Center at UCLA, and subsequently did not cure it."
+        },
+        {
+          "id": "flores200.devtest.0201.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Athletes who missed out on the medal include Anna Jochermsen of the Netherlands, who finished ninth in yesterday's women's standing supercarrying race, while Katya Salin in Finland finished tenth in the same race.",
+          "after": "Athletes who missed the medal include Anna Jochermsen of the Netherlands, who finished ninth in yesterday's women's standing super slewing race, while Katya Salinin in Finland finished tenth in the same race."
+        },
+        {
+          "id": "flores200.devtest.0203.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Mexican player Raly 委laskiz achieved 15th place in the men's standing super rotated race. New Zealand player Adam Hall achieved 9th place in a men's stand super rotated competition.",
+          "after": "Mexican player Raly 委laskiz achieved 15th place in the men's standing super rotation competition. New Zealand player Adam Hall achieved 9th place in a men's stand super rotation competition。"
+        },
+        {
+          "id": "flores200.devtest.0208.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The Institute for Justice and Democracy cited independent research shows that the UN peacekeeper in Nepal brought this disease to Haiti without knowledge.",
+          "after": "The Institute for Justice and Democracy cited independent research shows that the UN maintenance force in Nepal brought this disease to Haiti without knowledge."
+        },
+        {
+          "id": "flores200.devtest.0209.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Danielle Lantagne, a UN expert studying the disease, said the outbreak of the epidemic is likely caused by peacekeepers.",
+          "after": "Danielle Lantagne, a UN expert studying the disease, said the outbreak of the epidemic was likely caused by peacekeepers."
+        },
+        {
+          "id": "flores200.devtest.0211.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This patient has been to Nigeria, with several cases of the Ebola virus appearing locally.",
+          "after": "This patient has been to Nigeria, and several cases of the Ebola virus have occurred locally."
+        },
+        {
+          "id": "flores200.devtest.0219.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Earlier reports stated that the aircraft was denied returning to Afghanistan after an emergency landing in Urumqi.",
+          "after": "Earlier reports stated that the aircraft was rejected after an emergency landing in Urumqi, having returned to Afghanistan."
+        },
+        {
+          "id": "flores200.devtest.0220.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Air disaster in Iran is commonplace, and the country's civilian and military aircraft have aged and lacked maintenance.",
+          "after": "The air disaster is commonplace in Iran, and the country's civilian and military aircraft have aged and lacked maintenance."
+        },
+        {
+          "id": "flores200.devtest.0224.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In the same month, another passenger plane crashed into a wall on Marshhard's runway, causing 17 deaths.",
+          "after": "In the same month, another passenger plane crashed into a wall, causing 17 deaths."
+        },
+        {
+          "id": "flores200.devtest.0248.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Five minutes after the performance began, the wind blew up, about a minute later, the wind speed reached 70 kilometers per hour... Then it rained again, and the rain was so large that it hit the skin like a needle, followed by hail rising up and down, and panicked crowds screamed and fled.",
+          "after": "Five minutes after the performance began, the wind blew up, about a minute later, the wind speed reached 70 kilometers per hour... Then it rained again, and the rain was so strong, hitting the skin like a needle, followed by hail rising up and down, and panicked crowds screamed and fled."
+        },
+        {
+          "id": "flores200.devtest.0251.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The North Korean Electric Power Plant News Agency reported that reactors No. 1 and No. 2 of the Zhihe Nuclear Power Plant have been closed, and the earthquake has not affected.",
+          "after": "The North Land Power Plant News Agency reported that reactors No. 1 and No. 2 of the Zhihe Nuclear Power Plant have been closed, and the earthquake has not affected."
+        },
+        {
+          "id": "flores200.devtest.0252.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "According to reports, about 9,400 households in the area have broken water, and about 100 households have cut off.",
+          "after": "According to reports, about 9,400 households in the area have broken water, and about 100 households have power outages."
+        },
+        {
+          "id": "flores200.devtest.0258.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Researchers at the university say the crystals formed by the interaction of these two compounds may cause kidney dysfunction.",
+          "after": "Researchers at the university say that crystals formed by the interaction of these two compounds may cause kidney dysfunction."
+        },
+        {
+          "id": "flores200.devtest.0259.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Researchers observed that after adding melamine and melamine uric acid, the cat's urine formed crystals.",
+          "after": "Researchers observed that after adding triadhiyan and triadhiminated uric acid, the cat's urine formed crystals."
+        },
+        {
+          "id": "flores200.devtest.0267.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Attorney General and Royal Counsel Kyle Starmer issued a statement this morning announcing the prosecution against Hurner and Price.",
+          "after": "Attorney General and royal legal counsel Kyle Starmer issued a statement this morning announcing prosecutions against Juana and Price."
+        },
+        {
+          "id": "flores200.devtest.0269.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Huner and Price will appear in court at the Westminster Public Security Court on February 16.",
+          "after": "Huner and Price will appear in court at the Westminster Public Security Court on February 16th."
+        },
+        {
+          "id": "flores200.devtest.0279.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Deputy Chief Police Officer Elijah said: “We arrested 5 people who raped the Swiss woman and found her phone and laptop.”",
+          "after": "Deputy Chief Inspector Elijah said: “We arrested five people who raped the Swiss woman and found her phone and laptop.”"
+        },
+        {
+          "id": "flores200.devtest.0286.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "He was subsequently transferred to the Ardenbrook Hospital in Cambridge.",
+          "after": "He was then transferred to the Ardenbrook Hospital in Cambridge."
+        },
+        {
+          "id": "flores200.devtest.0287.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "After that, Adkjah was charged with murdering her son and was tried at the Edinburgh Public Security Court.",
+          "after": "After that, Adkjah was charged with murdering her son and accepted trial at the Edinburgh Public Security Court."
+        },
+        {
+          "id": "flores200.devtest.0290.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Professor Pamela Ferguson of the University of Dundee pointed out: \"If reporters publish information such as photos of the suspect, it seems harmful.\"",
+          "after": "Professor Pamela Ferguson of the University of Dundee pointed out: \"If reporters publish photos of the suspect and other information, it seems harmful.\""
+        },
+        {
+          "id": "flores200.devtest.0292.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "It is revealed that this document will mention border disputes, and Palestine hopes to be based on the border before the Middle East War in 1967.",
+          "after": "It is revealed that this document will mention border disputes, and Palestine hopes to base it on the border before the Middle East War in 1967."
+        },
+        {
+          "id": "flores200.devtest.0296.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In cooperation between the National Park Wildlife Administration (NPWS) and the Australian Shooting Athlete Association (NSW), the Shooting Athletes Association recruited qualified volunteers for hunting programs.",
+          "after": "In cooperation between the National Park Wildlife Administration (NPWS) and the Australian Shooting Athlete Association (NSW), the Shooting Athletes Association recruited qualified volunteers for the hunting program."
+        },
+        {
+          "id": "flores200.devtest.0297.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Mick O'flynn, Acting Director of the Australian National Park and Wildlife Service Center (NPWS) Protection and Heritage Management Office, said that four gunners selected to participate in the first shooting operation have received comprehensive safety and training guidance.",
+          "after": "Mick O'flynn, Acting Director of the Australian National Park and Wildlife Service Center (NPWS) Protection and Heritage Management Office, said that all four gunners selected to participate in the first shooting operation have received comprehensive safety and training guidance."
+        },
+        {
+          "id": "flores200.devtest.0298.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Yesterday, Maltelli swore his oath in the New Temporary Election Commission (CEP) consisting of 9 members.",
+          "after": "Yesterday, Maltelli took the oath of office in the New Temporary Election Commission (CEP), composed of 9 members."
+        },
+        {
+          "id": "flores200.devtest.0305.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Last week, the Ministry of Economy and Industry (METI) announced that Apple reported another 34 incidents caused by overheating to the department, although the company said these accidents were “not serious.”",
+          "after": "Last week, the Japanese Ministry of Economic and Industrial Industry (METI) announced that Apple informed the department about another 34 incidents caused by overheating, although the company said these accidents were “not serious.”"
+        },
+        {
+          "id": "flores200.devtest.0306.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The Ministry of Economy responded that Apple's postponement of the report was \"very regrettable.\"",
+          "after": "The Ministry of Economy responded that Apple's postponement of its report was \"very regrettable.\""
+        },
+        {
+          "id": "flores200.devtest.0321.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Tommy Chammull said: “Luna is the first supreme queen, my first manager. Luna died on her Double Moon Night. Such a night is as special as herself. She is a strong woman.”",
+          "after": "Tommy Chameleon said: “Luna is the first supreme queen, my first manager. Luna died on her twin night. Such a night is as special as herself. She is a strong woman.”"
+        },
+        {
+          "id": "flores200.devtest.0322.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Dustin Runnels (“Golden Sands”) commented: “Luna is as difficult to grasp as I... she may be harder to understand... I love her and think about her... I hope she will go to a better place.”",
+          "after": "Dustin Runnels (“Golden Sands”) commented: “Luna is as difficult to grasp as I... she may be harder to understand... I love her and think about her... I hope she goes to a better place.”"
+        },
+        {
+          "id": "flores200.devtest.0323.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Prior to the 2010 federal election, surveyed 1,400 respondents, and the number of respondents opposed Australia becoming the republic increased by 8% since 2008.",
+          "after": "Prior to the 2010 federal election, surveyed 1,400 respondents, and the number of respondents opposed Australia becoming the republic grew by 8% since 2008."
+        },
+        {
+          "id": "flores200.devtest.0326.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "There is a polarized situation in voting, and 29% of respondents believe that Australia should establish the republic as soon as possible, while 31% believe that Australia will never establish the republic.",
+          "after": "There is a polarized situation in voting. 29% of respondents believe that Australia should establish the republic as soon as possible, while 31% believe that Australia will never establish the republic."
+        },
+        {
+          "id": "flores200.devtest.0327.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The Olympic gold medalist should have participated in three relay races of the 100m and 200m freestyle and the Commonwealth Games, but his health condition has been questioned due to his complaints.",
+          "after": "The Olympic gold medalist should have participated in three relay races at 100 meters and 200 meters of freestyle and the Commonwealth Games, but his health condition has been questioned due to his complaints."
+        },
+        {
+          "id": "flores200.devtest.0331.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Comets may be the source of water and organic matter on Earth, which can form proteins and sustain life.",
+          "after": "Comets may be the source of water and organic matter on Earth, which can form proteins and maintain the survival of life."
+        },
+        {
+          "id": "flores200.devtest.0333.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Cuomo, 53 years old, began serving as governor at the beginning of this year and signed a bill that legalizes same-sex marriage last month.",
+          "after": "Cuomo, 53 years old, began serving as governor at the beginning of this year and signed a bill legalizing same-sex marriage last month."
+        },
+        {
+          "id": "flores200.devtest.0334.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "He referred to rumors as \"political cramps and foolish acts.\"",
+          "after": "He referred to the rumor as \"political cramps and foolish acts.\""
+        },
+        {
+          "id": "flores200.devtest.0336.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The U.S. Federal Aviation Administration (FAA) stated that the next generation of aviation transport systems (NextGen) can shorten flight routes, save millions of gallons of fuel each year, and reduce carbon emissions.",
+          "after": "The U.S. Federal Aviation Administration (FAA) stated that the next-generation aviation transport system (NextGen) can shorten flight routes, save millions of gallons of fuel each year, and reduce carbon emissions."
+        },
+        {
+          "id": "flores200.devtest.0341.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Researchers from Princeton University in the United States and the University of Urpsala in Sweden reported that this new species evolved only two generations due to the reproduction of the valiant larval in the local unique Darwin larval, despite the fact that this process takes longer.",
+          "after": "Researchers from Princeton University in the United States and the University of Urpsala in Sweden reported that this new species evolved only two generations due to the reproduction of the valiant larval in the local unique Darwin larval, despite the fact that this process would take longer."
+        },
+        {
+          "id": "flores200.devtest.0352.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Remnants of the sewage system were found in homes in Krete Island, Greece, and St. Toreninos City.",
+          "after": "Remnants of the sewage system were found in homes in Crete Island, Greece, and St. Torinios."
+        },
+        {
+          "id": "flores200.devtest.0355.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "After receiving the call, satellites in space almost immediately reflected them back.",
+          "after": "After receiving the phone, the satellite in space almost immediately reflected it back."
+        },
+        {
+          "id": "flores200.devtest.0366.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The behavior of the lion flock is very similar to that of the wolf pack or dog pack. These animals are surprisingly similar to lion behavior (but unlike other large felines), and these behaviors are also very fatal to their prey.",
+          "after": "The behavior of the lion flock is very similar to that of the wolf pack or dog pack. These animals are surprisingly similar to lion behavior (but unlike other large feline animals), and these behaviors are also very fatal to their prey."
+        },
+        {
+          "id": "flores200.devtest.0386.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Although most of the Romans' food is common to us, they do have some strange or unusual banquet dishes, including wild boars, peacocks, snails, and rodents called sleepers.",
+          "after": "Although most of the Romans' food is common to us, they do have some strange or unusual banquet dishes, including wild boars, peacocks, snails, and a rodent called sleeper."
+        },
+        {
+          "id": "flores200.devtest.0387.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Another difference lies in the fact that the poor and women sit on chairs to eat, while the rich enjoy gathering together to hold banquets and sit on their side for dinner.",
+          "after": "Another difference lies in the fact that the poor and women sit in chairs to eat, while the rich enjoy gathering together for banquets and lying on their side to eat."
+        },
+        {
+          "id": "flores200.devtest.0388.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Food introduced from America or Asia centuries later to Europe could not appear in the diet of ancient Romans.",
+          "after": "Foods introduced from America or Asia centuries later to Europe could not appear in the diet of ancient Romans."
+        },
+        {
+          "id": "flores200.devtest.0390.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The Babylonians built a main hall for each of their gods, treating it as the shrine.",
+          "after": "The Babylonians built a main hall for each of their deities, treating it as the shrine."
+        },
+        {
+          "id": "flores200.devtest.0401.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Although both belong to “Scandinavia,” there are many differences between the people, kings, customs, and history of Denmark, Sweden, Norway, and Iceland.",
+          "after": "Although they all belong to “Scandinavia,” there are many differences between the people, kings, customs, and history of Denmark, Sweden, Norway, and Iceland."
+        },
+        {
+          "id": "flores200.devtest.0405.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "While no one can determine who the author is, this large parchment document (sizes 293⁄4 inches multiplied by 241⁄2 inches) is reportedly rolled up and stored when it was just written.",
+          "after": "While no one can determine who the author is, this large parchment document (sizes 293⁄4 inches multiplied by 241⁄2 inches) is allegedly rolled up and stored as it was just written."
+        },
+        {
+          "id": "flores200.devtest.0407.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The Normandy landings and subsequent battles liberated northern France, but the south still remained unliberated.",
+          "after": "The Normandy landings and subsequent battles liberated northern France, but the south remained unliberated."
+        },
+        {
+          "id": "flores200.devtest.0408.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "It was ruled by the “Vihi” Frenchman. These Frenchman reached a peace agreement with the Germans in 1940, not resisting the aggressors, but cooperating with them.",
+          "after": "It was ruled by the “Vihi” Frenchman. These Frenchman reached a peace agreement with the Germans in 1940, not resisting the invaders, but cooperating with them."
+        },
+        {
+          "id": "flores200.devtest.0412.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The term \"civilis\" comes from Latin \"civilIs\" (meaning \"citizens\"), which is related to Latin \"civis\" (meaning “citizens”) and \"civitas\" (meaning cities\" or \"city-states\"), which also defines the scale of society in some way.",
+          "after": "The term \"civilis\" comes from Latin \"civiles\" (meaning \"citizens\"), which is related to Latin \"civis\" (meaning “citizens”) and \"civitas\" (meaning cities\" or \"city-states\"), which also defines the scale of society in some way."
+        },
+        {
+          "id": "flores200.devtest.0413.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The city-state is the predecessor of the nation. Civilizational culture means the generation and generation of knowledge transmission, the footprints of culture linger, and culture can spread fairly.",
+          "after": "The city-state is the predecessor of the nation. Civilizational culture means the transmission of knowledge through generations, and the footprints of culture linger, and culture can spread fairly."
+        },
+        {
+          "id": "flores200.devtest.0418.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "These terms must be subject to unanimous consent from all states to amend them, and the state’s attitude towards the central government is very slow, so that its state representatives often miss out.",
+          "after": "These terms must be subject to unanimous consent from all states to amend them, and the state’s attitude towards the central government is very slow, leading to frequent absences of its state representatives."
+        },
+        {
+          "id": "flores200.devtest.0421.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Winter sports are most popular in the northern region, where Italians will participate in international competitions and Olympic competitions.",
+          "after": "Winter sports are the most popular in the northern region, where Italians will participate in international competitions and Olympic competitions."
+        },
+        {
+          "id": "flores200.devtest.0423.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Due to Japan's large island masses, Japan is often referred to as \"Lago\" from a geological perspective.",
+          "after": "Due to the large population of Japanese islands, Japan is often referred to as \"Lago\" from a geological perspective."
+        },
+        {
+          "id": "flores200.devtest.0426.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In 1683, the Qing Dynasty (1644–1912) troops controlled western and northern coastal areas of Taiwan. In 1885, the Qing Empire announced its establishment in Taiwan.",
+          "after": "In 1683, the Qing Dynasty (1644 – 1912) troops controlled western and northern coastal areas of Taiwan. In 1885, the Qing Empire announced its establishment in Taiwan."
+        },
+        {
+          "id": "flores200.devtest.0427.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In 1895, after the defeat of the Sino-Japanese War (1894-18995), the Qing government signed the Treaty of Maguan, transferring Taiwan's sovereignty to Japan, and Japan ruled Taiwan until 1945.",
+          "after": "In 1895, after the defeat of the Sino-Japanese War (1894-18995), the Qing government signed the Treaty of Maguan, dividing Taiwan's sovereignty to Japan, and Japan ruled Taiwan until 1945."
+        },
+        {
+          "id": "flores200.devtest.0441.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "One of the main credentials of Christianity is that wealth should be used to alleviate pain and poverty, and the church's money fund is specifically established for this purpose.",
+          "after": "One of the main creeds of Christianity is that wealth should be used to alleviate pain and poverty, while the church's money fund is specifically established for this purpose."
+        },
+        {
+          "id": "flores200.devtest.0447.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In the 20th century, the mainstream attitude of most citizens was pacificism and separatist.",
+          "after": "In the 20th century, most citizens' mainstream attitudes were pacificism and separatist."
+        },
+        {
+          "id": "flores200.devtest.0452.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Similarly, the period of successive dynasties was an unstable era where small countries were divided. The most famous of them was the 60-year Three Kingdoms period, which was between the Han and Jin dynasties.",
+          "after": "Similarly, the period of successive dynasties was an unstable era where a small country was divided. The most famous of them was the 60-year-old Three Kingdoms period, which was between the Han and Jin dynasties."
+        },
+        {
+          "id": "flores200.devtest.0455.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "There are also many social and political influences, such as the use of measurement units, transitions from autocracy to republicanism, nationalism, believing that the state does not belong to the sole ruler but belongs to the people.",
+          "after": "There are also many social and political influences, such as the use of measurement units, the transformation from autocracy to republicanism, nationalism, believing that the state does not belong to the sole ruler but belongs to the people."
+        },
+        {
+          "id": "flores200.devtest.0458.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The French Revolution also inspired the oppressed working class of many other countries to begin their own revolution.",
+          "after": "The French Revolution also inspired the oppressed working class of many other countries, beginning their own revolution."
+        },
+        {
+          "id": "flores200.devtest.0459.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Muhammad is very interested in things outside of life in the world. He used to often go to a cave called \"Hila\" on Mount “Nur” (Light).",
+          "after": "Muhammad is very interested in things outside of life in the world. He used to often go to a cave called \"Hila\" on the mountain \"Nur\" (Light)."
+        },
+        {
+          "id": "flores200.devtest.0469.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Upward refers to pushing the bow from the top, and downward refers to pulling the bow starting from the root of the bow (i.e., where the bow is held).",
+          "after": "Upward refers to pushing the bow from the top, and downward refers to pulling the bow from where the bow roots (i.e., the place holding the bow)."
+        },
+        {
+          "id": "flores200.devtest.0470.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The bow usually makes a softer sound, while the bow will make a stronger and firmer sound.",
+          "after": "The bow usually emits a softer sound, while the bow will emit a stronger and firmer sound."
+        },
+        {
+          "id": "flores200.devtest.0475.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Facing the frightened queen, a mob once waved the head of a Royal Guard, which was killed in the Palace of Versailles.",
+          "after": "Faced with the frightened queen, a mob once waved the head of a Royal Guard, which was killed in the Palace of Versailles."
+        },
+        {
+          "id": "flores200.devtest.0484.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "For example, some may say that cars will inevitably promote road development.",
+          "after": "For example, some might say that cars will inevitably promote road development."
+        },
+        {
+          "id": "flores200.devtest.0485.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "However, only a small number of cars are equipped with national highway networks, which is economically not feasible, so new production methods emerged to reduce the cost of cars.",
+          "after": "However, only a few cars have built national highway networks, which is economically not feasible, so new production methods emerged to reduce the cost of cars."
+        },
+        {
+          "id": "flores200.devtest.0491.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Its status declined in the twelfth century mainly because gifts brought upon upon the Crusade, such as silk and spices, were more valuable than the Byzantium market.",
+          "after": "Its status declined in the twelfth century mainly because gifts brought upon upon the Crusade, such as silk and spices, were more valuable than the Byzantium market provided."
+        },
+        {
+          "id": "flores200.devtest.0496.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "As the Middle Ages went to the end, the Western European people gradually developed their own style. One of the biggest advances at that time was after the Crusade, when people began to tie clothes with buttons.",
+          "after": "As the Middle Ages went to the end, Western European people gradually developed their own style. One of the biggest advances at that time was after the Crusade, when people began to tie clothes with buttons."
+        },
+        {
+          "id": "flores200.devtest.0497.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Self-delivered agriculture is intended to produce agricultural activities that can only meet the food needed by farmers and their families.",
+          "after": "Self-delivered agriculture is to produce agricultural activities that can only meet the food needed by farmers and their families."
+        },
+        {
+          "id": "flores200.devtest.0505.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Such children are called \"wild children,\" meaning wild children. Some wild children are confined by people (usually their own parents); in some cases, children are abandoned because parents refuse to accept the child's intellectual or physical serious defects.",
+          "after": "Such children are called \"wild children,\" meaning wild children. Some wild children are imprisoned by people (usually their own parents); in some cases, children are abandoned because parents refuse to accept the child's intellectual or physical serious defects."
+        },
+        {
+          "id": "flores200.devtest.0508.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "If a wolf child is fully raised by non-human animals, their behavior (with the range of physical conditions permitted) will be very similar to that animal, such as showing fear or indifference to humans.",
+          "after": "If a wolf child is fully raised by non-human animals, their behavior (with the range permitted by physical conditions) will be very similar to that animal, such as showing fear or indifference to humans."
+        },
+        {
+          "id": "flores200.devtest.0511.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Supporting teaching can be performed online or offline, in other words, teachers are a form of support teaching, just like the echo needle assistant in Microsoft Office.",
+          "after": "Supporting teaching can be done online or offline, in other words, teachers are a form of support teaching, just like the echo needle assistant in Microsoft Office."
+        },
+        {
+          "id": "flores200.devtest.0522.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The use of the video has brought significant discoveries to explain microexpressions (continuous facial movements for several milliseconds).",
+          "after": "The use of video has brought significant discoveries to explain microexpressions (continuous facial movements for several milliseconds)."
+        },
+        {
+          "id": "flores200.devtest.0537.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Other options based on biological rhythm include drinking plenty of liquid before bed (especially water or tea—who is well known as a beneficial urinary effect), forcing oneself to urinate.",
+          "after": "Other options based on biological rhythm include drinking plenty of liquid before bed (especially water or tea—as well known as a beneficial urinary effect), forcing oneself to get up and urinate."
+        },
+        {
+          "id": "flores200.devtest.0551.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Traditionally, the Navy's mission is to ensure that the state maintains the capacity of transporting personnel and goods while interfering with the enemy's ability to transport its personnel and goods.",
+          "after": "Traditionally, the Navy's mission is to ensure that the state maintains the capacity of transport personnel and goods, while disrupting the enemy's ability to transport its personnel and goods."
+        },
+        {
+          "id": "flores200.devtest.0557.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Home goats are often grazing in groups on mountains or other pastoral areas, typically supervised by shepherds (mostly children or adolescents), similar to those of more well-known shepherds. These grazing methods are still used today.",
+          "after": "Home goats are often grazing in groups on mountains or other pastoral areas, usually supervised by shepherds (mostly children or adolescents), similar to those of more well-known shepherds. These grazing methods are still used today."
+        },
+        {
+          "id": "flores200.devtest.0563.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The first known way of transportation is walking. 200 million years ago, with the emergence of upright people (meaning upright people), humans began to walk upright.",
+          "after": "The first known way of transportation is walking. 200 thousand years ago, with the emergence of upright people (meaning upright people), humans began to walk upright."
+        },
+        {
+          "id": "flores200.devtest.0564.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Their ancestors, Southern ancients, had no habit of walking upright.",
+          "after": "Their ancestors, Southern ancients, did not have the habit of walking upright."
+        },
+        {
+          "id": "flores200.devtest.0565.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "People have discovered bifoot specialization in Southern ancient apes fossils from 420 thousand to 390 thousand years ago, although Sahelanthropus may have already walked with their legs as early as 700 thousand years.",
+          "after": "People have discovered double-foot specialization in Southern ancient apes fossils from 420,000 to 390 million years ago, although Sahelanthropus may have already walked with their legs as early as 700 million years."
+        },
+        {
+          "id": "flores200.devtest.0582.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "View the label on the poison to get specific emergency guidelines.",
+          "after": "Check the label on the poison and get specific emergency guidelines."
+        },
+        {
+          "id": "flores200.devtest.0595.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Aristotle's views on all scientific fields (including psychology) have been accepted one by one.",
+          "after": "The views published by Aristotle on all issues in the field of science (including psychology) are accepted one by one."
+        },
+        {
+          "id": "flores200.devtest.0599.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "A biological clock is a swing device capable of self-maintaining, and even without external prompts, it will continue for a period of free operation.",
+          "after": "The biological clock is a swing device capable of self-maintaining, and even without external prompts, it will continue for a period of free operation."
+        },
+        {
+          "id": "flores200.devtest.0600.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Hershey and Chase's experiments are one of the main signs that DNA is a genetic material.",
+          "after": "Hershey and Chase's experiments indicate that DNA is one of the main signs of genetic material."
+        },
+        {
+          "id": "flores200.devtest.0603.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Mutations produce various different effects depending on the type of mutation, the importance of affected genetic material, and whether affected cells are reproductive cells.",
+          "after": "Mutations produce a variety of different impacts depending on the type of mutation, the importance of affected genetic material, and whether affected cells are reproductive cells."
+        },
+        {
+          "id": "flores200.devtest.0604.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Only mutations in reproductive cells will be inherited to children, while mutations in other cells will lead to cell death or cancer.",
+          "after": "Only mutations in reproductive cells will be inherited to the child, while mutations in other cells will lead to cell death or cancer."
+        },
+        {
+          "id": "flores200.devtest.0608.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Every morning, people drive away from small towns to work, and the workplace where people who brush their shoulders with them is precisely where they leave.",
+          "after": "Every morning, people drive away from small towns to work, and the workplace where people who brush their shoulders off the road is precisely where they leave."
+        },
+        {
+          "id": "flores200.devtest.0619.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Insects are the earliest animals flying in the air. Flight ability makes them easier to dodge enemies and find food and spouses more effectively.",
+          "after": "Insects are the earliest animals to fly in the air. Flight ability makes them easier to dodge enemies and find food and spouses more effectively."
+        },
+        {
+          "id": "flores200.devtest.0621.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This gives them more small space to avoid predators.",
+          "after": "This gives them more small space to dodge predators."
+        },
+        {
+          "id": "flores200.devtest.0638.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This is more like the four states of matter (in order without breaking up): solids, liquids, gases, and plasma, but he also proposed theory that they would turn into new substances, constituting what we see.",
+          "after": "This is more like the four states of matter (the order does not break up): solids, liquids, gases, and plasma, but he also proposes theory that they will turn into new substances, constituting what we see."
+        },
+        {
+          "id": "flores200.devtest.0645.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Unfortunately, with the emergence of new writing methods, the status of pencils has become increasingly low, and their use is becoming less and less.",
+          "after": "Unfortunately, with the emergence of new writing methods, the status of pencils is becoming increasingly low, and their use is also decreasing."
+        },
+        {
+          "id": "flores200.devtest.0648.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The working principle of the fission atomic bomb is as follows: gathering an nucleus and many protons and neutrons requires energy.",
+          "after": "The working principle of the fission atomic bomb is as follows: gathering one nucleus and many protons and neutrons requires energy."
+        },
+        {
+          "id": "flores200.devtest.0654.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Because the crust is thinner, the near side may have more dark parts, and lava is easier to rise to the surface.",
+          "after": "Because the crust is thinner, the near side may have more dark parts, making lava easier to rise to the surface."
+        },
+        {
+          "id": "flores200.devtest.0655.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The core of motivating content theory is to find factors that make people agree or generate interest.",
+          "after": "The core of inspiring content theory is to find factors that make people agree or generate interest."
+        },
+        {
+          "id": "flores200.devtest.0664.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Virtual teams need to stick with the same quality standards as traditional teams, but there are also subtle differences.",
+          "after": "The virtual team needs to adhere to the same quality standards as the traditional team, but there are also subtle differences."
+        },
+        {
+          "id": "flores200.devtest.0673.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Angel (2006) Explains the continuity scheme as a way to help organizations reach higher performance levels.",
+          "after": "Angel (2006) Explains continuum schemes as a way to help organizations reach higher performance levels."
+        },
+        {
+          "id": "flores200.devtest.0679.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Artificial intelligence has a strong sci-fi color, but it is actually a very important branch of computer science, studying the behavior, learning, and intelligent adaptation of machines.",
+          "after": "Artificial intelligence has a strong sci-fi color, but it is actually a very important branch of computer science, studying machine behavior, learning, and intelligent adaptation."
+        },
+        {
+          "id": "flores200.devtest.0682.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "All of these have become independent disciplines, focusing on providing solutions for problems in real life.",
+          "after": "All of these have become independent disciplines, focusing on providing solutions to problems in real life."
+        },
+        {
+          "id": "flores200.devtest.0685.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Virtual field trips are high-tech solutions. Students can watch museum artificial products in class, visit aquariums, or enjoy exquisite artworks.",
+          "after": "Virtual field visits are high-tech solutions. Students can watch museums' artificial products in class, visit aquariums, or enjoy exquisite artworks."
+        },
+        {
+          "id": "flores200.devtest.0692.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "\"Use blogs appropriately\" can make students better at analyzing and conducting speculation; by actively responding to online materials, students can find their position in the context of others' articles and propose their views against specific questions (Oravec, 2002).",
+          "after": "\"Use blogs appropriately\" can make students more skilled at analysis and speculation; by actively responding to online materials, students can find their position in the context of others' articles and propose their views against specific questions (Oravec, 2002)."
+        },
+        {
+          "id": "flores200.devtest.0706.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Women should realize that cultural differences may lead to harassment they believe; and it is not uncommon to be followed by arms, etc.",
+          "after": "Women should realize that cultural differences may lead to harassment they believe; and it is not uncommon to be followed, arms gripping, etc."
+        },
+        {
+          "id": "flores200.devtest.0709.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The Portuguese destroyed the city and rebuilt it, also named it Casa Branca, which abandoned only after the earthquake in 1755.",
+          "after": "The Portuguese destroyed the city and rebuilt it, named it Casa Branca, which abandoned only after the earthquake in 1755."
+        },
+        {
+          "id": "flores200.devtest.0710.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Moroccan Sudan rebuilt the city as Daru l-Badya. Spanish merchants established trade bases here and named them Kasablanca.",
+          "after": "Moroccan Sudan rebuilt the city as Daru l-Badya. Spanish merchants established a trade base here and named it Casablanca."
+        },
+        {
+          "id": "flores200.devtest.0712.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Near the old city of Medina, shops selling traditional Morocco goods such as Taji Pot, pottery, leather gear, and smoke can be seen everywhere, but these shops are aimed at tourists.",
+          "after": "Near the old city of Medina, shops selling traditional Morocco goods such as Taji pots, pottery, leatherware, and smoke can be seen everywhere, but these shops are aimed at tourists."
+        },
+        {
+          "id": "flores200.devtest.0714.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In 2002, Goma was destroyed by the lava of Nilagongo volcano. Volcanic lava buried most of the streets of the town, especially the center of the town.",
+          "after": "In 2002, Goma was destroyed by the lava of the Nilagongo volcano. Volcanic lava buried most of the streets of the town, especially the center of the town."
+        },
+        {
+          "id": "flores200.devtest.0715.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Although Goma is still safe, investigations should be conducted in advance anywhere outside of Goma to understand whether the ongoing battles in North Kivu Province have eased.",
+          "after": "Although Goma is still safe, investigations should be conducted anywhere outside of Goma in advance to understand whether the ongoing battles in North Kivu Province have eased."
+        },
+        {
+          "id": "flores200.devtest.0725.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "It is one of South Africa's main attractions and is considered the main attraction of the South African National Parks System (SAN Parks).",
+          "after": "It is one of South Africa's main attractions and is considered the main attraction for the South African National Parks System (SAN Parks)."
+        },
+        {
+          "id": "flores200.devtest.0728.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Hong Kong Island is synonymous with Hong Kong and is also the focus of many tourists.",
+          "after": "The Hong Kong Island is synonymous with Hong Kong and is also the focus of many tourists."
+        },
+        {
+          "id": "flores200.devtest.0733.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Sundarbans is the world's largest coastal red grove, with a forest length of 80 kilometers (50 miles) extending from the coast to Bangladesh and inland India.",
+          "after": "Sundarbans is the world's largest coastal red grove, with a forest length of 80 kilometers (50 miles) extending from the coast to Bangladesh and India inland."
+        },
+        {
+          "id": "flores200.devtest.0735.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "However, these forests are not just forest swamps, but there are also some ruins of huge jungles, and these jungles have once covered the Ganges Plain.",
+          "after": "However, these forests are not just forest swamps, but there are also some ruins of huge jungles, which once covered the Ganges Plain."
+        },
+        {
+          "id": "flores200.devtest.0736.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Sundebens has a area of 3,850 square kilometers, about one-third of which are waters/marsh areas.",
+          "after": "Sundebens covers 3,850 square kilometers, about one-third of which are waters/marsh areas."
+        },
+        {
+          "id": "flores200.devtest.0738.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Buses depart from the city-wide bus station (cross the river) throughout the day, but most trains, especially buses heading east and Jakar/Bumdon, are departing between 06:30 and 07:30.",
+          "after": "Buses depart from the city-wide bus station (cross the river) throughout the day, but most trains, especially buses heading east and Jakar/Bumdon, both depart between 06:30 and 07:30."
+        },
+        {
+          "id": "flores200.devtest.0740.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Most regions can sit comfortably and sturdy Japanese Coaster minibus.",
+          "after": "Most areas can sit comfortably and sturdy Japanese Coaster minibus."
+        },
+        {
+          "id": "flores200.devtest.0746.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Guaraní is the most important indigenous population living in present-day Paraguay, where they live a semi-nomad hunting life and engage in self-sufficient agricultural activities.",
+          "after": "Guaraní is the most important indigenous population residing in present-day Paraguay, where they live a semi-nomad hunting life and engage in self-sufficient agricultural activities."
+        },
+        {
+          "id": "flores200.devtest.0747.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The Chaco region is home to other indigenous tribes such as Guaycuru and Payagua, who live by hunting, gathering, and fishing.",
+          "after": "The Chaco region is home to other indigenous tribes such as Guaaycuru and Payagua, who live by hunting, gathering, and fishing."
+        },
+        {
+          "id": "flores200.devtest.0756.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "You can exchange currency at the only bank on the island, located in Stanley, opposite the FIC West store.",
+          "after": "You can exchange currency for the only bank on the island, located in Stanley, opposite the FIC West store."
+        },
+        {
+          "id": "flores200.devtest.0765.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The park's managers said: Keep at least 100 yards/meter distance from bears and wolves, while keep at least 25 yards/meter away from all other wildlife!",
+          "after": "The park's managers said: maintain at least 100 yards/meter distance from bears and wolves, while maintaining a distance of 25 yards/meter from all other wild animals!"
+        },
+        {
+          "id": "flores200.devtest.0766.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Regardless of how gentle it looks, almost all large animals such as wild cattle, elk, taels, and bears can attack humans.",
+          "after": "No matter how gentle it looks, almost all large animals such as wild cattle, elk, camel deer, and bears can attack humans."
+        },
+        {
+          "id": "flores200.devtest.0774.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Auckland spans two ports, so there are many beaches locally. Among them, the most popular beaches are distributed in three regions.",
+          "after": "Auckland spans two ports, so there are many beaches locally. Among them, the most popular beaches are distributed in three areas."
+        },
+        {
+          "id": "flores200.devtest.0776.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "It is almost all beaches here, swimming is safe, and most places have the shade of New Zealand Christmas trees.",
+          "after": "This is almost all beaches, swimming is safe, and most places have the shade of New Zealand Christmas trees."
+        },
+        {
+          "id": "flores200.devtest.0778.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "These beaches are sometimes crowded with vacation homes, with various shops lined up along the coast. Swimming is safe.",
+          "after": "These beaches are sometimes crowded with vacation families, with various shops lined up along the coast. Swimming is safe."
+        },
+        {
+          "id": "flores200.devtest.0780.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Many French wines can be purchased here, but New Zealand and Australia may be more popular.",
+          "after": "Many French wines can be purchased here, but New Zealand and Australia may have been transported more long-distance."
+        },
+        {
+          "id": "flores200.devtest.0791.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Travel agencies usually offer packages including breakfast and airport round trips, while others even offer flight and hotel accommodation packages.",
+          "after": "Travel agencies usually offer packages including breakfast and airport round-trip transfers, while others even offer flight and hotel accommodation packages."
+        },
+        {
+          "id": "flores200.devtest.0806.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Snowfall, snowfall, and water droplets or ice jelly on the windows may also block sight.",
+          "after": "Snowfall, snowfall, and water droplets or ice jelly on the windows may also block vision."
+        },
+        {
+          "id": "flores200.devtest.0813.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The Paralympics will be held from August 24th to September 5th, 2021. Some events will be held elsewhere in Japan.",
+          "after": "The Paralympic Games will be held from August 24th to September 5th, 2021. Some events will be held elsewhere in Japan."
+        },
+        {
+          "id": "flores200.devtest.0831.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The speed limit publicly disclosed in this area is significantly lower than that of previous and subsequent sections. Common speed limits are 35-40 miles per hour (56-64 kilometers per hour), and the importance of strictly adhering to speed limits is also greater than other sections.",
+          "after": "The speed limit disclosed in this area is significantly lower than that of previous and subsequent sections. Common speed limits are 35-40 miles per hour (56-64 kilometers per hour), and the importance of strictly adhering to speed limit requirements is also far greater than other sections."
+        },
+        {
+          "id": "flores200.devtest.0840.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Indonesia has 17,000 islands, so Indonesian cuisine is just a general term covering a wide range of local cuisine nationwide.",
+          "after": "Indonesia has 17,000 islands, so Indonesian cuisine is just a general term covering a wide variety of local cuisine nationwide."
+        },
+        {
+          "id": "flores200.devtest.0843.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The raccoon hangs on both sides of the saddle to support the rider's feet.",
+          "after": "The radium hangs on both sides of the saddle to support the rider's feet."
+        },
+        {
+          "id": "flores200.devtest.0848.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Chile's preferred mountain destination, Cochamó Valley, is known as the Yosemite of South America, featuring various granite walls and cliffs.",
+          "after": "Chile's preferred mountain destination Cochamó Valley is known as the Yosemite of South America, with various granite walls and cliffs."
+        },
+        {
+          "id": "flores200.devtest.0849.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Looking from the mountain peaks, there is stunning stunning scenery. climbers from around the world continuously develop new routes on their cliffs that can be used as climbing walls.",
+          "after": "Looking at the mountain peaks, there is stunning stunning scenery. climbers from around the world continuously develop new routes on their cliffs that can be used as climbing walls."
+        },
+        {
+          "id": "flores200.devtest.0854.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Ski Freedom: This event is also called off-road skiing, skiing tourism, or skiing hiking.",
+          "after": "Ski Freedom: This event is also called off-road skiing, skiing tourism, or ski hiking."
+        },
+        {
+          "id": "flores200.devtest.0857.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "When conditions are good, you can go further than walking—but only in rare cases can you get the same speed as not carrying heavy backpacks or off-road skiing on flat tracks.",
+          "after": "When conditions are good, you can go further than walking—but in rare cases, you can only get the same speed as not carrying heavy backpacks or off-road skiing on flat tracks."
+        },
+        {
+          "id": "flores200.devtest.0866.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "However, even from a traditional sense, not all Samis participated in large-scale reindeer farming, where they would live for fishing, hunting, and similar activities, and usually used reindeers as service animals.",
+          "after": "However, even from a traditional sense, not all Samis participated in large-scale reindeer breeding industries, where they live fishing, hunting, and similar activities, and often used reindeers as service animals."
+        },
+        {
+          "id": "flores200.devtest.0868.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Although the term \"Gipsey\" is widely used, especially among non-Roms, it is often considered an offensive because it is associated with negative stereotypes and views on Roms' mistakes.",
+          "after": "Although the term \"Gipsey\" is widely used, especially among non-Romes, it is often considered an offensive because it is associated with negative stereotypes and views on the mistakes of the Rom."
+        },
+        {
+          "id": "flores200.devtest.0870.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "You can also consult the advice of other governments except your country, but their advice is formulated for their citizens.",
+          "after": "You can also consult advice from other governments except your country, but their advice is formulated for their citizens."
+        },
+        {
+          "id": "flores200.devtest.0880.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Searching for \"courses to deal with hostile environments\" on the internet may find addresses of local companies providing training.",
+          "after": "Searching for \"courses in response to hostile environments\" on the internet may find addresses of local companies providing training."
+        },
+        {
+          "id": "flores200.devtest.0888.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Transgender individuals who have not undergone surgery must disclose their privacy when passing through the scanner and cannot guarantee their dignity.",
+          "after": "Transgender individuals who have not yet undergone surgery must disclose their privacy when passing through the scanner and cannot guarantee their dignity."
+        },
+        {
+          "id": "flores200.devtest.0894.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The impact of returning home is faster than the cultural impact (shorter honeymoon period), lasting longer, and potentially more severe.",
+          "after": "The impact of returning home is faster than the cultural impact (shorter honeymoon period), longer duration, and may also be more severe."
+        },
+        {
+          "id": "flores200.devtest.0898.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "People might not have imagined that travelers need patience and understanding during their return journey.",
+          "after": "People may not have imagined that travelers also need patience and understanding during their return journey."
+        },
+        {
+          "id": "flores200.devtest.0904.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The South Shetland Islands were discovered in 1819. Several countries claim sovereignty over the archipelago, and the archipal has the largest base, with sixteen bases in use on the island in 2020.",
+          "after": "The South Shetland Islands were discovered in 1819. Several countries claim to have sovereignty over the archipelago, and the archipal has the largest base, with sixteen bases in use on the island in 2020."
+        },
+        {
+          "id": "flores200.devtest.0906.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Others include Livingston Island and the deception Island. There, a still active crater is flooded, offering a spectacular natural port.",
+          "after": "Others include Livingston Island and the deception Island. There, a still active volcanic cave is flooded, offering a spectacular natural port."
+        },
+        {
+          "id": "flores200.devtest.0911.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Generally speaking, satellite telephones cannot replace mobile phones because they can only conduct calls outdoors where satellite signals are clear.",
+          "after": "Generally speaking, satellite telephones cannot replace mobile phones because they can only make calls outdoors where satellite signals are clear."
+        },
+        {
+          "id": "flores200.devtest.0918.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Finland is an excellent sailboat sporting holy site, known as the \"Land Lakes,\" and it also contains thousands of islands within its lakes and coastal archipelago.",
+          "after": "Finland is an excellent sailing sacred site, known as the \"Land Lakes,\" and it also contains thousands of islands within its lakes and coastal archipelago."
+        },
+        {
+          "id": "flores200.devtest.0920.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The size of the coastal archipelago and several largest lakes is sufficient to accommodate any yacht, but smaller ships and even kayaking can bring different experiences.",
+          "after": "The size of the coastal archipelago and several largest lakes is enough to accommodate any yacht, but smaller ships and even kayaking can bring different experiences."
+        },
+        {
+          "id": "flores200.devtest.0924.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This means you can have a full few days to visit this historic city and then return to the boat to sleep at night.",
+          "after": "This means you can have a full day to visit this historic city and then return to the boat to sleep at night."
+        },
+        {
+          "id": "flores200.devtest.0925.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "If you only land on a boat tour, a separate visa is not required (as of 2009).",
+          "after": "If you only land on a boat tour, there is no need for a separate visa (as of 2009)."
+        },
+        {
+          "id": "flores200.devtest.0926.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Some cruises highlight Berlin, Germany, on the brochure. As seen from the map above, Berlin is not near the sea, and cruise prices do not include the cost of visiting the city.",
+          "after": "Some cruises highlight Berlin in Germany on the brochure. As seen from the map above, Berlin is not near the sea, and the price of cruises does not include the cost of visiting the city."
+        },
+        {
+          "id": "flores200.devtest.0932.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "If they use airways to transport goods, it may take a few days to unload and clear them on certain routes.",
+          "after": "If they use airways to transport goods, it may take days to unload and clear them on certain routes."
+        },
+        {
+          "id": "flores200.devtest.0951.zh-en",
+          "fields": [
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "You can also visit the north of Fatima Notre Dame (Holy Place), which is a world-renowned place for the appearance of Maria, the Virgin Mary.",
+          "after": "You can also visit the north of Fatima Notre Dame (Holy Place), which is a world-renowned place for the appearance of Maria, the Virgin Mary."
+        },
+        {
+          "id": "flores200.devtest.0952.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Keep in mind that you are actually visiting a huge ten thousand people's pit site, which has immeasurable significance to a large group of people around the world.",
+          "after": "Keep in mind that you are actually visiting a huge tens of thousands of pits, which has immeasurable significance to a large group of people around the world."
+        },
+        {
+          "id": "flores200.devtest.0953.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "There are still many men and women surviving here, and they are still alive today; and more relatives, some are slaughtered there, some have been hard work until death, and Jews and non-Jews are like this.",
+          "after": "Many men and women survived here, and they are still alive today; and more relatives, some were slaughtered there, some had been hard work until death, and Jews and non-Jews were like this."
+        },
+        {
+          "id": "flores200.devtest.0957.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "However, most signs only use Catalonia because this is the first official language stipulated by law.",
+          "after": "However, most signs use Catalonia only because this is the first official language stipulated by law."
+        },
+        {
+          "id": "flores200.devtest.0961.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Although this is usually just an inaccurate stereotype, the best way to live in Paris remains as appropriate as possible, acting like someone with “bien élevé” (well-up education). This makes it much easier to participate in social activities.",
+          "after": "Although this is usually just an inaccurate stereotype, the best way to live in Paris remains as appropriate as possible, acting like someone with a “bien élevé” (well-up education). This will make it much easier to participate in social activities."
+        },
+        {
+          "id": "flores200.devtest.0968.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Most monasteries will provide women who are not prepared, but if you bring them yourself, especially brightly colored, the Taoist priest at the door will give you a sneer.",
+          "after": "Most monasteries will provide women who are not prepared, but if you bring them yourself, especially brightly colored ones, the Taoist priest at the door will give you a sneer."
+        },
+        {
+          "id": "flores200.devtest.0970.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "You can also borrow from the storage wardrobe at the entrance, but clothes aren't always washed after someone wears them, so these skirts may feel a little uncomfortable to wear them. All are equal sizes!",
+          "after": "You can also borrow from the storage wardrobe at the entrance, but clothes aren't always washed after someone wears them, so these skirts may feel a bit uncomfortable to wear them. All are equal sizes!"
+        },
+        {
+          "id": "flores200.devtest.0972.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Pa amb Oli is a simple dinner particularly popular in summer: bread paired with olive oil and tomatoes, and any suppository on the head of your hand, such as cheese, tuna, etc.",
+          "after": "Pa amb Oli is a simple dinner particularly popular in summer: bread paired with olive oil, tomatoes, and any suppository on the head of your hand, such as cheese, tuna, etc."
+        },
+        {
+          "id": "flores200.devtest.0987.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This concept comes from China, and plum blossoms are a kind of flower that Chinese people like to hear and enjoy.",
+          "after": "This concept comes from China, and plum blossoms are a kind of flower that Chinese people like to see."
+        },
+        {
+          "id": "flores200.devtest.0994.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Please confirm that the bus you plan to ride will enter Hibern, not just to go to nearby Kiryat Arba Jewish settlements.",
+          "after": "Please confirm that the bus you plan to ride will enter Hibern, not just going to nearby Kiryat Arba Jewish settlements."
+        },
+        {
+          "id": "flores200.devtest.1004.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Because far away from the continent, mammals could not travel long distances, making giant turtles the main herbivores of the Colon Islands.",
+          "after": "Because far away from the continent, mammals could not travel long distances, making giant turtles the main herbivores in the Colon Islands."
+        }
+      ]
+    }
+  ]
+}

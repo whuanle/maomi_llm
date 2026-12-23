@@ -117,7 +117,7 @@ public sealed partial class PlamoTranslationProgram : InferenceProgram<PlamoTran
                 _history.AddRange(encoded.InputIds);
                 program._trace?.Tokens(encoded.InputIds);
                 // Do not retain the rendered prompt or source IDs across the fragment.
-                model.Forward(encoded.InputIds, 0, tracePrefix: "prefill");
+                model.Prefill(encoded);
                 _stage = Stage.Decoder;
             }
             else

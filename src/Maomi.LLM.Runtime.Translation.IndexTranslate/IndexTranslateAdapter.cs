@@ -9,6 +9,20 @@ public static partial class IndexTranslateRuntime
     internal static readonly IndexTranslateAdapter Instance = new();
     public static ModelAdapter Adapter => Instance;
 
+    /// <summary>Counts the exact formatted prompt with the loaded tokenizer, applying the same input limits as translation.</summary>
+    public static int CountIndexTranslateInputTokens(this LoadedModel model, IndexTranslateTranslationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(request);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var lease = model.AcquireSessionLease(Instance);
+        int count = 0;
+        lease.WithConstants((constants, _) => count = constants.Tokenizer.Prepare(
+            request.Source, request.SourceLanguage, request.TargetLanguage, ct: cancellationToken).PromptIds.Length, 0);
+        return count;
+    }
+
     public static ModelHandle<IndexTranslateTranslationSession> Load(string path, CancellationToken cancellationToken = default)
         => ModelHandle<IndexTranslateTranslationSession>.Load(path,
             new() { MaxControlledBytes = 8L << 30, MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount) },

@@ -16,6 +16,8 @@ python tools/model-export/export_hunyuan_gguf.py $bf16Directory $outputDirectory
 
 ## 批量解码
 
+`model.CountPlamoInputTokens(new("Save changes?", "en", "zh-hans"))` 按实际分词器计算完整 PFML 提示长度，并应用 512 个词元的输入上限。AVX2/FMA 路径按已加载模型保存最多两个模板，每个最多 32 个词元。仅当单独编码的模板与完整提示的开头逐个 ID 一致时，才把未旋转的 K 和原始 V 复制到本次请求的缓存。模板前缀以源文本起点为界，首次构建期间的其他请求执行完整预填充。
+
 两至三条输入已经就绪时，可在一个推理任务内共享 BF16 或 GGUF 投影。每条输入单独预填充、缓存未旋转的 K，解码时按自己的位置执行旋转和注意力。结果按提交顺序一起交付。每批使用一个工作区和 33 MiB 操作状态预算，输入与 KV 另计。取消或失败时整批回滚。
 
 ```csharp
@@ -49,7 +51,7 @@ Core拥有IDs、lease、writer、CPU admission、事务与token-major Float32 se
 
 完整prefill是非抢占合作fragment，有界循环检查取消；每次完整decoder input forward yield十进制sampled ID（含EOS），独立Publish统一decode文本。Core先Dispose operation，再原子决定cancel/commit；失败/超时/取消rollback。流是有界token IDs，不是增量译文；慢消费会产生backpressure。
 
-BF16 路径中，163个BF16 neural tensors/890344960参数保持mapped，11个auxiliary张量验证后建立owned constants；无全量F32权重副本。每个admitted task声明33,091,584-byte scratch（排队/yield间也计入）与32MiB operation state；scratch仅fragment内借用，physical rent lazy，池可保留到runtime关闭。constants256MiB、validation2MiB，最大selfKV raw K+V10,993,664bytes另加Core元数据；这些不是RSS承诺。Core保存normalized unrotated K/raw V，仅当前层gather转RoPE临时scratch，无duplicate cache/encoder/cross。注意力结束后，前馈层复用该层的临时空间。AVX2/FMA 路径直接读取 BF16，每 256 个元素做一次 F32 归约，按原顺序用双精度累加各段。见性能与验证（本地资料）。
+BF16 路径中，163个BF16 neural tensors/890344960参数保持mapped，11个auxiliary张量验证后建立owned constants；无全量F32权重副本。每个admitted task声明33,091,584-byte scratch（排队/yield间也计入）与32MiB operation state；scratch仅fragment内借用，physical rent lazy，池可保留到runtime关闭。constants 258 MiB（含模板 2 MiB）、validation2MiB，最大selfKV raw K+V10,993,664bytes另加Core元数据；这些不是RSS承诺。Core保存normalized unrotated K/raw V，仅当前层gather转RoPE临时scratch，无duplicate cache/encoder/cross。注意力结束后，前馈层复用该层的临时空间。AVX2/FMA 路径直接读取 BF16，每 256 个元素做一次 F32 归约，按原顺序用双精度累加各段。见性能与验证（本地资料）。
 
 Task1–4 SPEC/QUALITY已通过：原60+max1完整输出、default/scalar all133（gate.003）、真实512/160/671且5120全层KV slices、18组runtime、公有JIT和Windows x64 portable scalar AOT、tokenizer/config/ownership均有阶段证据。AOT只覆盖公共消费者，不声称全部60。BLEU48.0873965183897/chrF42.73497185180331/boundary8/8仅对既定小样本；共享负载Hello benchmark不证明稳定速度或全部53语言质量。Task5文档交付仍由独立评审决定；后续Index家族必做。
 

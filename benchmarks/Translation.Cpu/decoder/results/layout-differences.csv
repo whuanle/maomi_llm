@@ -1,0 +1,5 @@
+model,layout,source,firstDifference,bf16Id,layoutId,bf16Length,layoutLength,bf16Text,layoutText
+Hunyuan,q4_k_m,The door is closed.,1,[342],[1403],6,5,门是关着的。,门已关闭。
+IndexTranslate,q4_k,The door is closed.,3,[97015],[109651],6,6,门是关上的。,门是关着的。
+IndexTranslate,q4_k_m,The door is closed.,0,[96141],[142518],6,4,门是关上的。,门关上了。
+IndexTranslate,q4_k_m,Do not restart the server on port 8080.,2,[111166],[220],14,13,请勿在端口 8080 上重启服务器。,请勿在 8080 端口重启服务器。

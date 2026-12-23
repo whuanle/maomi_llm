@@ -1,0 +1,16 @@
+{"id":"probe-1","group":"probe","source":"en","target":"zh","text":"The server uses TCP port 8080."}
+{"id":"probe-2","group":"probe","source":"en","target":"zh","text":"Do not restart the database while the backup is running."}
+{"id":"probe-3","group":"probe","source":"en","target":"zh","text":"Your refund of $49.99 will arrive within 3 business days."}
+{"id":"probe-4","group":"probe","source":"en","target":"zh","text":"Order {orderId} has been shipped."}
+{"id":"probe-5","group":"probe","source":"en","target":"zh","text":"Version 2.4.1 fixes the login issue."}
+{"id":"probe-6","group":"probe","source":"en","target":"zh","text":"Can you hear me?"}
+{"id":"probe-7","group":"probe","source":"en","target":"zh","text":"When you change the network configuration, existing connections will remain open until the server restarts. Check the log file and confirm that all pending jobs have finished before you continue."}
+{"id":"probe-8","group":"probe","source":"en","target":"zh","text":"The train will leave from platform 7 at 9:15 this morning."}
+{"id":"probe-9","group":"probe","source":"en","target":"zh","text":"Contact support@example.com if you need help."}
+{"id":"probe-10","group":"probe","source":"en","target":"zh","text":"The package is ready for pickup."}
+{"id":"probe-11","group":"probe","source":"en","target":"zh","text":"Do not delete the backup."}
+{"id":"probe-12","group":"probe","source":"en","target":"zh","text":"Your browser is out of date."}
+{"id":"probe-13","group":"probe","source":"en","target":"zh","text":"Open the settings menu and turn on notifications."}
+{"id":"probe-14","group":"probe","source":"en","target":"zh","text":"I can't find my order."}
+{"id":"probe-15","group":"probe","source":"en","target":"zh","text":"The last payment was received on March 17, 2025."}
+{"id":"probe-16","group":"probe","source":"en","target":"zh","text":"Please keep the original file and send a copy to the project manager."}

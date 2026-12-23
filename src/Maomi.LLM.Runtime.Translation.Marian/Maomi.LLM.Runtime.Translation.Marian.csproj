@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.LLM.Runtime.Translation.Marian</PackageId><Description>Pure C# CPU Marian translation family module for Maomi.LLM.Runtime.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup><ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" /><InternalsVisibleTo Include="Maomi.LLM.Runtime.Tests" /><InternalsVisibleTo Include="Maomi.LLM.RealModel.Tests" /><None Include="README.md" Pack="true" PackagePath="/" /></ItemGroup>
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../ModelKernels/CompactDecoderProjection.cs" Link="Shared/CompactDecoderProjection.cs" />
+    <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
     <Compile Include="../ModelKernels/DenseHeadAttention.cs" Link="Shared/DenseHeadAttention.cs" />
   </ItemGroup>
 </Project>

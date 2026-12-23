@@ -2,7 +2,6 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels;
-using Maomi.LLM.Runtime.Models.Jev.JevOS;
 using Maomi.LLM.Runtime.Models.Translation;
 
 static partial class Suite
@@ -25,13 +24,13 @@ static partial class Suite
         long values = 0;
         var rng = new Random(2412);
         Span<float> actual = stackalloc float[4], expected = stackalloc float[4];
-        var buffer = new byte[4 * JevOsQuant.RowBytes(type, 6144) + 1];
+        var buffer = new byte[4 * TranslationQuant.RowBytes(type, 6144) + 1];
         var reference = new float[4 * 6144];
         var panel = new float[4 * 6144];
         foreach (var tensor in doc.Tensors.Where(t => t.Type == type))
         {
             int width = checked((int)tensor.Dimensions[0]), columns = checked((int)tensor.Dimensions[1]);
-            int bytes = JevOsQuant.RowBytes(type, width);
+            int bytes = TranslationQuant.RowBytes(type, width);
             Check.True(columns >= 4 && (ulong)(bytes * (long)columns) == tensor.ByteLength, "quantized matrix extent");
             var x = new float[width];
             for (int j = 0; j < width; j++) x[j] = rng.NextSingle() - 0.5f;
@@ -44,15 +43,15 @@ static partial class Suite
             {
                 if (columns - c < 4) source.Position = start + (long)(columns - 4) * bytes;
                 source.ReadExactly(packed);
-                JevOsQuant.Decode(scalar, type, packed, decoded, default);
+                TranslationQuant.Decode(scalar, type, packed, decoded, default);
                 if (type == 14) TranslationQ6.Decode(packed, block, default);
                 else if (type == 12) TranslationQ4.Decode(packed, block, default);
-                else JevOsQ8.Decode(kernels, packed, block, default);
+                else TranslationQ8.Decode(kernels, packed, block, default);
                 if (!MemoryMarshal.AsBytes(decoded).SequenceEqual(MemoryMarshal.AsBytes(block)))
                     throw new InvalidDataException($"Decoded weight mismatch at {tensor.Name}/{c}.");
                 if (type == 14) TranslationQ6.Project(packed, x, actual, default);
                 else if (type == 12) TranslationQ4.Project(packed, x, actual, default);
-                else Check.True(JevOsQ8.TrySingle(kernels, packed, x, actual, 4, default), "Q8_0 dispatch");
+                else Check.True(TranslationQ8.TrySingle(kernels, packed, x, actual, 4, default), "Q8_0 dispatch");
                 if (!MappedLinear.TryFloat32(kernels, MemoryMarshal.AsBytes(decoded), x, expected, 1) ||
                     !MemoryMarshal.AsBytes(expected).SequenceEqual(MemoryMarshal.AsBytes(actual)))
                     throw new InvalidDataException($"Projection mismatch at {tensor.Name}/{c}.");

@@ -119,7 +119,7 @@ public sealed partial class HunyuanTranslationProgram : InferenceProgram<Hunyuan
                 _history.AddRange(encoded.PromptIds);
                 program._trace?.Tokens(encoded.PromptIds);
                 // Do not retain the rendered prompt or source IDs across the fragment.
-                model.Forward(encoded.PromptIds, 0, tracePrefix: "prefill");
+                model.Prefill(encoded);
                 _stage = Stage.Decoder;
             }
             else

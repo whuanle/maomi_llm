@@ -1,0 +1,149 @@
+{
+  "corpus": "dev.en-zh.jsonl",
+  "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+  "scores": [
+    {
+      "report": "hunyuan.en-zh.dev100.b2.c8.w1.r2.base.json",
+      "sha256": "54022c7e62699c198ab240cb7706c2ead1a6080754ed8099b4255d476b67b099",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 49.37790761663097,
+      "chrf": 41.72387046938119,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0097.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0009.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0008.en-zh": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "hunyuan.en-zh.dev100.b2.c8.w1.r2.candidate.json",
+      "sha256": "827e84acb40f3dff28701f3fd8665edad52fe657a6e9db27fa550be110ba40e7",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 49.37790761663097,
+      "chrf": 41.72387046938119,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0097.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0009.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0008.en-zh": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "hunyuan.en-zh.dev100.c8.batch3.r2.json",
+      "sha256": "f1598d8459e45f70f07bd638cf83f95f92088be5b71b699f9d88c20504bf153e",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 49.37790761663097,
+      "chrf": 41.72387046938119,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0097.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0009.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0008.en-zh": [
+          "digits"
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "hunyuan.en-zh.dev100.b2.c8.w1.r2.candidate.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_sourceIds": 100
+      },
+      "matchingRows": 100,
+      "mismatches": []
+    },
+    {
+      "report": "hunyuan.en-zh.dev100.c8.batch3.r2.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_sourceIds": 100
+      },
+      "matchingRows": 100,
+      "mismatches": []
+    }
+  ]
+}

@@ -8,4 +8,7 @@
     <ProjectReference Include="../../src/Maomi.LLM.Runtime.Translation.Hunyuan/Maomi.LLM.Runtime.Translation.Hunyuan.csproj" />
   </ItemGroup>
   <ItemGroup><Compile Include="../TranslationQuantizedFileTests.cs" Link="TranslationQuantizedFileTests.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../benchmarks/Translation.Cpu/decoder/ProjectionProbe.cs" Link="ProjectionProbe.cs" />
+  </ItemGroup>
 </Project>

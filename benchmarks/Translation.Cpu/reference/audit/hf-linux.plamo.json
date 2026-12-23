@@ -1,0 +1,214 @@
+{
+  "business": {
+    "upstreamSha256": "5135d56c5b60e20665135e01f36cecb7c0de4c9412889711642c8a864933f288",
+    "corpusSha256": "2cd30b905ae38095a40170f7280344a6e730e57684a219a83cda11036dc79385",
+    "calls": 1,
+    "quality": {
+      "report": "plamo.business.en-zh.2.batch2.json",
+      "sha256": "9703b2a4115fde4f29f29397acbefe46c533a20e7eb981814d87c00d5213189f",
+      "count": 2,
+      "success": 2,
+      "status": {
+        "ok": 2
+      },
+      "failures": {},
+      "bleu": 57.542039495014116,
+      "chrf": 50.84443767167686,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.12.en-zh": [
+          "2025-08-17"
+        ]
+      },
+      "reviewFlags": {
+        "business.12.en-zh": [
+          "digits"
+        ]
+      }
+    },
+    "linuxSingleVsBatch": {
+      "differences": {},
+      "matchingRows": 2,
+      "mismatches": []
+    },
+    "windowsSingleVsLinuxSingle": {
+      "differences": {},
+      "matchingRows": 2,
+      "mismatches": []
+    }
+  },
+  "dev": {
+    "upstreamSha256": "5135d56c5b60e20665135e01f36cecb7c0de4c9412889711642c8a864933f288",
+    "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+    "calls": 13,
+    "quality": {
+      "report": "plamo.dev.en-zh.100.batch8.json",
+      "sha256": "4ccc89ac21fcd3818db3cfd406e3872e95085b30e929bc8fce51cfc4f3d73425",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 42.39987748139936,
+      "chrf": 36.02453484563585,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0097.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ]
+      }
+    },
+    "metrics": {
+      "seconds": 169.19073965214193,
+      "rate": 0.5910488966807588,
+      "p50": 12803.48955374211,
+      "p95": 18991.20832560584,
+      "p99": 18991.279859095812,
+      "peak": 5891186688,
+      "charsPerSecond": 73.43191492361747,
+      "tokensPerSecond": 20.869936541797593,
+      "loadMs": 4806.765581015497,
+      "firstMs": 11158.189265057445,
+      "cpuMsPerRequest": 4712.81844873,
+      "queueP95": 0.32357219606637955,
+      "serviceP95": 18991.0037945956
+    },
+    "base": {
+      "quality": {
+        "report": "plamo.en-zh.dev100.b2.c8.w1.r0.base.json",
+        "sha256": "15c7775c332249b837cf71f036424f387d4a1f1d0354adb682698301d44bf9f8",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 42.39987748139936,
+        "chrf": 36.02453484563585,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0097.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "nativeVsPublisher": {
+        "differences": {
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    },
+    "release": {
+      "quality": {
+        "report": "plamo.en-zh.dev100.b2.c8.w1.r0.release.json",
+        "sha256": "6ca520035ea83a1e569ff21ca7d528ffe19cdc507743fda5a587c22295d0fe6a",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 42.39987748139936,
+        "chrf": 36.02453484563585,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0097.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "nativeVsPublisher": {
+        "differences": {
+          "unavailable_sourceIds": 100
+        },
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    },
+    "batch3": {
+      "quality": {
+        "report": "plamo.en-zh.dev100.b2.c8.w1.r0.batch3.json",
+        "sha256": "426d0caea2c58237b049619809e726e56eb9f53f05a236c6b3182a0179bef672",
+        "count": 100,
+        "success": 100,
+        "status": {
+          "ok": 100
+        },
+        "failures": {},
+        "bleu": 42.39987748139936,
+        "chrf": 36.02453484563585,
+        "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+        "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+        "missingLiterals": {},
+        "reviewFlags": {
+          "flores200.dev.0270.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0097.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0787.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0724.en-zh": [
+            "digits"
+          ],
+          "flores200.dev.0126.en-zh": [
+            "digits"
+          ]
+        }
+      },
+      "nativeVsPublisher": {
+        "differences": {},
+        "matchingRows": 100,
+        "mismatches": []
+      }
+    }
+  }
+}

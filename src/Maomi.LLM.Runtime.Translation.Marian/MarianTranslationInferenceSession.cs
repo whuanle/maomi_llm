@@ -12,7 +12,7 @@ public sealed class MarianTranslationInferenceSession : IAsyncDisposable
     internal MarianTranslationInferenceSession(InferenceRuntime runtime, LoadedModel model, MarianTranslationProgram program, string? conversationId)
     {
         _retainedKvBlocks = program.RetainedKvBlocks;
-        _session = runtime.CreateSession(model, MarianTranslationRuntime.Adapter, program,
+        _session = runtime.CreateSession(model, program.Adapter, program,
             new() { ConversationId = conversationId, KvCacheLayout = new(6, 8, 64, 160, KvCacheElementType.Float32) });
     }
     public InferenceSessionSnapshot Snapshot => _session.Snapshot;

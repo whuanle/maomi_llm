@@ -1,0 +1,146 @@
+using System.Diagnostics;
+using System.Threading;
+
+namespace Maomi.LLM.Runtime.Models.Translation.Marian;
+
+// Diagnostic-only runner. Eight non-cancellable users share one model and two CPU permits.
+internal sealed class SharedVocabulary
+{
+    internal const int Width = 512;
+    internal const int Columns = 65001;
+    internal const int Capacity = 8;
+    internal static readonly bool Enabled = Environment.GetEnvironmentVariable("MARIAN_GROUP") == "1";
+    private readonly Queue<Ticket> _waiting = new(Capacity);
+    private readonly Stack<Tile> _free = new([new Tile(), new Tile()]);
+
+    internal sealed class Ticket
+    {
+        internal readonly float[] Hidden = new float[Width];
+        internal long Arrival;
+        internal volatile int Next = -1;
+        internal bool Assigned;
+    }
+
+    internal sealed class Tile
+    {
+        internal readonly float[] Inputs = new float[Capacity * Width];
+        internal readonly float[] Logits = new float[Capacity * Columns];
+        internal readonly Ticket[] Owners = new Ticket[Capacity];
+        internal int Count;
+        internal int Cursor;
+        internal int Participants;
+        internal bool Failed;
+        internal long Start;
+    }
+
+    internal void Submit(Ticket ticket, ReadOnlySpan<float> hidden)
+    {
+        hidden.CopyTo(ticket.Hidden);
+        ticket.Next = -1;
+        ticket.Arrival = Stopwatch.GetTimestamp();
+        lock (_waiting)
+        {
+            if (_waiting.Count >= Capacity) throw new InvalidOperationException("Overflow in vocabulary diagnostic.");
+            ticket.Assigned = false;
+            _waiting.Enqueue(ticket);
+        }
+    }
+
+    internal Tile? Take(Ticket ticket)
+    {
+        lock (_waiting)
+        {
+            if (ticket.Assigned || _free.Count == 0) return null;
+            var tile = _free.Pop();
+            tile.Count = _waiting.Count;
+            for (int i = 0; i < tile.Count; i++)
+            {
+                Ticket row = _waiting.Dequeue();
+                row.Assigned = true;
+                tile.Owners[i] = row;
+                row.Hidden.CopyTo(tile.Inputs.AsSpan(i * Width, Width));
+            }
+            return tile;
+        }
+    }
+
+    internal static readonly bool Cooperative = Environment.GetEnvironmentVariable("MARIAN_COOPERATE") == "1";
+    internal const int Chunk = 1024;
+    private Tile? _current;
+
+    internal Tile? Join(Ticket ticket)
+    {
+        lock (_waiting)
+        {
+            if (_current is { } live)
+            {
+                if (Volatile.Read(ref live.Cursor) >= Columns) return null;
+                live.Participants++;
+                return live;
+            }
+            var tile = Take(ticket);
+            if (tile is null) return null;
+            tile.Cursor = 0;
+            tile.Participants = 1;
+            tile.Failed = false;
+            tile.Start = Stopwatch.GetTimestamp();
+            _current = tile;
+            return tile;
+        }
+    }
+
+    internal bool Leave(Tile tile, bool failed)
+    {
+        lock (_waiting)
+        {
+            tile.Failed |= failed;
+            if (--tile.Participants > 0) return false;
+            _current = null;
+            return true;
+        }
+    }
+
+    internal void Release(Tile tile)
+    {
+        Array.Clear(tile.Owners, 0, tile.Count);
+        lock (_waiting) _free.Push(tile);
+    }
+}
+
+public static class VocabularyDiagnostic
+{
+    private static readonly long[] Batches = new long[SharedVocabulary.Capacity + 1];
+    private static long _wait, _compute, _yields, _maxWait;
+
+    internal static void Record(SharedVocabulary.Tile tile, long start)
+    {
+        Interlocked.Increment(ref Batches[tile.Count]);
+        Interlocked.Add(ref _compute, Stopwatch.GetTimestamp() - start);
+        for (int i = 0; i < tile.Count; i++)
+        {
+            long elapsed = start - tile.Owners[i].Arrival;
+            Interlocked.Add(ref _wait, elapsed);
+            long peak = Interlocked.Read(ref _maxWait);
+            while (peak < elapsed)
+            {
+                long found = Interlocked.CompareExchange(ref _maxWait, elapsed, peak);
+                if (found == peak) break;
+                peak = found;
+            }
+        }
+    }
+
+    internal static void Retry() => Interlocked.Increment(ref _yields);
+    public static void Reset()
+    {
+        Array.Clear(Batches);
+        _wait = _compute = _yields = _maxWait = 0;
+    }
+
+    public static object Read()
+    {
+        double toMs = 1000d / Stopwatch.Frequency;
+        return new { batches = Batches, waitMs = _wait * toMs, maxWaitMs = _maxWait * toMs,
+            computeMs = _compute * toMs, retries = _yields };
+    }
+}

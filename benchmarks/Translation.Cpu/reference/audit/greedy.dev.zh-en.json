@@ -1,0 +1,2167 @@
+{
+  "corpus": "dev.zh-en.jsonl",
+  "corpusSha256": "d8b2b0247d00e67887810c89ab17ff3b96ccc746c6efc3fafbabc8ce168c6613",
+  "scores": [
+    {
+      "report": "qingyi.zh-en.dev100.b1.c8.w4.r0.base.json",
+      "sha256": "d54bfe384754b65481b26569f7d9aa929c4677ff8adb1e3607bf0f67920617fd",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 23.344435416680376,
+      "chrf": 53.52006960059785,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0787.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0016.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0126.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0098.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0189.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0270.zh-en": [
+          "digits"
+        ]
+      },
+      "beam": 1,
+      "affinity": 85,
+      "generated": 2739
+    },
+    {
+      "report": "qingyi.zh-en.dev100.b1.c8.w4.r0.check.json",
+      "sha256": "6bea3b76480abfe4166086e299ae79d0672a16c0cae23d92d6793b28db95c8cd",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 23.344435416680376,
+      "chrf": 53.52006960059785,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0787.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0016.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0126.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0098.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0189.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0270.zh-en": [
+          "digits"
+        ]
+      },
+      "beam": 1,
+      "affinity": 85,
+      "generated": 2739
+    },
+    {
+      "report": "ct2.dev.zh-en.b1.w4x1.c8.r0.json",
+      "sha256": "56d471d2687399ff6c8bca7b54300f4ea7ff9439c78f8e71ab3eacc0dc8ef153",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 23.144143416469447,
+      "chrf": 53.4070006797463,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0787.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0016.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0126.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0098.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0189.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0270.zh-en": [
+          "digits"
+        ]
+      },
+      "beam": 1,
+      "affinity": 85,
+      "generated": 2732
+    },
+    {
+      "report": "qingyi.zh-en.dev100.b2.c8.w4.r0.base.json",
+      "sha256": "39c1039cf6056aa6673438396ca6a086d64598295336e43c868b96c95ce40a04",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 23.577207580419643,
+      "chrf": 53.83589387867449,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0787.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0016.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0126.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0098.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0189.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0270.zh-en": [
+          "digits"
+        ]
+      },
+      "beam": 2,
+      "affinity": 85,
+      "generated": 2740
+    },
+    {
+      "report": "ct2.dev.zh-en.b2.w4x1.c8.r0.json",
+      "sha256": "8cb4354d4583e447db15704241a1b12604b2211b6ec3d98665a7c1c5065effcb",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 23.445601490949542,
+      "chrf": 53.77267259842995,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0787.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0016.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0126.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0098.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0189.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0270.zh-en": [
+          "digits"
+        ]
+      },
+      "beam": 2,
+      "affinity": 85,
+      "generated": 2733
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "qingyi.zh-en.dev100.b1.c8.w4.r0.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 100,
+        "unavailable_sourceIds": 100
+      },
+      "matchingRows": 100,
+      "mismatches": []
+    },
+    {
+      "report": "ct2.dev.zh-en.b1.w4x1.c8.r0.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 100,
+        "unavailable_sourceIds": 100,
+        "text": 16,
+        "generated": 10
+      },
+      "matchingRows": 84,
+      "mismatches": [
+        {
+          "id": "flores200.dev.0803.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Excessive drinking can lead to long-term health problems, such as liver damage, and even blindness and death. Drinking alcohols that are illegally produced may be more dangerous.",
+          "after": "Excessive drinking can lead to long-term health problems, such as liver damage, and even blindness and death. Drinking illegal alcohols is more dangerous."
+        },
+        {
+          "id": "flores200.dev.0118.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Enceladus is the strongest reflective object in the solar system, capable of reflecting approximately 90% of sunlight shining on its surface.",
+          "after": "Enceladus is the strongest object in the solar system, capable of reflecting approximately 90% of sunlight shining on its surface."
+        },
+        {
+          "id": "flores200.dev.0960.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "However, the Starry Sky Alliance covers all routes around the world, except for the Southeast Pacific route from Santiago in Chile to Tachiti Island, which is a route from South American Airlines (LATAM) Global Airlines.",
+          "after": "However, the Starry Sky Alliance covers all routes around the world, except for the Southeast Pacific route from Santiago in Chile to Tahit Island, which is a route from South American Airlines (LATAM) Global Airlines."
+        },
+        {
+          "id": "flores200.dev.0250.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Some pilgrims live in this building, who came to this holy city on the eve of the Mecca pilggrimage.",
+          "after": "Some pilgrims live in this building, who came to this holy city on the eve of Mecca's pilggrimage."
+        },
+        {
+          "id": "flores200.dev.0880.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The governments of multiple countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines.",
+          "after": "The governments of several countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines."
+        },
+        {
+          "id": "flores200.dev.0085.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "It's not just icebreaking; extreme weather conditions have also caused heavy difficulties in rescue work.",
+          "after": "It's not just icebreaking; extreme weather conditions also make rescue work hard."
+        },
+        {
+          "id": "flores200.dev.0126.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Since its founding, Onion has become a truly satirical and imitation of news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\"",
+          "after": "Since its founding, Onion has become a truly satirical and imitation news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\""
+        },
+        {
+          "id": "flores200.dev.0860.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Some countries and regions even impose extremely strict penalties on first offenders; penalties may include imprisonment or death penalty for more than 10 years.",
+          "after": "Some countries and regions even impose extremely strict penalties on first-time offenders; penalties may include imprisonment or death penalty for more than 10 years."
+        },
+        {
+          "id": "flores200.dev.0789.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In many countries, people across the country can speak fluent English, and in more countries, people are also slightly aware of English, especially young people.",
+          "after": "In many countries, people across the country can speak fluent English, and in more countries, people also know about English slightly, especially young people."
+        },
+        {
+          "id": "flores200.dev.0058.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Ansha News Agency stated: \"Police is concerned about several high-level attacks, and fears that such incidents may trigger a comprehensive succession war.\"",
+          "after": "Ansha News Agency stated: \"Police is worried about several high-level attacks, and fears that such incidents could trigger a comprehensive succession war.\""
+        },
+        {
+          "id": "flores200.dev.0643.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Learners can use the Internet and World Wide Web to get information anytime.",
+          "after": "Learners can use the Internet and World Wide Web to obtain information at any time."
+        },
+        {
+          "id": "flores200.dev.0098.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "On October 7th, an engine was disengaged from the plane during takeoff and did not cause casualties. After the accident, Russia suspended the flight of Il-76.",
+          "after": "On October 7th, an engine was disengaged from the plane during takeoff and did not cause casualties. After the accident, Russia briefly suspended the flight of Il-76."
+        },
+        {
+          "id": "flores200.dev.0114.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Former Australian Conservative government refused to sign the Associated Organization, claiming that the agreement would weaken Australia's economy due to Australia's serious dependence on coal exports, while countries such as India and China were not subject to emission targets.",
+          "after": "Former Australian Conservative government refused to sign the Associated Party, claiming that the agreement would weaken Australia's economy due to its serious dependence on coal exports, while countries such as India and China were not subject to emission targets."
+        },
+        {
+          "id": "flores200.dev.0136.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Natural factors can cooperate with each other to produce ideal conditions, allowing the number of algae to increase sharply.",
+          "after": "Natural factors can cooperate with each other to create ideal conditions, allowing the number of algae to increase sharply."
+        },
+        {
+          "id": "flores200.dev.0707.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This steep mountain peaks towering at the northern end of the hillic hill often become a background for many site photos.",
+          "after": "This steep mountain peaks towering at the northern end of the hillic hill often become the background of many site photos."
+        },
+        {
+          "id": "flores200.dev.0591.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "But if this really happens, it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart.",
+          "after": "But if this really happens, it may not happen again for a long time. These stars are very dispersed, and \"adjacent\" stars are trillion miles apart."
+        }
+      ]
+    },
+    {
+      "report": "qingyi.zh-en.dev100.b2.c8.w4.r0.base.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 100,
+        "unavailable_sourceIds": 100,
+        "text": 44,
+        "generated": 32
+      },
+      "matchingRows": 56,
+      "mismatches": [
+        {
+          "id": "flores200.dev.0355.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The blade of modern ice skates is double-edged, with a groove between the blade and the blade. Double-edged has better grip on the ice (even when tilting).",
+          "after": "The blade of modern ice skates is double-edged, with a concave hole between the blade and the blade. Double-edged has better grip on the ice (even when tilting)."
+        },
+        {
+          "id": "flores200.dev.0509.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "\"Awareness Missing\" is a neurological syndrome, three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy.",
+          "after": "\"Awareness Missing\" is a neurological syndrome with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy."
+        },
+        {
+          "id": "flores200.dev.0647.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Currently, we illustrate this point for all TV shows with DIY, display information, and learning-based content.",
+          "after": "Currently, we explain this to all the TV show experiences with DIY, display information, and learning as the main content."
+        },
+        {
+          "id": "flores200.dev.0949.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Rest assured, everything will go smoothly after reaching the dock. You will encounter other people who need to take a boat, and they will share information with you.",
+          "after": "Rest assured, after reaching the dock, everything will go smoothly. You will encounter other people who need to take the boat, and they will share information with you."
+        },
+        {
+          "id": "flores200.dev.0884.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Over the past 20 years, facilities for children convenient in Charlotte's upper urban area have achieved exponential growth.",
+          "after": "Over the past 20 years, facilities convenient for children in Charlotte's upper urban area have achieved exponential growth."
+        },
+        {
+          "id": "flores200.dev.0757.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Traditional equipment, lack of the latest facilities, and an elegant charm with a rather chronological feel are also its characteristics.",
+          "after": "Traditional equipment, the lack of the latest facilities, and the elegant charm of a rather vintage feel are also its characteristics."
+        },
+        {
+          "id": "flores200.dev.0272.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Dr. Li also reported on the fact that Turkish children infected with the H5N1 avian influenza virus have not yet developed.",
+          "after": "Dr. Li also reported on reports that Turkish children infected with the H5N1 avian influenza virus have not yet developed."
+        },
+        {
+          "id": "flores200.dev.0969.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "For centuries, people have carefully built terraces on rugged steep terrains that stretches along the cliffs overlooking the sea.",
+          "after": "For centuries, people have carefully built terraced fields on rugged steep terrain, which stretches along the cliffs overlooking the sea."
+        },
+        {
+          "id": "flores200.dev.0890.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Inland Antarctica is a desolate plateau covered by 2-3 kilometers of ice.",
+          "after": "Inland Antarctica is a desolate plateau covered by ice 2-3 kilometers thick."
+        },
+        {
+          "id": "flores200.dev.0167.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, the Pious Army (Laskhar-e-Taiba), to launch this operation.",
+          "after": "David Headley's reconnaissance and intelligence gathering work prompted the 10 gunmen of Pakistan's radical organization, Laskhar-e-Taiba, to launch this operation."
+        },
+        {
+          "id": "flores200.dev.0945.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This is also a good way to save budgets, and you can stay somewhere longer, as many volunteers work to provide meals and lodging, while some work still has a small amount of wages.",
+          "after": "This is also a good way to save budgets and stay somewhere longer, as many volunteers work to provide meals and lodging, while some work still has a small amount of wages."
+        },
+        {
+          "id": "flores200.dev.0895.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The most common cause of winter is slippery roads and pavements (walkings), especially steps.",
+          "after": "The most common cause of winter accidents is slippery roads and pavements (walkwalks), especially steps."
+        },
+        {
+          "id": "flores200.dev.0118.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Enceladus is the strongest reflective object in the solar system, capable of reflecting approximately 90% of sunlight shining on its surface.",
+          "after": "Enceladus is the most reflective object in the solar system, capable of reflecting approximately 90% of sunlight shining on its surface."
+        },
+        {
+          "id": "flores200.dev.0856.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Each train has MetroPlus and Metro carriages; the former always stands at the end of the train close to Cape Town.",
+          "after": "Each train has MetroPlus and Metro carriages; the former is always at the end of the train close to Cape Town."
+        },
+        {
+          "id": "flores200.dev.0828.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "For those willing to sacrifice comfort and time, enjoy surprise travels, and drop spending to near zero, see \"Lowest Budget Travel Guide.\"",
+          "after": "For those who are willing to sacrifice comfort and time, enjoy surprise travels, and drop spending to near zero, see \"Lowest Budget Travel Guide.\""
+        },
+        {
+          "id": "flores200.dev.0016.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The “Panama Paper” is a total of about 1 million documents from the Mossack Fonseca Law Firm in Panama, which were leaked to the media in the spring of 2016.",
+          "after": "The \"Panama Paper\" is a total of about 1 million documents from the Mossack Fonseca Law Firm in Panama, which were leaked to the media in the spring of 2016."
+        },
+        {
+          "id": "flores200.dev.0530.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This sport is mainly conducted in the form of duels, which is a sword striker confronts another sword striker.",
+          "after": "This sport mainly takes place in the form of duels, which is a sword striker confronts another sword striker."
+        },
+        {
+          "id": "flores200.dev.0960.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "However, the Starry Sky Alliance covers all routes around the world, except for the Southeast Pacific route from Santiago in Chile to Tachiti Island, which is a route from South American Airlines (LATAM) Global Airlines.",
+          "after": "However, the Starry Sky Alliance covers all routes around the world, except for the Southeast Pacific route from San Diego in Chile to Tahit Island, which is a route from South American Airlines (LATAM) Global Airlines."
+        },
+        {
+          "id": "flores200.dev.0250.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Some pilgrims live in this building, who came to this holy city on the eve of the Mecca pilggrimage.",
+          "after": "There are some pilgrims living in this building, who came to this holy city on the eve of Mecca's pilgrimage."
+        },
+        {
+          "id": "flores200.dev.0576.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This nomadic slash-and-stop behavior lasts about 17 days each time.",
+          "after": "This nomadic slashing behavior lasts about 17 days each time."
+        },
+        {
+          "id": "flores200.dev.0085.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "It's not just icebreaking; extreme weather conditions have also caused heavy difficulties in rescue work.",
+          "after": "It's not just that ice is broken; extreme weather conditions also make rescue work hard."
+        },
+        {
+          "id": "flores200.dev.0965.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The Canal District (Duchtengordel) is a famous old district around the 17th century, Benenenstad, Amsterdam.",
+          "after": "The canal area (Dutch: Grachtengordel) is the famous old district of the 17th century around Binnenstad, Amsterdam."
+        },
+        {
+          "id": "flores200.dev.0916.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Some such applications even allow users to turn smartphones against logos or other objects in the real world, to translate foreign language words above.",
+          "after": "Some such applications even allow users to turn smartphones against logos or other objects in the real world to translate the foreign language text above."
+        },
+        {
+          "id": "flores200.dev.0126.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Since its founding, Onion has become a truly satirical and imitation of news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\"",
+          "after": "Since its founding, The Onion has become a truly satirical imitation of news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a collection of world maps called \"Our Foolish World.\""
+        },
+        {
+          "id": "flores200.dev.0734.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Enjoy some of the best ski resorts in North America in winter; try some real mountain bikes during summer.",
+          "after": "Enjoy some of the best ski resorts in North America in winter; try some real mountain bike rides in summer."
+        },
+        {
+          "id": "flores200.dev.0241.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Yesterday, after discovering that the boy had hidden more than 600 postal documents, the post office apologized to citizens and media, and the documents hidden included 429 New Year postcards not delivered to the recipient.",
+          "after": "Yesterday, after discovering that the boy had hidden more than 600 postal documents, the post office apologized to citizens and the media, including 429 New Year postcards not delivered to the recipient."
+        },
+        {
+          "id": "flores200.dev.0860.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Some countries and regions even impose extremely strict penalties on first offenders; penalties may include imprisonment or death penalty for more than 10 years.",
+          "after": "Some countries/regions may even impose extremely strict penalties on first-time offenders; penalties may include imprisonment or death penalty for more than 10 years."
+        },
+        {
+          "id": "flores200.dev.0789.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In many countries, people across the country can speak fluent English, and in more countries, people are also slightly aware of English, especially young people.",
+          "after": "In many countries/regions, people across the country can speak fluent English, and in more countries, people also know about English slightly, especially young people."
+        },
+        {
+          "id": "flores200.dev.0058.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Ansha News Agency stated: \"Police is concerned about several high-level attacks, and fears that such incidents may trigger a comprehensive succession war.\"",
+          "after": "Ansha News Agency stated: “Police is concerned about several high-level attacks, and fears that such incidents may trigger a comprehensive succession war."
+        },
+        {
+          "id": "flores200.dev.0108.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The space cabin will arrive on Earth at approximately 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah.",
+          "after": "The spacecraft will arrive on Earth at approximately 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah."
+        },
+        {
+          "id": "flores200.dev.0736.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Sirena is the only forest station offering dorm accommodation and hot meals except camping. La Leona, San Pedrillo, and Los Patos only offer camping without dining.",
+          "after": "Sirena is the only forest station offering dorm accommodation and hot meals except camping. La Leona, San Pedrillo, and Los Patos only offer camping and no catering service."
+        },
+        {
+          "id": "flores200.dev.0643.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Learners can use the Internet and World Wide Web to get information anytime.",
+          "after": "Learners can use the Internet and World Wide Web to obtain information at any time."
+        },
+        {
+          "id": "flores200.dev.0028.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Barten ranked 190th on the list of the 400 most wealthy people nationwide in 2008, and its wealth is expected to reach about 23 billion US dollars.",
+          "after": "Barten ranked 190th on the list of the richest 400 people nationwide in 2008, and its wealth is expected to reach approximately $23 billion."
+        },
+        {
+          "id": "flores200.dev.0696.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This city is the holy site of Judaism, Christianity, and Islam, and is a true spiritual, religious, and cultural center.",
+          "after": "This city is the holy site of Judaism, Christianity, and Islam, and is a true spiritual, religious and cultural center."
+        },
+        {
+          "id": "flores200.dev.0098.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "On October 7th, an engine was disengaged from the plane during takeoff and did not cause casualties. After the accident, Russia suspended the flight of Il-76.",
+          "after": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia suspended the flight of Il-76."
+        },
+        {
+          "id": "flores200.dev.0277.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "As Chairman of the Board of Directors and Surveys under the House Energy and Commerce Committee, Stearns is currently investigating whether there is a use of taxes to fund abortion through family planning.",
+          "after": "As Chairman of the Board of Directors and Surveys under the House Energy and Commerce Committee, Stearns is currently investigating whether there is an act of using taxes to fund abortion through family planning."
+        },
+        {
+          "id": "flores200.dev.0114.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Former Australian Conservative government refused to sign the Associated Organization, claiming that the agreement would weaken Australia's economy due to Australia's serious dependence on coal exports, while countries such as India and China were not subject to emission targets.",
+          "after": "Former Australian Conservative government refused to sign the IMF, claiming that the agreement would weaken Australia's economy due to Australia's serious dependence on coal exports, while countries such as India and China were not subject to emission targets."
+        },
+        {
+          "id": "flores200.dev.0784.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Wild animals usually use telephoto lenses, but objects like bird groups or tiny creatures require other lenses.",
+          "after": "Shooting wild animals usually uses telephoto lenses, but shooting bird groups or tiny creatures requires other lenses."
+        },
+        {
+          "id": "flores200.dev.0402.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Submarines are designed for boats to travel under the water, and the submarine stays under the water for a longer time.",
+          "after": "Submarines are designed to drive under the water, and the submarine stays under the water for a long time."
+        },
+        {
+          "id": "flores200.dev.0140.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The tropical cyclone storm Gunu (named after a bag woven in the Baltic language) can reach speeds of 240 kilometers per hour at its peak (149 miles per hour).",
+          "after": "The tropical cyclone storm Gunu (named after a bag woven with palm leaves) can wind speeds up to 240 kilometers per hour at its peak (149 miles per hour)."
+        },
+        {
+          "id": "flores200.dev.0728.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Callejon del Beso (Kiss the alley). Two balconies separated by just 69 centimeters are where ancient love legends occur.",
+          "after": "Callejon del Beso (Kis the alley). Two balconies separated by just 69 centimeters are where ancient love legends occur."
+        },
+        {
+          "id": "flores200.dev.0707.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This steep mountain peaks towering at the northern end of the hillic hill often become a background for many site photos.",
+          "after": "This steep mountain peaks towering at the northern end of Machubichu often become the background of many site photos."
+        },
+        {
+          "id": "flores200.dev.0004.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The pilot involved was Dirrokrit Pattavee, captain of the Air Force.",
+          "after": "The pilot involved was Dilokrit Pattavee, captain of the Air Force."
+        },
+        {
+          "id": "flores200.dev.0591.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "But if this really happens, it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart.",
+          "after": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and \"adjacent\" stars are trillion miles apart."
+        }
+      ]
+    },
+    {
+      "report": "ct2.dev.zh-en.b2.w4x1.c8.r0.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 100,
+        "unavailable_sourceIds": 100,
+        "text": 48,
+        "generated": 34
+      },
+      "matchingRows": 52,
+      "mismatches": [
+        {
+          "id": "flores200.dev.0355.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The blade of modern ice skates is double-edged, with a groove between the blade and the blade. Double-edged has better grip on the ice (even when tilting).",
+          "after": "The blade of modern ice skates is double-edged, with a concave hole between the blade and the blade. Double-edged has better grip on the ice (even when tilting)."
+        },
+        {
+          "id": "flores200.dev.0509.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "\"Awareness Missing\" is a neurological syndrome, three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy.",
+          "after": "\"Awareness Missing\" is a neurological syndrome, with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy."
+        },
+        {
+          "id": "flores200.dev.0221.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Despite his commenting, he said he would support British players to participate in the 2012 Olympics hosted by London.",
+          "after": "Despite his commenting, he said he would support British athletes to participate in the 2012 Olympics hosted by London."
+        },
+        {
+          "id": "flores200.dev.0647.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Currently, we illustrate this point for all TV shows with DIY, display information, and learning-based content.",
+          "after": "Currently, we explain this to all TV shows with DIY, display information, and learning as the main content."
+        },
+        {
+          "id": "flores200.dev.0949.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Rest assured, everything will go smoothly after reaching the dock. You will encounter other people who need to take a boat, and they will share information with you.",
+          "after": "Rest assured, after reaching the dock, everything will go smoothly. You will encounter other people who need to take the boat, and they will share information with you."
+        },
+        {
+          "id": "flores200.dev.0884.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Over the past 20 years, facilities for children convenient in Charlotte's upper urban area have achieved exponential growth.",
+          "after": "Over the past 20 years, facilities convenient for children in Charlotte's upper urban area have achieved exponential growth."
+        },
+        {
+          "id": "flores200.dev.0757.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Traditional equipment, lack of the latest facilities, and an elegant charm with a rather chronological feel are also its characteristics.",
+          "after": "Traditional equipment, the lack of the latest facilities, and the elegant charm of a rather vintage feel are also its characteristics."
+        },
+        {
+          "id": "flores200.dev.0272.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Dr. Li also reported on the fact that Turkish children infected with the H5N1 avian influenza virus have not yet developed.",
+          "after": "Dr. Li also reported on reports that Turkish children infected with the H5N1 avian influenza virus have not yet developed."
+        },
+        {
+          "id": "flores200.dev.0969.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "For centuries, people have carefully built terraces on rugged steep terrains that stretches along the cliffs overlooking the sea.",
+          "after": "For centuries, people have carefully built terraces on rugged and steep terrain, which stretches along the cliffs overlooking the sea."
+        },
+        {
+          "id": "flores200.dev.0890.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Inland Antarctica is a desolate plateau covered by 2-3 kilometers of ice.",
+          "after": "Inland Antarctica is a desolate plateau covered by ice 2-3 kilometers thick."
+        },
+        {
+          "id": "flores200.dev.0945.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This is also a good way to save budgets, and you can stay somewhere longer, as many volunteers work to provide meals and lodging, while some work still has a small amount of wages.",
+          "after": "This is also a good way to save budgets and stay somewhere longer, as many volunteers work to provide meals and lodging, while some work still has a small amount of wages."
+        },
+        {
+          "id": "flores200.dev.0895.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The most common cause of winter is slippery roads and pavements (walkings), especially steps.",
+          "after": "The most common cause of winter is slippery roads and pavements (walkwalks), especially steps."
+        },
+        {
+          "id": "flores200.dev.0118.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Enceladus is the strongest reflective object in the solar system, capable of reflecting approximately 90% of sunlight shining on its surface.",
+          "after": "Enceladus is the most reflective object in the solar system, capable of reflecting approximately 90% of sunlight shining on its surface."
+        },
+        {
+          "id": "flores200.dev.0856.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Each train has MetroPlus and Metro carriages; the former always stands at the end of the train close to Cape Town.",
+          "after": "Each train has MetroPlus and Metro carriages; the former is always at the end of the train close to Cape Town."
+        },
+        {
+          "id": "flores200.dev.0875.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Perhaps you will find a simple drink that can be made at breakfast when returning to regular daily life.",
+          "after": "Perhaps you will find a simple drink that can be made at breakfast when returning to a regular daily life."
+        },
+        {
+          "id": "flores200.dev.0828.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "For those willing to sacrifice comfort and time, enjoy surprise travels, and drop spending to near zero, see \"Lowest Budget Travel Guide.\"",
+          "after": "For those who are willing to sacrifice comfort and time, enjoy surprise travels, and drop spending to near zero, see \"Lowest Budget Travel Guide.\""
+        },
+        {
+          "id": "flores200.dev.0016.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The “Panama Paper” is a total of about 1 million documents from the Mossack Fonseca Law Firm in Panama, which were leaked to the media in the spring of 2016.",
+          "after": "The \"Panama Paper\" is a total of about 1 million documents from the Mossack Fonseca Law Firm in Panama, which were leaked to the media in the spring of 2016."
+        },
+        {
+          "id": "flores200.dev.0530.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This sport is mainly conducted in the form of duels, which is a sword striker confronts another sword striker.",
+          "after": "This sport mainly takes place in the form of duels, which is a sword striker confronts another sword striker."
+        },
+        {
+          "id": "flores200.dev.0960.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "However, the Starry Sky Alliance covers all routes around the world, except for the Southeast Pacific route from Santiago in Chile to Tachiti Island, which is a route from South American Airlines (LATAM) Global Airlines.",
+          "after": "However, the Starry Sky Alliance covers all routes around the world, except for the Southeast Pacific route from San Diego in Chile to Tahit Island, which is a route from South American Airlines (LATAM) Global Airlines."
+        },
+        {
+          "id": "flores200.dev.0250.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Some pilgrims live in this building, who came to this holy city on the eve of the Mecca pilggrimage.",
+          "after": "There are some pilgrims living in this building, who came to this holy city on the eve of Mecca's pilgrimage."
+        },
+        {
+          "id": "flores200.dev.0576.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This nomadic slash-and-stop behavior lasts about 17 days each time.",
+          "after": "This nomadic slashing behavior lasts about 17 days each time."
+        },
+        {
+          "id": "flores200.dev.0880.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The governments of multiple countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines.",
+          "after": "The governments of several countries require entry-in-country tourists or outbound residents to receive a series of disease vaccines."
+        },
+        {
+          "id": "flores200.dev.0085.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "It's not just icebreaking; extreme weather conditions have also caused heavy difficulties in rescue work.",
+          "after": "It's not just that ice is broken; extreme weather conditions also make rescue work hard."
+        },
+        {
+          "id": "flores200.dev.0965.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The Canal District (Duchtengordel) is a famous old district around the 17th century, Benenenstad, Amsterdam.",
+          "after": "The Canal District (Duchtengordel) is a famous 17th-century old district around Binnenstad, Amsterdam."
+        },
+        {
+          "id": "flores200.dev.0916.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Some such applications even allow users to turn smartphones against logos or other objects in the real world, to translate foreign language words above.",
+          "after": "Some such applications can even allow users to turn smartphones against logos or other objects in the real world to translate foreign language words."
+        },
+        {
+          "id": "flores200.dev.0126.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Since its founding, Onion has become a truly satirical and imitation of news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\"",
+          "after": "Since its founding, The Onion has become a truly satirical imitation news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\""
+        },
+        {
+          "id": "flores200.dev.0734.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Enjoy some of the best ski resorts in North America in winter; try some real mountain bikes during summer.",
+          "after": "Enjoy some of the best ski resorts in North America in winter; try some real mountain bike rides in summer."
+        },
+        {
+          "id": "flores200.dev.0241.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Yesterday, after discovering that the boy had hidden more than 600 postal documents, the post office apologized to citizens and media, and the documents hidden included 429 New Year postcards not delivered to the recipient.",
+          "after": "Yesterday, after discovering that the boy had hidden more than 600 postal documents, the post office apologized to citizens and the media, including 429 New Year postcards not delivered to the recipient."
+        },
+        {
+          "id": "flores200.dev.0860.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Some countries and regions even impose extremely strict penalties on first offenders; penalties may include imprisonment or death penalty for more than 10 years.",
+          "after": "Some countries/regions may even impose extremely strict penalties on first-time offenders; penalties may include imprisonment or death penalty for more than 10 years."
+        },
+        {
+          "id": "flores200.dev.0789.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "In many countries, people across the country can speak fluent English, and in more countries, people are also slightly aware of English, especially young people.",
+          "after": "In many countries/regions, people across the country can speak fluent English, and in more countries, people also know about English slightly, especially young people."
+        },
+        {
+          "id": "flores200.dev.0058.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Ansha News Agency stated: \"Police is concerned about several high-level attacks, and fears that such incidents may trigger a comprehensive succession war.\"",
+          "after": "Ansha News Agency stated: \"Police is worried about several high-level assault incidents, worrying that such incidents could trigger a comprehensive succession war.\""
+        },
+        {
+          "id": "flores200.dev.0108.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The space cabin will arrive on Earth at approximately 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah.",
+          "after": "The spacecraft will arrive on Earth around 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah."
+        },
+        {
+          "id": "flores200.dev.0736.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Sirena is the only forest station offering dorm accommodation and hot meals except camping. La Leona, San Pedrillo, and Los Patos only offer camping without dining.",
+          "after": "Sirena is the only forest station offering dorm accommodation and hot meals except camping. La Leona, San Pedrillo, and Los Patos only offer camping and no catering service."
+        },
+        {
+          "id": "flores200.dev.0643.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Learners can use the Internet and World Wide Web to get information anytime.",
+          "after": "Learners can use the Internet and World Wide Web to obtain information at any time."
+        },
+        {
+          "id": "flores200.dev.0028.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Barten ranked 190th on the list of the 400 most wealthy people nationwide in 2008, and its wealth is expected to reach about 23 billion US dollars.",
+          "after": "Barten ranked 190th on the list of the richest 400 people nationwide in 2008, and its wealth is expected to reach approximately $23 billion."
+        },
+        {
+          "id": "flores200.dev.0696.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This city is the holy site of Judaism, Christianity, and Islam, and is a true spiritual, religious, and cultural center.",
+          "after": "This city is the holy site of Judaism, Christianity, and Islam, and is a true spiritual, religious and cultural center."
+        },
+        {
+          "id": "flores200.dev.0098.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "On October 7th, an engine was disengaged from the plane during takeoff and did not cause casualties. After the accident, Russia suspended the flight of Il-76.",
+          "after": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia temporarily suspended the flight of Il-76."
+        },
+        {
+          "id": "flores200.dev.0277.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "As Chairman of the Board of Directors and Surveys under the House Energy and Commerce Committee, Stearns is currently investigating whether there is a use of taxes to fund abortion through family planning.",
+          "after": "As Chairman of the Board of Directors and Surveys under the House Energy and Commerce Committee, Stearns is currently investigating whether there is an act of using taxes to fund abortion through family planning."
+        },
+        {
+          "id": "flores200.dev.0114.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Former Australian Conservative government refused to sign the Associated Organization, claiming that the agreement would weaken Australia's economy due to Australia's serious dependence on coal exports, while countries such as India and China were not subject to emission targets.",
+          "after": "Former Australian Conservative government refused to sign the IMF, claiming that the agreement would weaken Australia's economy due to Australia's serious dependence on coal exports, while countries such as India and China were not subject to emission targets."
+        },
+        {
+          "id": "flores200.dev.0599.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Robert Hooke, a biologist from the UK, saw some small blocks hidden in corks with a microscope.",
+          "after": "Robert Hooke, a biologist from the UK, saw some small squares hidden in corks with a microscope."
+        },
+        {
+          "id": "flores200.dev.0784.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Wild animals usually use telephoto lenses, but objects like bird groups or tiny creatures require other lenses.",
+          "after": "Wild animals usually use telephoto lenses, but objects like birds or tiny creatures require other lenses."
+        },
+        {
+          "id": "flores200.dev.0402.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Submarines are designed for boats to travel under the water, and the submarine stays under the water for a longer time.",
+          "after": "Submarines are designed to drive under the water, and the submarine stays under the water for a longer time."
+        },
+        {
+          "id": "flores200.dev.0140.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The tropical cyclone storm Gunu (named after a bag woven in the Baltic language) can reach speeds of 240 kilometers per hour at its peak (149 miles per hour).",
+          "after": "The tropical cyclone storm Gunu (named after a bag woven with palm leaves) can wind speeds up to 240 kilometers per hour at its peak (149 miles per hour)."
+        },
+        {
+          "id": "flores200.dev.0728.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Callejon del Beso (Kiss the alley). Two balconies separated by just 69 centimeters are where ancient love legends occur.",
+          "after": "Callejon del Beso (Kis the alley). Two balconies separated by just 69 centimeters are where ancient love legends occur."
+        },
+        {
+          "id": "flores200.dev.0136.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Natural factors can cooperate with each other to produce ideal conditions, allowing the number of algae to increase sharply.",
+          "after": "Natural factors can cooperate with each other to create ideal conditions, allowing the number of algae to increase sharply."
+        },
+        {
+          "id": "flores200.dev.0707.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "This steep mountain peaks towering at the northern end of the hillic hill often become a background for many site photos.",
+          "after": "This steep mountain peaks towering at the northern end of Machubichu often become the background of many site photos."
+        },
+        {
+          "id": "flores200.dev.0004.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The pilot involved was Dirrokrit Pattavee, captain of the Air Force.",
+          "after": "The pilot involved was Dilokrit Pattavee, captain of the Air Force."
+        },
+        {
+          "id": "flores200.dev.0591.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "But if this really happens, it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart.",
+          "after": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart."
+        }
+      ]
+    }
+  ],
+  "ct2Beam1ToBeam2": {
+    "differences": {
+      "text": 46,
+      "generated": 34,
+      "ids": 46
+    },
+    "matchingRows": 54,
+    "mismatches": [
+      {
+        "id": "flores200.dev.0355.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 15,
+          "before": [
+            23611
+          ],
+          "after": [
+            42982
+          ]
+        },
+        "before": "The blade of modern ice skates is double-edged, with a groove between the blade and the blade. Double-edged has better grip on the ice (even when tilting).",
+        "after": "The blade of modern ice skates is double-edged, with a concave hole between the blade and the blade. Double-edged has better grip on the ice (even when tilting)."
+      },
+      {
+        "id": "flores200.dev.0509.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 12,
+          "before": [
+            500
+          ],
+          "after": [
+            293
+          ]
+        },
+        "before": "\"Awareness Missing\" is a neurological syndrome, three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy.",
+        "after": "\"Awareness Missing\" is a neurological syndrome, with three typical limited symptoms including impulse, distraction, hyperactivity, or excess energy."
+      },
+      {
+        "id": "flores200.dev.0221.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 11,
+          "before": [
+            1773
+          ],
+          "after": [
+            13371
+          ]
+        },
+        "before": "Despite his commenting, he said he would support British players to participate in the 2012 Olympics hosted by London.",
+        "after": "Despite his commenting, he said he would support British athletes to participate in the 2012 Olympics hosted by London."
+      },
+      {
+        "id": "flores200.dev.0647.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 3,
+          "before": [
+            21798
+          ],
+          "after": [
+            4096
+          ]
+        },
+        "before": "Currently, we illustrate this point for all TV shows with DIY, display information, and learning-based content.",
+        "after": "Currently, we explain this to all TV shows with DIY, display information, and learning as the main content."
+      },
+      {
+        "id": "flores200.dev.0949.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 3,
+          "before": [
+            1346
+          ],
+          "after": [
+            430
+          ]
+        },
+        "before": "Rest assured, everything will go smoothly after reaching the dock. You will encounter other people who need to take a boat, and they will share information with you.",
+        "after": "Rest assured, after reaching the dock, everything will go smoothly. You will encounter other people who need to take the boat, and they will share information with you."
+      },
+      {
+        "id": "flores200.dev.0884.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 9,
+          "before": [
+            283
+          ],
+          "after": [
+            6597
+          ]
+        },
+        "before": "Over the past 20 years, facilities for children convenient in Charlotte's upper urban area have achieved exponential growth.",
+        "after": "Over the past 20 years, facilities convenient for children in Charlotte's upper urban area have achieved exponential growth."
+      },
+      {
+        "id": "flores200.dev.0757.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 3,
+          "before": [
+            2580
+          ],
+          "after": [
+            265
+          ]
+        },
+        "before": "Traditional equipment, lack of the latest facilities, and an elegant charm with a rather chronological feel are also its characteristics.",
+        "after": "Traditional equipment, the lack of the latest facilities, and the elegant charm of a rather vintage feel are also its characteristics."
+      },
+      {
+        "id": "flores200.dev.0272.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            265
+          ],
+          "after": [
+            1782
+          ]
+        },
+        "before": "Dr. Li also reported on the fact that Turkish children infected with the H5N1 avian influenza virus have not yet developed.",
+        "after": "Dr. Li also reported on reports that Turkish children infected with the H5N1 avian influenza virus have not yet developed."
+      },
+      {
+        "id": "flores200.dev.0969.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 11,
+          "before": [
+            21634
+          ],
+          "after": [
+            267
+          ]
+        },
+        "before": "For centuries, people have carefully built terraces on rugged steep terrains that stretches along the cliffs overlooking the sea.",
+        "after": "For centuries, people have carefully built terraces on rugged and steep terrain, which stretches along the cliffs overlooking the sea."
+      },
+      {
+        "id": "flores200.dev.0890.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 9,
+          "before": [
+            263
+          ],
+          "after": [
+            4362
+          ]
+        },
+        "before": "Inland Antarctica is a desolate plateau covered by 2-3 kilometers of ice.",
+        "after": "Inland Antarctica is a desolate plateau covered by ice 2-3 kilometers thick."
+      },
+      {
+        "id": "flores200.dev.0945.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 10,
+          "before": [
+            262
+          ],
+          "after": [
+            267
+          ]
+        },
+        "before": "This is also a good way to save budgets, and you can stay somewhere longer, as many volunteers work to provide meals and lodging, while some work still has a small amount of wages.",
+        "after": "This is also a good way to save budgets and stay somewhere longer, as many volunteers work to provide meals and lodging, while some work still has a small amount of wages."
+      },
+      {
+        "id": "flores200.dev.0803.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 24,
+          "before": [
+            4632
+          ],
+          "after": [
+            5554
+          ]
+        },
+        "before": "Excessive drinking can lead to long-term health problems, such as liver damage, and even blindness and death. Drinking illegal alcohols is more dangerous.",
+        "after": "Excessive drinking can lead to long-term health problems, such as liver damage, and even blindness and death. Drinking alcohols that are illegally produced may be more dangerous."
+      },
+      {
+        "id": "flores200.dev.0895.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 14,
+          "before": [
+            309
+          ],
+          "after": [
+            28606
+          ]
+        },
+        "before": "The most common cause of winter is slippery roads and pavements (walkings), especially steps.",
+        "after": "The most common cause of winter is slippery roads and pavements (walkwalks), especially steps."
+      },
+      {
+        "id": "flores200.dev.0118.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            14910
+          ],
+          "after": [
+            473
+          ]
+        },
+        "before": "Enceladus is the strongest object in the solar system, capable of reflecting approximately 90% of sunlight shining on its surface.",
+        "after": "Enceladus is the most reflective object in the solar system, capable of reflecting approximately 90% of sunlight shining on its surface."
+      },
+      {
+        "id": "flores200.dev.0856.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 12,
+          "before": [
+            711
+          ],
+          "after": [
+            277
+          ]
+        },
+        "before": "Each train has MetroPlus and Metro carriages; the former always stands at the end of the train close to Cape Town.",
+        "after": "Each train has MetroPlus and Metro carriages; the former is always at the end of the train close to Cape Town."
+      },
+      {
+        "id": "flores200.dev.0875.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 16,
+          "before": [
+            3533
+          ],
+          "after": [
+            272
+          ]
+        },
+        "before": "Perhaps you will find a simple drink that can be made at breakfast when returning to regular daily life.",
+        "after": "Perhaps you will find a simple drink that can be made at breakfast when returning to a regular daily life."
+      },
+      {
+        "id": "flores200.dev.0828.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 2,
+          "before": [
+            5467
+          ],
+          "after": [
+            387
+          ]
+        },
+        "before": "For those willing to sacrifice comfort and time, enjoy surprise travels, and drop spending to near zero, see \"Lowest Budget Travel Guide.\"",
+        "after": "For those who are willing to sacrifice comfort and time, enjoy surprise travels, and drop spending to near zero, see \"Lowest Budget Travel Guide.\""
+      },
+      {
+        "id": "flores200.dev.0016.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 1,
+          "before": [
+            308
+          ],
+          "after": [
+            327
+          ]
+        },
+        "before": "The “Panama Paper” is a total of about 1 million documents from the Mossack Fonseca Law Firm in Panama, which were leaked to the media in the spring of 2016.",
+        "after": "The \"Panama Paper\" is a total of about 1 million documents from the Mossack Fonseca Law Firm in Panama, which were leaked to the media in the spring of 2016."
+      },
+      {
+        "id": "flores200.dev.0530.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 2,
+          "before": [
+            277
+          ],
+          "after": [
+            1380
+          ]
+        },
+        "before": "This sport is mainly conducted in the form of duels, which is a sword striker confronts another sword striker.",
+        "after": "This sport mainly takes place in the form of duels, which is a sword striker confronts another sword striker."
+      },
+      {
+        "id": "flores200.dev.0960.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 21,
+          "before": [
+            46687
+          ],
+          "after": [
+            3039
+          ]
+        },
+        "before": "However, the Starry Sky Alliance covers all routes around the world, except for the Southeast Pacific route from Santiago in Chile to Tahit Island, which is a route from South American Airlines (LATAM) Global Airlines.",
+        "after": "However, the Starry Sky Alliance covers all routes around the world, except for the Southeast Pacific route from San Diego in Chile to Tahit Island, which is a route from South American Airlines (LATAM) Global Airlines."
+      },
+      {
+        "id": "flores200.dev.0250.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 0,
+          "before": [
+            1451
+          ],
+          "after": [
+            603
+          ]
+        },
+        "before": "Some pilgrims live in this building, who came to this holy city on the eve of Mecca's pilggrimage.",
+        "after": "There are some pilgrims living in this building, who came to this holy city on the eve of Mecca's pilgrimage."
+      },
+      {
+        "id": "flores200.dev.0576.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 5,
+          "before": [
+            279
+          ],
+          "after": [
+            309
+          ]
+        },
+        "before": "This nomadic slash-and-stop behavior lasts about 17 days each time.",
+        "after": "This nomadic slashing behavior lasts about 17 days each time."
+      },
+      {
+        "id": "flores200.dev.0085.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 5,
+          "before": [
+            4362
+          ],
+          "after": [
+            285
+          ]
+        },
+        "before": "It's not just icebreaking; extreme weather conditions also make rescue work hard.",
+        "after": "It's not just that ice is broken; extreme weather conditions also make rescue work hard."
+      },
+      {
+        "id": "flores200.dev.0965.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 13,
+          "before": [
+            769
+          ],
+          "after": [
+            263
+          ]
+        },
+        "before": "The Canal District (Duchtengordel) is a famous old district around the 17th century, Benenenstad, Amsterdam.",
+        "after": "The Canal District (Duchtengordel) is a famous 17th-century old district around Binnenstad, Amsterdam."
+      },
+      {
+        "id": "flores200.dev.0916.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 3,
+          "before": [
+            522
+          ],
+          "after": [
+            313
+          ]
+        },
+        "before": "Some such applications even allow users to turn smartphones against logos or other objects in the real world, to translate foreign language words above.",
+        "after": "Some such applications can even allow users to turn smartphones against logos or other objects in the real world to translate foreign language words."
+      },
+      {
+        "id": "flores200.dev.0126.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 4,
+          "before": [
+            812
+          ],
+          "after": [
+            290
+          ]
+        },
+        "before": "Since its founding, Onion has become a truly satirical and imitation news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\"",
+        "after": "Since its founding, The Onion has become a truly satirical imitation news empire, featuring printed publications, websites (in October attracting 500 thousand independent visitors), personal advertising, 24-hour news networks, podcasts, and recently launched a world map set called \"Our Foolish World.\""
+      },
+      {
+        "id": "flores200.dev.0734.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 19,
+          "before": [
+            270
+          ],
+          "after": [
+            8446
+          ]
+        },
+        "before": "Enjoy some of the best ski resorts in North America in winter; try some real mountain bikes during summer.",
+        "after": "Enjoy some of the best ski resorts in North America in winter; try some real mountain bike rides in summer."
+      },
+      {
+        "id": "flores200.dev.0241.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 25,
+          "before": [
+            1487
+          ],
+          "after": [
+            265
+          ]
+        },
+        "before": "Yesterday, after discovering that the boy had hidden more than 600 postal documents, the post office apologized to citizens and media, and the documents hidden included 429 New Year postcards not delivered to the recipient.",
+        "after": "Yesterday, after discovering that the boy had hidden more than 600 postal documents, the post office apologized to citizens and the media, including 429 New Year postcards not delivered to the recipient."
+      },
+      {
+        "id": "flores200.dev.0860.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 2,
+          "before": [
+            267
+          ],
+          "after": [
+            350
+          ]
+        },
+        "before": "Some countries and regions even impose extremely strict penalties on first-time offenders; penalties may include imprisonment or death penalty for more than 10 years.",
+        "after": "Some countries/regions may even impose extremely strict penalties on first-time offenders; penalties may include imprisonment or death penalty for more than 10 years."
+      },
+      {
+        "id": "flores200.dev.0789.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 3,
+          "before": [
+            262
+          ],
+          "after": [
+            350
+          ]
+        },
+        "before": "In many countries, people across the country can speak fluent English, and in more countries, people also know about English slightly, especially young people.",
+        "after": "In many countries/regions, people across the country can speak fluent English, and in more countries, people also know about English slightly, especially young people."
+      },
+      {
+        "id": "flores200.dev.0058.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 17,
+          "before": [
+            4390
+          ],
+          "after": [
+            12659
+          ]
+        },
+        "before": "Ansha News Agency stated: \"Police is worried about several high-level attacks, and fears that such incidents could trigger a comprehensive succession war.\"",
+        "after": "Ansha News Agency stated: \"Police is worried about several high-level assault incidents, worrying that such incidents could trigger a comprehensive succession war.\""
+      },
+      {
+        "id": "flores200.dev.0108.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 1,
+          "before": [
+            1277
+          ],
+          "after": [
+            18579
+          ]
+        },
+        "before": "The space cabin will arrive on Earth at approximately 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah.",
+        "after": "The spacecraft will arrive on Earth around 5 am (Eastern time) and enter the atmosphere, performing a wonderful fireworks show for residents of North California, Oregon, Nevada, and Utah."
+      },
+      {
+        "id": "flores200.dev.0736.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 36,
+          "before": [
+            602
+          ],
+          "after": [
+            267
+          ]
+        },
+        "before": "Sirena is the only forest station offering dorm accommodation and hot meals except camping. La Leona, San Pedrillo, and Los Patos only offer camping without dining.",
+        "after": "Sirena is the only forest station offering dorm accommodation and hot meals except camping. La Leona, San Pedrillo, and Los Patos only offer camping and no catering service."
+      },
+      {
+        "id": "flores200.dev.0028.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 13,
+          "before": [
+            263
+          ],
+          "after": [
+            41795
+          ]
+        },
+        "before": "Barten ranked 190th on the list of the 400 most wealthy people nationwide in 2008, and its wealth is expected to reach about 23 billion US dollars.",
+        "after": "Barten ranked 190th on the list of the richest 400 people nationwide in 2008, and its wealth is expected to reach approximately $23 billion."
+      },
+      {
+        "id": "flores200.dev.0696.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 23,
+          "before": [
+            262
+          ],
+          "after": [
+            267
+          ]
+        },
+        "before": "This city is the holy site of Judaism, Christianity, and Islam, and is a true spiritual, religious, and cultural center.",
+        "after": "This city is the holy site of Judaism, Christianity, and Islam, and is a true spiritual, religious and cultural center."
+      },
+      {
+        "id": "flores200.dev.0098.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 12,
+          "before": [
+            315
+          ],
+          "after": [
+            502
+          ]
+        },
+        "before": "On October 7th, an engine was disengaged from the plane during takeoff and did not cause casualties. After the accident, Russia briefly suspended the flight of Il-76.",
+        "after": "On October 7th, an engine was disengaged while the plane took off without causing casualties. After the accident, Russia temporarily suspended the flight of Il-76."
+      },
+      {
+        "id": "flores200.dev.0277.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 28,
+          "before": [
+            272
+          ],
+          "after": [
+            326
+          ]
+        },
+        "before": "As Chairman of the Board of Directors and Surveys under the House Energy and Commerce Committee, Stearns is currently investigating whether there is a use of taxes to fund abortion through family planning.",
+        "after": "As Chairman of the Board of Directors and Surveys under the House Energy and Commerce Committee, Stearns is currently investigating whether there is an act of using taxes to fund abortion through family planning."
+      },
+      {
+        "id": "flores200.dev.0114.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 9,
+          "before": [
+            31458
+          ],
+          "after": [
+            27182
+          ]
+        },
+        "before": "Former Australian Conservative government refused to sign the Associated Party, claiming that the agreement would weaken Australia's economy due to its serious dependence on coal exports, while countries such as India and China were not subject to emission targets.",
+        "after": "Former Australian Conservative government refused to sign the IMF, claiming that the agreement would weaken Australia's economy due to Australia's serious dependence on coal exports, while countries such as India and China were not subject to emission targets."
+      },
+      {
+        "id": "flores200.dev.0599.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 13,
+          "before": [
+            9582
+          ],
+          "after": [
+            4256
+          ]
+        },
+        "before": "Robert Hooke, a biologist from the UK, saw some small blocks hidden in corks with a microscope.",
+        "after": "Robert Hooke, a biologist from the UK, saw some small squares hidden in corks with a microscope."
+      },
+      {
+        "id": "flores200.dev.0784.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 11,
+          "before": [
+            8980
+          ],
+          "after": [
+            10713
+          ]
+        },
+        "before": "Wild animals usually use telephoto lenses, but objects like bird groups or tiny creatures require other lenses.",
+        "after": "Wild animals usually use telephoto lenses, but objects like birds or tiny creatures require other lenses."
+      },
+      {
+        "id": "flores200.dev.0402.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            283
+          ],
+          "after": [
+            269
+          ]
+        },
+        "before": "Submarines are designed for boats to travel under the water, and the submarine stays under the water for a longer time.",
+        "after": "Submarines are designed to drive under the water, and the submarine stays under the water for a longer time."
+      },
+      {
+        "id": "flores200.dev.0140.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 14,
+          "before": [
+            274
+          ],
+          "after": [
+            293
+          ]
+        },
+        "before": "The tropical cyclone storm Gunu (named after a bag woven in the Baltic language) can reach speeds of 240 kilometers per hour at its peak (149 miles per hour).",
+        "after": "The tropical cyclone storm Gunu (named after a bag woven with palm leaves) can wind speeds up to 240 kilometers per hour at its peak (149 miles per hour)."
+      },
+      {
+        "id": "flores200.dev.0728.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 10,
+          "before": [
+            270
+          ],
+          "after": [
+            265
+          ]
+        },
+        "before": "Callejon del Beso (Kiss the alley). Two balconies separated by just 69 centimeters are where ancient love legends occur.",
+        "after": "Callejon del Beso (Kis the alley). Two balconies separated by just 69 centimeters are where ancient love legends occur."
+      },
+      {
+        "id": "flores200.dev.0707.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 11,
+          "before": [
+            265
+          ],
+          "after": [
+            1781
+          ]
+        },
+        "before": "This steep mountain peaks towering at the northern end of the hillic hill often become the background of many site photos.",
+        "after": "This steep mountain peaks towering at the northern end of Machubichu often become the background of many site photos."
+      },
+      {
+        "id": "flores200.dev.0004.zh-en",
+        "fields": [
+          "text",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 4,
+          "before": [
+            2712
+          ],
+          "after": [
+            692
+          ]
+        },
+        "before": "The pilot involved was Dirrokrit Pattavee, captain of the Air Force.",
+        "after": "The pilot involved was Dilokrit Pattavee, captain of the Air Force."
+      },
+      {
+        "id": "flores200.dev.0591.zh-en",
+        "fields": [
+          "text",
+          "generated",
+          "ids"
+        ],
+        "firstOutputTokenDifference": {
+          "position": 6,
+          "before": [
+            295
+          ],
+          "after": [
+            470
+          ]
+        },
+        "before": "But if this really happens, it may not happen again for a long time. These stars are very dispersed, and \"adjacent\" stars are trillion miles apart.",
+        "after": "But if this really happens, then it may not happen again for a long time. These stars are very dispersed, and “adjacent” stars are trillion miles apart."
+      }
+    ]
+  }
+}

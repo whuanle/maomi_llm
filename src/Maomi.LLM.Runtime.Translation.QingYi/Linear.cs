@@ -6,10 +6,23 @@ using System.Runtime.Intrinsics.X86;
 namespace Maomi.LLM.Runtime.Models.Translation.QingYi;
 
 // CT2 stores one multiplier per weight row. Inputs are quantized dynamically per token.
-internal sealed class Linear(ReadOnlyMemory<byte> data, float[] scales, float[] bias, int width)
+internal sealed partial class Linear(Memory<byte> data, float[] scales, float[] bias, int width)
 {
+#if NET10_0_OR_GREATER
+    private readonly int[]? _correction = AvxVnni.IsSupported && width is > 0 and <= 3072 &&
+        width % 64 == 0 && scales.Length % 16 == 0 && bias.Length == scales.Length && data.Length == (long)width * scales.Length
+        ? Pack(data.Span, width) : null;
+#endif
+
     internal void Embed(int id, ReadOnlySpan<float> position, Span<float> output)
     {
+#if NET10_0_OR_GREATER
+        if (_correction is not null)
+        {
+            EmbedPacked(id, position, output);
+            return;
+        }
+#endif
         var row = MemoryMarshal.Cast<byte, sbyte>(data.Span.Slice(id * width, width));
         float scale = MathF.Sqrt(width) / scales[id];
         for (int i = 0; i < width; i++) output[i] = row[i] * scale + position[i];
@@ -20,6 +33,13 @@ internal sealed class Linear(ReadOnlyMemory<byte> data, float[] scales, float[] 
         if (width % 64 != 0) throw new InvalidDataException("Unexpected projection width.");
         int columns = scales.Length;
         var weights = MemoryMarshal.Cast<byte, sbyte>(data.Span);
+#if NET10_0_OR_GREATER
+        if (_correction is not null)
+        {
+            ProjectPacked(input, output, rows, _correction, ct, 0, columns);
+            return;
+        }
+#endif
         Span<sbyte> q = stackalloc sbyte[4 * width];
         Span<float> factors = stackalloc float[4];
         for (int first = 0; first < rows; first += 4)

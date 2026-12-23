@@ -9,7 +9,7 @@ namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
 internal readonly ref partial struct M2M100Model(
     InferenceContext borrowedContext, CpuKernelDispatch kernels, M2M100Weights weights, M2M100Constants constants,
     M2M100Buffers borrowedBuffers, float[] cross, int sourceCount, IM2M100Trace? trace, CancellationToken ct,
-    Float32ParallelProjection? parallel)
+    Float32ParallelProjection? parallel, CompactDecoderProjection? packed)
 {
     private readonly InferenceContext context = borrowedContext;
     private readonly M2M100Buffers buffers = borrowedBuffers;

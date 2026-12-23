@@ -1,0 +1,2 @@
+PASS catalog, INT8 projections, cancellation, corrupt files and budget rollback.
+PASS SentencePiece, both directions, both beam sizes, limits, concurrency and disposal. 服务器使用TCP端口8080。

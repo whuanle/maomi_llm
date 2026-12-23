@@ -1,0 +1,120 @@
+{
+  "corpus": "business.zh-en.jsonl",
+  "corpusSha256": "295db06f4642a849b9361a2b080a387fe6763fca343ee3206ae4fdf8c89b7d4f",
+  "scores": [
+    {
+      "report": "qingyi.zh-en.business20.b2.c8.w4.r0.base.json",
+      "sha256": "f2abab0eb42dd41dd86bce7f0e385194bcecbc5870c13b8633d73ab4926237be",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 48.051985082371424,
+      "chrf": 65.31968304039175,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.15.zh-en": [
+          "\n"
+        ]
+      },
+      "reviewFlags": {}
+    },
+    {
+      "report": "qingyi.zh-en.business20.b2.c8.w4.r0.check.json",
+      "sha256": "bcd148680030daa25a31167110665743b2a62df310e4513669b2447e7a232f7c",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 48.051985082371424,
+      "chrf": 65.31968304039175,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.15.zh-en": [
+          "\n"
+        ]
+      },
+      "reviewFlags": {}
+    },
+    {
+      "report": "ct2.business.zh-en.b2.w4x1.c8.r0.json",
+      "sha256": "3f903b2a0192752fc2e8f3aae1073ba9b02dd996025955a806bece87879244d5",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 48.760141259810716,
+      "chrf": 66.31502763530722,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.15.zh-en": [
+          "\n"
+        ]
+      },
+      "reviewFlags": {}
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "qingyi.zh-en.business20.b2.c8.w4.r0.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 20,
+        "unavailable_sourceIds": 20
+      },
+      "matchingRows": 20,
+      "mismatches": []
+    },
+    {
+      "report": "ct2.business.zh-en.b2.w4x1.c8.r0.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_ids": 20,
+        "unavailable_sourceIds": 20,
+        "text": 3,
+        "generated": 2
+      },
+      "matchingRows": 17,
+      "mismatches": [
+        {
+          "id": "business.11.zh-en",
+          "fields": [
+            "text"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "Choose Wi-Fi in Beijing, then click Connect.",
+          "after": "Select Wi-Fi in Beijing, then click Connect."
+        },
+        {
+          "id": "business.12.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "The city opened a railway line 4.2 kilometers long in 2025-08-17.",
+          "after": "The city opened a 4.2-kilometer railway line in 2025-08-17."
+        },
+        {
+          "id": "business.19.zh-en",
+          "fields": [
+            "text",
+            "generated"
+          ],
+          "firstOutputTokenDifference": null,
+          "before": "No, I'm just going to buy a coffee.",
+          "after": "No, I'm just going to buy coffee."
+        }
+      ]
+    }
+  ]
+}

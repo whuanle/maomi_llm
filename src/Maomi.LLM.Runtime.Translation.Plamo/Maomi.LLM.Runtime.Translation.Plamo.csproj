@@ -34,6 +34,7 @@
     <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Translation/Net8Callbacks.cs" Link="Shared/Net8Callbacks.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Translation/Bf16Batch.cs" Link="Shared/Bf16Batch.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Translation/TemplateCache.cs" Link="Shared/TemplateCache.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Translation/ParallelAttention.cs" Link="Shared/ParallelAttention.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Translation/Bf16ParallelProjection.cs" Link="Shared/Bf16ParallelProjection.cs" />
   </ItemGroup>

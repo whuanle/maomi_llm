@@ -1,11 +1,13 @@
+using System.Numerics;
 using static Maomi.LLM.Runtime.Models.Translation.QingYi.Weights;
 
 namespace Maomi.LLM.Runtime.Models.Translation.QingYi;
 
-internal sealed class Search(Weights weights)
+internal sealed partial class Search(Weights weights, Linear.Workers? workers = null)
 {
+    internal Tokenizer Tokenizer => weights.Tokenizer;
     private const int Bos = 2, Eos = 3;
-    private readonly Transformer _model = new(weights);
+    private readonly Transformer _model = new(weights, workers);
     private readonly float[] _logits = new float[2 * Vocabulary];
     private readonly bool[] _seen = new bool[Vocabulary];
     private readonly Beam[] _beams = [new(), new()];
@@ -54,77 +56,106 @@ internal sealed class Search(Weights weights)
         if (width == 2)
         {
             float max = float.NegativeInfinity;
-            foreach (float v in logits) max = MathF.Max(max, v);
+            var maxima = new Vector<float>(max);
+            foreach (var values in System.Runtime.InteropServices.MemoryMarshal.Cast<float, Vector<float>>(logits))
+                maxima = Vector.Max(maxima, values);
+            for (int i = 0; i < Vector<float>.Count; i++) max = MathF.Max(max, maxima[i]);
             double sum = 0;
             foreach (float v in logits) sum += MathF.Exp(v - max);
             offset = beam.Score - max - (float)Math.Log(sum);
         }
-        for (int id = 0; id < Vocabulary; id++)
+        // Skip a vector only after the rounded offset addition. Visit eligible
+        // tokens in ascending ID order to preserve ties, including ties across parents.
+        var delta = new Vector<float>(offset);
+        for (int first = 0; first < Vocabulary; first += Vector<float>.Count)
         {
-            float score = logits[id] + offset;
-            if (score <= top[^1].Score) continue;
-            int j = top.Length - 1;
-            while (j > 0 && score > top[j - 1].Score)
+            var scores = new Vector<float>(logits.Slice(first)) + delta;
+            if (!Vector.GreaterThanAny(scores, new Vector<float>(top[^1].Score))) continue;
+            for (int lane = 0; lane < Vector<float>.Count; lane++)
             {
-                top[j] = top[j - 1];
-                j--;
+                float score = scores[lane];
+                if (score <= top[^1].Score) continue;
+                int j = top.Length - 1;
+                while (j > 0 && score > top[j - 1].Score)
+                {
+                    top[j] = top[j - 1];
+                    j--;
+                }
+                top[j] = new(index, first + lane, score);
             }
-            top[j] = new(index, id, score);
         }
+    }
+
+    private int _sourceLength, _active, _step, _finishedCount, _completed;
+    private float _best;
+
+    private void Begin(int[] source, CancellationToken ct)
+    {
+        _model.Encode(source, ct);
+        _sourceLength = source.Length;
+        _beams[0].Tokens[0] = Bos;
+        _beams[0].Score = 0;
+        _best = float.NegativeInfinity;
+        _step = _finishedCount = _completed = 0;
+        _active = 1;
     }
 
     internal QingYiTranslationResult Run(int[] source, QingYiTranslationOptions options, CancellationToken ct)
     {
-        _model.Encode(source, ct);
-        _beams[0].Tokens[0] = Bos;
-        _beams[0].Score = 0;
-        float best = float.NegativeInfinity;
-        int finished = 0, completed = 0, active = 1;
+        Begin(source, ct);
+        while (true)
+        {
+            _model.Step(_beams.AsSpan(0, _active), _step, _logits, ct);
+            var output = Advance(options, ct);
+            if (output is not null) return output;
+        }
+    }
+
+    private QingYiTranslationResult? Advance(QingYiTranslationOptions options, CancellationToken ct)
+    {
         int width = options.BeamSize;
+        int step = _step++;
         Span<Candidate> top = stackalloc Candidate[width * 2];
         Span<Candidate> live = stackalloc Candidate[2];
-        for (int step = 0; step < options.MaxNewTokens; step++)
+        top.Fill(new(0, 0, float.NegativeInfinity));
+        for (int b = 0; b < _active; b++) Expand(b, step, width, top, ct);
+        int count = 0;
+        for (int i = 0; i < top.Length && count < width; i++)
         {
-            _model.Step(_beams.AsSpan(0, active), step, _logits, ct);
-            top.Fill(new(0, 0, float.NegativeInfinity));
-            for (int b = 0; b < active; b++) Expand(b, step, width, top, ct);
-            int count = 0;
-            for (int i = 0; i < top.Length && count < width; i++)
-            {
-                var candidate = top[i];
-                if (candidate.Id != Eos) { live[count++] = candidate; continue; }
-                if (i >= width) continue;
-                completed++;
-                // Include EOS in the length penalty, as in the reference run with return_end_token.
-                float score = candidate.Score / (step + 1);
-                if (score <= best) continue;
-                best = score;
-                finished = step;
-                _beams[candidate.Parent].Tokens.AsSpan(1, step).CopyTo(_finished);
-            }
-            if (step + 1 == options.MaxNewTokens ? top[0].Id == Eos : completed >= width)
-                return Result(_finished.AsSpan(0, finished), false);
-
-            // A fork duplicates only the populated self KV prefix. Cross KV is immutable and shared.
-            if (width == 2)
-            {
-                if (live[0].Parent == live[1].Parent)
-                    _beams[live[0].Parent].CopyTo(_beams[1 - live[0].Parent], step + 1);
-                else if (live[0].Parent == 1)
-                    (_beams[0], _beams[1]) = (_beams[1], _beams[0]);
-            }
-            for (int i = 0; i < width; i++)
-            {
-                _beams[i].Tokens[step + 1] = live[i].Id;
-                _beams[i].Score = live[i].Score;
-            }
-            active = width;
+            var candidate = top[i];
+            if (candidate.Id != Eos) { live[count++] = candidate; continue; }
+            if (i >= width) continue;
+            _completed++;
+            // Include EOS in the length penalty, as in the reference run with return_end_token.
+            float score = candidate.Score / (step + 1);
+            if (score <= _best) continue;
+            _best = score;
+            _finishedCount = step;
+            _beams[candidate.Parent].Tokens.AsSpan(1, step).CopyTo(_finished);
         }
-        if (finished > 0 && best > _beams[0].Score / options.MaxNewTokens)
-            return Result(_finished.AsSpan(0, finished), false);
+        if (step + 1 == options.MaxNewTokens ? top[0].Id == Eos : _completed >= width)
+            return Result(_finished.AsSpan(0, _finishedCount), false);
+
+        // A fork duplicates only the populated self KV prefix. Cross KV is immutable and shared.
+        if (width == 2)
+        {
+            if (live[0].Parent == live[1].Parent)
+                _beams[live[0].Parent].CopyTo(_beams[1 - live[0].Parent], step + 1);
+            else if (live[0].Parent == 1)
+                (_beams[0], _beams[1]) = (_beams[1], _beams[0]);
+        }
+        for (int i = 0; i < width; i++)
+        {
+            _beams[i].Tokens[step + 1] = live[i].Id;
+            _beams[i].Score = live[i].Score;
+        }
+        _active = width;
+        if (_step < options.MaxNewTokens) return null;
+        if (_finishedCount > 0 && _best > _beams[0].Score / options.MaxNewTokens)
+            return Result(_finished.AsSpan(0, _finishedCount), false);
         return Result(_beams[0].Tokens.AsSpan(1, options.MaxNewTokens), true);
 
         QingYiTranslationResult Result(ReadOnlySpan<int> ids, bool limit) =>
-            new(weights.Tokenizer.Decode(ids), source.Length, ids.Length, limit);
+            new(weights.Tokenizer.Decode(ids), _sourceLength, ids.Length, limit);
     }
 }

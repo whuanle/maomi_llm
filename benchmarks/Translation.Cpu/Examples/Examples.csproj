@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsPackable>false</IsPackable>
+    <DocsRoot Condition="'$(DocsRoot)' == ''">F:/workspace/maomi-docs/docs</DocsRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(DocsRoot)/zh/maomi_runtime/examples/TranslationDemo.cs" Link="Program.cs" />
+    <ProjectReference Include="../../../src/Maomi.LLM.Runtime.Translation.*/*.csproj" />
+    <ProjectReference Include="../../../src/Maomi.LLM.Models/Maomi.LLM.Models.csproj" />
+  </ItemGroup>
+</Project>

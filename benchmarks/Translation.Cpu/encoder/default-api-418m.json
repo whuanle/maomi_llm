@@ -1,0 +1,391 @@
+{
+  "FrameworkDescription": ".NET 11.0.0",
+  "ProcessorCount": 20,
+  "mask": 1280,
+  "results": [
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 0,
+      "packed": false,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 142.645,
+      "firstMs": 1786.9664,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 12711.672,
+      "cpuMs": 24468.75,
+      "rate": 0.7080107164502042,
+      "WorkingSet64": 2056265728,
+      "PeakWorkingSet64": 2056265728,
+      "rows": [
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 2629.8572
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 975.1245
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 1147.2422
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 824.6841
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 1275.949
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 1417.7427
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 1129.0264
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 1217.5548
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 2094.4355
+        }
+      ]
+    },
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 0,
+      "packed": true,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 603.7806,
+      "firstMs": 1315.2561,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 8182.3192,
+      "cpuMs": 15437.5,
+      "rate": 1.0999326450134088,
+      "WorkingSet64": 2683199488,
+      "PeakWorkingSet64": 2690568192,
+      "rows": [
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 1740.165
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 587.8584
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 684.1895
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 524.1219
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 728.9842
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 946.4335
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 761.7499
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 806.5787
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 1402.1945
+        }
+      ]
+    },
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 1,
+      "packed": true,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 624.9016,
+      "firstMs": 1128.5547,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 7574.0107,
+      "cpuMs": 14578.125,
+      "rate": 1.1882740012500908,
+      "WorkingSet64": 3349983232,
+      "PeakWorkingSet64": 3349983232,
+      "rows": [
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 701.4263
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 721.5941
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 818.6804
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 798.5221
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 995.9887
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 1568.2849
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 1056.5629
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 407.9079
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 505.0234
+        }
+      ]
+    },
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 1,
+      "packed": false,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 51.1583,
+      "firstMs": 1970.8697,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 11671.0338,
+      "cpuMs": 22531.25,
+      "rate": 0.7711399139294756,
+      "WorkingSet64": 3338637312,
+      "PeakWorkingSet64": 3398361088,
+      "rows": [
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 1082.0661
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 927.3102
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 1055.3913
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 1218.887
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 1437.3331
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 2398.384
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 1977.5987
+        },
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 636.5127
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 937.54
+        }
+      ]
+    },
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 2,
+      "packed": false,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 60.751,
+      "firstMs": 1760.5833,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 11310.156,
+      "cpuMs": 21718.75,
+      "rate": 0.7957449923767629,
+      "WorkingSet64": 3115913216,
+      "PeakWorkingSet64": 3398361088,
+      "rows": [
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 587.2353
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 2624.1029
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 1008.4571
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 1049.245
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 923.7744
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 2080.5067
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 1019.6753
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 984.2306
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 1032.8295
+        }
+      ]
+    },
+    {
+      "layout": "m2m100-418m",
+      "path": "G:/models/maomi-bench\\m2m100-418m/maomi-m2m100-f32/model.safetensors",
+      "binary": "d213c4a132b974f1793d485966e09b6e491d8449280e78cd2e36a9bc7c7ceeef",
+      "round": 2,
+      "packed": true,
+      "threads": 4,
+      "budget": 4294967296,
+      "loadMs": 486.2158,
+      "firstMs": 999.4158,
+      "warmup": "\u9999\u69DF\u7684\u624B\u548C\u811A\u5728\u5C3A\u5BF8\u548C\u957F\u5EA6\u4E0A\u76F8\u4F3C,\u53CD\u6620\u4E86\u624B\u5728\u6B65\u884C\u4E2D\u643A\u5E26\u91CD\u91CF\u7684\u4F7F\u7528\u3002",
+      "elapsedMs": 7348.4139,
+      "cpuMs": 14125,
+      "rate": 1.2247540928526086,
+      "WorkingSet64": 3319754752,
+      "PeakWorkingSet64": 3398361088,
+      "rows": [
+        {
+          "id": "flores200.dev.0320.zh-en",
+          "text": "The first economic reform was under the leadership of Deng Xiaoping.",
+          "ms": 463.1567
+        },
+        {
+          "id": "flores200.dev.0125.en-zh",
+          "text": "\u5F88\u4E45\u4EE5\u524D,\u5728\u300A\u65E5\u62A5\u300B\u548C\u300A\u79D1\u5C14\u4F2F\u7279\u62A5\u544A\u300B\u4E4B\u524D,\u8D6B\u514B\u548C\u7EA6\u7FF0\u900A\u9884\u6D4B\u4E86\u4E00\u4EFD\u5C06\u65B0\u95FB\u548C\u65B0\u95FB\u62A5\u9053\u7684\u51FA\u7248\u7269,\u5F53\u4ED6\u4EEC\u57281988\u5E74\u5728UW\u7684\u5B66\u751F\u65F6\u3002",
+          "ms": 1503.7607
+        },
+        {
+          "id": "flores200.dev.0670.fr-en",
+          "text": "To camp under the Grand Canyon level, you need a back-land permit.",
+          "ms": 571.9661
+        },
+        {
+          "id": "flores200.dev.0249.en-zh",
+          "text": "\u4F0A\u65AF\u5170\u6559\u5723\u57CE\u9EA6\u52A0\u7684\u4E00\u4E2A\u5BBF\u820D\u5728\u5F53\u5730\u65F6\u95F4\u4E0A\u534810\u70B9\u5DE6\u53F3\u5D29\u6E83\u3002",
+          "ms": 685.0919
+        },
+        {
+          "id": "flores200.dev.0670.en-zh",
+          "text": "\u4EFB\u4F55\u5728\u5927\u5CE1\u8C37\u7684\u6CB3\u5E95\u4E0B\u6ED1\u96EA\u90FD\u9700\u8981\u8FD4\u56DE\u56FD\u5883\u8BB8\u53EF\u3002",
+          "ms": 633.3712
+        },
+        {
+          "id": "flores200.dev.0413.en-zh",
+          "text": "\u9A91\u5175\u662F\u4E00\u652F\u5728\u9A6C\u540E\u6218\u6597\u7684\u519B\u961F,\u8FD9\u5EA7\u9A91\u5175\u5C1A\u672A\u88AB\u53D1\u660E,\u6240\u4EE5\u963F\u585E\u62DC\u7586\u9A91\u5175\u5728\u9A6C\u7684\u80CC\u4E0A\u6218\u6597\u3002",
+          "ms": 1305.7911
+        },
+        {
+          "id": "flores200.dev.0279.en-zh",
+          "text": "\u7F8E\u56FD\u524D\u4F17\u8BAE\u9662\u4E3B\u5E2D\u65B0\u7279\u00B7\u91D1\u91CC\u5947\u4EE532%\u7684\u6BD4\u4F8B\u8FDB\u5165\u7B2C\u4E8C\u4F4D\u3002",
+          "ms": 668.673
+        },
+        {
+          "id": "flores200.dev.0481.zh-en",
+          "text": "To increase the volume of the handheld, the windbox can be more powerful or at a faster speed.",
+          "ms": 715.1733
+        },
+        {
+          "id": "flores200.dev.0187.fr-en",
+          "text": "The bus was going to the Six Flags Park St. Louis, Missouri, to the group play in front of a full room.",
+          "ms": 801.4207
+        }
+      ]
+    }
+  ]
+}

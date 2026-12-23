@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TieredCompilation>false</TieredCompilation>
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="$(Tree)/src/Maomi.LLM.Runtime.Translation.QingYi/*.cs" />
+    <Compile Include="$(Tree)/src/ModelKernels/ParallelProjection.cs"
+             Condition="Exists('$(Tree)/src/Maomi.LLM.Runtime.Translation.QingYi/Linear.Workers.cs')"
+             Link="Shared/ParallelProjection.cs" />
+    <ProjectReference Include="$(Tree)/src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+  </ItemGroup>
+</Project>

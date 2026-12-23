@@ -1,0 +1,11 @@
+Fixtures: G:\maomi-translation\tests\fixtures
+PASS translation/wrong-model-and-options-do-not-admit-translation-session
+PASS translation/unsupported-precision-and-incomplete-marian-rejected
+PASS translation/bf16-translation-projection-parity-and-guards
+PASS translation/indextranslate-state-products-and-strides
+PASS translation/marian-parallel-projection-stride-tail-and-cancellation
+PASS translation/marian-batched-vocabulary-isolation-replay-ties-and-padding
+PASS translation/mapped-projections-exact-rows-formats-and-reductions
+PASS translation/mapped-projections-all-finite-half-values
+PASS translation/mapped-projections-cancellation-guards-and-no-heap
+Tests: 9, passed: 9, failed: 0

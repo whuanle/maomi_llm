@@ -1,0 +1,75 @@
+{
+  "corpus": "business.zh-en.jsonl",
+  "corpusSha256": "295db06f4642a849b9361a2b080a387fe6763fca343ee3206ae4fdf8c89b7d4f",
+  "scores": [
+    {
+      "report": "small100.zh-en.business.base.json",
+      "sha256": "fe9639388dc83eab1b872a2242185513b0011509aec37c6a933a34a59af65afd",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 36.61304005787903,
+      "chrf": 53.8839724318687,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.09.zh-en": [
+          "{name}"
+        ],
+        "business.10.zh-en": [
+          "https://example.org/pay?id=71&lang=en"
+        ],
+        "business.13.zh-en": [
+          "8.5%"
+        ],
+        "business.15.zh-en": [
+          "\n"
+        ]
+      },
+      "reviewFlags": {}
+    },
+    {
+      "report": "small100.zh-en.business.check.json",
+      "sha256": "fe3d2e7e8a5475dda2dc9067f29e15a6ebbab686fc4e5c1fad7c0fe831bf98d7",
+      "count": 20,
+      "success": 20,
+      "status": {
+        "ok": 20
+      },
+      "failures": {},
+      "bleu": 36.61304005787903,
+      "chrf": 53.8839724318687,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {
+        "business.09.zh-en": [
+          "{name}"
+        ],
+        "business.10.zh-en": [
+          "https://example.org/pay?id=71&lang=en"
+        ],
+        "business.13.zh-en": [
+          "8.5%"
+        ],
+        "business.15.zh-en": [
+          "\n"
+        ]
+      },
+      "reviewFlags": {}
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "small100.zh-en.business.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_sourceIds": 20
+      },
+      "matchingRows": 20,
+      "mismatches": []
+    }
+  ]
+}

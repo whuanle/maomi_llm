@@ -17,6 +17,9 @@ static partial class Suite
             await using var batch = runtime.CreateHunyuanTranslationBatchSession(model, options);
             await using var single = runtime.CreateHunyuanTranslationSession(model, options);
             var expected = inputs.Select(x => Completed(single.Submit(x))).ToArray();
+            for (int i = 0; i < inputs.Length; i++)
+                Check.Equal(expected[i].InputTokenCount, model.CountHunyuanInputTokens(inputs[i]), "formatted input count");
+            Check.Throws<OperationCanceledException>(() => model.CountHunyuanInputTokens(inputs[0], new(true)), "count cancellation");
             Check.True(expected[1].GeneratedTokenCount < expected[0].GeneratedTokenCount &&
                 expected[0].GeneratedTokenCount < expected[2].GeneratedTokenCount && expected[2].ForcedEos,
                 "fixture exercises removal of the middle row, then the first, then a forced end");

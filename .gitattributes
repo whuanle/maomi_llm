@@ -20,3 +20,5 @@ tools/video/ffmpeg-vendor.archive-entries.txt text eol=lf
 # Video fixture manifests and sidecars are verified byte-for-byte.
 tests/Maomi.LLM.Video.Tests/fixtures/video/*.manifest.json text eol=lf
 tests/Maomi.LLM.Video.Tests/fixtures/video/*.manifest.json.sha256 text eol=lf
+# Translation adapters verify the embedded configuration byte for byte.
+src/Maomi.LLM.Runtime.Translation.*/closed-config.json text eol=lf

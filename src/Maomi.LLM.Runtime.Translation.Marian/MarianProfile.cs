@@ -7,11 +7,18 @@ using Maomi.LLM.Runtime.Kernels.Scalar;
 namespace Maomi.LLM.Runtime.Models.Translation.Marian;
 
 // Other configurations/vocabularies require their own validated profile.
-internal sealed class MarianProfile(GgufTensorInfo[] tensors) : ValidatedModelProfile(tensors, 32 * 1024 * 1024, MarianBuffers.Bytes + 16 * 1024 * 1024UL)
+internal sealed class MarianProfile(GgufTensorInfo[] tensors, MarianAdapter adapter, bool packDecoder, bool batchVocabulary)
+    : ValidatedModelProfile(tensors,
+    32 * 1024 * 1024UL + (packDecoder ? MarianPackedWeights.Reservation(tensors) : 0) +
+        (batchVocabulary ? MarianVocabularyBatch.Reservation : 0), MarianBuffers.Bytes + 16 * 1024 * 1024UL)
 {
     internal WeightEncoding Storage(int slot) => (WeightEncoding)Tensors[slot].Type;
     internal int RowBytes(int slot) => checked((int)(Tensors[slot].ByteLength!.Value / (Tensors[slot].Dimensions.Count == 2 ? Tensors[slot].Dimensions[1] : 1UL)));
-    internal static MarianProfile? Validate(ModelValidationContext context, CancellationToken ct)
+    internal bool PackDecoder { get; } = packDecoder;
+    internal MarianAdapter Adapter { get; } = adapter;
+    internal bool BatchVocabulary { get; } = batchVocabulary;
+    internal static MarianProfile? Validate(ModelValidationContext context, CancellationToken ct, MarianAdapter adapter,
+        bool usePackedAdapter, bool useBatchedAdapter)
     {
         var doc = context.Document; var issues = context.Diagnostics;
         int before = issues.Count;
@@ -47,7 +54,11 @@ internal sealed class MarianProfile(GgufTensorInfo[] tensors) : ValidatedModelPr
                 if (Convert.ToHexStringLower(SHA256.HashData(data)) != TokenizerSpecs[i].Sha256) Invalid(spec.Name);
             }
         }
-        return issues.Count == before ? new(bindings) : null;
+        if (issues.Count != before) return null;
+        bool compact = usePackedAdapter && precision == "F16" &&
+            context.Kernels.Mode == Execution.CpuKernelMode.Avx2 && context.Kernels.UsesFma;
+        bool batched = useBatchedAdapter && precision == "F32" && context.Kernels.Mode == Execution.CpuKernelMode.Avx2;
+        return new(bindings, adapter, compact, batched);
     }
     private sealed record Spec(string Name, uint Type, ulong[] Dimensions);
     private static List<Spec> Specs(uint matrixType)

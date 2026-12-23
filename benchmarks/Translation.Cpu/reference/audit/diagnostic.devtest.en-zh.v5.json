@@ -1,0 +1,8 @@
+{
+  "corpus": "devtest.en-zh.jsonl",
+  "corpusSha256": "7a1052652498ac81d17372ed345be84f6865a2aa126019888588bcb21d7d68a3",
+  "profileHash": "c5c02769ab94d3ebb9ff79fd1042506f305922944d8c45ca4f7443d71150338b",
+  "baselineHash": "fd05bd8db154ef61a140f16308edb7d793e8c130034cad25840e32a10250444b",
+  "snapshotHash": "35e3c028168e69b64cdeb6b4e3b851fb826ffbb1276e469c38b5fe484f45f8c9",
+  "matchingRows": 1012
+}

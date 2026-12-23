@@ -96,7 +96,7 @@ Invoke-RestMethod http://localhost:8080/v1/translations -Headers $headers -Metho
 | POST 路径 | 示例模型 | 除 model 外的请求字段 | 返回字段 |
 | --- | --- | --- | --- |
 | /v1/embeddings | bge-small-zh-v1.5 | `input` | model、vector |
-| /v1/translations | qingyi-mt-140m | `input`、`source`、`target`，如 en 和 zh | text |
+| /v1/translations | qingyi-mt-140m、small100、plamo-3-translate-0.8b、hy-mt3-1.8b、index-translate-2b | `input`、`source`、`target`，如 en 和 zh | text |
 | /v1/classifications | verdict-small | `input`、`labels` 字符串数组 | label、confidence |
 | /v1/decisions | jevos-v4 / jevos-v4-q4 / jevos-v5 | `evidence`、`question` | answer、yesProbability |
 | /v1/vision/detect | 本地 YOLO 包目录名 | `image`，可选 `confidence`、`iou` | `boxes` 数组，元素含 x、y、width、height、classId、className、confidence |
@@ -129,6 +129,22 @@ Invoke-RestMethod 'http://localhost:8080/v1/ocr/detect/raw?model=pp-ocrv6-tiny-d
 对 `pp-ocrv6-tiny-det-onnx`，可设置 `MAOMI_OCR_TINY_REUSE_RGB=1` 让每个检测会话按需保留一块 16 MiB RGB24 缓冲，默认值为 0。四会话合计最多保留 64 MiB，另计模型、工作区、原生解码和请求内存。只有同步检测期间使用图片，响应保存独立的框数据。停用模型后释放缓冲引用。该选项不改变其他检测、识别或整页接口。小负载场景可保留默认设置。
 
 在「整页识别」下启用 [Indra OCR](../Maomi.LLM.Runtime.Ocr.Indra/README.md) 后，以上三个 OCR 接口都可使用 `model = 'indra-ocr'`。整页接口逐行返回以换行符分隔的纯文本，`termination` 为 `Completed`。输入应为正向横排图片。
+
+### 翻译准入与合批
+
+所有已启用的翻译模型共享一个先进先出队列和最多 4 个 CPU 许可。同一时间只调度一个翻译模型。QingYi 最多同时处理四组请求，SMALL-100 最多同时处理四个会话，两者的投影都可以借用当前模型的空闲 CPU。PLaMo、Hy-MT3、IndexTranslate 每次独占四核预算完成一次提交。队首是大模型时，后来的短句也会等候。卸载时旧请求返回 409，客户端断开时取消其等待。
+
+| 配置 | 默认值 | 范围与作用 |
+| --- | ---: | --- |
+| `MAOMI_TRANSLATION_QUEUE` | 32 | 0 至 256 条等待请求，0 表示繁忙时立即拒绝 |
+| `MAOMI_TRANSLATION_QUEUE_MS` | 30000 | 1 至 600000 毫秒，限制进入计算前的等待 |
+| `MAOMI_TRANSLATION_BATCH` | 3 | 1 至 3 行，1 关闭自动合批 |
+
+QingYi 最多合并两句，PLaMo、Hy-MT3、IndexTranslate 最多合并三句。调度器从队首提取同一加载实例、同语言对且相邻的请求。每条实际提示最多 192 个词元，合计最多 384 个，每个后续提示长度与首条之比在 1/2 至 2 之间。只取已经到达的请求。SMALL-100 使用 `M2M100TranslationRuntime.PackedAdapter`，在 4 GiB 受控预算内共享模型和可逆的权重副本，每个会话独立处理一句并持有自己的缓存。QingYi 最多有四个工作区同时计算，八句全开时共预留 404 MiB。批中已结束的行退出后续解码，整批完成时按各自请求返回。断开一行会结束该请求的等待，仍在计算的批次要到所有客户端都退出或模型卸载时才会整体取消。
+
+成功响应包含完整 `text`。`X-Maomi-Queue-Ms` 记录进入计算前的服务端等待毫秒数，`X-Maomi-Batch-Size` 记录该次提交的行数。队满返回 429，排队超时返回 504，达到生成上限或译文为空返回 422。请按模型检查语言代码，超长输入分句后重试。Marian 和 M2M100-418M 的转换权重可通过对应 C# 类库直接加载。
+
+### 图像输入
 
 [Pleias-OCR](../Maomi.LLM.Runtime.Ocr.Pleias/README.md) 通过独立 `pleias-ocr` 子进程运行纯 CPU FP32 ONNX 模块，支持版面、阅读顺序、表格、公式和 Markdown。`pleias-ocr` 为 114.43 MiB 基础版，`pleias-ocr-extended` 为 218.32 MiB 扩展版。容器已固定安装 Python 运行时；在容器外运行 Web 时还需按 Pleias 包 README 安装官方 Python 包。
 
@@ -168,7 +184,7 @@ Web 最多同时接纳 2 个直播任务，每个任务最多运行 1 小时或�
 
 每路直播默认最多排队 1 帧，活动帧与等待帧合计最多持有 32 MiB 的 RGB 缓冲。`MaximumFrameAgeMilliseconds` 默认 750，按本机 RGB 帧就绪后的单调时钟计时。检测前达到该阈值的帧会被丢弃。采集到结果的总延迟还包括网络传输、解码、转换和推理。帧缓冲、FFmpeg 原生参考帧和模型受控内存需分别计入容量规划。1920×1080 的部分输入可在转换时直接取出检测所需的像素，启动时仍检查完整 RGB 帧所需空间。详见[视频采样与内存实测](../../benchmarks/VisionVideo/round2-sampling/README.md)。
 
-管理接口为 `GET /admin/models` 和 `POST /admin/models/{id}/{action}`。操作可选 `download`、`enable`、`disable`，只作用于内置清单模型。202 表示已排队，通过管理列表查看进度和失败原因。决策和分类接口使用共享的有界队列。OCR 按模型配置并发限额，繁忙时返回 429。YOLO 每次推理使用独立会话。400 表示输入或任务不匹配，401 表示密钥不符合要求，404 表示未知模型或路径，409 表示未启用、YOLO 本地包加载失败或操作冲突。健康检查只反映进程可用性，应用启动时请通过模型列表确认所需清单模型已加载。
+管理接口为 `GET /admin/models` 和 `POST /admin/models/{id}/{action}`。操作可选 `download`、`enable`、`disable`，只作用于内置清单模型。202 表示已排队，通过管理列表查看进度和失败原因。决策和分类接口使用共享的有界队列。翻译与 OCR 使用各自的队列，按模型配置并发限额，繁忙时返回 429。YOLO 每次推理使用独立会话。400 表示输入或任务不匹配，401 表示密钥不符合要求，404 表示未知模型或路径，409 表示未启用、YOLO 本地包加载失败或操作冲突。健康检查只反映进程可用性，应用启动时请通过模型列表确认所需清单模型已加载。
 
 ## 权重与数据卷
 

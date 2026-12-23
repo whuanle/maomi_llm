@@ -10,6 +10,8 @@ public sealed record MarianTranslationSessionOptions
     /// Each full block holds 16 tokens and costs 384 KiB plus metadata.</summary>
     public int RetainedKvBlocks { get; init; }
     public int MaxNewTokens { get; init; } = 160;
+    /// <summary>Maximum projection workers including the caller. The shared model budget takes precedence.</summary>
+    public int MaxProjectionThreads { get; init; } = 4;
 }
 
 /// <summary>Owned immutable output. Both token lists are defensive snapshots.</summary>

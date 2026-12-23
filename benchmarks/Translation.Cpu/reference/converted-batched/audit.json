@@ -1,0 +1,2186 @@
+{
+  "m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.dev": {
+    "metrics": {
+      "rate": {
+        "median": 4.004086218029709,
+        "minimum": 3.8950216264099073,
+        "maximum": 4.331656165151447
+      },
+      "p50": {
+        "median": 1848.696100001689,
+        "minimum": 1830.3709999890998,
+        "maximum": 2016.6336999973282
+      },
+      "p95": {
+        "median": 2622.8893999941647,
+        "minimum": 2170.736600004602,
+        "maximum": 2767.960899975151
+      },
+      "p99": {
+        "median": 2622.898100002203,
+        "minimum": 2170.8056000061333,
+        "maximum": 2767.964899947401
+      },
+      "busyCores": {
+        "median": 3.944024924759263,
+        "minimum": 3.9377461826329876,
+        "maximum": 3.947969576643917
+      },
+      "peak": {
+        "median": 3543764992,
+        "minimum": 3543695360,
+        "maximum": 3544137728
+      },
+      "tokensPerSecond": {
+        "median": 126.5291244897388,
+        "minimum": 123.08268339455307,
+        "maximum": 136.88033481878574
+      },
+      "queueP95": {
+        "median": 0.17230003140866756,
+        "minimum": 0.16060000052675605,
+        "maximum": 0.17710000975057483
+      },
+      "serviceP95": {
+        "median": 2622.7631000219844,
+        "minimum": 2170.6361999968067,
+        "maximum": 2767.85960001871
+      },
+      "cpuMsPerRequest": {
+        "median": 985.0,
+        "minimum": 909.0625,
+        "maximum": 1013.59375
+      },
+      "bleu": {
+        "median": 25.668331913704993,
+        "minimum": 25.668331913704993,
+        "maximum": 25.668331913704993
+      },
+      "chrf": {
+        "median": 24.022401524352695,
+        "minimum": 24.022401524352695,
+        "maximum": 24.022401524352695
+      }
+    },
+    "rounds": [
+      {
+        "path": "dev/m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+        "pair": "en-zh",
+        "split": "dev",
+        "round": 0,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 13,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted/m2m100.float32.dev.en-zh.100.w4x1.c8.r0.json",
+        "referenceHash": "403b384402c4c20bf17b9c51930566e2140914f5686c775484aeec44e45f0378",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+          "sha256": "506899a2799f6fb80e37faaa496dd40c0810b02fe79ae6f74bc092b68b3b5fbf",
+          "count": 100,
+          "success": 100,
+          "status": {
+            "ok": 100
+          },
+          "failures": {},
+          "bleu": 25.668331913704993,
+          "chrf": 24.022401524352695,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0155.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0270.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0070.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0787.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0724.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0009.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0126.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0008.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 3.8950216264099073,
+          "p50": 2016.6336999973282,
+          "p95": 2622.8893999941647,
+          "p99": 2622.898100002203,
+          "busyCores": 3.947969576643917,
+          "peak": 3543695360,
+          "tokensPerSecond": 123.08268339455307,
+          "queueP95": 0.17230003140866756,
+          "serviceP95": 2622.7631000219844,
+          "cpuMsPerRequest": 1013.59375,
+          "bleu": 25.668331913704993,
+          "chrf": 24.022401524352695
+        },
+        "pairedSingleHash": "a6a07098b2cc3e97dfd1fb3440f858d2ad6fa77d11a19cd3586f962d4addd52c",
+        "nativeRelease": {
+          "path": "m2m100.en-zh.dev100.b2.c8.w4.r0.release.json",
+          "sha256": "a32df7a17ff83f3dce62a3c6b972a4804d14d91b2ac1503305700b3ebb21c764",
+          "differences": {
+            "unavailable_sourceIds": 100
+          },
+          "matchingRows": 100,
+          "mismatches": []
+        }
+      },
+      {
+        "path": "dev/m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+        "pair": "en-zh",
+        "split": "dev",
+        "round": 1,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 13,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted/m2m100.float32.dev.en-zh.100.w4x1.c8.r1.json",
+        "referenceHash": "fab6d211d2b6d3ffe2e94d5791b04bc051dfd77dffe65394b42280b357bf22a4",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+          "sha256": "c26a7d86ef4a4b11ccdd782230aff86a332e9e1ea743e48e67a2689761a6c2ac",
+          "count": 100,
+          "success": 100,
+          "status": {
+            "ok": 100
+          },
+          "failures": {},
+          "bleu": 25.668331913704993,
+          "chrf": 24.022401524352695,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0155.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0270.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0070.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0787.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0724.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0009.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0126.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0008.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 4.331656165151447,
+          "p50": 1830.3709999890998,
+          "p95": 2170.736600004602,
+          "p99": 2170.8056000061333,
+          "busyCores": 3.9377461826329876,
+          "peak": 3544137728,
+          "tokensPerSecond": 136.88033481878574,
+          "queueP95": 0.16060000052675605,
+          "serviceP95": 2170.6361999968067,
+          "cpuMsPerRequest": 909.0625,
+          "bleu": 25.668331913704993,
+          "chrf": 24.022401524352695
+        },
+        "pairedSingleHash": "d2a94bfd6d0a6c7400a7b6eaf18fff75968b0838288475de85d9d3cfcf11276f",
+        "nativeRelease": {
+          "path": "m2m100.en-zh.dev100.b2.c8.w4.r1.release.json",
+          "sha256": "cd4e6a3cf9d199a5908d3a58aafd7e91564a021e4e6124bcbe7b50e6e3120958",
+          "differences": {
+            "unavailable_sourceIds": 100
+          },
+          "matchingRows": 100,
+          "mismatches": []
+        }
+      },
+      {
+        "path": "dev/m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+        "pair": "en-zh",
+        "split": "dev",
+        "round": 2,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 13,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted/m2m100.float32.dev.en-zh.100.w4x1.c8.r2.json",
+        "referenceHash": "220a9ea2992ebf9601ee5333f47183dab8903e01ac0bdaf7e61861c665529daf",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "m2m100.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+          "sha256": "5e20d1f29d82bc891812e71d9f463fc5b394274153fd60c84daa8a2d697054c4",
+          "count": 100,
+          "success": 100,
+          "status": {
+            "ok": 100
+          },
+          "failures": {},
+          "bleu": 25.668331913704993,
+          "chrf": 24.022401524352695,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0155.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0270.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0070.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0787.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0724.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0009.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0126.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0008.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 4.004086218029709,
+          "p50": 1848.696100001689,
+          "p95": 2767.960899975151,
+          "p99": 2767.964899947401,
+          "busyCores": 3.944024924759263,
+          "peak": 3543764992,
+          "tokensPerSecond": 126.5291244897388,
+          "queueP95": 0.17710000975057483,
+          "serviceP95": 2767.85960001871,
+          "cpuMsPerRequest": 985.0,
+          "bleu": 25.668331913704993,
+          "chrf": 24.022401524352695
+        },
+        "pairedSingleHash": "8e2f9979f7ef5a1af23666a3c46e163f3bd5f3b2e9d32401468d00e7d82a2814",
+        "nativeRelease": {
+          "path": "m2m100.en-zh.dev100.b2.c8.w4.r2.release.json",
+          "sha256": "d37ed8bdd6a68ad5bd3f35f033886538f92a62ffd7cfb497e39bf1ca5bfbcdc8",
+          "differences": {
+            "unavailable_sourceIds": 100
+          },
+          "matchingRows": 100,
+          "mismatches": []
+        }
+      }
+    ]
+  },
+  "marian.float32.dev.en-zh.100.batch8.w1x4.c8.dev": {
+    "metrics": {
+      "rate": {
+        "median": 24.427399764928804,
+        "minimum": 23.079433941906537,
+        "maximum": 26.792403774899416
+      },
+      "p50": {
+        "median": 334.10879998700693,
+        "minimum": 280.569700000342,
+        "maximum": 353.34919998422265
+      },
+      "p95": {
+        "median": 425.51849997835234,
+        "minimum": 365.16789998859167,
+        "maximum": 426.9237000262365
+      },
+      "p99": {
+        "median": 425.5629999679513,
+        "minimum": 365.1687000528909,
+        "maximum": 426.930200017523
+      },
+      "busyCores": {
+        "median": 3.95036855573458,
+        "minimum": 3.9225753651688677,
+        "maximum": 3.9523530625514947
+      },
+      "peak": {
+        "median": 576184320,
+        "minimum": 576077824,
+        "maximum": 576471040
+      },
+      "tokensPerSecond": {
+        "median": 589.9217043230306,
+        "minimum": 557.3683296970429,
+        "maximum": 647.036551163821
+      },
+      "queueP95": {
+        "median": 0.1753999968059361,
+        "minimum": 0.17369998386129737,
+        "maximum": 0.17939996905624866
+      },
+      "serviceP95": {
+        "median": 425.3945000236854,
+        "minimum": 365.0443000369705,
+        "maximum": 426.7935000243597
+      },
+      "cpuMsPerRequest": {
+        "median": 161.71875,
+        "minimum": 146.40625,
+        "maximum": 171.25
+      },
+      "bleu": {
+        "median": 30.137475932115233,
+        "minimum": 30.137475932115233,
+        "maximum": 30.137475932115233
+      },
+      "chrf": {
+        "median": 28.13768371818235,
+        "minimum": 28.13768371818235,
+        "maximum": 28.13768371818235
+      }
+    },
+    "rounds": [
+      {
+        "path": "dev/marian.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+        "pair": "en-zh",
+        "split": "dev",
+        "round": 0,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 13,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted/marian.float32.dev.en-zh.100.w4x1.c8.r0.json",
+        "referenceHash": "bf8de504b376befe72b3e3e845ee2f54290d8f97e74339e4fcc4c17ffb3be605",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "marian.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+          "sha256": "57c792ba62c2124a889b79176cb328c5eb5dbfaec1df9498edd6ca400e290956",
+          "count": 100,
+          "success": 100,
+          "status": {
+            "ok": 100
+          },
+          "failures": {},
+          "bleu": 30.137475932115233,
+          "chrf": 28.13768371818235,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0270.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0733.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0610.en-zh": [
+              "repeatedSubstring"
+            ],
+            "flores200.dev.0070.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0787.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0051.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0724.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0009.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0126.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0008.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 26.792403774899416,
+          "p50": 280.569700000342,
+          "p95": 365.16789998859167,
+          "p99": 365.1687000528909,
+          "busyCores": 3.9225753651688677,
+          "peak": 576471040,
+          "tokensPerSecond": 647.036551163821,
+          "queueP95": 0.17369998386129737,
+          "serviceP95": 365.0443000369705,
+          "cpuMsPerRequest": 146.40625,
+          "bleu": 30.137475932115233,
+          "chrf": 28.13768371818235
+        },
+        "pairedSingleHash": "8943b7a9674be81851abe0d60bcc500b8a57b91471fad404b81d18f7569b09fc",
+        "nativeRelease": {
+          "path": "marian-f32.en-zh.dev100.b2.c8.w4.r0.release.json",
+          "sha256": "0a076d6cc6e00dd48fa231e847379702d9e5b1b60bfa484e57df92ad3f080ecd",
+          "differences": {
+            "unavailable_sourceIds": 100
+          },
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "nativeEightWorkers": {
+          "base": {
+            "report": "marian-f32.en-zh.dev100.b2.c8.w8.r0.base.json",
+            "sha256": "a0202b3dabfe6b1a69407ac3502ae413c2ad582fe5f19dcef8169642b31362ca",
+            "assembly": "DB4DD69E28A27A25F29FF248389A4804C86CEFBDE4EA2B0D8D798BE0D9FE804A",
+            "rate": 13.057553110911757,
+            "p95": 1051.1223,
+            "differences": {
+              "unavailable_sourceIds": 100
+            },
+            "matchingRows": 100,
+            "mismatches": []
+          },
+          "marian-batch": {
+            "report": "marian-f32.en-zh.dev100.b2.c8.w8.r0.marian-batch.json",
+            "sha256": "db2944712191e9631c653d99b000aa256880709146d0ae8e665afcb0492da3bb",
+            "assembly": "BB7DB768A8F65B20CF6949697469B1EB6850154245D50E7CA0CDFA09EFD8BADC",
+            "rate": 16.39878351856005,
+            "p95": 811.2818,
+            "differences": {
+              "unavailable_sourceIds": 100
+            },
+            "matchingRows": 100,
+            "mismatches": []
+          }
+        }
+      },
+      {
+        "path": "dev/marian.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+        "pair": "en-zh",
+        "split": "dev",
+        "round": 1,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 13,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted/marian.float32.dev.en-zh.100.w4x1.c8.r1.json",
+        "referenceHash": "e5cffaf38e9cd92b3b12748508869b0bfd35a2fec9728c387a7ee11efcdc3127",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "marian.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+          "sha256": "4d792de120a790365015a00bc132e8facf47b01cd07433e41c14a4a27b1b6fe7",
+          "count": 100,
+          "success": 100,
+          "status": {
+            "ok": 100
+          },
+          "failures": {},
+          "bleu": 30.137475932115233,
+          "chrf": 28.13768371818235,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0270.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0733.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0610.en-zh": [
+              "repeatedSubstring"
+            ],
+            "flores200.dev.0070.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0787.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0051.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0724.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0009.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0126.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0008.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 23.079433941906537,
+          "p50": 353.34919998422265,
+          "p95": 425.51849997835234,
+          "p99": 425.5629999679513,
+          "busyCores": 3.9523530625514947,
+          "peak": 576077824,
+          "tokensPerSecond": 557.3683296970429,
+          "queueP95": 0.17939996905624866,
+          "serviceP95": 425.3945000236854,
+          "cpuMsPerRequest": 171.25,
+          "bleu": 30.137475932115233,
+          "chrf": 28.13768371818235
+        },
+        "pairedSingleHash": "0e492528e6fe1f44b8efc017dc3eb831453a36dad3376a6c01fc96cfd189ee45",
+        "nativeRelease": {
+          "path": "marian-f32.en-zh.dev100.b2.c8.w4.r1.release.json",
+          "sha256": "0cff235f1e218d61fcc5bf91b029ba635a5fad6c592088465a04f3bc0b7c0781",
+          "differences": {
+            "unavailable_sourceIds": 100
+          },
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "nativeEightWorkers": {
+          "base": {
+            "report": "marian-f32.en-zh.dev100.b2.c8.w8.r1.base.json",
+            "sha256": "24d7633ff8f27a674c80fc78b81ea5eadde1a0fef919640f70d4bf495fdd0626",
+            "assembly": "DB4DD69E28A27A25F29FF248389A4804C86CEFBDE4EA2B0D8D798BE0D9FE804A",
+            "rate": 12.30182952070522,
+            "p95": 1086.8186,
+            "differences": {
+              "unavailable_sourceIds": 100
+            },
+            "matchingRows": 100,
+            "mismatches": []
+          },
+          "marian-batch": {
+            "report": "marian-f32.en-zh.dev100.b2.c8.w8.r1.marian-batch.json",
+            "sha256": "92a8766c3d0a05729f3c7cc1b1487725715673aa02bf5e4548db82235da3c547",
+            "assembly": "BB7DB768A8F65B20CF6949697469B1EB6850154245D50E7CA0CDFA09EFD8BADC",
+            "rate": 16.304941272781,
+            "p95": 828.471,
+            "differences": {
+              "unavailable_sourceIds": 100
+            },
+            "matchingRows": 100,
+            "mismatches": []
+          }
+        }
+      },
+      {
+        "path": "dev/marian.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+        "pair": "en-zh",
+        "split": "dev",
+        "round": 2,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 13,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted/marian.float32.dev.en-zh.100.w4x1.c8.r2.json",
+        "referenceHash": "34293b9e1cacac71899eabbe204863cb02935360ac064df6d1a43c58d123792b",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "marian.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+          "sha256": "95c6aaec377e21f991bb86fc1e6783c9469aaf34a0c8a003f9fc5eff4b3f7e23",
+          "count": 100,
+          "success": 100,
+          "status": {
+            "ok": 100
+          },
+          "failures": {},
+          "bleu": 30.137475932115233,
+          "chrf": 28.13768371818235,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0270.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0733.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0610.en-zh": [
+              "repeatedSubstring"
+            ],
+            "flores200.dev.0070.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0787.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0051.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0724.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0009.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0126.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0008.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 24.427399764928804,
+          "p50": 334.10879998700693,
+          "p95": 426.9237000262365,
+          "p99": 426.930200017523,
+          "busyCores": 3.95036855573458,
+          "peak": 576184320,
+          "tokensPerSecond": 589.9217043230306,
+          "queueP95": 0.1753999968059361,
+          "serviceP95": 426.7935000243597,
+          "cpuMsPerRequest": 161.71875,
+          "bleu": 30.137475932115233,
+          "chrf": 28.13768371818235
+        },
+        "pairedSingleHash": "2412dd816ba7a742fdecf3d0d53e8773ab2dd0085880fe7d4e84917b263acfdd",
+        "nativeRelease": {
+          "path": "marian-f32.en-zh.dev100.b2.c8.w4.r2.release.json",
+          "sha256": "73bbeb8894dd4b6027daa0921d8c4a0e97579e4334c71ceebbe315f79e5e3617",
+          "differences": {
+            "unavailable_sourceIds": 100
+          },
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "nativeEightWorkers": {
+          "base": {
+            "report": "marian-f32.en-zh.dev100.b2.c8.w8.r2.base.json",
+            "sha256": "58f2ea4367aad2f485f2c8351a29240d9054f621793aaa2ecd7a2705e5c230bb",
+            "assembly": "DB4DD69E28A27A25F29FF248389A4804C86CEFBDE4EA2B0D8D798BE0D9FE804A",
+            "rate": 13.104941805409123,
+            "p95": 1004.6461,
+            "differences": {
+              "unavailable_sourceIds": 100
+            },
+            "matchingRows": 100,
+            "mismatches": []
+          },
+          "marian-batch": {
+            "report": "marian-f32.en-zh.dev100.b2.c8.w8.r2.marian-batch.json",
+            "sha256": "6b25d89a6f31de6b7098a370f86015907461370580bffa3abb93df08277afb1d",
+            "assembly": "BB7DB768A8F65B20CF6949697469B1EB6850154245D50E7CA0CDFA09EFD8BADC",
+            "rate": 13.021194637575165,
+            "p95": 1058.6588,
+            "differences": {
+              "unavailable_sourceIds": 100
+            },
+            "matchingRows": 100,
+            "mismatches": []
+          }
+        }
+      }
+    ]
+  },
+  "small100.float32.dev.en-zh.100.batch8.w1x4.c8.dev": {
+    "metrics": {
+      "rate": {
+        "median": 7.731788763165632,
+        "minimum": 7.274935943282468,
+        "maximum": 8.376018711324747
+      },
+      "p50": {
+        "median": 1017.2099999617785,
+        "minimum": 903.7236999720335,
+        "maximum": 1066.7190000531264
+      },
+      "p95": {
+        "median": 1316.8522999621928,
+        "minimum": 1272.7935999864712,
+        "maximum": 1434.454399975948
+      },
+      "p99": {
+        "median": 1316.8530999682844,
+        "minimum": 1272.839399985969,
+        "maximum": 1434.4572000554763
+      },
+      "busyCores": {
+        "median": 3.95046082117994,
+        "minimum": 3.9307388268548085,
+        "maximum": 3.9537425823300096
+      },
+      "peak": {
+        "median": 2284158976,
+        "minimum": 2283593728,
+        "maximum": 2284441600
+      },
+      "tokensPerSecond": {
+        "median": 235.5876036136568,
+        "minimum": 221.6672981918168,
+        "maximum": 255.21729013406502
+      },
+      "queueP95": {
+        "median": 0.17030001617968082,
+        "minimum": 0.16279995907098055,
+        "maximum": 0.17630000365898013
+      },
+      "serviceP95": {
+        "median": 1316.751500009559,
+        "minimum": 1272.6658000028692,
+        "maximum": 1434.3423999962397
+      },
+      "cpuMsPerRequest": {
+        "median": 510.9375,
+        "minimum": 472.03125,
+        "maximum": 540.3125
+      },
+      "bleu": {
+        "median": 26.051301298778824,
+        "minimum": 26.051301298778824,
+        "maximum": 26.051301298778824
+      },
+      "chrf": {
+        "median": 25.066076018702287,
+        "minimum": 25.066076018702287,
+        "maximum": 25.066076018702287
+      }
+    },
+    "rounds": [
+      {
+        "path": "dev/small100.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+        "pair": "en-zh",
+        "split": "dev",
+        "round": 0,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 13,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted/small100.float32.dev.en-zh.100.w4x1.c8.r0.json",
+        "referenceHash": "e31672242aafc2e845ec335149718c4490c4c55b434601575b32e31c1a481d63",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "small100.float32.dev.en-zh.100.batch8.w1x4.c8.r0.json",
+          "sha256": "e97dabfba6f06167b1d55b11b8763f10106a3fdf4378af7e2e4c1d573e8459c3",
+          "count": 100,
+          "success": 100,
+          "status": {
+            "ok": 100
+          },
+          "failures": {},
+          "bleu": 26.051301298778824,
+          "chrf": 25.066076018702287,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0155.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0270.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0070.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0787.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0724.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0009.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0126.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0008.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 7.274935943282468,
+          "p50": 1066.7190000531264,
+          "p95": 1434.454399975948,
+          "p99": 1434.4572000554763,
+          "busyCores": 3.9307388268548085,
+          "peak": 2284158976,
+          "tokensPerSecond": 221.6672981918168,
+          "queueP95": 0.17630000365898013,
+          "serviceP95": 1434.3423999962397,
+          "cpuMsPerRequest": 540.3125,
+          "bleu": 26.051301298778824,
+          "chrf": 25.066076018702287
+        },
+        "pairedSingleHash": "1e23a19a5bde5411e1879a58d162c1ca1e8db8bfcb933362bb17d5a425b85a0d",
+        "nativeRelease": {
+          "path": "small100.en-zh.dev100.b2.c8.w4.r0.release.json",
+          "sha256": "3857bf7880fc3937bf8eefb6187c31219ee9d7219a6e5bbbd7e682619c0fd465",
+          "differences": {
+            "unavailable_sourceIds": 100
+          },
+          "matchingRows": 100,
+          "mismatches": []
+        }
+      },
+      {
+        "path": "dev/small100.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+        "pair": "en-zh",
+        "split": "dev",
+        "round": 1,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 13,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted/small100.float32.dev.en-zh.100.w4x1.c8.r1.json",
+        "referenceHash": "41c715ef3a7a404c6ace5d1b3a59de4910ce2b8821a93a95aae9f5ca7fe52db4",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "small100.float32.dev.en-zh.100.batch8.w1x4.c8.r1.json",
+          "sha256": "a98632ab3dee7a9c940d9ea73f72cf64be1d02a032b913ee9f822c99b3062d43",
+          "count": 100,
+          "success": 100,
+          "status": {
+            "ok": 100
+          },
+          "failures": {},
+          "bleu": 26.051301298778824,
+          "chrf": 25.066076018702287,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0155.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0270.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0070.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0787.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0724.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0009.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0126.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0008.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 7.731788763165632,
+          "p50": 1017.2099999617785,
+          "p95": 1272.7935999864712,
+          "p99": 1272.839399985969,
+          "busyCores": 3.95046082117994,
+          "peak": 2284441600,
+          "tokensPerSecond": 235.5876036136568,
+          "queueP95": 0.17030001617968082,
+          "serviceP95": 1272.6658000028692,
+          "cpuMsPerRequest": 510.9375,
+          "bleu": 26.051301298778824,
+          "chrf": 25.066076018702287
+        },
+        "pairedSingleHash": "5f143d7a09721d4ffab5bd4816095efd96431bf9aedc4c8b1ae137a85c241b7f",
+        "nativeRelease": {
+          "path": "small100.en-zh.dev100.b2.c8.w4.r1.release.json",
+          "sha256": "dd5a7ede1f9c916296d7a1e09b380f565f090b7313efdcd2230602ccb0f5b065",
+          "differences": {
+            "unavailable_sourceIds": 100
+          },
+          "matchingRows": 100,
+          "mismatches": []
+        }
+      },
+      {
+        "path": "dev/small100.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+        "pair": "en-zh",
+        "split": "dev",
+        "round": 2,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 13,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted/small100.float32.dev.en-zh.100.w4x1.c8.r2.json",
+        "referenceHash": "420b51dae81bd49f72742ca3984925b31b8c347b57dec5da0ae07ae662899d2c",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 100,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "small100.float32.dev.en-zh.100.batch8.w1x4.c8.r2.json",
+          "sha256": "9d567d299e99c389a97a8a5aa6cac3d64af676ea0877ba84f18033d40566a2d9",
+          "count": 100,
+          "success": 100,
+          "status": {
+            "ok": 100
+          },
+          "failures": {},
+          "bleu": 26.051301298778824,
+          "chrf": 25.066076018702287,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0155.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0270.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0070.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0787.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0724.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0009.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0126.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0008.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 8.376018711324747,
+          "p50": 903.7236999720335,
+          "p95": 1316.8522999621928,
+          "p99": 1316.8530999682844,
+          "busyCores": 3.9537425823300096,
+          "peak": 2283593728,
+          "tokensPerSecond": 255.21729013406502,
+          "queueP95": 0.16279995907098055,
+          "serviceP95": 1316.751500009559,
+          "cpuMsPerRequest": 472.03125,
+          "bleu": 26.051301298778824,
+          "chrf": 25.066076018702287
+        },
+        "pairedSingleHash": "89019b82285bcfe25c42c3f0483b81e0304adff888c7a9976cec5cb5084f4c76",
+        "nativeRelease": {
+          "path": "small100.en-zh.dev100.b2.c8.w4.r2.release.json",
+          "sha256": "40c3b5bb790b897285da879d765a5cccc88fc026adddec38d1d6f903f15bcdb4",
+          "differences": {
+            "unavailable_sourceIds": 100
+          },
+          "matchingRows": 100,
+          "mismatches": []
+        }
+      }
+    ]
+  },
+  "m2m100.float32.tune.en-zh.40.batch4.w1x4.c8.tune": {
+    "metrics": {
+      "rate": {
+        "median": 1.9870654656078817,
+        "minimum": 1.9870654656078817,
+        "maximum": 1.9870654656078817
+      },
+      "p50": {
+        "median": 3818.129500024952,
+        "minimum": 3818.129500024952,
+        "maximum": 3818.129500024952
+      },
+      "p95": {
+        "median": 5475.611199974082,
+        "minimum": 5475.611199974082,
+        "maximum": 5475.611199974082
+      },
+      "p99": {
+        "median": 5475.6442999932915,
+        "minimum": 5475.6442999932915,
+        "maximum": 5475.6442999932915
+      },
+      "busyCores": {
+        "median": 3.943859230763143,
+        "minimum": 3.943859230763143,
+        "maximum": 3.943859230763143
+      },
+      "peak": {
+        "median": 3543801856,
+        "minimum": 3543801856,
+        "maximum": 3543801856
+      },
+      "tokensPerSecond": {
+        "median": 64.92736408873753,
+        "minimum": 64.92736408873753,
+        "maximum": 64.92736408873753
+      },
+      "queueP95": {
+        "median": 3378.954999963753,
+        "minimum": 3378.954999963753,
+        "maximum": 3378.954999963753
+      },
+      "serviceP95": {
+        "median": 3379.9456999986432,
+        "minimum": 3379.9456999986432,
+        "maximum": 3379.9456999986432
+      },
+      "cpuMsPerRequest": {
+        "median": 1984.765625,
+        "minimum": 1984.765625,
+        "maximum": 1984.765625
+      },
+      "bleu": {
+        "median": 27.565723795536893,
+        "minimum": 27.565723795536893,
+        "maximum": 27.565723795536893
+      },
+      "chrf": {
+        "median": 24.586441064549707,
+        "minimum": 24.586441064549707,
+        "maximum": 24.586441064549707
+      }
+    },
+    "rounds": [
+      {
+        "path": "tune/m2m100.float32.tune.en-zh.40.batch4.w1x4.c8.r0.json",
+        "pair": "en-zh",
+        "split": "tune",
+        "round": 0,
+        "layout": [
+          4,
+          1,
+          4
+        ],
+        "calls": 10,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted-tune/m2m100.float32.tune.en-zh.40.w4x1.c8.r0.json",
+        "referenceHash": "0ac48d1d4925078dc4e973e274e800236e77cc37595d460f36ef0018e73b26b8",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 40,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "m2m100.float32.tune.en-zh.40.batch4.w1x4.c8.r0.json",
+          "sha256": "e61ecba325e4769e0de8fb7bcfc5249539b22c2326e41bc39d973e6cc09ccde2",
+          "count": 40,
+          "success": 40,
+          "status": {
+            "ok": 40
+          },
+          "failures": {},
+          "bleu": 27.565723795536893,
+          "chrf": 24.586441064549707,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0671.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0494.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 1.9870654656078817,
+          "p50": 3818.129500024952,
+          "p95": 5475.611199974082,
+          "p99": 5475.6442999932915,
+          "busyCores": 3.943859230763143,
+          "peak": 3543801856,
+          "tokensPerSecond": 64.92736408873753,
+          "queueP95": 3378.954999963753,
+          "serviceP95": 3379.9456999986432,
+          "cpuMsPerRequest": 1984.765625,
+          "bleu": 27.565723795536893,
+          "chrf": 24.586441064549707
+        }
+      }
+    ]
+  },
+  "m2m100.float32.tune.en-zh.40.batch4.w2x2.c8.tune": {
+    "metrics": {
+      "rate": {
+        "median": 2.0131897853204213,
+        "minimum": 2.0131897853204213,
+        "maximum": 2.0131897853204213
+      },
+      "p50": {
+        "median": 3433.2408000482246,
+        "minimum": 3433.2408000482246,
+        "maximum": 3433.2408000482246
+      },
+      "p95": {
+        "median": 6785.458700032905,
+        "minimum": 6785.458700032905,
+        "maximum": 6785.458700032905
+      },
+      "p99": {
+        "median": 6785.475499986205,
+        "minimum": 6785.475499986205,
+        "maximum": 6785.475499986205
+      },
+      "busyCores": {
+        "median": 3.8981960022786435,
+        "minimum": 3.8981960022786435,
+        "maximum": 3.8981960022786435
+      },
+      "peak": {
+        "median": 3544305664,
+        "minimum": 3544305664,
+        "maximum": 3544305664
+      },
+      "tokensPerSecond": {
+        "median": 65.78097623534477,
+        "minimum": 65.78097623534477,
+        "maximum": 65.78097623534477
+      },
+      "queueP95": {
+        "median": 0.3721999819390476,
+        "minimum": 0.3721999819390476,
+        "maximum": 0.3721999819390476
+      },
+      "serviceP95": {
+        "median": 6785.069300036412,
+        "minimum": 6785.069300036412,
+        "maximum": 6785.069300036412
+      },
+      "cpuMsPerRequest": {
+        "median": 1936.328125,
+        "minimum": 1936.328125,
+        "maximum": 1936.328125
+      },
+      "bleu": {
+        "median": 27.565723795536893,
+        "minimum": 27.565723795536893,
+        "maximum": 27.565723795536893
+      },
+      "chrf": {
+        "median": 24.586441064549707,
+        "minimum": 24.586441064549707,
+        "maximum": 24.586441064549707
+      }
+    },
+    "rounds": [
+      {
+        "path": "tune/m2m100.float32.tune.en-zh.40.batch4.w2x2.c8.r0.json",
+        "pair": "en-zh",
+        "split": "tune",
+        "round": 0,
+        "layout": [
+          4,
+          2,
+          2
+        ],
+        "calls": 10,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted-tune/m2m100.float32.tune.en-zh.40.w4x1.c8.r0.json",
+        "referenceHash": "0ac48d1d4925078dc4e973e274e800236e77cc37595d460f36ef0018e73b26b8",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 40,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "m2m100.float32.tune.en-zh.40.batch4.w2x2.c8.r0.json",
+          "sha256": "32359473eec13dfa11d0bdbc428ef483ffba5ce2b0d4169dc0aaebb82d089f08",
+          "count": 40,
+          "success": 40,
+          "status": {
+            "ok": 40
+          },
+          "failures": {},
+          "bleu": 27.565723795536893,
+          "chrf": 24.586441064549707,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0671.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0494.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 2.0131897853204213,
+          "p50": 3433.2408000482246,
+          "p95": 6785.458700032905,
+          "p99": 6785.475499986205,
+          "busyCores": 3.8981960022786435,
+          "peak": 3544305664,
+          "tokensPerSecond": 65.78097623534477,
+          "queueP95": 0.3721999819390476,
+          "serviceP95": 6785.069300036412,
+          "cpuMsPerRequest": 1936.328125,
+          "bleu": 27.565723795536893,
+          "chrf": 24.586441064549707
+        }
+      }
+    ]
+  },
+  "m2m100.float32.tune.en-zh.40.batch8.w1x4.c8.tune": {
+    "metrics": {
+      "rate": {
+        "median": 3.9509322268942326,
+        "minimum": 3.9509322268942326,
+        "maximum": 3.9509322268942326
+      },
+      "p50": {
+        "median": 1944.4705999922007,
+        "minimum": 1944.4705999922007,
+        "maximum": 1944.4705999922007
+      },
+      "p95": {
+        "median": 2610.0184000097215,
+        "minimum": 2610.0184000097215,
+        "maximum": 2610.0184000097215
+      },
+      "p99": {
+        "median": 2610.037100035697,
+        "minimum": 2610.037100035697,
+        "maximum": 2610.037100035697
+      },
+      "busyCores": {
+        "median": 3.9509322268942326,
+        "minimum": 3.9509322268942326,
+        "maximum": 3.9509322268942326
+      },
+      "peak": {
+        "median": 3543572480,
+        "minimum": 3543572480,
+        "maximum": 3543572480
+      },
+      "tokensPerSecond": {
+        "median": 129.09671051376904,
+        "minimum": 129.09671051376904,
+        "maximum": 129.09671051376904
+      },
+      "queueP95": {
+        "median": 0.17670000670477748,
+        "minimum": 0.17670000670477748,
+        "maximum": 0.17670000670477748
+      },
+      "serviceP95": {
+        "median": 2609.9664999637753,
+        "minimum": 2609.9664999637753,
+        "maximum": 2609.9664999637753
+      },
+      "cpuMsPerRequest": {
+        "median": 1000.0,
+        "minimum": 1000.0,
+        "maximum": 1000.0
+      },
+      "bleu": {
+        "median": 27.565723795536893,
+        "minimum": 27.565723795536893,
+        "maximum": 27.565723795536893
+      },
+      "chrf": {
+        "median": 24.586441064549707,
+        "minimum": 24.586441064549707,
+        "maximum": 24.586441064549707
+      }
+    },
+    "rounds": [
+      {
+        "path": "tune/m2m100.float32.tune.en-zh.40.batch8.w1x4.c8.r0.json",
+        "pair": "en-zh",
+        "split": "tune",
+        "round": 0,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 5,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted-tune/m2m100.float32.tune.en-zh.40.w4x1.c8.r0.json",
+        "referenceHash": "0ac48d1d4925078dc4e973e274e800236e77cc37595d460f36ef0018e73b26b8",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 40,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "m2m100.float32.tune.en-zh.40.batch8.w1x4.c8.r0.json",
+          "sha256": "f7e1d10e217c59807b52c59b106673d51c9894ba12d4731a7492f2ebc8366cfd",
+          "count": 40,
+          "success": 40,
+          "status": {
+            "ok": 40
+          },
+          "failures": {},
+          "bleu": 27.565723795536893,
+          "chrf": 24.586441064549707,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0671.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0494.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 3.9509322268942326,
+          "p50": 1944.4705999922007,
+          "p95": 2610.0184000097215,
+          "p99": 2610.037100035697,
+          "busyCores": 3.9509322268942326,
+          "peak": 3543572480,
+          "tokensPerSecond": 129.09671051376904,
+          "queueP95": 0.17670000670477748,
+          "serviceP95": 2609.9664999637753,
+          "cpuMsPerRequest": 1000.0,
+          "bleu": 27.565723795536893,
+          "chrf": 24.586441064549707
+        }
+      }
+    ]
+  },
+  "marian.float32.tune.en-zh.40.batch4.w1x4.c8.tune": {
+    "metrics": {
+      "rate": {
+        "median": 15.90582542530472,
+        "minimum": 15.90582542530472,
+        "maximum": 15.90582542530472
+      },
+      "p50": {
+        "median": 488.2917000213638,
+        "minimum": 488.2917000213638,
+        "maximum": 488.2917000213638
+      },
+      "p95": {
+        "median": 622.3002999904566,
+        "minimum": 622.3002999904566,
+        "maximum": 622.3002999904566
+      },
+      "p99": {
+        "median": 622.3100999486633,
+        "minimum": 622.3100999486633,
+        "maximum": 622.3100999486633
+      },
+      "busyCores": {
+        "median": 3.9018977996450643,
+        "minimum": 3.9018977996450643,
+        "maximum": 3.9018977996450643
+      },
+      "peak": {
+        "median": 582033408,
+        "minimum": 582033408,
+        "maximum": 582033408
+      },
+      "tokensPerSecond": {
+        "median": 395.6574074544549,
+        "minimum": 395.6574074544549,
+        "maximum": 395.6574074544549
+      },
+      "queueP95": {
+        "median": 431.0997999855317,
+        "minimum": 431.0997999855317,
+        "maximum": 431.0997999855317
+      },
+      "serviceP95": {
+        "median": 431.5496000344865,
+        "minimum": 431.5496000344865,
+        "maximum": 431.5496000344865
+      },
+      "cpuMsPerRequest": {
+        "median": 245.3125,
+        "minimum": 245.3125,
+        "maximum": 245.3125
+      },
+      "bleu": {
+        "median": 28.882562776883812,
+        "minimum": 28.882562776883812,
+        "maximum": 28.882562776883812
+      },
+      "chrf": {
+        "median": 26.342191068320414,
+        "minimum": 26.342191068320414,
+        "maximum": 26.342191068320414
+      }
+    },
+    "rounds": [
+      {
+        "path": "tune/marian.float32.tune.en-zh.40.batch4.w1x4.c8.r0.json",
+        "pair": "en-zh",
+        "split": "tune",
+        "round": 0,
+        "layout": [
+          4,
+          1,
+          4
+        ],
+        "calls": 10,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted-tune/marian.float32.tune.en-zh.40.w4x1.c8.r0.json",
+        "referenceHash": "804c7e1d46f31839326e1403661078c63acee74e8d18a29ef993b5446a7a20e1",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 40,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "marian.float32.tune.en-zh.40.batch4.w1x4.c8.r0.json",
+          "sha256": "9cba1cb92e13c25365f90e5586ca3613ae3dc7420744867f29d33c467ba4279d",
+          "count": 40,
+          "success": 40,
+          "status": {
+            "ok": 40
+          },
+          "failures": {},
+          "bleu": 28.882562776883812,
+          "chrf": 26.342191068320414,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0249.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0501.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 15.90582542530472,
+          "p50": 488.2917000213638,
+          "p95": 622.3002999904566,
+          "p99": 622.3100999486633,
+          "busyCores": 3.9018977996450643,
+          "peak": 582033408,
+          "tokensPerSecond": 395.6574074544549,
+          "queueP95": 431.0997999855317,
+          "serviceP95": 431.5496000344865,
+          "cpuMsPerRequest": 245.3125,
+          "bleu": 28.882562776883812,
+          "chrf": 26.342191068320414
+        }
+      }
+    ]
+  },
+  "marian.float32.tune.en-zh.40.batch4.w2x2.c8.tune": {
+    "metrics": {
+      "rate": {
+        "median": 17.5597712663234,
+        "minimum": 17.5597712663234,
+        "maximum": 17.5597712663234
+      },
+      "p50": {
+        "median": 349.1374999866821,
+        "minimum": 349.1374999866821,
+        "maximum": 349.1374999866821
+      },
+      "p95": {
+        "median": 776.2850999715738,
+        "minimum": 776.2850999715738,
+        "maximum": 776.2850999715738
+      },
+      "p99": {
+        "median": 776.3034999952652,
+        "minimum": 776.3034999952652,
+        "maximum": 776.3034999952652
+      },
+      "busyCores": {
+        "median": 3.806903536253705,
+        "minimum": 3.806903536253705,
+        "maximum": 3.806903536253705
+      },
+      "peak": {
+        "median": 582578176,
+        "minimum": 582578176,
+        "maximum": 582578176
+      },
+      "tokensPerSecond": {
+        "median": 436.7993102497945,
+        "minimum": 436.7993102497945,
+        "maximum": 436.7993102497945
+      },
+      "queueP95": {
+        "median": 0.11669995728880167,
+        "minimum": 0.11669995728880167,
+        "maximum": 0.11669995728880167
+      },
+      "serviceP95": {
+        "median": 776.2279000016861,
+        "minimum": 776.2279000016861,
+        "maximum": 776.2279000016861
+      },
+      "cpuMsPerRequest": {
+        "median": 216.796875,
+        "minimum": 216.796875,
+        "maximum": 216.796875
+      },
+      "bleu": {
+        "median": 28.882562776883812,
+        "minimum": 28.882562776883812,
+        "maximum": 28.882562776883812
+      },
+      "chrf": {
+        "median": 26.342191068320414,
+        "minimum": 26.342191068320414,
+        "maximum": 26.342191068320414
+      }
+    },
+    "rounds": [
+      {
+        "path": "tune/marian.float32.tune.en-zh.40.batch4.w2x2.c8.r0.json",
+        "pair": "en-zh",
+        "split": "tune",
+        "round": 0,
+        "layout": [
+          4,
+          2,
+          2
+        ],
+        "calls": 10,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted-tune/marian.float32.tune.en-zh.40.w4x1.c8.r0.json",
+        "referenceHash": "804c7e1d46f31839326e1403661078c63acee74e8d18a29ef993b5446a7a20e1",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 40,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "marian.float32.tune.en-zh.40.batch4.w2x2.c8.r0.json",
+          "sha256": "95406686c1984ff0746cbcb13a8f75d875f944118064af0ba90041347060ab41",
+          "count": 40,
+          "success": 40,
+          "status": {
+            "ok": 40
+          },
+          "failures": {},
+          "bleu": 28.882562776883812,
+          "chrf": 26.342191068320414,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0249.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0501.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 17.5597712663234,
+          "p50": 349.1374999866821,
+          "p95": 776.2850999715738,
+          "p99": 776.3034999952652,
+          "busyCores": 3.806903536253705,
+          "peak": 582578176,
+          "tokensPerSecond": 436.7993102497945,
+          "queueP95": 0.11669995728880167,
+          "serviceP95": 776.2279000016861,
+          "cpuMsPerRequest": 216.796875,
+          "bleu": 28.882562776883812,
+          "chrf": 26.342191068320414
+        }
+      }
+    ]
+  },
+  "marian.float32.tune.en-zh.40.batch8.w1x4.c8.tune": {
+    "metrics": {
+      "rate": {
+        "median": 23.740537763131186,
+        "minimum": 23.740537763131186,
+        "maximum": 23.740537763131186
+      },
+      "p50": {
+        "median": 300.4569000331685,
+        "minimum": 300.4569000331685,
+        "maximum": 300.4569000331685
+      },
+      "p95": {
+        "median": 440.00689999666065,
+        "minimum": 440.00689999666065,
+        "maximum": 440.00689999666065
+      },
+      "p99": {
+        "median": 440.0100000202656,
+        "minimum": 440.0100000202656,
+        "maximum": 440.0100000202656
+      },
+      "busyCores": {
+        "median": 3.969121157273495,
+        "minimum": 3.969121157273495,
+        "maximum": 3.969121157273495
+      },
+      "peak": {
+        "median": 581963776,
+        "minimum": 581963776,
+        "maximum": 581963776
+      },
+      "tokensPerSecond": {
+        "median": 590.5458768578883,
+        "minimum": 590.5458768578883,
+        "maximum": 590.5458768578883
+      },
+      "queueP95": {
+        "median": 0.1612999476492405,
+        "minimum": 0.1612999476492405,
+        "maximum": 0.1612999476492405
+      },
+      "serviceP95": {
+        "median": 439.94569999631494,
+        "minimum": 439.94569999631494,
+        "maximum": 439.94569999631494
+      },
+      "cpuMsPerRequest": {
+        "median": 167.1875,
+        "minimum": 167.1875,
+        "maximum": 167.1875
+      },
+      "bleu": {
+        "median": 28.882562776883812,
+        "minimum": 28.882562776883812,
+        "maximum": 28.882562776883812
+      },
+      "chrf": {
+        "median": 26.342191068320414,
+        "minimum": 26.342191068320414,
+        "maximum": 26.342191068320414
+      }
+    },
+    "rounds": [
+      {
+        "path": "tune/marian.float32.tune.en-zh.40.batch8.w1x4.c8.r0.json",
+        "pair": "en-zh",
+        "split": "tune",
+        "round": 0,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 5,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted-tune/marian.float32.tune.en-zh.40.w4x1.c8.r0.json",
+        "referenceHash": "804c7e1d46f31839326e1403661078c63acee74e8d18a29ef993b5446a7a20e1",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 40,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "marian.float32.tune.en-zh.40.batch8.w1x4.c8.r0.json",
+          "sha256": "3a6497973cf22518b0a0836eb00466cba7b2ee431cfcb2ed9376c7f4ffd863fe",
+          "count": 40,
+          "success": 40,
+          "status": {
+            "ok": 40
+          },
+          "failures": {},
+          "bleu": 28.882562776883812,
+          "chrf": 26.342191068320414,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0249.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0501.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 23.740537763131186,
+          "p50": 300.4569000331685,
+          "p95": 440.00689999666065,
+          "p99": 440.0100000202656,
+          "busyCores": 3.969121157273495,
+          "peak": 581963776,
+          "tokensPerSecond": 590.5458768578883,
+          "queueP95": 0.1612999476492405,
+          "serviceP95": 439.94569999631494,
+          "cpuMsPerRequest": 167.1875,
+          "bleu": 28.882562776883812,
+          "chrf": 26.342191068320414
+        }
+      }
+    ]
+  },
+  "small100.float32.tune.en-zh.40.batch4.w1x4.c8.tune": {
+    "metrics": {
+      "rate": {
+        "median": 5.1315927030670565,
+        "minimum": 5.1315927030670565,
+        "maximum": 5.1315927030670565
+      },
+      "p50": {
+        "median": 1450.8648999617435,
+        "minimum": 1450.8648999617435,
+        "maximum": 1450.8648999617435
+      },
+      "p95": {
+        "median": 1923.3895999495871,
+        "minimum": 1923.3895999495871,
+        "maximum": 1923.3895999495871
+      },
+      "p99": {
+        "median": 1923.40809997404,
+        "minimum": 1923.40809997404,
+        "maximum": 1923.40809997404
+      },
+      "busyCores": {
+        "median": 3.956939060880613,
+        "minimum": 3.956939060880613,
+        "maximum": 3.956939060880613
+      },
+      "peak": {
+        "median": 2290380800,
+        "minimum": 2290380800,
+        "maximum": 2290380800
+      },
+      "tokensPerSecond": {
+        "median": 158.3096348896187,
+        "minimum": 158.3096348896187,
+        "maximum": 158.3096348896187
+      },
+      "queueP95": {
+        "median": 1269.9294000049122,
+        "minimum": 1269.9294000049122,
+        "maximum": 1269.9294000049122
+      },
+      "serviceP95": {
+        "median": 1270.6900999764912,
+        "minimum": 1270.6900999764912,
+        "maximum": 1270.6900999764912
+      },
+      "cpuMsPerRequest": {
+        "median": 771.09375,
+        "minimum": 771.09375,
+        "maximum": 771.09375
+      },
+      "bleu": {
+        "median": 26.802812082312265,
+        "minimum": 26.802812082312265,
+        "maximum": 26.802812082312265
+      },
+      "chrf": {
+        "median": 24.131534138556756,
+        "minimum": 24.131534138556756,
+        "maximum": 24.131534138556756
+      }
+    },
+    "rounds": [
+      {
+        "path": "tune/small100.float32.tune.en-zh.40.batch4.w1x4.c8.r0.json",
+        "pair": "en-zh",
+        "split": "tune",
+        "round": 0,
+        "layout": [
+          4,
+          1,
+          4
+        ],
+        "calls": 10,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted-tune/small100.float32.tune.en-zh.40.w4x1.c8.r0.json",
+        "referenceHash": "989c5d75ec703b989575f2a98dbf09eba8a2635ec04b0e0a200a7511a7585f12",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 40,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "small100.float32.tune.en-zh.40.batch4.w1x4.c8.r0.json",
+          "sha256": "eb0d0d913ed9bd1a17ad4de57d99524453b5ddad7ad380c5222fdfe62831976c",
+          "count": 40,
+          "success": 40,
+          "status": {
+            "ok": 40
+          },
+          "failures": {},
+          "bleu": 26.802812082312265,
+          "chrf": 24.131534138556756,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0671.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0494.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 5.1315927030670565,
+          "p50": 1450.8648999617435,
+          "p95": 1923.3895999495871,
+          "p99": 1923.40809997404,
+          "busyCores": 3.956939060880613,
+          "peak": 2290380800,
+          "tokensPerSecond": 158.3096348896187,
+          "queueP95": 1269.9294000049122,
+          "serviceP95": 1270.6900999764912,
+          "cpuMsPerRequest": 771.09375,
+          "bleu": 26.802812082312265,
+          "chrf": 24.131534138556756
+        }
+      }
+    ]
+  },
+  "small100.float32.tune.en-zh.40.batch4.w2x2.c8.tune": {
+    "metrics": {
+      "rate": {
+        "median": 4.346452371798519,
+        "minimum": 4.346452371798519,
+        "maximum": 4.346452371798519
+      },
+      "p50": {
+        "median": 1659.7798999864608,
+        "minimum": 1659.7798999864608,
+        "maximum": 1659.7798999864608
+      },
+      "p95": {
+        "median": 3349.762699974235,
+        "minimum": 3349.762699974235,
+        "maximum": 3349.762699974235
+      },
+      "p99": {
+        "median": 3349.7981000109576,
+        "minimum": 3349.7981000109576,
+        "maximum": 3349.7981000109576
+      },
+      "busyCores": {
+        "median": 3.9270876312382716,
+        "minimum": 3.9270876312382716,
+        "maximum": 3.9270876312382716
+      },
+      "peak": {
+        "median": 2291138560,
+        "minimum": 2291138560,
+        "maximum": 2291138560
+      },
+      "tokensPerSecond": {
+        "median": 134.08805566998433,
+        "minimum": 134.08805566998433,
+        "maximum": 134.08805566998433
+      },
+      "queueP95": {
+        "median": 0.12969999806955457,
+        "minimum": 0.12969999806955457,
+        "maximum": 0.12969999806955457
+      },
+      "serviceP95": {
+        "median": 3349.725399981253,
+        "minimum": 3349.725399981253,
+        "maximum": 3349.725399981253
+      },
+      "cpuMsPerRequest": {
+        "median": 903.515625,
+        "minimum": 903.515625,
+        "maximum": 903.515625
+      },
+      "bleu": {
+        "median": 26.802812082312265,
+        "minimum": 26.802812082312265,
+        "maximum": 26.802812082312265
+      },
+      "chrf": {
+        "median": 24.131534138556756,
+        "minimum": 24.131534138556756,
+        "maximum": 24.131534138556756
+      }
+    },
+    "rounds": [
+      {
+        "path": "tune/small100.float32.tune.en-zh.40.batch4.w2x2.c8.r0.json",
+        "pair": "en-zh",
+        "split": "tune",
+        "round": 0,
+        "layout": [
+          4,
+          2,
+          2
+        ],
+        "calls": 10,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted-tune/small100.float32.tune.en-zh.40.w4x1.c8.r0.json",
+        "referenceHash": "989c5d75ec703b989575f2a98dbf09eba8a2635ec04b0e0a200a7511a7585f12",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 40,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "small100.float32.tune.en-zh.40.batch4.w2x2.c8.r0.json",
+          "sha256": "322ed1fa05271b8be5cb208458fc09775dabd75cfc744ca521ab8ca833a6b688",
+          "count": 40,
+          "success": 40,
+          "status": {
+            "ok": 40
+          },
+          "failures": {},
+          "bleu": 26.802812082312265,
+          "chrf": 24.131534138556756,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0671.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0494.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 4.346452371798519,
+          "p50": 1659.7798999864608,
+          "p95": 3349.762699974235,
+          "p99": 3349.7981000109576,
+          "busyCores": 3.9270876312382716,
+          "peak": 2291138560,
+          "tokensPerSecond": 134.08805566998433,
+          "queueP95": 0.12969999806955457,
+          "serviceP95": 3349.725399981253,
+          "cpuMsPerRequest": 903.515625,
+          "bleu": 26.802812082312265,
+          "chrf": 24.131534138556756
+        }
+      }
+    ]
+  },
+  "small100.float32.tune.en-zh.40.batch8.w1x4.c8.tune": {
+    "metrics": {
+      "rate": {
+        "median": 7.320265208035033,
+        "minimum": 7.320265208035033,
+        "maximum": 7.320265208035033
+      },
+      "p50": {
+        "median": 1031.2648999970406,
+        "minimum": 1031.2648999970406,
+        "maximum": 1031.2648999970406
+      },
+      "p95": {
+        "median": 1379.3231000308879,
+        "minimum": 1379.3231000308879,
+        "maximum": 1379.3231000308879
+      },
+      "p99": {
+        "median": 1379.332600045018,
+        "minimum": 1379.332600045018,
+        "maximum": 1379.332600045018
+      },
+      "busyCores": {
+        "median": 3.954658899497051,
+        "minimum": 3.954658899497051,
+        "maximum": 3.954658899497051
+      },
+      "peak": {
+        "median": 2290282496,
+        "minimum": 2290282496,
+        "maximum": 2290282496
+      },
+      "tokensPerSecond": {
+        "median": 225.83018166788077,
+        "minimum": 225.83018166788077,
+        "maximum": 225.83018166788077
+      },
+      "queueP95": {
+        "median": 0.1841000048443675,
+        "minimum": 0.1841000048443675,
+        "maximum": 0.1841000048443675
+      },
+      "serviceP95": {
+        "median": 1379.2684000218287,
+        "minimum": 1379.2684000218287,
+        "maximum": 1379.2684000218287
+      },
+      "cpuMsPerRequest": {
+        "median": 540.234375,
+        "minimum": 540.234375,
+        "maximum": 540.234375
+      },
+      "bleu": {
+        "median": 26.802812082312265,
+        "minimum": 26.802812082312265,
+        "maximum": 26.802812082312265
+      },
+      "chrf": {
+        "median": 24.131534138556756,
+        "minimum": 24.131534138556756,
+        "maximum": 24.131534138556756
+      }
+    },
+    "rounds": [
+      {
+        "path": "tune/small100.float32.tune.en-zh.40.batch8.w1x4.c8.r0.json",
+        "pair": "en-zh",
+        "split": "tune",
+        "round": 0,
+        "layout": [
+          8,
+          1,
+          4
+        ],
+        "calls": 5,
+        "affinity": 85,
+        "diagnosticOnly": false,
+        "singleRowReference": "formal/converted-tune/small100.float32.tune.en-zh.40.w4x1.c8.r0.json",
+        "referenceHash": "989c5d75ec703b989575f2a98dbf09eba8a2635ec04b0e0a200a7511a7585f12",
+        "comparison": {
+          "differences": {},
+          "matchingRows": 40,
+          "mismatches": []
+        },
+        "quality": {
+          "report": "small100.float32.tune.en-zh.40.batch8.w1x4.c8.r0.json",
+          "sha256": "adf404c96028b9964de4f0f3aa052f6972c95f1f498f79a82858e8b7704de485",
+          "count": 40,
+          "success": 40,
+          "status": {
+            "ok": 40
+          },
+          "failures": {},
+          "bleu": 26.802812082312265,
+          "chrf": 24.131534138556756,
+          "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+          "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+          "missingLiterals": {},
+          "reviewFlags": {
+            "flores200.dev.0671.en-zh": [
+              "digits"
+            ],
+            "flores200.dev.0494.en-zh": [
+              "digits"
+            ]
+          }
+        },
+        "metrics": {
+          "rate": 7.320265208035033,
+          "p50": 1031.2648999970406,
+          "p95": 1379.3231000308879,
+          "p99": 1379.332600045018,
+          "busyCores": 3.954658899497051,
+          "peak": 2290282496,
+          "tokensPerSecond": 225.83018166788077,
+          "queueP95": 0.1841000048443675,
+          "serviceP95": 1379.2684000218287,
+          "cpuMsPerRequest": 540.234375,
+          "bleu": 26.802812082312265,
+          "chrf": 24.131534138556756
+        }
+      }
+    ]
+  }
+}

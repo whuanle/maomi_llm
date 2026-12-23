@@ -1,0 +1,207 @@
+diff --git a/src/Maomi.LLM.Web/Inference.cs b/src/Maomi.LLM.Web/Inference.cs
+--- a/src/Maomi.LLM.Web/Inference.cs
++++ b/src/Maomi.LLM.Web/Inference.cs
+@@ -19,6 +19,7 @@
+ using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
+ using Maomi.LLM.Runtime.Models.Translation.Hunyuan;
+ using Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
++using Maomi.LLM.Runtime.Models.Translation.M2M100;
+ using Maomi.LLM.Runtime.Models.Translation.Plamo;
+ using Maomi.LLM.Runtime.Models.Translation.QingYi;
+ using Maomi.LLM.Runtime.Models.Vision.Yolo;
+@@ -48,7 +49,7 @@
+         "index-translate-2b" => new("translations", (p, t) => TranslationBatchModel.Load(p, IndexTranslateRuntime.Adapter, t)),
+         "hy-mt3-1.8b" => new("translations", (p, t) => TranslationBatchModel.Load(p, HunyuanTranslationRuntime.Adapter, t)),
+         "plamo-3-translate-0.8b" => new("translations", (p, t) => TranslationBatchModel.Load(p, PlamoTranslationRuntime.Adapter, t)),
+-        "small100" => new("translations", SmallTranslationModel.Load),
++        "small100" => new("translations", M2M100TranslationRuntime.Load),
+         "jevos-v4" => new("decisions", V4.JevOsRuntime.Load),
+         "jevos-v4-q4" => new("decisions", Q4.JevOsRuntime.Load),
+         "jevos-v5" => new("decisions", V5.JevOsRuntime.Load),
+diff --git a/src/Maomi.LLM.Web/ModelService.cs b/src/Maomi.LLM.Web/ModelService.cs
+--- a/src/Maomi.LLM.Web/ModelService.cs
++++ b/src/Maomi.LLM.Web/ModelService.cs
+@@ -73,7 +73,7 @@
+             var parallelism = info.Id switch
+             {
+                 "pp-ocrv6-tiny-det-onnx" => _ocr.TinySessions,
+-                "qingyi-mt-140m" or "small100" => _translationCores,
++                "qingyi-mt-140m" => _translationCores,
+                 _ => 1
+             };
+             var slot = new Slot(info, adapter, root, parallelism);
+diff --git a/src/Maomi.LLM.Web/SmallTranslationModel.cs b/src/Maomi.LLM.Web/SmallTranslationModel.cs
+deleted file mode 100644
+--- a/src/Maomi.LLM.Web/SmallTranslationModel.cs
++++ /dev/null
+@@ -1,77 +0,0 @@
+-using System.Collections.Concurrent;
+-using Maomi.LLM.Runtime;
+-using Maomi.LLM.Runtime.Inference;
+-using Maomi.LLM.Runtime.Models.Translation.M2M100;
+-
+-namespace Maomi.LLM.Web;
+-
+-// The dispatcher grants at most one lease per session. All sessions share the
+-// model, packed projections and CPU scheduler, and keep their own decoder state.
+-internal sealed class SmallTranslationModel : IAsyncDisposable
+-{
+-    private readonly LoadedModel _model;
+-    private readonly InferenceRuntime _runtime;
+-    private readonly ConcurrentStack<M2M100TranslationInferenceSession> _available = new();
+-
+-    private SmallTranslationModel(LoadedModel model, InferenceRuntime runtime)
+-        => (_model, _runtime) = (model, runtime);
+-
+-    internal static SmallTranslationModel Load(string path, CancellationToken ct)
+-    {
+-        int workers = Math.Min(4, Environment.ProcessorCount);
+-        var loader = new ModelLoader(new() { MaxControlledBytes = 4L << 30, MaxCpuConcurrency = workers },
+-            adapters: new(M2M100TranslationRuntime.PackedAdapter));
+-        LoadedModel? model = null;
+-        InferenceRuntime? runtime = null;
+-        try
+-        {
+-            model = loader.Load(path, ct);
+-            var program = new M2M100TranslationProgram(model);
+-            runtime = model.CreateInferenceRuntime(new()
+-            {
+-                WorkerCount = workers, MaxSessions = workers, MaxTerminalRecords = workers,
+-                MaxWorkspaceBytes = program.WorkspaceBytes, MaxOperationStateBytes = program.OperationStateBytes
+-            });
+-            var owner = new SmallTranslationModel(model, runtime);
+-            for (int i = 0; i < workers; i++)
+-            {
+-                ct.ThrowIfCancellationRequested();
+-                owner._available.Push(runtime.CreateM2M100TranslationSession(model));
+-            }
+-            return owner;
+-        }
+-        catch
+-        {
+-            try { runtime?.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+-            finally
+-            {
+-                try { model?.Dispose(); }
+-                finally { loader.CpuScheduler.Dispose(); }
+-            }
+-            throw;
+-        }
+-    }
+-
+-    internal async Task<IResult> Translate(TranslateRequest request, CancellationToken ct)
+-    {
+-        if (!_available.TryPop(out var session))
+-            throw new InvalidOperationException("Missing SMALL-100 session for an admitted request.");
+-        try
+-        {
+-            var task = session.Submit(new(request.Input, request.Source, request.Target), cancellationToken: ct);
+-            var result = await TranslationBatchModel.Complete(task, ct);
+-            return TranslationBatchModel.Response(result.Text, result.ReachedTokenLimit);
+-        }
+-        finally { _available.Push(session); }
+-    }
+-
+-    public async ValueTask DisposeAsync()
+-    {
+-        try { await _runtime.DisposeAsync(); }
+-        finally
+-        {
+-            try { _model.Dispose(); }
+-            finally { _model.CpuScheduler.Dispose(); }
+-        }
+-    }
+-}
+diff --git a/src/Maomi.LLM.Web/TranslationBatchModel.cs b/src/Maomi.LLM.Web/TranslationBatchModel.cs
+--- a/src/Maomi.LLM.Web/TranslationBatchModel.cs
++++ b/src/Maomi.LLM.Web/TranslationBatchModel.cs
+@@ -96,7 +96,7 @@
+             ? Results.UnprocessableEntity(new ApiError(limit ? "翻译达到生成上限，请分句重试。" : "翻译结果为空。"))
+             : Results.Ok(new TextResult(text));
+ 
+-    internal static async Task<T> Complete<T>(InferenceTask<T> task, CancellationToken ct)
++    private static async Task<T> Complete<T>(InferenceTask<T> task, CancellationToken ct)
+     {
+         var result = await task.Completion.ConfigureAwait(false);
+         ct.ThrowIfCancellationRequested();
+diff --git a/src/Maomi.LLM.Web/TranslationDispatcher.cs b/src/Maomi.LLM.Web/TranslationDispatcher.cs
+--- a/src/Maomi.LLM.Web/TranslationDispatcher.cs
++++ b/src/Maomi.LLM.Web/TranslationDispatcher.cs
+@@ -1,6 +1,7 @@
+ using System.Diagnostics;
+ using System.Globalization;
+ using Maomi.LLM.Runtime;
++using Maomi.LLM.Runtime.Models.Translation.M2M100;
+ using Maomi.LLM.Runtime.Models.Translation.QingYi;
+ 
+ namespace Maomi.LLM.Web;
+@@ -10,7 +11,6 @@
+     private readonly int _translationCores = Math.Min(4, Environment.ProcessorCount);
+     private readonly int _translationCapacity, _translationTimeout, _translationBatchSize;
+     private readonly LinkedList<Translation> _pending = new();
+-    private Slot? _runningTranslation;
+     private int _inUse;
+ 
+     private sealed class Translation(TranslateRequest request, Slot slot, CancellationToken client, CancellationToken generation)
+@@ -83,8 +83,8 @@
+             Results.StatusCode(StatusCodes.Status504GatewayTimeout));
+     }
+ 
+-    // Each model owns a separate CPU scheduler. Only one model may use the shared
+-    // core budget at a time. Admit compatible sessions until the FIFO head changes.
++    // Called with the queue locked. Reserve enough cores for the oldest request.
++    // One parallel decoder costs a whole CPU budget, one QingYi search costs one permit.
+     private void Dispatch()
+     {
+         while (_pending.First is { } head)
+@@ -97,16 +97,15 @@
+                 Expire(job);
+                 continue;
+             }
+-            if (_runningTranslation is not null && _runningTranslation != slot) return;
+-            if (_inUse >= slot.Parallelism) return;
++            int cost = slot.Info.Id == "qingyi-mt-140m" ? 1 : _translationCores;
++            if (_inUse + cost > _translationCores) return;
+             _pending.RemoveFirst();
+-            _runningTranslation = slot;
+-            _inUse++;
+-            _ = Task.Run(() => ExecuteTranslation(job));
+-        }
+-    }
+-
+-    private async Task ExecuteTranslation(Translation first)
++            _inUse += cost;
++            _ = Task.Run(() => ExecuteTranslation(job, cost));
++        }
++    }
++
++    private async Task ExecuteTranslation(Translation first, int cost)
+     {
+         var slot = first.Model;
+         var jobs = new List<Translation>(3) { first };
+@@ -161,9 +160,14 @@
+             else
+             {
+                 using var stop = CancellationTokenSource.CreateLinkedTokenSource(first.Client, first.Generation);
++                var r = first.Request;
+                 first.BatchSize = 1;
+-                var model = (SmallTranslationModel)slot.Handle!;
+-                first.Completion.TrySetResult(await model.Translate(first.Request, stop.Token));
++                if (slot.Handle is ModelHandle<M2M100TranslationSession> m)
++                {
++                    var output = m.Session.Run(new(r.Input, r.Source, r.Target), stop.Token);
++                    first.Completion.TrySetResult(TranslationBatchModel.Response(output.Text, output.ReachedTokenLimit));
++                }
++                else throw new InvalidOperationException();
+             }
+         }
+         catch (OperationCanceledException)
+@@ -183,7 +187,7 @@
+             if (leased) slot.Gate.Release();
+             lock (_pending)
+             {
+-                if (--_inUse == 0) _runningTranslation = null;
++                _inUse -= cost;
+                 Dispatch();
+             }
+         }

@@ -12,6 +12,11 @@ using Maomi.LLM.Runtime.Memory;
 
 try
 {
+    if (args is ["--projection-benchmark"])
+    {
+        Suite.MeasureProjections();
+        return 0;
+    }
     if (args is ["--batch", var root])
     {
         await Suite.CheckBatch(root);

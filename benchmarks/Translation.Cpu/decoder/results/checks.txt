@@ -1,0 +1,63 @@
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:01.74
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:04.16
+PASS Plamo maximum workspace layout
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:02.00
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:01.88
+PASS Hunyuan maximum workspace layout
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:01.94
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:02.23
+PASS IndexTranslate maximum workspace layout
+PASS exclusive zeroed linear state, capacity, double release and teardown. Cold allocation 20643960 B.
+PASS recurrent arithmetic and 2/3/4-way head partitions across chunk boundaries
+PASS fused quantized gates, exact activation, cancellation, aliasing and scratch guards
+PASS Q4_K, Q6_K and Q8_0 serial/parallel, scalar, no FMA, tails, cancellation and exact projections
+PASS finite checks and exact RMS scaling
+PASS causal attention boundaries, serial parity, recovery and late callbacks
+PASS gated BF16 projections for three families, 1-513 rows, lifetime and exact outputs
+PASS parallel rows, strides, odd vocabulary, cancellation, guards and exact outputs
+Generated 8,6,12
+PASS batch parity, compacted rows, reordered inputs, streaming, rollback and reuse
+PASS batch parity, compacted rows, cancellation, failure, retry, streaming, ownership and CPU budget
+Generated 6,5,12
+PASS batch parity, compacted rows, reordered inputs, streaming, rollback and reuse
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:02.00
+PASS template boundaries, ownership, contention, retry and capacity
+PASS finite checks and exact RMS scaling
+PASS causal attention boundaries, serial parity, recovery and late callbacks
+PASS gated BF16 projections for three families, 1-513 rows, lifetime and exact outputs
+PASS parallel rows, strides, odd vocabulary, cancellation, guards and exact outputs

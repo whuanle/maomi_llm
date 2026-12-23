@@ -1,0 +1,398 @@
+{
+  "corpus": "devtest.zh-en.jsonl",
+  "corpusSha256": "9b3478d3ade22040c3841b61880e0b9242969bf8d23688ab2fcc83f4adeb214d",
+  "shuffledSha256": "35aca4d9389376adffb0aad140b2f04457ea0148968b95b463f45de90ea66676",
+  "native": "linux/reverse-acceptance/index.zh-en.devtest1012.c8.batch3.json",
+  "assembly": "16bb9cbcc6bda7fe6dbd804e19bf84ce5e10d1bcd549075d19c695653a84fc73",
+  "mask": "15",
+  "prompts": "lengths/devtest/index.zh-en.jsonl",
+  "promptsSha256": "32db2931a532106ef8b0b5519fc47308be1462c6a74bb501fe020b8bfab769aa",
+  "matchedPrompts": 1012,
+  "missingPrompts": [],
+  "batches": 338,
+  "endTokens": {
+    "248046": 1012
+  },
+  "quality": {
+    "report": "index.zh-en.devtest1012.c8.batch3.json",
+    "sha256": "2317e13b4a40689f8a134acb9ac28539103217f59060f3e4b13e8976ec032557",
+    "count": 1012,
+    "success": 1012,
+    "status": {
+      "ok": 1012
+    },
+    "failures": {},
+    "bleu": 27.605928689215787,
+    "chrf": 58.582926798040255,
+    "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+    "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+    "missingLiterals": {},
+    "reviewFlags": {
+      "flores200.devtest.0001.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0018.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0020.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0060.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0069.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0074.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0075.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0102.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0113.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0119.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0194.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0214.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0226.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0227.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0252.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0266.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0269.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0279.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0298.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0301.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0329.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0404.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0409.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0422.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0447.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0472.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0548.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0549.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0555.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0563.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0565.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0569.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0571.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0572.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0586.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0610.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0626.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0629.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0724.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0737.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0744.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0745.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0752.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0769.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0770.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0813.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0816.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0817.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0887.zh-en": [
+        "digits"
+      ],
+      "flores200.devtest.0943.zh-en": [
+        "digits"
+      ]
+    }
+  },
+  "indexSourceLengths": {
+    "tokenizerSha256": "fe000e3ed39ed12b8d2481d527d44f93c65d37e87645d2dcc80d1bf9d50d2927",
+    "tokenizers": "0.22.2",
+    "trimmed": {
+      "flores200.devtest.0074.zh-en": {
+        "raw": 40,
+        "stripped": 39,
+        "input": 70,
+        "offset": 22,
+        "rawIds": [
+          110423,
+          111156,
+          96960,
+          110683,
+          124311,
+          97941,
+          96273,
+          96421,
+          102436,
+          96416,
+          96433,
+          95905,
+          96743,
+          100137,
+          97472,
+          96197,
+          111564,
+          97803,
+          95946,
+          3709,
+          147769,
+          121905,
+          111156,
+          120089,
+          109001,
+          121728,
+          95761,
+          220,
+          16,
+          16,
+          220,
+          96212,
+          111156,
+          127666,
+          98695,
+          96118,
+          109,
+          96142,
+          1710,
+          220
+        ],
+        "strippedIds": [
+          110423,
+          111156,
+          96960,
+          110683,
+          124311,
+          97941,
+          96273,
+          96421,
+          102436,
+          96416,
+          96433,
+          95905,
+          96743,
+          100137,
+          97472,
+          96197,
+          111564,
+          97803,
+          95946,
+          3709,
+          147769,
+          121905,
+          111156,
+          120089,
+          109001,
+          121728,
+          95761,
+          220,
+          16,
+          16,
+          220,
+          96212,
+          111156,
+          127666,
+          98695,
+          96118,
+          109,
+          96142,
+          1710
+        ]
+      },
+      "flores200.devtest.0137.zh-en": {
+        "raw": 20,
+        "stripped": 19,
+        "input": 50,
+        "offset": 22,
+        "rawIds": [
+          126941,
+          96749,
+          98430,
+          95772,
+          99977,
+          220,
+          16,
+          16,
+          220,
+          95952,
+          220,
+          18,
+          20,
+          220,
+          95880,
+          98807,
+          129810,
+          113537,
+          1710,
+          220
+        ],
+        "strippedIds": [
+          126941,
+          96749,
+          98430,
+          95772,
+          99977,
+          220,
+          16,
+          16,
+          220,
+          95952,
+          220,
+          18,
+          20,
+          220,
+          95880,
+          98807,
+          129810,
+          113537,
+          1710
+        ]
+      },
+      "flores200.devtest.0750.zh-en": {
+        "raw": 31,
+        "stripped": 30,
+        "input": 61,
+        "offset": 22,
+        "rawIds": [
+          110423,
+          220,
+          16,
+          20,
+          18,
+          22,
+          220,
+          95859,
+          96642,
+          96973,
+          97940,
+          9616,
+          2053,
+          234713,
+          7313,
+          100832,
+          98160,
+          3709,
+          125663,
+          108046,
+          97282,
+          106664,
+          123124,
+          105064,
+          110871,
+          98622,
+          109428,
+          139810,
+          103908,
+          1710,
+          220
+        ],
+        "strippedIds": [
+          110423,
+          220,
+          16,
+          20,
+          18,
+          22,
+          220,
+          95859,
+          96642,
+          96973,
+          97940,
+          9616,
+          2053,
+          234713,
+          7313,
+          100832,
+          98160,
+          3709,
+          125663,
+          108046,
+          97282,
+          106664,
+          123124,
+          105064,
+          110871,
+          98622,
+          109428,
+          139810,
+          103908,
+          1710
+        ]
+      }
+    }
+  }
+}

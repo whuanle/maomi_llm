@@ -1,0 +1,578 @@
+{
+  "corpus": "dev.en-zh.jsonl",
+  "corpusSha256": "12b10140383c02898993c1975347a9161b8f39289418389ca2864e617f5793ef",
+  "scores": [
+    {
+      "report": "en-zh.base.json",
+      "sha256": "94c22e65418f48e06669231b9ef0b619fd03bc814b568b5cadaab7049ddde51d",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 29.17382337896708,
+      "chrf": 27.642872925633398,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "en-zh.v4.json",
+      "sha256": "166ce54e99a489decb780c3c4854194823b59d928e14a4875364878257f0912a",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 29.17382337896708,
+      "chrf": 27.642872925633398,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "ct2.dev.en-zh.b2.w4x1.c8.r0.json",
+      "sha256": "bfda6163b667fb1e4ccb401003fb7b5156be47c25cf5bf675920681950c2abbf",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 29.51803350593159,
+      "chrf": 27.923750038908164,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0270.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0070.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0787.en-zh": [
+          "digits"
+        ],
+        "flores200.dev.0126.en-zh": [
+          "digits"
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "en-zh.v4.json",
+      "newMissingLiterals": {},
+      "differences": {},
+      "matchingRows": 100,
+      "mismatches": []
+    },
+    {
+      "report": "ct2.dev.en-zh.b2.w4x1.c8.r0.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "text": 25,
+        "ids": 25,
+        "generated": 14
+      },
+      "matchingRows": 75,
+      "mismatches": [
+        {
+          "id": "flores200.dev.0166.en-zh",
+          "fields": [
+            "text",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 30,
+            "before": [
+              541
+            ],
+            "after": [
+              3517
+            ]
+          },
+          "before": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店在内的多个目标。",
+          "after": "孟买袭击者于2008年诺维梅伯26号乘船抵达,他们带着手榴弹,自动武器并击中了多个目标,包括拥挤的Chhatrapati Shivaji Terminus火车站和著名的Taj Mahal酒店。"
+        },
+        {
+          "id": "flores200.dev.0383.en-zh",
+          "fields": [
+            "text",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 21,
+            "before": [
+              7713
+            ],
+            "after": [
+              691
+            ]
+          },
+          "before": "然而,在991年埃瑟利德(Ethelred)中,面对的是一支比古特伦(Guthrum)早百年以来比任何一支更大的维京车队。",
+          "after": "然而,在991年埃瑟利德(Ethelred)中,面对的是自古特伦(Guthrum)一个世纪前以来比任何一支更大的维京车队。"
+        },
+        {
+          "id": "flores200.dev.0151.en-zh",
+          "fields": [
+            "text",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 20,
+            "before": [
+              16930
+            ],
+            "after": [
+              3206
+            ]
+          },
+          "before": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了驳回的投标。",
+          "after": "理查德·布兰森爵士的维珍集团在银行的国籍之前,对该银行进行了拒绝的投标。"
+        },
+        {
+          "id": "flores200.dev.0270.en-zh",
+          "fields": [
+            "text",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 17,
+            "before": [
+              10401
+            ],
+            "after": [
+              382
+            ]
+          },
+          "before": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palmatelaras)于2017年1月加入曼城,报告费用为2700英镑。",
+          "after": "21岁的耶稣去年1月从巴西俱乐部帕梅拉斯(Palméras)于2017年1月加入曼城,报告费用为2700英镑。"
+        },
+        {
+          "id": "flores200.dev.0056.en-zh",
+          "fields": [
+            "text",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 2,
+            "before": [
+              1008
+            ],
+            "after": [
+              263
+            ]
+          },
+          "before": "Costello先生说,当核发电变得经济上可行时,澳大利亚应该追求使用。",
+          "after": "Costello 先生说,当核发电变得经济可行时,澳大利亚应该追求使用。"
+        },
+        {
+          "id": "flores200.dev.0538.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 2,
+            "before": [
+              489
+            ],
+            "after": [
+              9102
+            ]
+          },
+          "before": "如果一个人去某一个地点的目标就是了解它的历史和文化,那么这种旅游就被称为文化旅游。",
+          "after": "如果一个人参观某地的目标是了解它的历史和文化,那么这种类型的旅游被称为文化旅游。"
+        },
+        {
+          "id": "flores200.dev.0215.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 5,
+            "before": [
+              1857
+            ],
+            "after": [
+              20890
+            ]
+          },
+          "before": "高尔夫和橄榄球都定在重返奥运会上。",
+          "after": "高尔夫和橄榄球都设置为重返奥运会"
+        },
+        {
+          "id": "flores200.dev.0591.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 22,
+            "before": [
+              262
+            ],
+            "after": [
+              307
+            ]
+          },
+          "before": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里,这些是“邻居”。",
+          "after": "但是,如果这种情况发生,恐怕不会发生很长时间。 恒星如此传播,以至于恒星之间有万亿英里是“邻居”。"
+        },
+        {
+          "id": "flores200.dev.0957.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 8,
+            "before": [
+              10358
+            ],
+            "after": [
+              271
+            ]
+          },
+          "before": "不要忘记为非洲以外所有那些地方额外签证、离境税、地面交通等额外费用增加。",
+          "after": "不要忘记为非洲以外所有那些地方的额外签证、离境税、地面交通等额外费用增加。"
+        },
+        {
+          "id": "flores200.dev.0204.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 3,
+            "before": [
+              19790
+            ],
+            "after": [
+              15550
+            ]
+          },
+          "before": "降雨部分伴随着雷暴和闪电频发。",
+          "after": "降雨部分伴有雷雨和频繁的闪电"
+        },
+        {
+          "id": "flores200.dev.0754.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 16,
+            "before": [
+              462
+            ],
+            "after": [
+              10748
+            ]
+          },
+          "before": "如果您有大型小型货车,SUV,塞丹或站马车,有躺下的座位,可以进行汽车露营。",
+          "after": "如果您有大型小型货车,SUV,塞丹或站马车,有躺卧的座椅,可以进行汽车露营。"
+        },
+        {
+          "id": "flores200.dev.0254.en-zh",
+          "fields": [
+            "text",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 36,
+            "before": [
+              6967
+            ],
+            "after": [
+              1913
+            ]
+          },
+          "before": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅十二多分钟。",
+          "after": "1965年3月18日,他执行了第一个载人外舱活动(EVA)或“太空行走”,独自在飞船外停留了仅超过十二分钟。"
+        },
+        {
+          "id": "flores200.dev.0395.en-zh",
+          "fields": [
+            "text",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 20,
+            "before": [
+              15353
+            ],
+            "after": [
+              38212
+            ]
+          },
+          "before": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁任何从英吉利海峡发送的入侵舰队。",
+          "after": "但皇家海军仍然比德国海军(“克里格申马林”)强得多,并且可能摧毁了任何从英吉利海峡发送的入侵舰队。"
+        },
+        {
+          "id": "flores200.dev.0442.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 2,
+            "before": [
+              8824
+            ],
+            "after": [
+              357
+            ]
+          },
+          "before": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了 Phnom Phen。",
+          "after": "泰国人在18世纪多次入侵柬埔寨,1772年他们摧毁了普金金。"
+        },
+        {
+          "id": "flores200.dev.0045.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 3,
+            "before": [
+              691
+            ],
+            "after": [
+              18627
+            ]
+          },
+          "before": "弗雷德是自卫星影像出现以来以来,迄今为止在大西洋和东部记录的最强的热带气旋,只有记录在35°W以东的记录上的第三大飓风。",
+          "after": "弗雷德是迄今为止在大西洋和东部记录的最强的热带飓风,自卫星图像问世以来,只有35°W的纪录东侧的第三大飓风。"
+        },
+        {
+          "id": "flores200.dev.0355.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 2,
+            "before": [
+              2265
+            ],
+            "after": [
+              4974
+            ]
+          },
+          "before": "现代冰滑上的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。",
+          "after": "现代滑冰鞋的刀片有双刃,中间有凹凹的空心。两个边缘允许更好地掌握冰,即使倾斜。"
+        },
+        {
+          "id": "flores200.dev.0076.en-zh",
+          "fields": [
+            "text",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 24,
+            "before": [
+              23291
+            ],
+            "after": [
+              6808
+            ]
+          },
+          "before": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案件的具体情况将是不道德的。",
+          "after": "罗伯茨一口地拒绝谈论他相信生命何时开始,这是考虑堕胎道德的重要问题,说评论可能案例的具体情况是不道德的。"
+        },
+        {
+          "id": "flores200.dev.0058.en-zh",
+          "fields": [
+            "text",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 5,
+            "before": [
+              4455
+            ],
+            "after": [
+              2472
+            ]
+          },
+          "before": "据安萨报道,“警方担心,他们担心的两起顶级打击可能会引发一场全面失败的继承战争。",
+          "after": "据安萨报道,“警察担心他们害怕的两起顶级打击,可能会引发一场全面失败的继承战争。"
+        },
+        {
+          "id": "flores200.dev.0784.en-zh",
+          "fields": [
+            "text",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 9,
+            "before": [
+              2104
+            ],
+            "after": [
+              1123
+            ]
+          },
+          "before": "野生动物摄影通常需要长焦镜头,尽管像一群鸟类或微小生物一样的东西需要其他镜头。",
+          "after": "野生动物摄影通常需要长焦镜头,虽然像一群鸟类或小生物一样的东西需要其他镜头。"
+        },
+        {
+          "id": "flores200.dev.0812.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 13,
+            "before": [
+              3173
+            ],
+            "after": [
+              262
+            ]
+          },
+          "before": "徒步旅行是一种户外活动,它由在自然环境中行走组成,常在徒步小径上。",
+          "after": "徒步旅行是一种户外活动,它由在自然环境中行走,常在徒步小径上。"
+        },
+        {
+          "id": "flores200.dev.0417.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 3,
+            "before": [
+              33138
+            ],
+            "after": [
+              4152
+            ]
+          },
+          "before": "有多少人说 Hindi 的估计有不同。估计是世界上第二语言和第四语言之间。",
+          "after": "有多少人说印地语的估计不一。估计是世界上第二和第四种最常说的语言之间。"
+        },
+        {
+          "id": "flores200.dev.0800.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 6,
+            "before": [
+              184
+            ],
+            "after": [
+              185
+            ]
+          },
+          "before": "莫ose(又称鲷鱼)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。",
+          "after": "莫ose(又称鳃鳃)并非天生具有攻击性,而是如果感知到威胁,将为自己辩护。"
+        },
+        {
+          "id": "flores200.dev.0462.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 16,
+            "before": [
+              262
+            ],
+            "after": [
+              1173
+            ]
+          },
+          "before": "就这个原因,你在电视上看到的东西,边界都剪了,上面,底下和两边。",
+          "after": "就这个原因,你在电视上看到的东西,边界都剪了,上面还有底线。"
+        },
+        {
+          "id": "flores200.dev.0167.en-zh",
+          "fields": [
+            "text",
+            "generated",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 10,
+            "before": [
+              8860
+            ],
+            "after": [
+              1308
+            ]
+          },
+          "before": "David Headley的侦察和信息收集帮助使巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动得以实现。",
+          "after": "David Headley的侦察和信息收集帮助使来自巴基斯坦军事集团Laskhar-e-Taiba的10名枪手的行动。"
+        },
+        {
+          "id": "flores200.dev.0334.en-zh",
+          "fields": [
+            "text",
+            "ids"
+          ],
+          "firstOutputTokenDifference": {
+            "position": 15,
+            "before": [
+              1388
+            ],
+            "after": [
+              571
+            ]
+          },
+          "before": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手费蒂赫·埃尔科切和缪斯吕姆·格勒斯。",
+          "after": "它随后是伊斯坦布尔国家交响乐团,是雅尼萨乐团,以及歌手法蒂赫·埃尔科切和缪斯吕姆·格勒斯。"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsAotCompatible>false</IsAotCompatible>
+    <DefineConstants Condition="'$(OriginalTree)' != ''">$(DefineConstants);ORIGINAL_ENCODER</DefineConstants>
+    <RuntimeTree Condition="'$(OriginalTree)' == ''">../../..</RuntimeTree>
+    <RuntimeTree Condition="'$(OriginalTree)' != ''">$(OriginalTree)</RuntimeTree>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(RuntimeTree)/src/Maomi.LLM.Runtime.Translation.Marian/Maomi.LLM.Runtime.Translation.Marian.csproj" />
+    <ProjectReference Include="$(RuntimeTree)/src/Maomi.LLM.Runtime.Translation.M2M100/Maomi.LLM.Runtime.Translation.M2M100.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ProbeDefaultApi)' == 'true'">
+    <Compile Remove="Program.cs" />
+    <Compile Include="DefaultApi.cs.in" />
+  </ItemGroup>
+</Project>

@@ -12,6 +12,24 @@ internal readonly ref partial struct HunyuanModel(InferenceContext context, CpuK
 {
     private readonly InferenceContext context = context;
     private readonly HunyuanBuffers buffers = buffers;
+
+    internal void Prefill(HunyuanEncodedInput encoded, int cacheStart = 0)
+    {
+        var ids = encoded.PromptIds;
+        var template = trace is null && kernels.Mode == CpuKernelMode.Avx2 && kernels.UsesFma
+            ? constants.Templates.Acquire(encoded.TemplateIds, ids) : null;
+        try
+        {
+            int past = template?.Restore(context.Cache, cacheStart, ct) ?? 0;
+            Forward(ids.AsSpan(past), past, tracePrefix: trace is null ? null : "prefill", cacheStart: cacheStart);
+            if (past == 0) template?.Publish(context.Cache, cacheStart, ct);
+        }
+        finally
+        {
+            template?.ReleaseWriter();
+        }
+    }
+
     internal void Forward(scoped ReadOnlySpan<int> ids, int past, bool writeCache = true, string? tracePrefix = null, int cacheStart = 0)
     {
         ct.ThrowIfCancellationRequested();

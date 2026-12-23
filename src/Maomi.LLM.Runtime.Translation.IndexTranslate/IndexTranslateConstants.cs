@@ -5,6 +5,7 @@ namespace Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
 
 internal sealed class IndexTranslateConstants : LoadedModelConstants
 {
+    internal TemplateCache Templates { get; } = new(6, 512, 18);
     private IndexTranslateTokenizer? _tokenizer;
     internal IndexTranslateStatePool? StatePool { get; private set; } = new();
     private Dictionary<string,byte[]>? _auxiliary;
@@ -77,6 +78,7 @@ internal sealed class IndexTranslateConstants : LoadedModelConstants
 
     public override void Dispose()
     {
+        Templates.Clear();
         StatePool?.Dispose();
         StatePool = null;
         _tokenizer = null;

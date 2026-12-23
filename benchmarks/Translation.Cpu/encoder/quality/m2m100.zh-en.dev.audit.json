@@ -1,0 +1,99 @@
+{
+  "corpus": "dev.zh-en.jsonl",
+  "corpusSha256": "d8b2b0247d00e67887810c89ab17ff3b96ccc746c6efc3fafbabc8ce168c6613",
+  "scores": [
+    {
+      "report": "m2m100.zh-en.dev.base.json",
+      "sha256": "66b4a977566b957050c6aa1fe19213b6cfb4ca3f827a953a3d6d96c80f25b98f",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 21.43927270594374,
+      "chrf": 50.23555395831719,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0787.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0016.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0126.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0028.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0098.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0189.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0270.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0478.zh-en": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "m2m100.zh-en.dev.check.json",
+      "sha256": "7f7a7061240269fcf78d47dd26d42319f0b5f270029ea80ec783523400681a6c",
+      "count": 100,
+      "success": 100,
+      "status": {
+        "ok": 100
+      },
+      "failures": {},
+      "bleu": 21.43927270594374,
+      "chrf": 50.23555395831719,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.dev.0787.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0016.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0126.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0028.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0098.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0189.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0270.zh-en": [
+          "digits"
+        ],
+        "flores200.dev.0478.zh-en": [
+          "digits"
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "m2m100.zh-en.dev.check.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_sourceIds": 100
+      },
+      "matchingRows": 100,
+      "mismatches": []
+    }
+  ]
+}

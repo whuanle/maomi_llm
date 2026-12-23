@@ -196,12 +196,13 @@ internal sealed class PlamoTokenizer
         if (source.Contains("<|plamo:", StringComparison.Ordinal)) throw new ArgumentException("Reserved PFML source substring.", nameof(source));
         if (maxNewTokens is < 1 or > 160) throw new ArgumentOutOfRangeException(nameof(maxNewTokens));
         string? from = Language(sourceLanguage, true); string to = Language(targetLanguage, false)!;
-        string prompt = "<|plamo:bos|><|plamo:tag|>dataset<|plamo:msg|>translation<|plamo:tag|>input" +
-            (from is null ? "" : "<|plamo:key|>lang<|plamo:val|>" + from) + "<|plamo:msg|>" + source +
+        string prefix = "<|plamo:bos|><|plamo:tag|>dataset<|plamo:msg|>translation<|plamo:tag|>input" +
+            (from is null ? "" : "<|plamo:key|>lang<|plamo:val|>" + from) + "<|plamo:msg|>";
+        string prompt = prefix + source +
             "<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>" + to + "<|plamo:msg|>";
         int[] sourceIds = Encode(source, ct), inputIds = Encode(prompt, ct);
         if (inputIds.Length > 512) throw new ArgumentException("Full formatted prompt exceeds 512 IDs.", nameof(source));
-        return new(prompt, sourceIds, inputIds, from, to, maxNewTokens);
+        return new(prompt, sourceIds, inputIds, from, to, maxNewTokens, Encode(prefix, ct));
     }
 
     private string? Language(string? language, bool optional)
@@ -213,4 +214,5 @@ internal sealed class PlamoTokenizer
     }
 }
 
-internal sealed record PlamoPreparedPrompt(string Prompt, int[] SourceIds, int[] InputIds, string? SourceLanguage, string TargetLanguage, int MaxNewTokens);
+internal sealed record PlamoPreparedPrompt(string Prompt, int[] SourceIds, int[] InputIds, string? SourceLanguage,
+    string TargetLanguage, int MaxNewTokens, int[] TemplateIds);

@@ -5,7 +5,7 @@ using Maomi.LLM.Runtime.Models.Translation.M2M100;
 
 static partial class Suite
 {
-    internal static void RunNetwork(string modelsRoot, string referenceRoot, bool parallel)
+    internal static void RunNetwork(string modelsRoot, string referenceRoot, bool parallel, bool packed)
     {
         var indexBytes = File.ReadAllBytes(Path.Combine(referenceRoot, "index.json"));
         Check.Equal(IndexSha256, Digest(indexBytes), "reference index SHA-256");
@@ -19,7 +19,7 @@ static partial class Suite
             using var fixtureFile = JsonDocument.Parse(File.ReadAllBytes(VerifyReference(files, referenceRoot, profile + "/fixture.json")));
             var fixture = fixtureFile.RootElement;
             var trace = new NumericTrace(fixture, profile, files, referenceRoot);
-            var loader = CreateLoader(sha, maxSessions: 1, permits: parallel ? 4 : 1);
+            var loader = CreateLoader(sha, maxSessions: 1, permits: parallel ? 4 : 1, packed: packed);
             using var model = loader.Load(Path.Combine(modelsRoot, profile, "maomi-m2m100-f32", "model.safetensors"));
             Console.WriteLine($"Loaded {profile} SHA-256={sha}, kernels={model.Kernels.Mode}, FMA={model.Kernels.UsesFma}");
             var request = new M2M100TranslationRequest(Text(fixture, "source"), Text(fixture, "source_language"), Text(fixture, "target_language"));

@@ -9,6 +9,74 @@ namespace Maomi.LLM.Runtime.Models.Translation;
 
 internal static class TranslationQ8
 {
+    // A two- or three-row decode shares each expanded block in registers.
+    // Accumulators preserve the eight F32 lanes of the single-row kernel.
+    internal static void ProjectBatch(ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,
+        Span<float> output, int rows, int stride, int columns, CancellationToken ct)
+    {
+        if (rows is not (2 or 3) || input.Length != rows * 6144 ||
+            columns < 2 || (columns & 1) != 0 || columns > stride || output.Length < (rows - 1L) * stride + columns ||
+            weights.Length != (long)columns * (input.Length / rows / 32 * 34) ||
+            input.Overlaps(output) || weights.Overlaps(MemoryMarshal.AsBytes(output)))
+            throw new ArgumentException("Invalid Q8_0 batch storage.");
+        if (rows == 2) Multiply<Two>(weights, input, output, stride, columns, ct);
+        else Multiply<Three>(weights, input, output, stride, columns, ct);
+    }
+
+    private readonly struct Two;
+    private readonly struct Three;
+
+    private static unsafe void Multiply<T>(ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,
+        Span<float> output, int stride, int columns, CancellationToken ct) where T : struct
+    {
+        bool three = typeof(T) == typeof(Three);
+        int width = input.Length / (three ? 3 : 2);
+        int bytes = width / 32 * 34;
+        ref float x = ref MemoryMarshal.GetReference(input);
+        ref float y = ref Unsafe.Add(ref x, width);
+        ref float z = ref Unsafe.Add(ref y, three ? width : 0);
+        fixed (byte* start = weights)
+        for (int col = 0; col < columns; col += 2)
+        {
+            ct.ThrowIfCancellationRequested();
+            Vector256<float> a = default, b = default, c = default, d = default, e = default, f = default;
+            for (int k = 0, p = col * bytes; k < width; k += 32, p += 34)
+            {
+                byte* left = start + p;
+                byte* right = left + bytes;
+                var sa = Scale(ref *left);
+                var sb = Scale(ref *right);
+                for (int i = 0; i < 32; i += 8)
+                {
+                    var l = Expand(left + 2 + i, sa);
+                    var r = Expand(right + 2 + i, sb);
+                    var first = Vector256.LoadUnsafe(ref x, (nuint)(k + i));
+                    var second = Vector256.LoadUnsafe(ref y, (nuint)(k + i));
+                    a = Fma.MultiplyAdd(l, first, a);
+                    b = Fma.MultiplyAdd(r, first, b);
+                    c = Fma.MultiplyAdd(l, second, c);
+                    d = Fma.MultiplyAdd(r, second, d);
+                    if (three)
+                    {
+                        var third = Vector256.LoadUnsafe(ref z, (nuint)(k + i));
+                        e = Fma.MultiplyAdd(l, third, e);
+                        f = Fma.MultiplyAdd(r, third, f);
+                    }
+                }
+            }
+            output[col] = TranslationQuant.Sum(a);
+            output[col + 1] = TranslationQuant.Sum(b);
+            output[col + stride] = TranslationQuant.Sum(c);
+            output[col + stride + 1] = TranslationQuant.Sum(d);
+            if (three)
+            {
+                output[col + 2 * stride] = TranslationQuant.Sum(e);
+                output[col + 2 * stride + 1] = TranslationQuant.Sum(f);
+            }
+        }
+        ct.ThrowIfCancellationRequested();
+    }
+
     // Keep the panel path's FP32 lane order for single-query projections.
     // Fall back to pairs of columns for the narrower tail shape.
     internal static unsafe bool TrySingle(CpuKernelDispatch cpu, ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,

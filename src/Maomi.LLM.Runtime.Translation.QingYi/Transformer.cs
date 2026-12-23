@@ -4,15 +4,21 @@ using static Maomi.LLM.Runtime.Models.Translation.QingYi.Weights;
 namespace Maomi.LLM.Runtime.Models.Translation.QingYi;
 
 // Buffers belong to a single reusable translator. All active prefixes are rewritten for every call.
-internal sealed class Transformer(Weights weights)
+internal sealed class Transformer(Weights weights, Linear.Workers? workers = null)
 {
+    private void Project(Linear layer, float[] input, float[] output, int rows, CancellationToken ct)
+    {
+        if (workers?.TryProject(layer, input, output, rows, ct) != true)
+            layer.Project(input, output, rows, ct);
+    }
+
     private const int Head = 64;
     private readonly float[] _states = new float[MaxSource * Width];
     private readonly float[] _norm = new float[MaxSource * Width];
     private readonly float[] _context = new float[MaxSource * Width];
     private readonly float[] _scratch = new float[MaxSource * Hidden];
     private readonly float[][] _cross = [new float[MaxSource * 2 * Width], new float[MaxSource * 2 * Width]];
-    private readonly float[] _positions = Positions();
+    private static readonly float[] PositionsTable = Positions();
     private int _sourceLength;
 
     private static float[] Positions()
@@ -54,14 +60,14 @@ internal sealed class Transformer(Weights weights)
 
     private void Residual(Linear layer, float[] input, int rows, CancellationToken ct)
     {
-        layer.Project(input, _norm, rows, ct);
+        Project(layer, input, _norm, rows, ct);
         for (int i = 0; i < rows * Width; ++i) _states[i] += _norm[i];
     }
 
     private void FeedForward(Layer layer, int rows, CancellationToken ct)
     {
         Normalize(layer.FfnNorm, rows);
-        layer.Up.Project(_norm, _scratch, rows, ct);
+        Project(layer.Up, _norm, _scratch, rows, ct);
         // GELU with the Abramowitz-Stegun 7.1.26 approximation to erf.
         for (int i = 0; i < rows * Hidden; ++i)
         {
@@ -114,12 +120,12 @@ internal sealed class Transformer(Weights weights)
     {
         int n = _sourceLength = ids.Length;
         for (int i = 0; i < n; ++i)
-            weights.Embedding.Embed(ids[i], _positions.AsSpan(i * Width), _states.AsSpan(i * Width));
+            weights.Embedding.Embed(ids[i], PositionsTable.AsSpan(i * Width), _states.AsSpan(i * Width));
 
         foreach (var layer in weights.Encoder)
         {
             Normalize(layer.SelfNorm, n);
-            layer.Qkv.Project(_norm, _scratch, n, ct);
+            Project(layer.Qkv, _norm, _scratch, n, ct);
             for (int i = 0; i < n; i++)
             {
                 ct.ThrowIfCancellationRequested();
@@ -130,38 +136,46 @@ internal sealed class Transformer(Weights weights)
         }
         Normalize(weights.EncoderNorm, n);
         for (int i = 0; i < weights.Decoder.Length; i++)
-            weights.Decoder[i].Cross!.Kv.Project(_norm, _cross[i], n, ct);
+            Project(weights.Decoder[i].Cross!.Kv, _norm, _cross[i], n, ct);
     }
 
     // Both hypotheses share a single pass over each matrix, including the 48k output rows.
-    internal void Step(ReadOnlySpan<Search.Beam> beams, int step, float[] logits, CancellationToken ct)
+    internal void Step(ReadOnlySpan<Search.Beam> beams, int step, float[] logits, CancellationToken ct,
+        ReadOnlySpan<int> positions = default, ReadOnlySpan<Transformer> sources = default)
     {
         int n = beams.Length;
         for (int b = 0; b < n; b++)
-            weights.Embedding.Embed(beams[b].Tokens[step], _positions.AsSpan(step * Width), _states.AsSpan(b * Width));
+        {
+            int position = positions.IsEmpty ? step : positions[b];
+            weights.Embedding.Embed(beams[b].Tokens[position], PositionsTable.AsSpan(position * Width), _states.AsSpan(b * Width));
+        }
         for (int i = 0; i < weights.Decoder.Length; i++)
         {
             var layer = weights.Decoder[i];
             Normalize(layer.SelfNorm, n);
-            layer.Qkv.Project(_norm, _scratch, n, ct);
+            Project(layer.Qkv, _norm, _scratch, n, ct);
             for (int b = 0; b < n; b++)
             {
                 var qkv = _scratch.AsSpan(b * 3 * Width, 3 * Width);
                 var cache = beams[b].Cache[i];
-                qkv[Width..].CopyTo(cache.AsSpan(step * 2 * Width));
-                Attend(qkv, cache, 2 * Width, step + 1, _context.AsSpan(b * Width));
+                int position = positions.IsEmpty ? step : positions[b];
+                qkv[Width..].CopyTo(cache.AsSpan(position * 2 * Width));
+                Attend(qkv, cache, 2 * Width, position + 1, _context.AsSpan(b * Width));
             }
             Residual(layer.SelfOut, _context, n, ct);
 
             var cross = layer.Cross!;
             Normalize(cross.Norm, n);
-            cross.Query.Project(_norm, _scratch, n, ct);
+            Project(cross.Query, _norm, _scratch, n, ct);
             for (int b = 0; b < n; b++)
-                Attend(_scratch.AsSpan(b * Width), _cross[i], 2 * Width, _sourceLength, _context.AsSpan(b * Width));
+            {
+                var source = sources.IsEmpty ? this : sources[b];
+                Attend(_scratch.AsSpan(b * Width), source._cross[i], 2 * Width, source._sourceLength, _context.AsSpan(b * Width));
+            }
             Residual(cross.Output, _context, n, ct);
             FeedForward(layer, n, ct);
         }
         Normalize(weights.DecoderNorm, n);
-        weights.Embedding.Project(_norm, logits, n, ct);
+        Project(weights.Embedding, _norm, logits, n, ct);
     }
 }

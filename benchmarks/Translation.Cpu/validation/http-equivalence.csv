@@ -1,0 +1,136 @@
+file,sent,same,unpaired,other
+arrival24.web-small.c64.r0.json,600,600,0,{}
+arrival24.web-small.c64.r1.json,600,600,0,{}
+arrival24.web-small.c64.r2.json,600,600,0,{}
+arrival32.web-small.c64.r0.json,600,600,0,{}
+arrival32.web-small.c64.r1.json,600,589,0,"{""429"": 11}"
+arrival32.web-small.c64.r2.json,600,600,0,{}
+arrival40.web-small.c64.r0.json,600,533,0,"{""429"": 67}"
+arrival40.web-small.c64.r1.json,600,475,0,"{""429"": 125}"
+arrival40.web-small.c64.r2.json,600,574,0,"{""429"": 26}"
+bad-input.web-pair.c8.r0.json,4,0,0,"{""400"": 4}"
+bad-input.web-small.c8.r0.json,4,0,0,"{""400"": 4}"
+burst.web-check.c48.r0.json,100,58,0,"{""429"": 42}"
+current.web-check.c1.r0.json,100,100,0,{}
+current.web-check.c1.r1.json,100,100,0,{}
+current.web-check.c1.r2.json,100,100,0,{}
+current.web-check.c32.r0.json,100,100,0,{}
+current.web-check.c32.r1.json,100,100,0,{}
+current.web-check.c32.r2.json,100,100,0,{}
+current.web-check.c8.r0.json,100,100,0,{}
+current.web-check.c8.r1.json,100,100,0,{}
+current.web-check.c8.r2.json,100,100,0,{}
+dynamic.web-check.c8.r0.json,24,24,0,{}
+dynamic.web-opt.c1.r0.json,8,8,0,{}
+dynamic.web-opt.c8.r0.json,8,8,0,{}
+independent.web-pair.c1.r0.json,100,100,0,{}
+independent.web-pair.c1.r1.json,100,100,0,{}
+independent.web-pair.c1.r2.json,100,100,0,{}
+independent.web-pair.c32.r0.json,100,100,0,{}
+independent.web-pair.c32.r1.json,100,100,0,{}
+independent.web-pair.c32.r2.json,100,100,0,{}
+independent.web-pair.c8.r0.json,100,100,0,{}
+independent.web-pair.c8.r1.json,100,100,0,{}
+independent.web-pair.c8.r2.json,100,100,0,{}
+independent.web-small.c1.r0.json,100,100,0,{}
+independent.web-small.c1.r1.json,100,100,0,{}
+independent.web-small.c1.r2.json,100,100,0,{}
+independent.web-small.c32.r0.json,100,100,0,{}
+independent.web-small.c32.r1.json,100,100,0,{}
+independent.web-small.c32.r2.json,100,100,0,{}
+independent.web-small.c8.r0.json,100,100,0,{}
+independent.web-small.c8.r1.json,100,100,0,{}
+independent.web-small.c8.r2.json,100,100,0,{}
+invalid.web-check.c8.r0.json,4,0,0,"{""400"": 4}"
+limit.web-pair.c32.r0.json,100,10,0,"{""504"": 90}"
+limit.web-small.c32.r0.json,100,7,0,"{""504"": 93}"
+no-batch.web-check.c8.r0.json,24,24,0,{}
+original.web-base.c1.r0.json,100,100,0,{}
+original.web-base.c1.r1.json,100,100,0,{}
+original.web-base.c1.r2.json,100,100,0,{}
+original.web-base.c32.r0.json,100,1,0,"{""429"": 99}"
+original.web-base.c32.r1.json,100,1,0,"{""429"": 99}"
+original.web-base.c32.r2.json,100,1,0,"{""429"": 99}"
+original.web-base.c8.r0.json,100,1,0,"{""429"": 99}"
+original.web-base.c8.r1.json,100,1,0,"{""429"": 99}"
+original.web-base.c8.r2.json,100,1,0,"{""429"": 99}"
+overload.web-opt.c32.r0.json,20,3,0,"{""504"": 2, ""429"": 15}"
+overload.web-pair.c48.r0.json,100,65,0,"{""429"": 35}"
+overload.web-small.c48.r0.json,100,58,0,"{""429"": 42}"
+paired.web-pair.c1.r0.json,100,100,0,{}
+paired.web-pair.c1.r1.json,100,100,0,{}
+paired.web-pair.c1.r2.json,100,100,0,{}
+paired.web-pair.c32.r0.json,100,100,0,{}
+paired.web-pair.c32.r1.json,100,100,0,{}
+paired.web-pair.c32.r2.json,100,100,0,{}
+paired.web-pair.c8.r0.json,100,100,0,{}
+paired.web-pair.c8.r1.json,100,100,0,{}
+paired.web-pair.c8.r2.json,100,100,0,{}
+paired.web-small.c1.r0.json,100,100,0,{}
+paired.web-small.c1.r1.json,100,100,0,{}
+paired.web-small.c1.r2.json,100,100,0,{}
+paired.web-small.c32.r0.json,100,100,0,{}
+paired.web-small.c32.r1.json,100,100,0,{}
+paired.web-small.c32.r2.json,100,100,0,{}
+paired.web-small.c8.r0.json,100,100,0,{}
+paired.web-small.c8.r1.json,100,100,0,{}
+paired.web-small.c8.r2.json,100,100,0,{}
+production.web-final.c1.r0.json,100,100,0,{}
+production.web-final.c1.r1.json,100,100,0,{}
+production.web-final.c1.r2.json,100,100,0,{}
+production.web-final.c32.r0.json,100,100,0,{}
+production.web-final.c32.r1.json,100,100,0,{}
+production.web-final.c32.r2.json,100,100,0,{}
+production.web-final.c8.r0.json,100,100,0,{}
+production.web-final.c8.r1.json,100,100,0,{}
+production.web-final.c8.r2.json,100,100,0,{}
+recovery.web-check.c64.r0.json,200,200,0,{}
+recovery.web-pair.c64.r0.json,200,200,0,{}
+recovery.web-small.c64.r0.json,200,200,0,{}
+refine28.web-small.c64.r0.json,600,600,0,{}
+refine28.web-small.c64.r1.json,600,600,0,{}
+refine28.web-small.c64.r2.json,600,600,0,{}
+refine30.web-small.c64.r0.json,600,600,0,{}
+refine30.web-small.c64.r1.json,600,600,0,{}
+refine30.web-small.c64.r2.json,600,600,0,{}
+refine32.web-small.c64.r0.json,600,600,0,{}
+refine32.web-small.c64.r1.json,600,600,0,{}
+refine32.web-small.c64.r2.json,600,600,0,{}
+rotation-individual.web-flow.c32.r0.json,100,100,0,{}
+rotation-individual.web-flow.c32.r1.json,100,100,0,{}
+rotation-individual.web-flow.c32.r2.json,100,100,0,{}
+rotation-individual.web-flow.c8.r0.json,100,100,0,{}
+rotation-individual.web-flow.c8.r1.json,100,100,0,{}
+rotation-individual.web-flow.c8.r2.json,100,100,0,{}
+rotation-pair.web-pair.c32.r0.json,100,100,0,{}
+rotation-pair.web-pair.c32.r1.json,100,100,0,{}
+rotation-pair.web-pair.c32.r2.json,100,100,0,{}
+rotation-pair.web-pair.c8.r0.json,100,100,0,{}
+rotation-pair.web-pair.c8.r1.json,100,100,0,{}
+rotation-pair.web-pair.c8.r2.json,100,100,0,{}
+rotation-rolling.web-flow.c32.r0.json,100,100,0,{}
+rotation-rolling.web-flow.c32.r1.json,100,100,0,{}
+rotation-rolling.web-flow.c32.r2.json,100,100,0,{}
+rotation-rolling.web-flow.c8.r0.json,100,100,0,{}
+rotation-rolling.web-flow.c8.r1.json,100,100,0,{}
+rotation-rolling.web-flow.c8.r2.json,100,100,0,{}
+shock.web-check.c64.r0.json,200,135,0,"{""429"": 65}"
+shock.web-pair.c64.r0.json,200,151,0,"{""429"": 49}"
+shock.web-small.c64.r0.json,200,118,0,"{""429"": 82}"
+small.web-pair.c8.r0.json,100,100,0,{}
+small.web-pair.c8.r1.json,100,100,0,{}
+small.web-pair.c8.r2.json,100,100,0,{}
+small.web-small.c1.r0.json,100,100,0,{}
+small.web-small.c32.r0.json,100,100,0,{}
+small.web-small.c8.r0.json,100,100,0,{}
+small.web-small.c8.r1.json,100,100,0,{}
+small.web-small.c8.r2.json,100,100,0,{}
+smallmix.web-opt.c8.r0.json,10,10,0,{}
+soak24.web-small.c64.r0.json,7200,7200,0,{}
+soak30.web-small.c64.r0.json,9000,9000,0,{}
+steady.web-check.c32.r0.json,100,100,0,{}
+sustained.web-check.c64.r0.json,1000,1000,0,{}
+sustained.web-pair.c64.r0.json,1000,1000,0,{}
+sustained.web-small.c64.r0.json,1000,1000,0,{}
+timeout.web-check.c32.r0.json,100,15,0,"{""504"": 85}"
+trial.web-small.c8.r0.json,12,12,0,{}

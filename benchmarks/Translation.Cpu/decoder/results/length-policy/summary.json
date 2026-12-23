@@ -1,0 +1,158 @@
+{
+  "fifo": {
+    "rounds": [
+      {
+        "rate": 0.44016409559574066,
+        "p95": 25934.1912,
+        "queueP95": 16643.6088,
+        "shortP95": 19159.3171,
+        "shortQueueP95": 14506.4349,
+        "shortServiceP95": 10478.341,
+        "shortRemainingMedian": 16.5,
+        "maxSkips": 2,
+        "cpuMsPerSuccess": 4402.34375,
+        "peak": 4346290176
+      },
+      {
+        "rate": 0.4331747694202039,
+        "p95": 23289.6267,
+        "queueP95": 15918.3008,
+        "shortP95": 21307.8943,
+        "shortQueueP95": 15918.3008,
+        "shortServiceP95": 10270.300000000001,
+        "shortRemainingMedian": 13.5,
+        "maxSkips": 2,
+        "cpuMsPerSuccess": 4468.359375,
+        "peak": 4346261504
+      },
+      {
+        "rate": 0.5003609378643331,
+        "p95": 19914.1341,
+        "queueP95": 14016.5578,
+        "shortP95": 19914.1341,
+        "shortQueueP95": 14920.2384,
+        "shortServiceP95": 9254.817599999998,
+        "shortRemainingMedian": 8.5,
+        "maxSkips": 2,
+        "cpuMsPerSuccess": 3881.25,
+        "peak": 4345790464
+      }
+    ],
+    "medians": {
+      "rate": 0.44016409559574066,
+      "p95": 23289.6267,
+      "queueP95": 15918.3008,
+      "shortP95": 19914.1341,
+      "shortQueueP95": 14920.2384,
+      "shortServiceP95": 10270.300000000001,
+      "shortRemainingMedian": 13.5,
+      "maxSkips": 2,
+      "cpuMsPerSuccess": 4402.34375,
+      "peak": 4346261504
+    }
+  },
+  "nearest": {
+    "rounds": [
+      {
+        "rate": 0.549558671344695,
+        "p95": 21270.4453,
+        "queueP95": 16136.2192,
+        "shortP95": 18407.937,
+        "shortQueueP95": 15265.2235,
+        "shortServiceP95": 4198.715700000001,
+        "shortRemainingMedian": 2.0,
+        "maxSkips": 3,
+        "cpuMsPerSuccess": 3510.546875,
+        "peak": 4346753024
+      },
+      {
+        "rate": 0.45015353465383307,
+        "p95": 26411.3612,
+        "queueP95": 17517.0908,
+        "shortP95": 28531.3796,
+        "shortQueueP95": 23641.1654,
+        "shortServiceP95": 9868.434000000001,
+        "shortRemainingMedian": 6.5,
+        "maxSkips": 3,
+        "cpuMsPerSuccess": 4305.078125,
+        "peak": 4346376192
+      },
+      {
+        "rate": 0.6287722977865224,
+        "p95": 17775.498,
+        "queueP95": 13917.2513,
+        "shortP95": 18833.6932,
+        "shortQueueP95": 15426.8918,
+        "shortServiceP95": 3858.2466999999997,
+        "shortRemainingMedian": 7.5,
+        "maxSkips": 3,
+        "cpuMsPerSuccess": 3064.453125,
+        "peak": 4346404864
+      }
+    ],
+    "medians": {
+      "rate": 0.549558671344695,
+      "p95": 21270.4453,
+      "queueP95": 16136.2192,
+      "shortP95": 18833.6932,
+      "shortQueueP95": 15426.8918,
+      "shortServiceP95": 4198.715700000001,
+      "shortRemainingMedian": 6.5,
+      "maxSkips": 3,
+      "cpuMsPerSuccess": 3510.546875,
+      "peak": 4346404864
+    }
+  },
+  "aged": {
+    "rounds": [
+      {
+        "rate": 0.6340251549004687,
+        "p95": 16938.2444,
+        "queueP95": 13324.7129,
+        "shortP95": 14398.5519,
+        "shortQueueP95": 10282.5718,
+        "shortServiceP95": 4259.363500000001,
+        "shortRemainingMedian": 5.0,
+        "maxSkips": 2,
+        "cpuMsPerSuccess": 3034.765625,
+        "peak": 4346712064
+      },
+      {
+        "rate": 0.5986472460970269,
+        "p95": 17985.4894,
+        "queueP95": 12637.247,
+        "shortP95": 20844.3145,
+        "shortQueueP95": 13813.7864,
+        "shortServiceP95": 7030.5281,
+        "shortRemainingMedian": 5.5,
+        "maxSkips": 2,
+        "cpuMsPerSuccess": 3212.5,
+        "peak": 4346089472
+      },
+      {
+        "rate": 0.586354769866615,
+        "p95": 18792.1207,
+        "queueP95": 12755.9102,
+        "shortP95": 19784.5666,
+        "shortQueueP95": 16342.4773,
+        "shortServiceP95": 3736.0009,
+        "shortRemainingMedian": 5.5,
+        "maxSkips": 2,
+        "cpuMsPerSuccess": 3281.640625,
+        "peak": 4346236928
+      }
+    ],
+    "medians": {
+      "rate": 0.5986472460970269,
+      "p95": 17985.4894,
+      "queueP95": 12755.9102,
+      "shortP95": 19784.5666,
+      "shortQueueP95": 13813.7864,
+      "shortServiceP95": 4259.363500000001,
+      "shortRemainingMedian": 5.5,
+      "maxSkips": 2,
+      "cpuMsPerSuccess": 3212.5,
+      "peak": 4346236928
+    }
+  }
+}

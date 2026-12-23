@@ -1,0 +1,103 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Models.Translation.Marian;
+using Maomi.LLM.Runtime.Models.Translation.M2M100;
+
+if (args.Length is < 3 or > 5)
+    throw new ArgumentException("models-root encoder-directory output.json [affinity-mask [layout]]");
+using var process = Process.GetCurrentProcess();
+if (args.Length > 3 && (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()))
+    process.ProcessorAffinity = int.Parse(args[3]);
+
+var samples = File.ReadAllLines(Path.Combine(args[1], "paired/order-1.tsv"))
+    .Select(line => line.Split('\t')).ToArray();
+var expected = File.ReadLines(Path.Combine(args[1], "paired/base-1.jsonl"))
+    .Select(line => JsonSerializer.Deserialize<JsonElement>(line))
+    .Where(row => row.GetProperty("kind").GetString() == "request")
+    .ToDictionary(row => (row.GetProperty("layout").GetString(), row.GetProperty("id").GetString()),
+        row => row.GetProperty("result"));
+var results = new List<object>();
+var multilingualThreads = Math.Min(4, Environment.ProcessorCount);
+foreach (var layout in new[] { "f32", "f16", "q8_0", "small100-raw", "m2m100-418m" })
+{
+    if (args.Length == 5 && layout != args[4]) continue;
+    bool marian = layout is "f32" or "f16" or "q8_0";
+    var path = Path.Combine(args[0], layout switch
+    {
+        "small100-raw" => "small100/model.safetensors",
+        "m2m100-418m" => "m2m100-418m/maomi-m2m100-f32/model.safetensors",
+        _ => $"opus-mt-en-zh/gguf/maomi-marian-en-zh-{layout}.gguf"
+    });
+    var assembly = marian ? typeof(MarianTranslationRuntime).Assembly : typeof(M2M100TranslationRuntime).Assembly;
+    var binary = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(assembly.Location)));
+    var inputs = samples.Where(s => !marian || (s[1] == "en" && s[2] == "zh")).ToArray();
+    int threads = marian ? 1 : multilingualThreads;
+    long budget = (marian ? 1L : 4L) << 30;
+    for (int round = 0; round < 3; round++)
+    {
+        var cases = inputs[1..];
+        new Random(20261223 + round).Shuffle(cases);
+        var order = round == 1 ? new[] { true, false } : new[] { false, true };
+        foreach (bool packed in order)
+        {
+            if (packed && layout is "f32" or "q8_0") continue;
+            long start = Stopwatch.GetTimestamp();
+            using IDisposable handle = (marian, packed) switch
+            {
+                (true, false) => MarianTranslationRuntime.Load(path),
+                (false, false) => M2M100TranslationRuntime.Load(path),
+                (true, true) => ModelHandle<MarianTranslationSession>.Load(path,
+                    new() { MaxControlledBytes = budget, MaxCpuConcurrency = threads },
+                    new(MarianTranslationRuntime.PackedAdapter), model => model.CreateMarianTranslationSession()),
+                (false, true) => ModelHandle<M2M100TranslationSession>.Load(path,
+                    new() { MaxControlledBytes = budget, MaxCpuConcurrency = threads },
+                    new(M2M100TranslationRuntime.PackedAdapter), model => model.CreateM2M100TranslationSession())
+            };
+            var loadMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            string Run(string[] sample) => handle switch
+            {
+                MarianTranslator opus => opus.Translate(sample[3]),
+                ModelHandle<MarianTranslationSession> compact => compact.Session.Run(sample[3]).Text,
+                ModelHandle<M2M100TranslationSession> multi => multi.Translate(sample[3], sample[1], sample[2]),
+                _ => throw new InvalidOperationException()
+            };
+            start = Stopwatch.GetTimestamp();
+            var warmup = Run(inputs[0]);
+            var firstMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            var translated = new (string id, string text, double ms)[cases.Length];
+            var cpu = process.TotalProcessorTime;
+            start = Stopwatch.GetTimestamp();
+            for (int i = 0; i < cases.Length; i++)
+            {
+                long tick = Stopwatch.GetTimestamp();
+                var text = Run(cases[i]);
+                translated[i] = (cases[i][0], text, Stopwatch.GetElapsedTime(tick).TotalMilliseconds);
+            }
+            double elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            double cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds;
+            void Validate(string id, string text)
+            {
+                var baseline = expected[(layout, id)];
+                if (string.IsNullOrWhiteSpace(text) || baseline.GetProperty("Limit").GetBoolean()
+                    || baseline.GetProperty("Text").GetString() != text)
+                    throw new InvalidDataException($"Text mismatch or incomplete baseline for {layout} {id}.");
+            }
+            Validate(inputs[0][0], warmup);
+            foreach (var row in translated) Validate(row.id, row.text);
+            process.Refresh();
+            double rate = translated.Length * 1000 / elapsedMs;
+            results.Add(new { layout, path, binary, round, packed, threads, budget, loadMs, firstMs, warmup,
+                elapsedMs, cpuMs, rate, process.WorkingSet64, process.PeakWorkingSet64,
+                rows = translated.Select(x => new { x.id, x.text, x.ms }).ToArray() });
+            Console.WriteLine($"{layout} round={round} packed={packed} rate={rate:F3} threads={threads}");
+        }
+    }
+}
+if (results.Count == 0) throw new ArgumentException("No matching layout.");
+var report = new { RuntimeInformation.FrameworkDescription, Environment.ProcessorCount,
+    mask = (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) ? (long)process.ProcessorAffinity : 0,
+    results };
+File.WriteAllText(args[2], JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));

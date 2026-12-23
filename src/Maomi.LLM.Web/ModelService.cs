@@ -4,7 +4,7 @@ using Maomi.LLM.Runtime;
 
 namespace Maomi.LLM.Web;
 
-internal sealed class ModelService : BackgroundService
+internal sealed partial class ModelService : BackgroundService
 {
     private sealed class Slot(ModelInfo info, Adapter adapter, string root, int parallelism) : IProgress<ModelDownloadProgress>
     {
@@ -64,13 +64,22 @@ internal sealed class ModelService : BackgroundService
         _decisions = decisions;
         _log = log;
         _ocr = new(config);
+        _translationCapacity = ReadLimit(config, "MAOMI_TRANSLATION_QUEUE", 32, 0, 256);
+        _translationTimeout = ReadLimit(config, "MAOMI_TRANSLATION_QUEUE_MS", 30000, 1, 600000);
+        _translationBatchSize = ReadLimit(config, "MAOMI_TRANSLATION_BATCH", 3, 1, 3);
         var root = Path.GetFullPath(config["MAOMI_DATA"] ?? Path.Combine(AppContext.BaseDirectory, "data"));
         Directory.CreateDirectory(Path.Combine(root, "enabled"));
         _models = Path.Combine(root, "models");
         foreach (var info in ModelCatalog.All.OrderBy(m => m.TotalBytes))
         {
             if (info.Kind != ModelKind.Ready || (decisions.Find(info.Id) ?? Adapter.Find(info.Id)) is not { } adapter) continue;
-            var slot = new Slot(info, adapter, root, info.Id == "pp-ocrv6-tiny-det-onnx" ? _ocr.TinySessions : 1);
+            var parallelism = info.Id switch
+            {
+                "pp-ocrv6-tiny-det-onnx" => _ocr.TinySessions,
+                "qingyi-mt-140m" or "small100" => _translationCores,
+                _ => 1
+            };
+            var slot = new Slot(info, adapter, root, parallelism);
             _slots.Add(info.Id, slot);
             bool enabled = File.Exists(slot.Marker);
             bool present = slot.HasFiles(_models);
@@ -131,13 +140,13 @@ internal sealed class ModelService : BackgroundService
                 }
 
                 slot.Status = slot.Status with { State = "loading" };
-                slot.Handle = slot.Parallelism > 1 || (_ocr.ReuseTinyRgb && slot.Info.Id == "pp-ocrv6-tiny-det-onnx")
+                slot.Handle = slot.Info.Id == "pp-ocrv6-tiny-det-onnx" && (slot.Parallelism > 1 || _ocr.ReuseTinyRgb)
                     ? new TinyDetectors(file.EntryPath, slot.Parallelism, _ocr.ReuseTinyRgb, stoppingToken)
                     : slot.Adapter.Load(file.EntryPath, stoppingToken);
                 if (!File.Exists(slot.Marker)) File.WriteAllText(slot.Marker, slot.Info.Revision);
                 lock (slot)
                 {
-                    if (slot.Handle is LoadedModel || slot.Info.Id.StartsWith("pp-ocr", StringComparison.Ordinal))
+                    if (slot.Handle is LoadedModel || slot.Adapter.Task == "translations" || slot.Info.Id.StartsWith("pp-ocr", StringComparison.Ordinal))
                         slot.Waiting = new();
                     slot.Status = slot.Status with { State = "active", AutoStart = true };
                 }

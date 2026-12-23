@@ -5,13 +5,31 @@ using static Maomi.LLM.Runtime.Models.Translation.Plamo.PlamoProfile;
 
 namespace Maomi.LLM.Runtime.Models.Translation.Plamo;
 
-/// <summary>Pinned causal PLaMo computation. No encoder/cross cache and no family-owned KV.</summary>
+/// <summary>Causal PLaMo computation with unrotated template keys and per-request Core KV.</summary>
 internal readonly ref partial struct PlamoModel(InferenceContext context, CpuKernelDispatch kernels,
     PlamoWeights weights, PlamoConstants constants, PlamoBuffers buffers, IPlamoTrace? trace, CancellationToken ct,
     Bf16ParallelProjection? parallel, ParallelAttention? attention, QuantizedMatrices? quant)
 {
     private readonly InferenceContext context = context;
     private readonly PlamoBuffers buffers = buffers;
+
+    internal void Prefill(PlamoPreparedPrompt encoded, int cacheStart = 0)
+    {
+        var ids = encoded.InputIds;
+        var template = trace is null && kernels.Mode == CpuKernelMode.Avx2 && kernels.UsesFma
+            ? constants.Templates.Acquire(encoded.TemplateIds, ids) : null;
+        try
+        {
+            int past = template?.Restore(context.Cache, cacheStart, ct) ?? 0;
+            Forward(ids.AsSpan(past), past, tracePrefix: trace is null ? null : "prefill", cacheStart: cacheStart);
+            if (past == 0) template?.Publish(context.Cache, cacheStart, ct);
+        }
+        finally
+        {
+            template?.ReleaseWriter();
+        }
+    }
+
     internal void Forward(scoped ReadOnlySpan<int> ids, int past, bool writeCache = true, string? tracePrefix = null,
         int cacheStart = 0, scoped ReadOnlySpan<BatchRow> batch = default)
     {

@@ -1,0 +1,16 @@
+{
+  "repo": "Helsinki-NLP/opus-mt-en-zh",
+  "revision": "408d9bc410a388e1d9aef112a2daba955b945255",
+  "verifiedFiles": 9,
+  "modelSha256": "69a1d6ec829cee349360b3b677ac0aa99a7d88822d1a6578370029efffdca3f5",
+  "ctranslate2": "4.9.3",
+  "torch": "2.15.0+cpu",
+  "transformers": "4.57.1",
+  "converted": {
+    "config.json": "72901fbd8abd89fb5cf4a388f26fc681f5c4c58a1e1a88b30b879f107270e7ee",
+    "model.bin": "0b0e8c79c0b88caa9187220f5abbb01ca79b989347d53e047862a185e53272ff",
+    "shared_vocabulary.json": "4821251fdc0a6c9e889837b42427a90cb3240f71aef89681a5a6de525182a634"
+  },
+  "dtype": "float32",
+  "seconds": 4.490873000002466
+}

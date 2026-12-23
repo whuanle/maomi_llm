@@ -19,7 +19,8 @@ internal sealed class PlamoProfile : ValidatedModelProfile
     // 107520 token strings, per-line JSON parser overlap, scalar-trie dictionaries and
     // List growth/rehash overlap, int32 costs/byte maps and six fixed RoPE arrays.
     // No neural tensor is expanded to F32; the profile retains only tensor/slot metadata.
-    internal const ulong ConstantAllowance = 256 * 1024 * 1024;
+    // Two 32-token templates need at most 1 MiB of KV plus array headers.
+    internal const ulong ConstantAllowance = (256 + 2) * 1024 * 1024;
     private readonly Dictionary<string, int> _slots;
     internal static readonly (string Name, string Digest)[] Auxiliary =
     [

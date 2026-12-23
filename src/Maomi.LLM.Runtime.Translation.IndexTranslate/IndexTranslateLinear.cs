@@ -17,17 +17,24 @@ internal readonly ref partial struct IndexTranslateModel
 
     private void LinearAttention(IndexTranslateWeights.Layer w, ReadOnlySpan<float> input, Span<float> output,
         int rows, int past, int linearIndex, int sourceLayer, string? name, string? phase,
-        scoped ReadOnlySpan<BatchRow> batch, IndexTranslateLinearState[]? states)
+        scoped ReadOnlySpan<BatchRow> batch, IndexTranslateLinearState[]? states, TemplateSnapshot? template)
     {
-        var raw = buffers.WideA(rows); var convolved = buffers.WideB(rows); var z = buffers.Z(rows);
+        int prefix = template is null ? 0 : past;
+        int projectedRows = rows;
+        rows += prefix;
+        var raw = buffers.WideA(rows); var convolved = buffers.WideB(rows); var z = buffers.Z(projectedRows);
         var a = buffers.A(rows); var beta = buffers.B(rows); var mixed = buffers.Attended(rows);
-        Project(w.Qkv, input, raw, rows); Project(w.Z, input, z, rows); Project(w.A, input, a, rows); Project(w.B, input, beta, rows);
+        Project(w.Qkv, input, raw[(prefix * 6144)..], projectedRows);
+        Project(w.Z, input, z, projectedRows);
+        Project(w.A, input, a[(prefix * 16)..], projectedRows);
+        Project(w.B, input, beta[(prefix * 16)..], projectedRows);
+        template?.TransferLinear(linearIndex, raw, a, beta);
         var history = linear.Conv(linearIndex); var state = linear.Recurrent(linearIndex);
         var convWeights = buffers.Tile[..(6144 * 4)];
         string? full = name is null ? null : name + "linear_attn.";
         int convRows = phase == "prefill" && name is not null ? rows + 3 : rows;
         var convOutput = buffers.WideB(convRows);
-        if (!batch.IsEmpty || past > 0)
+        if (!batch.IsEmpty || past > prefix)
         {
             ReadWeights(w.Conv, convWeights);
             for (int r = 0; r < rows; r++)
@@ -105,14 +112,15 @@ internal readonly ref partial struct IndexTranslateModel
                 Recurrent(convolved.Slice(r * 6144, 6144), a.Slice(r * 16, 16), beta.Slice(r * 16, 16),
                     mixed.Slice(r * 2048, 2048), states![batch[r].Index].Recurrent(linearIndex));
         }
-        else if (past == 0) Chunk(convolved, a, beta, mixed, state, rows);
+        else if (past == prefix) Chunk(convolved, a, beta, mixed, state, rows);
         else Recurrent(convolved, a, beta, mixed, state);
+        mixed = mixed[(prefix * 2048)..];
         trace?.ForwardOutput(past, sourceLayer, "mixed", mixed);
         Capture(full, "norm.input", mixed); Capture(full, "norm.gate", z);
         Normalize(w.LinearNorm, mixed, mixed, 128, 0f);
         for (int i = 0; i < mixed.Length; i++) mixed[i] *= Silu(z[i]);
         Capture(full, "norm.output", mixed); Capture(full, "out_proj.input", mixed);
-        Project(w.Output, mixed, output, rows); Capture(full, "out_proj.output", output);
+        Project(w.Output, mixed, output, projectedRows); Capture(full, "out_proj.output", output);
         Capture(phase, $"cache.{sourceLayer}.conv_states", history); Capture(phase, $"cache.{sourceLayer}.recurrent_states", state);
         if (trace is not null)
         {

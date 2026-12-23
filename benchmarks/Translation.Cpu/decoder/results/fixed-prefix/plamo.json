@@ -1,0 +1,4005 @@
+{
+  "repo": "pfnet/plamo-3-translate-0.8b",
+  "revision": "81cf269eda669a128657aae7337fe6518eda772a",
+  "verifiedFiles": 13,
+  "modelSha256": "7c9f0066d166c075bdbe83ada3d444e08bd7a6ee3f345f47a1f3c442aa6898c5",
+  "native": {
+    "family": "Plamo",
+    "ProfileName": "plamo-3-translate-0.8b",
+    "permits": 2,
+    "mask": "786432",
+    "version": "11.0.0",
+    "avx2": true,
+    "fma": true,
+    "avx512": false,
+    "loadMs": 1854.5481,
+    "reserved": 2053838080
+  },
+  "torch": "2.15.0+cpu",
+  "transformers": "4.57.1",
+  "modelClass": "Plamo3ForCausalLM",
+  "tokenizerClass": "Plamo3Tokenizer",
+  "dtype": "torch.float32",
+  "threads": 2,
+  "cpus": [
+    18,
+    19
+  ],
+  "results": [
+    {
+      "id": "warmup",
+      "request": 1,
+      "step": 1,
+      "prompt": [
+        1,
+        16,
+        48472,
+        19,
+        22125,
+        16,
+        2225,
+        17,
+        1943,
+        18,
+        1109,
+        19,
+        6238,
+        3848,
+        46,
+        16,
+        4160,
+        17,
+        1943,
+        18,
+        5212,
+        45,
+        41383,
+        19
+      ],
+      "prefix": [],
+      "nativeCache": 24,
+      "upstreamCache": 24,
+      "nativeForwardMs": 1446.8146,
+      "upstreamForwardMs": 2283.380000037141,
+      "nativeSelected": 51761,
+      "cacheComparisons": {
+        "keys": [
+          {
+            "layer": 0,
+            "elements": 3072,
+            "worstIndex": 559,
+            "maxAbs": 2.384185791015625e-06,
+            "meanAbs": 1.5509010372246243e-07,
+            "nativeValue": 2.6828396320343018,
+            "upstreamValue": 2.6828372478485107
+          },
+          {
+            "layer": 1,
+            "elements": 3072,
+            "worstIndex": 2539,
+            "maxAbs": 2.6226043701171875e-06,
+            "meanAbs": 2.2503186869471392e-07,
+            "nativeValue": -3.3406128883361816,
+            "upstreamValue": -3.3406155109405518
+          },
+          {
+            "layer": 2,
+            "elements": 3072,
+            "worstIndex": 1337,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.689781221458058e-07,
+            "nativeValue": -6.219438552856445,
+            "upstreamValue": -6.219435214996338
+          },
+          {
+            "layer": 3,
+            "elements": 3072,
+            "worstIndex": 1645,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.5870853193055154e-07,
+            "nativeValue": 7.96988582611084,
+            "upstreamValue": 7.969882488250732
+          },
+          {
+            "layer": 4,
+            "elements": 3072,
+            "worstIndex": 758,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 2.8855905161625134e-07,
+            "nativeValue": 8.550378799438477,
+            "upstreamValue": 8.550374031066895
+          },
+          {
+            "layer": 5,
+            "elements": 3072,
+            "worstIndex": 2218,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 2.9168758490053886e-07,
+            "nativeValue": -4.177880764007568,
+            "upstreamValue": -4.177886486053467
+          },
+          {
+            "layer": 6,
+            "elements": 3072,
+            "worstIndex": 1325,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.631953890386285e-07,
+            "nativeValue": 6.4062299728393555,
+            "upstreamValue": 6.40622615814209
+          },
+          {
+            "layer": 7,
+            "elements": 3072,
+            "worstIndex": 1508,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 3.1218464110101724e-07,
+            "nativeValue": 6.8767924308776855,
+            "upstreamValue": 6.876797676086426
+          },
+          {
+            "layer": 8,
+            "elements": 3072,
+            "worstIndex": 2494,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 3.2689016412253597e-07,
+            "nativeValue": -14.875808715820312,
+            "upstreamValue": -14.875802993774414
+          },
+          {
+            "layer": 9,
+            "elements": 3072,
+            "worstIndex": 1591,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 2.7683468672989875e-07,
+            "nativeValue": -2.3597774505615234,
+            "upstreamValue": -2.3597817420959473
+          },
+          {
+            "layer": 10,
+            "elements": 3072,
+            "worstIndex": 1852,
+            "maxAbs": 3.993511199951172e-06,
+            "meanAbs": 3.013625580194912e-07,
+            "nativeValue": -0.7477396726608276,
+            "upstreamValue": -0.7477436661720276
+          },
+          {
+            "layer": 11,
+            "elements": 3072,
+            "worstIndex": 829,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.4595931454503744e-07,
+            "nativeValue": -16.61798858642578,
+            "upstreamValue": -16.617992401123047
+          },
+          {
+            "layer": 12,
+            "elements": 3072,
+            "worstIndex": 1466,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 1.9870053276823305e-07,
+            "nativeValue": -12.404341697692871,
+            "upstreamValue": -12.404336929321289
+          },
+          {
+            "layer": 13,
+            "elements": 3072,
+            "worstIndex": 2989,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.1010426406083602e-07,
+            "nativeValue": -6.473256587982178,
+            "upstreamValue": -6.47325325012207
+          },
+          {
+            "layer": 14,
+            "elements": 3072,
+            "worstIndex": 2093,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.5407744293678053e-07,
+            "nativeValue": -4.741208553314209,
+            "upstreamValue": -4.741212368011475
+          },
+          {
+            "layer": 15,
+            "elements": 3072,
+            "worstIndex": 1645,
+            "maxAbs": 2.384185791015625e-06,
+            "meanAbs": 2.2226879536901833e-07,
+            "nativeValue": -2.790858745574951,
+            "upstreamValue": -2.79085636138916
+          }
+        ],
+        "values": [
+          {
+            "layer": 0,
+            "elements": 3072,
+            "worstIndex": 1557,
+            "maxAbs": 3.904104232788086e-06,
+            "meanAbs": 7.698593738799294e-07,
+            "nativeValue": 0.3397286832332611,
+            "upstreamValue": 0.3397325873374939
+          },
+          {
+            "layer": 1,
+            "elements": 3072,
+            "worstIndex": 1690,
+            "maxAbs": 3.0994415283203125e-06,
+            "meanAbs": 4.2163780259822187e-07,
+            "nativeValue": -3.3495044708251953,
+            "upstreamValue": -3.349501371383667
+          },
+          {
+            "layer": 2,
+            "elements": 3072,
+            "worstIndex": 1699,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 3.1920490073389374e-07,
+            "nativeValue": 3.0002548694610596,
+            "upstreamValue": 3.000258207321167
+          },
+          {
+            "layer": 3,
+            "elements": 3072,
+            "worstIndex": 1692,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 2.78621882898733e-07,
+            "nativeValue": -2.5508809089660645,
+            "upstreamValue": -2.5508780479431152
+          },
+          {
+            "layer": 4,
+            "elements": 3072,
+            "worstIndex": 2368,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 3.0924214418822277e-07,
+            "nativeValue": -4.163666725158691,
+            "upstreamValue": -4.163669586181641
+          },
+          {
+            "layer": 5,
+            "elements": 3072,
+            "worstIndex": 2345,
+            "maxAbs": 5.14984130859375e-05,
+            "meanAbs": 1.1931425281848835e-06,
+            "nativeValue": 24.54513168334961,
+            "upstreamValue": 24.545183181762695
+          },
+          {
+            "layer": 6,
+            "elements": 3072,
+            "worstIndex": 2358,
+            "maxAbs": 3.62396240234375e-05,
+            "meanAbs": 8.109223017527256e-07,
+            "nativeValue": 18.29256248474121,
+            "upstreamValue": 18.292598724365234
+          },
+          {
+            "layer": 7,
+            "elements": 3072,
+            "worstIndex": 2386,
+            "maxAbs": 1.71661376953125e-05,
+            "meanAbs": 6.120270275763081e-07,
+            "nativeValue": -14.842870712280273,
+            "upstreamValue": -14.842887878417969
+          },
+          {
+            "layer": 8,
+            "elements": 3072,
+            "worstIndex": 2377,
+            "maxAbs": 1.52587890625e-05,
+            "meanAbs": 5.489792063902618e-07,
+            "nativeValue": -12.000186920166016,
+            "upstreamValue": -12.000202178955078
+          },
+          {
+            "layer": 9,
+            "elements": 3072,
+            "worstIndex": 2420,
+            "maxAbs": 3.4332275390625e-05,
+            "meanAbs": 7.187779450153661e-07,
+            "nativeValue": -40.639835357666016,
+            "upstreamValue": -40.639869689941406
+          },
+          {
+            "layer": 10,
+            "elements": 3072,
+            "worstIndex": 2354,
+            "maxAbs": 1.52587890625e-05,
+            "meanAbs": 6.812945609150726e-07,
+            "nativeValue": 25.031585693359375,
+            "upstreamValue": 25.031600952148438
+          },
+          {
+            "layer": 11,
+            "elements": 3072,
+            "worstIndex": 2312,
+            "maxAbs": 1.52587890625e-05,
+            "meanAbs": 6.071938969398616e-07,
+            "nativeValue": 16.987218856811523,
+            "upstreamValue": 16.987234115600586
+          },
+          {
+            "layer": 12,
+            "elements": 3072,
+            "worstIndex": 2422,
+            "maxAbs": 2.6702880859375e-05,
+            "meanAbs": 4.97164895326326e-07,
+            "nativeValue": -38.82085418701172,
+            "upstreamValue": -38.82088088989258
+          },
+          {
+            "layer": 13,
+            "elements": 3072,
+            "worstIndex": 2413,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 7.498894850262635e-07,
+            "nativeValue": -16.22976303100586,
+            "upstreamValue": -16.229774475097656
+          },
+          {
+            "layer": 14,
+            "elements": 3072,
+            "worstIndex": 2421,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 6.12312229956539e-07,
+            "nativeValue": 16.155054092407227,
+            "upstreamValue": 16.15506362915039
+          },
+          {
+            "layer": 15,
+            "elements": 3072,
+            "worstIndex": 2149,
+            "maxAbs": 4.231929779052734e-06,
+            "meanAbs": 2.8649352638391673e-07,
+            "nativeValue": 0.8993421792984009,
+            "upstreamValue": 0.8993464112281799
+          }
+        ]
+      },
+      "raw": {
+        "vocabulary": 107520,
+        "maxAbs": 1.3828277587890625e-05,
+        "meanAbs": 2.022942819513403e-06,
+        "medianAbs": 1.6689300537109375e-06,
+        "worstId": 106110,
+        "native": {
+          "sha256": "b02328ecd713913f4c1b34a38d2c3f22c30dfb5f950a7197f004e035c8b5d2f5",
+          "top5": [
+            51761,
+            50200,
+            53901,
+            53372,
+            60780
+          ],
+          "top5Scores": [
+            32.95460891723633,
+            22.836990356445312,
+            19.188705444335938,
+            17.86166763305664,
+            16.76811981201172
+          ],
+          "worstValue": -6.177873134613037
+        },
+        "upstream": {
+          "sha256": "85b676aaa50fe7e1036622db7f837c42582f436d9d3c03b97ba3fe7162134f25",
+          "top5": [
+            51761,
+            50200,
+            53901,
+            53372,
+            60780
+          ],
+          "top5Scores": [
+            32.95460510253906,
+            22.836990356445312,
+            19.188701629638672,
+            17.86167335510254,
+            16.768117904663086
+          ],
+          "worstValue": -6.177886962890625
+        }
+      },
+      "scores": {
+        "vocabulary": 107520,
+        "maxAbs": 1.3828277587890625e-05,
+        "meanAbs": 2.022942819513403e-06,
+        "medianAbs": 1.6689300537109375e-06,
+        "worstId": 106110,
+        "native": {
+          "sha256": "b02328ecd713913f4c1b34a38d2c3f22c30dfb5f950a7197f004e035c8b5d2f5",
+          "top5": [
+            51761,
+            50200,
+            53901,
+            53372,
+            60780
+          ],
+          "top5Scores": [
+            32.95460891723633,
+            22.836990356445312,
+            19.188705444335938,
+            17.86166763305664,
+            16.76811981201172
+          ],
+          "worstValue": -6.177873134613037
+        },
+        "upstream": {
+          "sha256": "85b676aaa50fe7e1036622db7f837c42582f436d9d3c03b97ba3fe7162134f25",
+          "top5": [
+            51761,
+            50200,
+            53901,
+            53372,
+            60780
+          ],
+          "top5Scores": [
+            32.95460510253906,
+            22.836990356445312,
+            19.188701629638672,
+            17.86167335510254,
+            16.768117904663086
+          ],
+          "worstValue": -6.177886962890625
+        }
+      },
+      "selectedMatch": true
+    },
+    {
+      "id": "warmup",
+      "request": 1,
+      "step": 2,
+      "prompt": [
+        1,
+        16,
+        48472,
+        19,
+        22125,
+        16,
+        2225,
+        17,
+        1943,
+        18,
+        1109,
+        19,
+        6238,
+        3848,
+        46,
+        16,
+        4160,
+        17,
+        1943,
+        18,
+        5212,
+        45,
+        41383,
+        19
+      ],
+      "prefix": [
+        51761
+      ],
+      "nativeCache": 25,
+      "upstreamCache": 25,
+      "nativeForwardMs": 165.3043,
+      "upstreamForwardMs": 350.8626000257209,
+      "nativeSelected": 50200,
+      "cacheComparisons": {
+        "keys": [
+          {
+            "layer": 0,
+            "elements": 3200,
+            "worstIndex": 559,
+            "maxAbs": 2.384185791015625e-06,
+            "meanAbs": 1.5929148275972693e-07,
+            "nativeValue": 2.6828396320343018,
+            "upstreamValue": 2.6828372478485107
+          },
+          {
+            "layer": 1,
+            "elements": 3200,
+            "worstIndex": 2539,
+            "maxAbs": 2.6226043701171875e-06,
+            "meanAbs": 2.3147221327235458e-07,
+            "nativeValue": -3.3406128883361816,
+            "upstreamValue": -3.3406155109405518
+          },
+          {
+            "layer": 2,
+            "elements": 3200,
+            "worstIndex": 1337,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.7262160983809736e-07,
+            "nativeValue": -6.219438552856445,
+            "upstreamValue": -6.219435214996338
+          },
+          {
+            "layer": 3,
+            "elements": 3200,
+            "worstIndex": 1645,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.614474556139612e-07,
+            "nativeValue": 7.96988582611084,
+            "upstreamValue": 7.969882488250732
+          },
+          {
+            "layer": 4,
+            "elements": 3200,
+            "worstIndex": 758,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 2.906157817506028e-07,
+            "nativeValue": 8.550378799438477,
+            "upstreamValue": 8.550374031066895
+          },
+          {
+            "layer": 5,
+            "elements": 3200,
+            "worstIndex": 2218,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 2.9856846197162666e-07,
+            "nativeValue": -4.177880764007568,
+            "upstreamValue": -4.177886486053467
+          },
+          {
+            "layer": 6,
+            "elements": 3200,
+            "worstIndex": 1325,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.677935617612093e-07,
+            "nativeValue": 6.4062299728393555,
+            "upstreamValue": 6.40622615814209
+          },
+          {
+            "layer": 7,
+            "elements": 3200,
+            "worstIndex": 1508,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 3.1317196516056354e-07,
+            "nativeValue": 6.8767924308776855,
+            "upstreamValue": 6.876797676086426
+          },
+          {
+            "layer": 8,
+            "elements": 3200,
+            "worstIndex": 2494,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 3.303173025415163e-07,
+            "nativeValue": -14.875808715820312,
+            "upstreamValue": -14.875802993774414
+          },
+          {
+            "layer": 9,
+            "elements": 3200,
+            "worstIndex": 3129,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 2.8494570756265605e-07,
+            "nativeValue": -6.014729022979736,
+            "upstreamValue": -6.014733791351318
+          },
+          {
+            "layer": 10,
+            "elements": 3200,
+            "worstIndex": 1852,
+            "maxAbs": 3.993511199951172e-06,
+            "meanAbs": 3.107929762791173e-07,
+            "nativeValue": -0.7477396726608276,
+            "upstreamValue": -0.7477436661720276
+          },
+          {
+            "layer": 11,
+            "elements": 3200,
+            "worstIndex": 3133,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 2.574323218595964e-07,
+            "nativeValue": -6.321108341217041,
+            "upstreamValue": -6.3211140632629395
+          },
+          {
+            "layer": 12,
+            "elements": 3200,
+            "worstIndex": 1466,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 2.0670948231327202e-07,
+            "nativeValue": -12.404341697692871,
+            "upstreamValue": -12.404336929321289
+          },
+          {
+            "layer": 13,
+            "elements": 3200,
+            "worstIndex": 2989,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.1993917300733302e-07,
+            "nativeValue": -6.473256587982178,
+            "upstreamValue": -6.47325325012207
+          },
+          {
+            "layer": 14,
+            "elements": 3200,
+            "worstIndex": 2093,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.6324860186832665e-07,
+            "nativeValue": -4.741208553314209,
+            "upstreamValue": -4.741212368011475
+          },
+          {
+            "layer": 15,
+            "elements": 3200,
+            "worstIndex": 1645,
+            "maxAbs": 2.384185791015625e-06,
+            "meanAbs": 2.2697368308399744e-07,
+            "nativeValue": -2.790858745574951,
+            "upstreamValue": -2.79085636138916
+          }
+        ],
+        "values": [
+          {
+            "layer": 0,
+            "elements": 3200,
+            "worstIndex": 1557,
+            "maxAbs": 3.904104232788086e-06,
+            "meanAbs": 7.79065303504467e-07,
+            "nativeValue": 0.3397286832332611,
+            "upstreamValue": 0.3397325873374939
+          },
+          {
+            "layer": 1,
+            "elements": 3200,
+            "worstIndex": 1690,
+            "maxAbs": 3.0994415283203125e-06,
+            "meanAbs": 4.3567823013290765e-07,
+            "nativeValue": -3.3495044708251953,
+            "upstreamValue": -3.349501371383667
+          },
+          {
+            "layer": 2,
+            "elements": 3200,
+            "worstIndex": 1699,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 3.299840318504721e-07,
+            "nativeValue": 3.0002548694610596,
+            "upstreamValue": 3.000258207321167
+          },
+          {
+            "layer": 3,
+            "elements": 3200,
+            "worstIndex": 1692,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 2.832000609487295e-07,
+            "nativeValue": -2.5508809089660645,
+            "upstreamValue": -2.5508780479431152
+          },
+          {
+            "layer": 4,
+            "elements": 3200,
+            "worstIndex": 2368,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 3.125861985608935e-07,
+            "nativeValue": -4.163666725158691,
+            "upstreamValue": -4.163669586181641
+          },
+          {
+            "layer": 5,
+            "elements": 3200,
+            "worstIndex": 2345,
+            "maxAbs": 5.14984130859375e-05,
+            "meanAbs": 1.1601439473452047e-06,
+            "nativeValue": 24.54513168334961,
+            "upstreamValue": 24.545183181762695
+          },
+          {
+            "layer": 6,
+            "elements": 3200,
+            "worstIndex": 2358,
+            "maxAbs": 3.62396240234375e-05,
+            "meanAbs": 7.917637412901967e-07,
+            "nativeValue": 18.29256248474121,
+            "upstreamValue": 18.292598724365234
+          },
+          {
+            "layer": 7,
+            "elements": 3200,
+            "worstIndex": 2386,
+            "maxAbs": 1.71661376953125e-05,
+            "meanAbs": 5.979424167890102e-07,
+            "nativeValue": -14.842870712280273,
+            "upstreamValue": -14.842887878417969
+          },
+          {
+            "layer": 8,
+            "elements": 3200,
+            "worstIndex": 2377,
+            "maxAbs": 1.52587890625e-05,
+            "meanAbs": 5.420329580374528e-07,
+            "nativeValue": -12.000186920166016,
+            "upstreamValue": -12.000202178955078
+          },
+          {
+            "layer": 9,
+            "elements": 3200,
+            "worstIndex": 2420,
+            "maxAbs": 3.4332275390625e-05,
+            "meanAbs": 7.044262383715249e-07,
+            "nativeValue": -40.639835357666016,
+            "upstreamValue": -40.639869689941406
+          },
+          {
+            "layer": 10,
+            "elements": 3200,
+            "worstIndex": 2354,
+            "maxAbs": 1.52587890625e-05,
+            "meanAbs": 6.689678048132919e-07,
+            "nativeValue": 25.031585693359375,
+            "upstreamValue": 25.031600952148438
+          },
+          {
+            "layer": 11,
+            "elements": 3200,
+            "worstIndex": 2312,
+            "maxAbs": 1.52587890625e-05,
+            "meanAbs": 6.016315455781296e-07,
+            "nativeValue": 16.987218856811523,
+            "upstreamValue": 16.987234115600586
+          },
+          {
+            "layer": 12,
+            "elements": 3200,
+            "worstIndex": 2422,
+            "maxAbs": 2.6702880859375e-05,
+            "meanAbs": 4.992516915081069e-07,
+            "nativeValue": -38.82085418701172,
+            "upstreamValue": -38.82088088989258
+          },
+          {
+            "layer": 13,
+            "elements": 3200,
+            "worstIndex": 2413,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 7.416484368150122e-07,
+            "nativeValue": -16.22976303100586,
+            "upstreamValue": -16.229774475097656
+          },
+          {
+            "layer": 14,
+            "elements": 3200,
+            "worstIndex": 2421,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 6.178502371767536e-07,
+            "nativeValue": 16.155054092407227,
+            "upstreamValue": 16.15506362915039
+          },
+          {
+            "layer": 15,
+            "elements": 3200,
+            "worstIndex": 2149,
+            "maxAbs": 4.231929779052734e-06,
+            "meanAbs": 3.0427032925217647e-07,
+            "nativeValue": 0.8993421792984009,
+            "upstreamValue": 0.8993464112281799
+          }
+        ]
+      },
+      "raw": {
+        "vocabulary": 107520,
+        "maxAbs": 1.52587890625e-05,
+        "meanAbs": 2.178533291693644e-06,
+        "medianAbs": 1.9073486328125e-06,
+        "worstId": 50807,
+        "native": {
+          "sha256": "d87bafbd9a71ec391f3ef4efee581e87713af01a761335b14f68ef6b6b8631e8",
+          "top5": [
+            50200,
+            50807,
+            100139,
+            78489,
+            77145
+          ],
+          "top5Scores": [
+            28.718385696411133,
+            22.269947052001953,
+            18.11520004272461,
+            17.094440460205078,
+            15.594514846801758
+          ],
+          "worstValue": 22.269947052001953
+        },
+        "upstream": {
+          "sha256": "028a108454b6b8dbf124d79e2896f222df0ba9d99fced05b776ca54de929c80b",
+          "top5": [
+            50200,
+            50807,
+            100139,
+            78489,
+            77145
+          ],
+          "top5Scores": [
+            28.718387603759766,
+            22.26993179321289,
+            18.115201950073242,
+            17.09443473815918,
+            15.594505310058594
+          ],
+          "worstValue": 22.26993179321289
+        }
+      },
+      "scores": {
+        "vocabulary": 107520,
+        "maxAbs": 1.52587890625e-05,
+        "meanAbs": 2.178533291693644e-06,
+        "medianAbs": 1.9073486328125e-06,
+        "worstId": 50807,
+        "native": {
+          "sha256": "d87bafbd9a71ec391f3ef4efee581e87713af01a761335b14f68ef6b6b8631e8",
+          "top5": [
+            50200,
+            50807,
+            100139,
+            78489,
+            77145
+          ],
+          "top5Scores": [
+            28.718385696411133,
+            22.269947052001953,
+            18.11520004272461,
+            17.094440460205078,
+            15.594514846801758
+          ],
+          "worstValue": 22.269947052001953
+        },
+        "upstream": {
+          "sha256": "028a108454b6b8dbf124d79e2896f222df0ba9d99fced05b776ca54de929c80b",
+          "top5": [
+            50200,
+            50807,
+            100139,
+            78489,
+            77145
+          ],
+          "top5Scores": [
+            28.718387603759766,
+            22.26993179321289,
+            18.115201950073242,
+            17.09443473815918,
+            15.594505310058594
+          ],
+          "worstValue": 22.26993179321289
+        }
+      },
+      "selectedMatch": true
+    },
+    {
+      "id": "warmup",
+      "request": 1,
+      "step": 3,
+      "prompt": [
+        1,
+        16,
+        48472,
+        19,
+        22125,
+        16,
+        2225,
+        17,
+        1943,
+        18,
+        1109,
+        19,
+        6238,
+        3848,
+        46,
+        16,
+        4160,
+        17,
+        1943,
+        18,
+        5212,
+        45,
+        41383,
+        19
+      ],
+      "prefix": [
+        51761,
+        50200
+      ],
+      "nativeCache": 26,
+      "upstreamCache": 26,
+      "nativeForwardMs": 187.7627,
+      "upstreamForwardMs": 300.87359994649887,
+      "nativeSelected": 51145,
+      "cacheComparisons": {
+        "keys": [
+          {
+            "layer": 0,
+            "elements": 3328,
+            "worstIndex": 559,
+            "maxAbs": 2.384185791015625e-06,
+            "meanAbs": 1.5945757616883873e-07,
+            "nativeValue": 2.6828396320343018,
+            "upstreamValue": 2.6828372478485107
+          },
+          {
+            "layer": 1,
+            "elements": 3328,
+            "worstIndex": 2539,
+            "maxAbs": 2.6226043701171875e-06,
+            "meanAbs": 2.3513613401659174e-07,
+            "nativeValue": -3.3406128883361816,
+            "upstreamValue": -3.3406155109405518
+          },
+          {
+            "layer": 2,
+            "elements": 3328,
+            "worstIndex": 1337,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.7936479140267835e-07,
+            "nativeValue": -6.219438552856445,
+            "upstreamValue": -6.219435214996338
+          },
+          {
+            "layer": 3,
+            "elements": 3328,
+            "worstIndex": 1645,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.6447108762812815e-07,
+            "nativeValue": 7.96988582611084,
+            "upstreamValue": 7.969882488250732
+          },
+          {
+            "layer": 4,
+            "elements": 3328,
+            "worstIndex": 758,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 2.9600951734209957e-07,
+            "nativeValue": 8.550378799438477,
+            "upstreamValue": 8.550374031066895
+          },
+          {
+            "layer": 5,
+            "elements": 3328,
+            "worstIndex": 2218,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 3.0557095916842275e-07,
+            "nativeValue": -4.177880764007568,
+            "upstreamValue": -4.177886486053467
+          },
+          {
+            "layer": 6,
+            "elements": 3328,
+            "worstIndex": 1325,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.7498115374468256e-07,
+            "nativeValue": 6.4062299728393555,
+            "upstreamValue": 6.40622615814209
+          },
+          {
+            "layer": 7,
+            "elements": 3328,
+            "worstIndex": 1508,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 3.175105271352025e-07,
+            "nativeValue": 6.8767924308776855,
+            "upstreamValue": 6.876797676086426
+          },
+          {
+            "layer": 8,
+            "elements": 3328,
+            "worstIndex": 2494,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 3.3711442116467737e-07,
+            "nativeValue": -14.875808715820312,
+            "upstreamValue": -14.875802993774414
+          },
+          {
+            "layer": 9,
+            "elements": 3328,
+            "worstIndex": 3129,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 2.9600676808828353e-07,
+            "nativeValue": -6.014729022979736,
+            "upstreamValue": -6.014733791351318
+          },
+          {
+            "layer": 10,
+            "elements": 3328,
+            "worstIndex": 1852,
+            "maxAbs": 3.993511199951172e-06,
+            "meanAbs": 3.2138276559670396e-07,
+            "nativeValue": -0.7477396726608276,
+            "upstreamValue": -0.7477436661720276
+          },
+          {
+            "layer": 11,
+            "elements": 3328,
+            "worstIndex": 3133,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 2.6780293292351695e-07,
+            "nativeValue": -6.321108341217041,
+            "upstreamValue": -6.3211140632629395
+          },
+          {
+            "layer": 12,
+            "elements": 3328,
+            "worstIndex": 1466,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 2.1610817504744352e-07,
+            "nativeValue": -12.404341697692871,
+            "upstreamValue": -12.404336929321289
+          },
+          {
+            "layer": 13,
+            "elements": 3328,
+            "worstIndex": 2989,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.3343905898907627e-07,
+            "nativeValue": -6.473256587982178,
+            "upstreamValue": -6.47325325012207
+          },
+          {
+            "layer": 14,
+            "elements": 3328,
+            "worstIndex": 2093,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.7592650680547263e-07,
+            "nativeValue": -4.741208553314209,
+            "upstreamValue": -4.741212368011475
+          },
+          {
+            "layer": 15,
+            "elements": 3328,
+            "worstIndex": 1645,
+            "maxAbs": 2.384185791015625e-06,
+            "meanAbs": 2.3315246813546344e-07,
+            "nativeValue": -2.790858745574951,
+            "upstreamValue": -2.79085636138916
+          }
+        ],
+        "values": [
+          {
+            "layer": 0,
+            "elements": 3328,
+            "worstIndex": 1557,
+            "maxAbs": 3.904104232788086e-06,
+            "meanAbs": 7.751827629712911e-07,
+            "nativeValue": 0.3397286832332611,
+            "upstreamValue": 0.3397325873374939
+          },
+          {
+            "layer": 1,
+            "elements": 3328,
+            "worstIndex": 1690,
+            "maxAbs": 3.0994415283203125e-06,
+            "meanAbs": 4.4411185976619333e-07,
+            "nativeValue": -3.3495044708251953,
+            "upstreamValue": -3.349501371383667
+          },
+          {
+            "layer": 2,
+            "elements": 3328,
+            "worstIndex": 1699,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 3.5135389435499047e-07,
+            "nativeValue": 3.0002548694610596,
+            "upstreamValue": 3.000258207321167
+          },
+          {
+            "layer": 3,
+            "elements": 3328,
+            "worstIndex": 1692,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 2.976924476500314e-07,
+            "nativeValue": -2.5508809089660645,
+            "upstreamValue": -2.5508780479431152
+          },
+          {
+            "layer": 4,
+            "elements": 3328,
+            "worstIndex": 2368,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 3.167358674825384e-07,
+            "nativeValue": -4.163666725158691,
+            "upstreamValue": -4.163669586181641
+          },
+          {
+            "layer": 5,
+            "elements": 3328,
+            "worstIndex": 2345,
+            "maxAbs": 5.14984130859375e-05,
+            "meanAbs": 1.129304809392824e-06,
+            "nativeValue": 24.54513168334961,
+            "upstreamValue": 24.545183181762695
+          },
+          {
+            "layer": 6,
+            "elements": 3328,
+            "worstIndex": 2358,
+            "maxAbs": 3.62396240234375e-05,
+            "meanAbs": 7.789820721462512e-07,
+            "nativeValue": 18.29256248474121,
+            "upstreamValue": 18.292598724365234
+          },
+          {
+            "layer": 7,
+            "elements": 3328,
+            "worstIndex": 2386,
+            "maxAbs": 1.71661376953125e-05,
+            "meanAbs": 5.930197893086678e-07,
+            "nativeValue": -14.842870712280273,
+            "upstreamValue": -14.842887878417969
+          },
+          {
+            "layer": 8,
+            "elements": 3328,
+            "worstIndex": 2377,
+            "maxAbs": 1.52587890625e-05,
+            "meanAbs": 5.408485321822809e-07,
+            "nativeValue": -12.000186920166016,
+            "upstreamValue": -12.000202178955078
+          },
+          {
+            "layer": 9,
+            "elements": 3328,
+            "worstIndex": 2420,
+            "maxAbs": 3.4332275390625e-05,
+            "meanAbs": 6.949787977926183e-07,
+            "nativeValue": -40.639835357666016,
+            "upstreamValue": -40.639869689941406
+          },
+          {
+            "layer": 10,
+            "elements": 3328,
+            "worstIndex": 2354,
+            "maxAbs": 1.52587890625e-05,
+            "meanAbs": 6.623997880804102e-07,
+            "nativeValue": 25.031585693359375,
+            "upstreamValue": 25.031600952148438
+          },
+          {
+            "layer": 11,
+            "elements": 3328,
+            "worstIndex": 2312,
+            "maxAbs": 1.52587890625e-05,
+            "meanAbs": 5.993570784294906e-07,
+            "nativeValue": 16.987218856811523,
+            "upstreamValue": 16.987234115600586
+          },
+          {
+            "layer": 12,
+            "elements": 3328,
+            "worstIndex": 2422,
+            "maxAbs": 2.6702880859375e-05,
+            "meanAbs": 5.052810453120261e-07,
+            "nativeValue": -38.82085418701172,
+            "upstreamValue": -38.82088088989258
+          },
+          {
+            "layer": 13,
+            "elements": 3328,
+            "worstIndex": 2413,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 7.422049398323557e-07,
+            "nativeValue": -16.22976303100586,
+            "upstreamValue": -16.229774475097656
+          },
+          {
+            "layer": 14,
+            "elements": 3328,
+            "worstIndex": 2421,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 6.237592410448437e-07,
+            "nativeValue": 16.155054092407227,
+            "upstreamValue": 16.15506362915039
+          },
+          {
+            "layer": 15,
+            "elements": 3328,
+            "worstIndex": 2149,
+            "maxAbs": 4.231929779052734e-06,
+            "meanAbs": 3.282052646752093e-07,
+            "nativeValue": 0.8993421792984009,
+            "upstreamValue": 0.8993464112281799
+          }
+        ]
+      },
+      "raw": {
+        "vocabulary": 107520,
+        "maxAbs": 2.193450927734375e-05,
+        "meanAbs": 3.3907314251077226e-06,
+        "medianAbs": 2.86102294921875e-06,
+        "worstId": 371,
+        "native": {
+          "sha256": "cbc17d5ab2756249bf1f4a54249e45d22b3a5ff9c119215d77e0139af8fef3b2",
+          "top5": [
+            51145,
+            53533,
+            50286,
+            53901,
+            51673
+          ],
+          "top5Scores": [
+            40.61936950683594,
+            19.5902099609375,
+            18.642925262451172,
+            18.582426071166992,
+            18.357553482055664
+          ],
+          "worstValue": -9.754995346069336
+        },
+        "upstream": {
+          "sha256": "e7d527d810e1f81041d50491cfa4a8ec5f136971a67bfe3ebde3d97d93d7b5c8",
+          "top5": [
+            51145,
+            53533,
+            50286,
+            53901,
+            51673
+          ],
+          "top5Scores": [
+            40.61937713623047,
+            19.59021759033203,
+            18.642932891845703,
+            18.582426071166992,
+            18.357559204101562
+          ],
+          "worstValue": -9.754973411560059
+        }
+      },
+      "scores": {
+        "vocabulary": 107520,
+        "maxAbs": 2.193450927734375e-05,
+        "meanAbs": 3.3907314251077226e-06,
+        "medianAbs": 2.86102294921875e-06,
+        "worstId": 371,
+        "native": {
+          "sha256": "cbc17d5ab2756249bf1f4a54249e45d22b3a5ff9c119215d77e0139af8fef3b2",
+          "top5": [
+            51145,
+            53533,
+            50286,
+            53901,
+            51673
+          ],
+          "top5Scores": [
+            40.61936950683594,
+            19.5902099609375,
+            18.642925262451172,
+            18.582426071166992,
+            18.357553482055664
+          ],
+          "worstValue": -9.754995346069336
+        },
+        "upstream": {
+          "sha256": "e7d527d810e1f81041d50491cfa4a8ec5f136971a67bfe3ebde3d97d93d7b5c8",
+          "top5": [
+            51145,
+            53533,
+            50286,
+            53901,
+            51673
+          ],
+          "top5Scores": [
+            40.61937713623047,
+            19.59021759033203,
+            18.642932891845703,
+            18.582426071166992,
+            18.357559204101562
+          ],
+          "worstValue": -9.754973411560059
+        }
+      },
+      "selectedMatch": true
+    },
+    {
+      "id": "flores200.dev.0251.en-zh",
+      "request": 2,
+      "step": 1,
+      "prompt": [
+        1,
+        16,
+        48472,
+        19,
+        22125,
+        16,
+        2225,
+        17,
+        1943,
+        18,
+        1109,
+        19,
+        1100,
+        44505,
+        1121,
+        7075,
+        1202,
+        4750,
+        9951,
+        50117,
+        7888,
+        10237,
+        30816,
+        6091,
+        46,
+        16,
+        4160,
+        17,
+        1943,
+        18,
+        5212,
+        45,
+        41383,
+        19
+      ],
+      "prefix": [],
+      "nativeCache": 34,
+      "upstreamCache": 34,
+      "nativeForwardMs": 780.1282,
+      "upstreamForwardMs": 2003.0525000183843,
+      "nativeSelected": 100006,
+      "cacheComparisons": {
+        "keys": [
+          {
+            "layer": 0,
+            "elements": 4352,
+            "worstIndex": 2351,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 1.620340011707894e-07,
+            "nativeValue": -10.482321739196777,
+            "upstreamValue": -10.482324600219727
+          },
+          {
+            "layer": 1,
+            "elements": 4352,
+            "worstIndex": 1583,
+            "maxAbs": 2.384185791015625e-06,
+            "meanAbs": 2.3516090951649376e-07,
+            "nativeValue": 7.85931921005249,
+            "upstreamValue": 7.859316825866699
+          },
+          {
+            "layer": 2,
+            "elements": 4352,
+            "worstIndex": 3071,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.858110038312803e-07,
+            "nativeValue": -3.041332721710205,
+            "upstreamValue": -3.0413365364074707
+          },
+          {
+            "layer": 3,
+            "elements": 4352,
+            "worstIndex": 689,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 2.547848660416254e-07,
+            "nativeValue": -8.26696491241455,
+            "upstreamValue": -8.2669677734375
+          },
+          {
+            "layer": 4,
+            "elements": 4352,
+            "worstIndex": 758,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.0051358504913555e-07,
+            "nativeValue": 8.550378799438477,
+            "upstreamValue": 8.550374031066895
+          },
+          {
+            "layer": 5,
+            "elements": 4352,
+            "worstIndex": 3578,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 3.159022985160471e-07,
+            "nativeValue": -8.471651077270508,
+            "upstreamValue": -8.471644401550293
+          },
+          {
+            "layer": 6,
+            "elements": 4352,
+            "worstIndex": 1325,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.706517969219182e-07,
+            "nativeValue": 6.4062299728393555,
+            "upstreamValue": 6.40622615814209
+          },
+          {
+            "layer": 7,
+            "elements": 4352,
+            "worstIndex": 1508,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 3.043739493126823e-07,
+            "nativeValue": 6.8767924308776855,
+            "upstreamValue": 6.876797676086426
+          },
+          {
+            "layer": 8,
+            "elements": 4352,
+            "worstIndex": 3135,
+            "maxAbs": 5.9604644775390625e-06,
+            "meanAbs": 3.222994196756404e-07,
+            "nativeValue": 2.918736696243286,
+            "upstreamValue": 2.9187307357788086
+          },
+          {
+            "layer": 9,
+            "elements": 4352,
+            "worstIndex": 3003,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.825491871844326e-07,
+            "nativeValue": 3.6186578273773193,
+            "upstreamValue": 3.6186611652374268
+          },
+          {
+            "layer": 10,
+            "elements": 4352,
+            "worstIndex": 3519,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 2.9791138654017604e-07,
+            "nativeValue": 5.879995346069336,
+            "upstreamValue": 5.879991054534912
+          },
+          {
+            "layer": 11,
+            "elements": 4352,
+            "worstIndex": 829,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.7180678748262676e-07,
+            "nativeValue": -16.61798858642578,
+            "upstreamValue": -16.617992401123047
+          },
+          {
+            "layer": 12,
+            "elements": 4352,
+            "worstIndex": 1466,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 2.178703619606762e-07,
+            "nativeValue": -12.404341697692871,
+            "upstreamValue": -12.404336929321289
+          },
+          {
+            "layer": 13,
+            "elements": 4352,
+            "worstIndex": 2559,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 2.4965477037309324e-07,
+            "nativeValue": 4.868302822113037,
+            "upstreamValue": 4.868297576904297
+          },
+          {
+            "layer": 14,
+            "elements": 4352,
+            "worstIndex": 2495,
+            "maxAbs": 3.635883331298828e-06,
+            "meanAbs": 2.8321450721879205e-07,
+            "nativeValue": -0.8155075311660767,
+            "upstreamValue": -0.815511167049408
+          },
+          {
+            "layer": 15,
+            "elements": 4352,
+            "worstIndex": 3436,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 2.3700351109108155e-07,
+            "nativeValue": 1.0014680624008179,
+            "upstreamValue": 1.001463770866394
+          }
+        ],
+        "values": [
+          {
+            "layer": 0,
+            "elements": 4352,
+            "worstIndex": 2862,
+            "maxAbs": 6.198883056640625e-06,
+            "meanAbs": 8.063943823799491e-07,
+            "nativeValue": -7.061405181884766,
+            "upstreamValue": -7.061411380767822
+          },
+          {
+            "layer": 1,
+            "elements": 4352,
+            "worstIndex": 1733,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 4.984717901713927e-07,
+            "nativeValue": 12.726449966430664,
+            "upstreamValue": 12.726455688476562
+          },
+          {
+            "layer": 2,
+            "elements": 4352,
+            "worstIndex": 2851,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 3.714026474078898e-07,
+            "nativeValue": 6.212077617645264,
+            "upstreamValue": 6.21207332611084
+          },
+          {
+            "layer": 3,
+            "elements": 4352,
+            "worstIndex": 2719,
+            "maxAbs": 2.4437904357910156e-06,
+            "meanAbs": 2.814952441600754e-07,
+            "nativeValue": 0.5426115989685059,
+            "upstreamValue": 0.5426140427589417
+          },
+          {
+            "layer": 4,
+            "elements": 4352,
+            "worstIndex": 1084,
+            "maxAbs": 2.6226043701171875e-06,
+            "meanAbs": 3.0880747705369313e-07,
+            "nativeValue": -3.017179489135742,
+            "upstreamValue": -3.0171821117401123
+          },
+          {
+            "layer": 5,
+            "elements": 4352,
+            "worstIndex": 937,
+            "maxAbs": 1.9073486328125e-05,
+            "meanAbs": 6.110518530904836e-07,
+            "nativeValue": 40.81248474121094,
+            "upstreamValue": 40.81246566772461
+          },
+          {
+            "layer": 6,
+            "elements": 4352,
+            "worstIndex": 950,
+            "maxAbs": 1.33514404296875e-05,
+            "meanAbs": 5.450183380162343e-07,
+            "nativeValue": 31.659183502197266,
+            "upstreamValue": 31.659170150756836
+          },
+          {
+            "layer": 7,
+            "elements": 4352,
+            "worstIndex": 978,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 4.874609658145346e-07,
+            "nativeValue": -26.43770408630371,
+            "upstreamValue": -26.437692642211914
+          },
+          {
+            "layer": 8,
+            "elements": 4352,
+            "worstIndex": 457,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 4.88188895949005e-07,
+            "nativeValue": -19.21916389465332,
+            "upstreamValue": -19.219158172607422
+          },
+          {
+            "layer": 9,
+            "elements": 4352,
+            "worstIndex": 3969,
+            "maxAbs": 2.09808349609375e-05,
+            "meanAbs": 5.609283695829457e-07,
+            "nativeValue": 19.754024505615234,
+            "upstreamValue": 19.754003524780273
+          },
+          {
+            "layer": 10,
+            "elements": 4352,
+            "worstIndex": 4018,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 4.942865095525871e-07,
+            "nativeValue": 23.736909866333008,
+            "upstreamValue": 23.736900329589844
+          },
+          {
+            "layer": 11,
+            "elements": 4352,
+            "worstIndex": 3988,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 4.405542045681025e-07,
+            "nativeValue": -11.525948524475098,
+            "upstreamValue": -11.525938987731934
+          },
+          {
+            "layer": 12,
+            "elements": 4352,
+            "worstIndex": 4086,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 3.7501649785554036e-07,
+            "nativeValue": -35.82114791870117,
+            "upstreamValue": -35.821136474609375
+          },
+          {
+            "layer": 13,
+            "elements": 4352,
+            "worstIndex": 3989,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 5.669546547270489e-07,
+            "nativeValue": -17.027639389038086,
+            "upstreamValue": -17.02762794494629
+          },
+          {
+            "layer": 14,
+            "elements": 4352,
+            "worstIndex": 1141,
+            "maxAbs": 7.62939453125e-06,
+            "meanAbs": 5.316558813587215e-07,
+            "nativeValue": 23.281333923339844,
+            "upstreamValue": 23.281326293945312
+          },
+          {
+            "layer": 15,
+            "elements": 4352,
+            "worstIndex": 2834,
+            "maxAbs": 3.0547380447387695e-06,
+            "meanAbs": 3.214038449240273e-07,
+            "nativeValue": 0.18411512672901154,
+            "upstreamValue": 0.18411818146705627
+          }
+        ]
+      },
+      "raw": {
+        "vocabulary": 107520,
+        "maxAbs": 1.049041748046875e-05,
+        "meanAbs": 1.5911977416613981e-06,
+        "medianAbs": 1.430511474609375e-06,
+        "worstId": 1112,
+        "native": {
+          "sha256": "43f1995bc5c8021704ccffa7d6edeb826277cdb56fd9389d03734313f3e301fb",
+          "top5": [
+            100006,
+            51173,
+            52475,
+            52319,
+            51306
+          ],
+          "top5Scores": [
+            17.258808135986328,
+            16.960256576538086,
+            16.6956787109375,
+            15.876108169555664,
+            15.7438325881958
+          ],
+          "worstValue": -12.66930103302002
+        },
+        "upstream": {
+          "sha256": "d09dcf7c9dfb57927bc523332717cd6d3d09eea32fee8956135433a0b2fa9030",
+          "top5": [
+            100006,
+            51173,
+            52475,
+            52319,
+            51306
+          ],
+          "top5Scores": [
+            17.258813858032227,
+            16.960254669189453,
+            16.6956844329834,
+            15.87611198425293,
+            15.743836402893066
+          ],
+          "worstValue": -12.6693115234375
+        }
+      },
+      "scores": {
+        "vocabulary": 107520,
+        "maxAbs": 1.049041748046875e-05,
+        "meanAbs": 1.5911977416613981e-06,
+        "medianAbs": 1.430511474609375e-06,
+        "worstId": 1112,
+        "native": {
+          "sha256": "43f1995bc5c8021704ccffa7d6edeb826277cdb56fd9389d03734313f3e301fb",
+          "top5": [
+            100006,
+            51173,
+            52475,
+            52319,
+            51306
+          ],
+          "top5Scores": [
+            17.258808135986328,
+            16.960256576538086,
+            16.6956787109375,
+            15.876108169555664,
+            15.7438325881958
+          ],
+          "worstValue": -12.66930103302002
+        },
+        "upstream": {
+          "sha256": "d09dcf7c9dfb57927bc523332717cd6d3d09eea32fee8956135433a0b2fa9030",
+          "top5": [
+            100006,
+            51173,
+            52475,
+            52319,
+            51306
+          ],
+          "top5Scores": [
+            17.258813858032227,
+            16.960254669189453,
+            16.6956844329834,
+            15.87611198425293,
+            15.743836402893066
+          ],
+          "worstValue": -12.6693115234375
+        }
+      },
+      "selectedMatch": true
+    },
+    {
+      "id": "flores200.dev.0251.en-zh",
+      "request": 2,
+      "step": 2,
+      "prompt": [
+        1,
+        16,
+        48472,
+        19,
+        22125,
+        16,
+        2225,
+        17,
+        1943,
+        18,
+        1109,
+        19,
+        1100,
+        44505,
+        1121,
+        7075,
+        1202,
+        4750,
+        9951,
+        50117,
+        7888,
+        10237,
+        30816,
+        6091,
+        46,
+        16,
+        4160,
+        17,
+        1943,
+        18,
+        5212,
+        45,
+        41383,
+        19
+      ],
+      "prefix": [
+        100006
+      ],
+      "nativeCache": 35,
+      "upstreamCache": 35,
+      "nativeForwardMs": 300.0748,
+      "upstreamForwardMs": 664.4576999824494,
+      "nativeSelected": 51173,
+      "cacheComparisons": {
+        "keys": [
+          {
+            "layer": 0,
+            "elements": 4480,
+            "worstIndex": 2351,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 1.6254003704878934e-07,
+            "nativeValue": -10.482321739196777,
+            "upstreamValue": -10.482324600219727
+          },
+          {
+            "layer": 1,
+            "elements": 4480,
+            "worstIndex": 1583,
+            "maxAbs": 2.384185791015625e-06,
+            "meanAbs": 2.37149268806596e-07,
+            "nativeValue": 7.85931921005249,
+            "upstreamValue": 7.859316825866699
+          },
+          {
+            "layer": 2,
+            "elements": 4480,
+            "worstIndex": 3071,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.872683645754088e-07,
+            "nativeValue": -3.041332721710205,
+            "upstreamValue": -3.0413365364074707
+          },
+          {
+            "layer": 3,
+            "elements": 4480,
+            "worstIndex": 689,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 2.5594960594129846e-07,
+            "nativeValue": -8.26696491241455,
+            "upstreamValue": -8.2669677734375
+          },
+          {
+            "layer": 4,
+            "elements": 4480,
+            "worstIndex": 758,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.002568949536258e-07,
+            "nativeValue": 8.550378799438477,
+            "upstreamValue": 8.550374031066895
+          },
+          {
+            "layer": 5,
+            "elements": 4480,
+            "worstIndex": 3578,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 3.198552678083745e-07,
+            "nativeValue": -8.471651077270508,
+            "upstreamValue": -8.471644401550293
+          },
+          {
+            "layer": 6,
+            "elements": 4480,
+            "worstIndex": 1325,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.752662924519557e-07,
+            "nativeValue": 6.4062299728393555,
+            "upstreamValue": 6.40622615814209
+          },
+          {
+            "layer": 7,
+            "elements": 4480,
+            "worstIndex": 1508,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 3.0576836849149915e-07,
+            "nativeValue": 6.8767924308776855,
+            "upstreamValue": 6.876797676086426
+          },
+          {
+            "layer": 8,
+            "elements": 4480,
+            "worstIndex": 3135,
+            "maxAbs": 5.9604644775390625e-06,
+            "meanAbs": 3.2722347701305156e-07,
+            "nativeValue": 2.918736696243286,
+            "upstreamValue": 2.9187307357788086
+          },
+          {
+            "layer": 9,
+            "elements": 4480,
+            "worstIndex": 3003,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.886261743891997e-07,
+            "nativeValue": 3.6186578273773193,
+            "upstreamValue": 3.6186611652374268
+          },
+          {
+            "layer": 10,
+            "elements": 4480,
+            "worstIndex": 3519,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 3.042330494703752e-07,
+            "nativeValue": 5.879995346069336,
+            "upstreamValue": 5.879991054534912
+          },
+          {
+            "layer": 11,
+            "elements": 4480,
+            "worstIndex": 829,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.746763543979926e-07,
+            "nativeValue": -16.61798858642578,
+            "upstreamValue": -16.617992401123047
+          },
+          {
+            "layer": 12,
+            "elements": 4480,
+            "worstIndex": 1466,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 2.2243279025652946e-07,
+            "nativeValue": -12.404341697692871,
+            "upstreamValue": -12.404336929321289
+          },
+          {
+            "layer": 13,
+            "elements": 4480,
+            "worstIndex": 2559,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 2.528429599278427e-07,
+            "nativeValue": 4.868302822113037,
+            "upstreamValue": 4.868297576904297
+          },
+          {
+            "layer": 14,
+            "elements": 4480,
+            "worstIndex": 2495,
+            "maxAbs": 3.635883331298828e-06,
+            "meanAbs": 2.859436924446917e-07,
+            "nativeValue": -0.8155075311660767,
+            "upstreamValue": -0.815511167049408
+          },
+          {
+            "layer": 15,
+            "elements": 4480,
+            "worstIndex": 3436,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 2.41343369923795e-07,
+            "nativeValue": 1.0014680624008179,
+            "upstreamValue": 1.001463770866394
+          }
+        ],
+        "values": [
+          {
+            "layer": 0,
+            "elements": 4480,
+            "worstIndex": 2862,
+            "maxAbs": 6.198883056640625e-06,
+            "meanAbs": 8.079348065491234e-07,
+            "nativeValue": -7.061405181884766,
+            "upstreamValue": -7.061411380767822
+          },
+          {
+            "layer": 1,
+            "elements": 4480,
+            "worstIndex": 1733,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 5.117353534192911e-07,
+            "nativeValue": 12.726449966430664,
+            "upstreamValue": 12.726455688476562
+          },
+          {
+            "layer": 2,
+            "elements": 4480,
+            "worstIndex": 2851,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 3.7640742708130606e-07,
+            "nativeValue": 6.212077617645264,
+            "upstreamValue": 6.21207332611084
+          },
+          {
+            "layer": 3,
+            "elements": 4480,
+            "worstIndex": 2719,
+            "maxAbs": 2.4437904357910156e-06,
+            "meanAbs": 2.8322226301367796e-07,
+            "nativeValue": 0.5426115989685059,
+            "upstreamValue": 0.5426140427589417
+          },
+          {
+            "layer": 4,
+            "elements": 4480,
+            "worstIndex": 1084,
+            "maxAbs": 2.6226043701171875e-06,
+            "meanAbs": 3.1007719891411916e-07,
+            "nativeValue": -3.017179489135742,
+            "upstreamValue": -3.0171821117401123
+          },
+          {
+            "layer": 5,
+            "elements": 4480,
+            "worstIndex": 937,
+            "maxAbs": 1.9073486328125e-05,
+            "meanAbs": 6.021031887420187e-07,
+            "nativeValue": 40.81248474121094,
+            "upstreamValue": 40.81246566772461
+          },
+          {
+            "layer": 6,
+            "elements": 4480,
+            "worstIndex": 950,
+            "maxAbs": 1.33514404296875e-05,
+            "meanAbs": 5.403877626771906e-07,
+            "nativeValue": 31.659183502197266,
+            "upstreamValue": 31.659170150756836
+          },
+          {
+            "layer": 7,
+            "elements": 4480,
+            "worstIndex": 978,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 4.808327503269538e-07,
+            "nativeValue": -26.43770408630371,
+            "upstreamValue": -26.437692642211914
+          },
+          {
+            "layer": 8,
+            "elements": 4480,
+            "worstIndex": 457,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 4.855379172243245e-07,
+            "nativeValue": -19.21916389465332,
+            "upstreamValue": -19.219158172607422
+          },
+          {
+            "layer": 9,
+            "elements": 4480,
+            "worstIndex": 3969,
+            "maxAbs": 2.09808349609375e-05,
+            "meanAbs": 5.560531852617195e-07,
+            "nativeValue": 19.754024505615234,
+            "upstreamValue": 19.754003524780273
+          },
+          {
+            "layer": 10,
+            "elements": 4480,
+            "worstIndex": 4018,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 4.90176587066214e-07,
+            "nativeValue": 23.736909866333008,
+            "upstreamValue": 23.736900329589844
+          },
+          {
+            "layer": 11,
+            "elements": 4480,
+            "worstIndex": 3988,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 4.389149710602526e-07,
+            "nativeValue": -11.525948524475098,
+            "upstreamValue": -11.525938987731934
+          },
+          {
+            "layer": 12,
+            "elements": 4480,
+            "worstIndex": 4086,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 3.739583917194977e-07,
+            "nativeValue": -35.82114791870117,
+            "upstreamValue": -35.821136474609375
+          },
+          {
+            "layer": 13,
+            "elements": 4480,
+            "worstIndex": 3989,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 5.65358589353439e-07,
+            "nativeValue": -17.027639389038086,
+            "upstreamValue": -17.02762794494629
+          },
+          {
+            "layer": 14,
+            "elements": 4480,
+            "worstIndex": 1141,
+            "maxAbs": 7.62939453125e-06,
+            "meanAbs": 5.318566504034347e-07,
+            "nativeValue": 23.281333923339844,
+            "upstreamValue": 23.281326293945312
+          },
+          {
+            "layer": 15,
+            "elements": 4480,
+            "worstIndex": 2834,
+            "maxAbs": 3.0547380447387695e-06,
+            "meanAbs": 3.268609361839481e-07,
+            "nativeValue": 0.18411512672901154,
+            "upstreamValue": 0.18411818146705627
+          }
+        ]
+      },
+      "raw": {
+        "vocabulary": 107520,
+        "maxAbs": 1.1920928955078125e-05,
+        "meanAbs": 1.9796113996389542e-06,
+        "medianAbs": 1.6689300537109375e-06,
+        "worstId": 105080,
+        "native": {
+          "sha256": "d7b9944242ba0c6032d55c55d485ac4b785479fc0c085a5af018c923dc7d84b3",
+          "top5": [
+            51173,
+            56963,
+            52475,
+            51306,
+            53247
+          ],
+          "top5Scores": [
+            22.222314834594727,
+            20.25478744506836,
+            18.825824737548828,
+            17.617406845092773,
+            15.65446949005127
+          ],
+          "worstValue": -7.990889549255371
+        },
+        "upstream": {
+          "sha256": "440444dc07affc8265cbd2ea17bb135cba5575f66fecf0c662b0c76dc25f0d2c",
+          "top5": [
+            51173,
+            56963,
+            52475,
+            51306,
+            53247
+          ],
+          "top5Scores": [
+            22.222312927246094,
+            20.254791259765625,
+            18.825820922851562,
+            17.617406845092773,
+            15.65446662902832
+          ],
+          "worstValue": -7.990901470184326
+        }
+      },
+      "scores": {
+        "vocabulary": 107520,
+        "maxAbs": 1.1920928955078125e-05,
+        "meanAbs": 1.9796113996389542e-06,
+        "medianAbs": 1.6689300537109375e-06,
+        "worstId": 105080,
+        "native": {
+          "sha256": "d7b9944242ba0c6032d55c55d485ac4b785479fc0c085a5af018c923dc7d84b3",
+          "top5": [
+            51173,
+            56963,
+            52475,
+            51306,
+            53247
+          ],
+          "top5Scores": [
+            22.222314834594727,
+            20.25478744506836,
+            18.825824737548828,
+            17.617406845092773,
+            15.65446949005127
+          ],
+          "worstValue": -7.990889549255371
+        },
+        "upstream": {
+          "sha256": "440444dc07affc8265cbd2ea17bb135cba5575f66fecf0c662b0c76dc25f0d2c",
+          "top5": [
+            51173,
+            56963,
+            52475,
+            51306,
+            53247
+          ],
+          "top5Scores": [
+            22.222312927246094,
+            20.254791259765625,
+            18.825820922851562,
+            17.617406845092773,
+            15.65446662902832
+          ],
+          "worstValue": -7.990901470184326
+        }
+      },
+      "selectedMatch": true
+    },
+    {
+      "id": "flores200.dev.0251.en-zh",
+      "request": 2,
+      "step": 3,
+      "prompt": [
+        1,
+        16,
+        48472,
+        19,
+        22125,
+        16,
+        2225,
+        17,
+        1943,
+        18,
+        1109,
+        19,
+        1100,
+        44505,
+        1121,
+        7075,
+        1202,
+        4750,
+        9951,
+        50117,
+        7888,
+        10237,
+        30816,
+        6091,
+        46,
+        16,
+        4160,
+        17,
+        1943,
+        18,
+        5212,
+        45,
+        41383,
+        19
+      ],
+      "prefix": [
+        100006,
+        51173
+      ],
+      "nativeCache": 36,
+      "upstreamCache": 36,
+      "nativeForwardMs": 340.6926,
+      "upstreamForwardMs": 526.0138000012375,
+      "nativeSelected": 78191,
+      "cacheComparisons": {
+        "keys": [
+          {
+            "layer": 0,
+            "elements": 4608,
+            "worstIndex": 2351,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 1.6393217252799434e-07,
+            "nativeValue": -10.482321739196777,
+            "upstreamValue": -10.482324600219727
+          },
+          {
+            "layer": 1,
+            "elements": 4608,
+            "worstIndex": 1583,
+            "maxAbs": 2.384185791015625e-06,
+            "meanAbs": 2.407353968515559e-07,
+            "nativeValue": 7.85931921005249,
+            "upstreamValue": 7.859316825866699
+          },
+          {
+            "layer": 2,
+            "elements": 4608,
+            "worstIndex": 3071,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.8972948484806693e-07,
+            "nativeValue": -3.041332721710205,
+            "upstreamValue": -3.0413365364074707
+          },
+          {
+            "layer": 3,
+            "elements": 4608,
+            "worstIndex": 689,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 2.57621773395537e-07,
+            "nativeValue": -8.26696491241455,
+            "upstreamValue": -8.2669677734375
+          },
+          {
+            "layer": 4,
+            "elements": 4608,
+            "worstIndex": 758,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.045312182179158e-07,
+            "nativeValue": 8.550378799438477,
+            "upstreamValue": 8.550374031066895
+          },
+          {
+            "layer": 5,
+            "elements": 4608,
+            "worstIndex": 3578,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 3.2566722730899124e-07,
+            "nativeValue": -8.471651077270508,
+            "upstreamValue": -8.471644401550293
+          },
+          {
+            "layer": 6,
+            "elements": 4608,
+            "worstIndex": 1325,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.8074398983335414e-07,
+            "nativeValue": 6.4062299728393555,
+            "upstreamValue": 6.40622615814209
+          },
+          {
+            "layer": 7,
+            "elements": 4608,
+            "worstIndex": 1508,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 3.0751566251454835e-07,
+            "nativeValue": 6.8767924308776855,
+            "upstreamValue": 6.876797676086426
+          },
+          {
+            "layer": 8,
+            "elements": 4608,
+            "worstIndex": 3135,
+            "maxAbs": 5.9604644775390625e-06,
+            "meanAbs": 3.367025840361748e-07,
+            "nativeValue": 2.918736696243286,
+            "upstreamValue": 2.9187307357788086
+          },
+          {
+            "layer": 9,
+            "elements": 4608,
+            "worstIndex": 3003,
+            "maxAbs": 3.337860107421875e-06,
+            "meanAbs": 2.9516675918254503e-07,
+            "nativeValue": 3.6186578273773193,
+            "upstreamValue": 3.6186611652374268
+          },
+          {
+            "layer": 10,
+            "elements": 4608,
+            "worstIndex": 3519,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 3.128169671937384e-07,
+            "nativeValue": 5.879995346069336,
+            "upstreamValue": 5.879991054534912
+          },
+          {
+            "layer": 11,
+            "elements": 4608,
+            "worstIndex": 829,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.8316881560562655e-07,
+            "nativeValue": -16.61798858642578,
+            "upstreamValue": -16.617992401123047
+          },
+          {
+            "layer": 12,
+            "elements": 4608,
+            "worstIndex": 1466,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 2.2753029090457252e-07,
+            "nativeValue": -12.404341697692871,
+            "upstreamValue": -12.404336929321289
+          },
+          {
+            "layer": 13,
+            "elements": 4608,
+            "worstIndex": 2559,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 2.6174602189380874e-07,
+            "nativeValue": 4.868302822113037,
+            "upstreamValue": 4.868297576904297
+          },
+          {
+            "layer": 14,
+            "elements": 4608,
+            "worstIndex": 2495,
+            "maxAbs": 3.635883331298828e-06,
+            "meanAbs": 2.972789733885545e-07,
+            "nativeValue": -0.8155075311660767,
+            "upstreamValue": -0.815511167049408
+          },
+          {
+            "layer": 15,
+            "elements": 4608,
+            "worstIndex": 3436,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 2.4335960999463976e-07,
+            "nativeValue": 1.0014680624008179,
+            "upstreamValue": 1.001463770866394
+          }
+        ],
+        "values": [
+          {
+            "layer": 0,
+            "elements": 4608,
+            "worstIndex": 2862,
+            "maxAbs": 6.198883056640625e-06,
+            "meanAbs": 8.086685233542489e-07,
+            "nativeValue": -7.061405181884766,
+            "upstreamValue": -7.061411380767822
+          },
+          {
+            "layer": 1,
+            "elements": 4608,
+            "worstIndex": 1733,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 5.208197156510627e-07,
+            "nativeValue": 12.726449966430664,
+            "upstreamValue": 12.726455688476562
+          },
+          {
+            "layer": 2,
+            "elements": 4608,
+            "worstIndex": 2851,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 3.838796247792844e-07,
+            "nativeValue": 6.212077617645264,
+            "upstreamValue": 6.21207332611084
+          },
+          {
+            "layer": 3,
+            "elements": 4608,
+            "worstIndex": 2719,
+            "maxAbs": 2.4437904357910156e-06,
+            "meanAbs": 2.869229420967814e-07,
+            "nativeValue": 0.5426115989685059,
+            "upstreamValue": 0.5426140427589417
+          },
+          {
+            "layer": 4,
+            "elements": 4608,
+            "worstIndex": 1084,
+            "maxAbs": 2.6226043701171875e-06,
+            "meanAbs": 3.140986437857565e-07,
+            "nativeValue": -3.017179489135742,
+            "upstreamValue": -3.0171821117401123
+          },
+          {
+            "layer": 5,
+            "elements": 4608,
+            "worstIndex": 937,
+            "maxAbs": 1.9073486328125e-05,
+            "meanAbs": 5.96057589064003e-07,
+            "nativeValue": 40.81248474121094,
+            "upstreamValue": 40.81246566772461
+          },
+          {
+            "layer": 6,
+            "elements": 4608,
+            "worstIndex": 950,
+            "maxAbs": 1.33514404296875e-05,
+            "meanAbs": 5.361118585117058e-07,
+            "nativeValue": 31.659183502197266,
+            "upstreamValue": 31.659170150756836
+          },
+          {
+            "layer": 7,
+            "elements": 4608,
+            "worstIndex": 978,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 4.782738061395422e-07,
+            "nativeValue": -26.43770408630371,
+            "upstreamValue": -26.437692642211914
+          },
+          {
+            "layer": 8,
+            "elements": 4608,
+            "worstIndex": 457,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 4.896642293614503e-07,
+            "nativeValue": -19.21916389465332,
+            "upstreamValue": -19.219158172607422
+          },
+          {
+            "layer": 9,
+            "elements": 4608,
+            "worstIndex": 3969,
+            "maxAbs": 2.09808349609375e-05,
+            "meanAbs": 5.547816373210582e-07,
+            "nativeValue": 19.754024505615234,
+            "upstreamValue": 19.754003524780273
+          },
+          {
+            "layer": 10,
+            "elements": 4608,
+            "worstIndex": 4018,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 4.912329435076875e-07,
+            "nativeValue": 23.736909866333008,
+            "upstreamValue": 23.736900329589844
+          },
+          {
+            "layer": 11,
+            "elements": 4608,
+            "worstIndex": 3988,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 4.446427636948e-07,
+            "nativeValue": -11.525948524475098,
+            "upstreamValue": -11.525938987731934
+          },
+          {
+            "layer": 12,
+            "elements": 4608,
+            "worstIndex": 4086,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 3.7905147109995596e-07,
+            "nativeValue": -35.82114791870117,
+            "upstreamValue": -35.821136474609375
+          },
+          {
+            "layer": 13,
+            "elements": 4608,
+            "worstIndex": 3989,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 5.685862258057265e-07,
+            "nativeValue": -17.027639389038086,
+            "upstreamValue": -17.02762794494629
+          },
+          {
+            "layer": 14,
+            "elements": 4608,
+            "worstIndex": 1141,
+            "maxAbs": 7.62939453125e-06,
+            "meanAbs": 5.372469584270018e-07,
+            "nativeValue": 23.281333923339844,
+            "upstreamValue": 23.281326293945312
+          },
+          {
+            "layer": 15,
+            "elements": 4608,
+            "worstIndex": 2834,
+            "maxAbs": 3.0547380447387695e-06,
+            "meanAbs": 3.36911575181552e-07,
+            "nativeValue": 0.18411512672901154,
+            "upstreamValue": 0.18411818146705627
+          }
+        ]
+      },
+      "raw": {
+        "vocabulary": 107520,
+        "maxAbs": 1.71661376953125e-05,
+        "meanAbs": 2.502300291477392e-06,
+        "medianAbs": 2.0265579223632812e-06,
+        "worstId": 100345,
+        "native": {
+          "sha256": "77e41f624ae53f6269db87de0a18ab0b563d532ce183ecbbb85747cb1983beb2",
+          "top5": [
+            78191,
+            100345,
+            50479,
+            50268,
+            50404
+          ],
+          "top5Scores": [
+            25.603275299072266,
+            24.063716888427734,
+            21.90947723388672,
+            19.26753044128418,
+            19.026456832885742
+          ],
+          "worstValue": 24.063716888427734
+        },
+        "upstream": {
+          "sha256": "797c135ffe0fc7fa0cff70364a60a845737d3f90eee34037a57545b14da57d1a",
+          "top5": [
+            78191,
+            100345,
+            50479,
+            50268,
+            50404
+          ],
+          "top5Scores": [
+            25.60328483581543,
+            24.06373405456543,
+            21.909488677978516,
+            19.267539978027344,
+            19.026466369628906
+          ],
+          "worstValue": 24.06373405456543
+        }
+      },
+      "scores": {
+        "vocabulary": 107520,
+        "maxAbs": 1.71661376953125e-05,
+        "meanAbs": 2.502300291477392e-06,
+        "medianAbs": 2.0265579223632812e-06,
+        "worstId": 100345,
+        "native": {
+          "sha256": "77e41f624ae53f6269db87de0a18ab0b563d532ce183ecbbb85747cb1983beb2",
+          "top5": [
+            78191,
+            100345,
+            50479,
+            50268,
+            50404
+          ],
+          "top5Scores": [
+            25.603275299072266,
+            24.063716888427734,
+            21.90947723388672,
+            19.26753044128418,
+            19.026456832885742
+          ],
+          "worstValue": 24.063716888427734
+        },
+        "upstream": {
+          "sha256": "797c135ffe0fc7fa0cff70364a60a845737d3f90eee34037a57545b14da57d1a",
+          "top5": [
+            78191,
+            100345,
+            50479,
+            50268,
+            50404
+          ],
+          "top5Scores": [
+            25.60328483581543,
+            24.06373405456543,
+            21.909488677978516,
+            19.267539978027344,
+            19.026466369628906
+          ],
+          "worstValue": 24.06373405456543
+        }
+      },
+      "selectedMatch": true
+    },
+    {
+      "id": "flores200.dev.0494.en-zh",
+      "request": 3,
+      "step": 1,
+      "prompt": [
+        1,
+        16,
+        48472,
+        19,
+        22125,
+        16,
+        2225,
+        17,
+        1943,
+        18,
+        1109,
+        19,
+        7747,
+        1165,
+        29195,
+        37172,
+        1090,
+        5588,
+        6473,
+        5266,
+        1156,
+        23355,
+        50119,
+        36859,
+        2747,
+        1231,
+        22028,
+        1163,
+        10637,
+        115,
+        40233,
+        5876,
+        44,
+        15655,
+        18414,
+        1116,
+        1743,
+        1087,
+        34916,
+        45,
+        34743,
+        115,
+        40233,
+        11955,
+        2087,
+        2504,
+        1165,
+        18386,
+        1087,
+        3516,
+        1637,
+        1119,
+        11955,
+        2087,
+        1227,
+        3516,
+        17767,
+        14542,
+        47684,
+        3197,
+        1243,
+        9186,
+        3347,
+        2392,
+        50119,
+        305,
+        57,
+        50,
+        48,
+        115,
+        46,
+        16,
+        4160,
+        17,
+        1943,
+        18,
+        5212,
+        45,
+        41383,
+        19
+      ],
+      "prefix": [],
+      "nativeCache": 80,
+      "upstreamCache": 80,
+      "nativeForwardMs": 1760.5645,
+      "upstreamForwardMs": 2215.062899980694,
+      "nativeSelected": 60711,
+      "cacheComparisons": {
+        "keys": [
+          {
+            "layer": 0,
+            "elements": 10240,
+            "worstIndex": 5167,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 1.8258126690540167e-07,
+            "nativeValue": -9.688535690307617,
+            "upstreamValue": -9.688529014587402
+          },
+          {
+            "layer": 1,
+            "elements": 10240,
+            "worstIndex": 7855,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.607752694672172e-07,
+            "nativeValue": 8.300472259521484,
+            "upstreamValue": 8.30047607421875
+          },
+          {
+            "layer": 2,
+            "elements": 10240,
+            "worstIndex": 1721,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 3.4264503270264866e-07,
+            "nativeValue": -9.172297477722168,
+            "upstreamValue": -9.17229175567627
+          },
+          {
+            "layer": 3,
+            "elements": 10240,
+            "worstIndex": 2993,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 2.8701651366702663e-07,
+            "nativeValue": -9.902010917663574,
+            "upstreamValue": -9.902016639709473
+          },
+          {
+            "layer": 4,
+            "elements": 10240,
+            "worstIndex": 758,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.416750505635946e-07,
+            "nativeValue": 8.550378799438477,
+            "upstreamValue": 8.550374031066895
+          },
+          {
+            "layer": 5,
+            "elements": 10240,
+            "worstIndex": 4798,
+            "maxAbs": 7.063150405883789e-06,
+            "meanAbs": 3.9286078017397586e-07,
+            "nativeValue": 0.17469608783721924,
+            "upstreamValue": 0.17468902468681335
+          },
+          {
+            "layer": 6,
+            "elements": 10240,
+            "worstIndex": 7725,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 3.4951443481645585e-07,
+            "nativeValue": 10.615278244018555,
+            "upstreamValue": 10.615272521972656
+          },
+          {
+            "layer": 7,
+            "elements": 10240,
+            "worstIndex": 1508,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 3.564331565897305e-07,
+            "nativeValue": 6.8767924308776855,
+            "upstreamValue": 6.876797676086426
+          },
+          {
+            "layer": 8,
+            "elements": 10240,
+            "worstIndex": 8382,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 4.5186595460933176e-07,
+            "nativeValue": -2.9443647861480713,
+            "upstreamValue": -2.9443705081939697
+          },
+          {
+            "layer": 9,
+            "elements": 10240,
+            "worstIndex": 6263,
+            "maxAbs": 5.9604644775390625e-06,
+            "meanAbs": 4.161430531723909e-07,
+            "nativeValue": -3.5793304443359375,
+            "upstreamValue": -3.579336404800415
+          },
+          {
+            "layer": 10,
+            "elements": 10240,
+            "worstIndex": 7038,
+            "maxAbs": 5.543231964111328e-06,
+            "meanAbs": 4.1601905849120157e-07,
+            "nativeValue": 0.7459116578102112,
+            "upstreamValue": 0.7459172010421753
+          },
+          {
+            "layer": 11,
+            "elements": 10240,
+            "worstIndex": 2941,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.6282013020638716e-07,
+            "nativeValue": 1.749279499053955,
+            "upstreamValue": 1.749284267425537
+          },
+          {
+            "layer": 12,
+            "elements": 10240,
+            "worstIndex": 1466,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.183441632831352e-07,
+            "nativeValue": -12.404341697692871,
+            "upstreamValue": -12.404336929321289
+          },
+          {
+            "layer": 13,
+            "elements": 10240,
+            "worstIndex": 4863,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 4.0021316314309276e-07,
+            "nativeValue": 7.407604217529297,
+            "upstreamValue": 7.407610893249512
+          },
+          {
+            "layer": 14,
+            "elements": 10240,
+            "worstIndex": 5567,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 4.2351881521796033e-07,
+            "nativeValue": -4.434468746185303,
+            "upstreamValue": -4.434473037719727
+          },
+          {
+            "layer": 15,
+            "elements": 10240,
+            "worstIndex": 4793,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.776730487319412e-07,
+            "nativeValue": -3.2510454654693604,
+            "upstreamValue": -3.251049280166626
+          }
+        ],
+        "values": [
+          {
+            "layer": 0,
+            "elements": 10240,
+            "worstIndex": 3058,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 7.970622391439974e-07,
+            "nativeValue": -5.758033752441406,
+            "upstreamValue": -5.7580389976501465
+          },
+          {
+            "layer": 1,
+            "elements": 10240,
+            "worstIndex": 5445,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 6.448277417803183e-07,
+            "nativeValue": 8.601881980895996,
+            "upstreamValue": 8.601875305175781
+          },
+          {
+            "layer": 2,
+            "elements": 10240,
+            "worstIndex": 5411,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 5.266183961794014e-07,
+            "nativeValue": 9.147083282470703,
+            "upstreamValue": 9.147088050842285
+          },
+          {
+            "layer": 3,
+            "elements": 10240,
+            "worstIndex": 7170,
+            "maxAbs": 4.410743713378906e-06,
+            "meanAbs": 4.130092293053167e-07,
+            "nativeValue": 1.069670557975769,
+            "upstreamValue": 1.0696661472320557
+          },
+          {
+            "layer": 4,
+            "elements": 10240,
+            "worstIndex": 6460,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 3.707144287545816e-07,
+            "nativeValue": 2.1463916301727295,
+            "upstreamValue": 2.1463944911956787
+          },
+          {
+            "layer": 5,
+            "elements": 10240,
+            "worstIndex": 937,
+            "maxAbs": 1.9073486328125e-05,
+            "meanAbs": 5.245492957328679e-07,
+            "nativeValue": 40.81248474121094,
+            "upstreamValue": 40.81246566772461
+          },
+          {
+            "layer": 6,
+            "elements": 10240,
+            "worstIndex": 950,
+            "maxAbs": 1.33514404296875e-05,
+            "meanAbs": 5.012021802031086e-07,
+            "nativeValue": 31.659183502197266,
+            "upstreamValue": 31.659170150756836
+          },
+          {
+            "layer": 7,
+            "elements": 10240,
+            "worstIndex": 978,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 5.026035523769678e-07,
+            "nativeValue": -26.43770408630371,
+            "upstreamValue": -26.437692642211914
+          },
+          {
+            "layer": 8,
+            "elements": 10240,
+            "worstIndex": 9483,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 5.401965438522893e-07,
+            "nativeValue": -6.3688459396362305,
+            "upstreamValue": -6.368852615356445
+          },
+          {
+            "layer": 9,
+            "elements": 10240,
+            "worstIndex": 9895,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 5.775166641797113e-07,
+            "nativeValue": 17.742706298828125,
+            "upstreamValue": 17.74269676208496
+          },
+          {
+            "layer": 10,
+            "elements": 10240,
+            "worstIndex": 9876,
+            "maxAbs": 9.775161743164062e-06,
+            "meanAbs": 5.244824592409714e-07,
+            "nativeValue": -1.180384874343872,
+            "upstreamValue": -1.180375099182129
+          },
+          {
+            "layer": 11,
+            "elements": 10240,
+            "worstIndex": 333,
+            "maxAbs": 7.62939453125e-06,
+            "meanAbs": 3.8827229218441064e-07,
+            "nativeValue": 28.69075584411621,
+            "upstreamValue": 28.69074821472168
+          },
+          {
+            "layer": 12,
+            "elements": 10240,
+            "worstIndex": 9590,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 3.897955707543588e-07,
+            "nativeValue": -47.105224609375,
+            "upstreamValue": -47.1052360534668
+          },
+          {
+            "layer": 13,
+            "elements": 10240,
+            "worstIndex": 9913,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 5.462773060571635e-07,
+            "nativeValue": 13.728473663330078,
+            "upstreamValue": 13.728464126586914
+          },
+          {
+            "layer": 14,
+            "elements": 10240,
+            "worstIndex": 9960,
+            "maxAbs": 8.58306884765625e-06,
+            "meanAbs": 6.139743049971002e-07,
+            "nativeValue": -6.801641941070557,
+            "upstreamValue": -6.801633358001709
+          },
+          {
+            "layer": 15,
+            "elements": 10240,
+            "worstIndex": 6419,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 4.7519249619654146e-07,
+            "nativeValue": -5.586849689483643,
+            "upstreamValue": -5.586853504180908
+          }
+        ]
+      },
+      "raw": {
+        "vocabulary": 107520,
+        "maxAbs": 1.0013580322265625e-05,
+        "meanAbs": 1.5455929834778154e-06,
+        "medianAbs": 1.3113021850585938e-06,
+        "worstId": 1532,
+        "native": {
+          "sha256": "f2390cbd6a91416745ab05f1e3416da64ab68ed4c4814394cf95c471124e809d",
+          "top5": [
+            60711,
+            100262,
+            50340,
+            100094,
+            100618
+          ],
+          "top5Scores": [
+            26.31939697265625,
+            24.0627384185791,
+            17.897186279296875,
+            15.379127502441406,
+            14.667033195495605
+          ],
+          "worstValue": -5.31988000869751
+        },
+        "upstream": {
+          "sha256": "b943570ae073bbe6df53e762b2656471e9f9bd731551755a0c52b36c222e594c",
+          "top5": [
+            60711,
+            100262,
+            50340,
+            100094,
+            100618
+          ],
+          "top5Scores": [
+            26.319387435913086,
+            24.062732696533203,
+            17.89719009399414,
+            15.379131317138672,
+            14.667028427124023
+          ],
+          "worstValue": -5.3198699951171875
+        }
+      },
+      "scores": {
+        "vocabulary": 107520,
+        "maxAbs": 1.0013580322265625e-05,
+        "meanAbs": 1.5455929834778154e-06,
+        "medianAbs": 1.3113021850585938e-06,
+        "worstId": 1532,
+        "native": {
+          "sha256": "f2390cbd6a91416745ab05f1e3416da64ab68ed4c4814394cf95c471124e809d",
+          "top5": [
+            60711,
+            100262,
+            50340,
+            100094,
+            100618
+          ],
+          "top5Scores": [
+            26.31939697265625,
+            24.0627384185791,
+            17.897186279296875,
+            15.379127502441406,
+            14.667033195495605
+          ],
+          "worstValue": -5.31988000869751
+        },
+        "upstream": {
+          "sha256": "b943570ae073bbe6df53e762b2656471e9f9bd731551755a0c52b36c222e594c",
+          "top5": [
+            60711,
+            100262,
+            50340,
+            100094,
+            100618
+          ],
+          "top5Scores": [
+            26.319387435913086,
+            24.062732696533203,
+            17.89719009399414,
+            15.379131317138672,
+            14.667028427124023
+          ],
+          "worstValue": -5.3198699951171875
+        }
+      },
+      "selectedMatch": true
+    },
+    {
+      "id": "flores200.dev.0494.en-zh",
+      "request": 3,
+      "step": 2,
+      "prompt": [
+        1,
+        16,
+        48472,
+        19,
+        22125,
+        16,
+        2225,
+        17,
+        1943,
+        18,
+        1109,
+        19,
+        7747,
+        1165,
+        29195,
+        37172,
+        1090,
+        5588,
+        6473,
+        5266,
+        1156,
+        23355,
+        50119,
+        36859,
+        2747,
+        1231,
+        22028,
+        1163,
+        10637,
+        115,
+        40233,
+        5876,
+        44,
+        15655,
+        18414,
+        1116,
+        1743,
+        1087,
+        34916,
+        45,
+        34743,
+        115,
+        40233,
+        11955,
+        2087,
+        2504,
+        1165,
+        18386,
+        1087,
+        3516,
+        1637,
+        1119,
+        11955,
+        2087,
+        1227,
+        3516,
+        17767,
+        14542,
+        47684,
+        3197,
+        1243,
+        9186,
+        3347,
+        2392,
+        50119,
+        305,
+        57,
+        50,
+        48,
+        115,
+        46,
+        16,
+        4160,
+        17,
+        1943,
+        18,
+        5212,
+        45,
+        41383,
+        19
+      ],
+      "prefix": [
+        60711
+      ],
+      "nativeCache": 81,
+      "upstreamCache": 81,
+      "nativeForwardMs": 166.2448,
+      "upstreamForwardMs": 252.64560000505298,
+      "nativeSelected": 52204,
+      "cacheComparisons": {
+        "keys": [
+          {
+            "layer": 0,
+            "elements": 10368,
+            "worstIndex": 5167,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 1.838189182322305e-07,
+            "nativeValue": -9.688535690307617,
+            "upstreamValue": -9.688529014587402
+          },
+          {
+            "layer": 1,
+            "elements": 10368,
+            "worstIndex": 7855,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.6253477745673014e-07,
+            "nativeValue": 8.300472259521484,
+            "upstreamValue": 8.30047607421875
+          },
+          {
+            "layer": 2,
+            "elements": 10368,
+            "worstIndex": 1721,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 3.435946552352466e-07,
+            "nativeValue": -9.172297477722168,
+            "upstreamValue": -9.17229175567627
+          },
+          {
+            "layer": 3,
+            "elements": 10368,
+            "worstIndex": 2993,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 2.8736492880190423e-07,
+            "nativeValue": -9.902010917663574,
+            "upstreamValue": -9.902016639709473
+          },
+          {
+            "layer": 4,
+            "elements": 10368,
+            "worstIndex": 758,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.4282137666375573e-07,
+            "nativeValue": 8.550378799438477,
+            "upstreamValue": 8.550374031066895
+          },
+          {
+            "layer": 5,
+            "elements": 10368,
+            "worstIndex": 4798,
+            "maxAbs": 7.063150405883789e-06,
+            "meanAbs": 3.940216996793593e-07,
+            "nativeValue": 0.17469608783721924,
+            "upstreamValue": 0.17468902468681335
+          },
+          {
+            "layer": 6,
+            "elements": 10368,
+            "worstIndex": 7725,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 3.507800114574719e-07,
+            "nativeValue": 10.615278244018555,
+            "upstreamValue": 10.615272521972656
+          },
+          {
+            "layer": 7,
+            "elements": 10368,
+            "worstIndex": 1508,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 3.5656185928103323e-07,
+            "nativeValue": 6.8767924308776855,
+            "upstreamValue": 6.876797676086426
+          },
+          {
+            "layer": 8,
+            "elements": 10368,
+            "worstIndex": 8382,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 4.516409066433352e-07,
+            "nativeValue": -2.9443647861480713,
+            "upstreamValue": -2.9443705081939697
+          },
+          {
+            "layer": 9,
+            "elements": 10368,
+            "worstIndex": 6263,
+            "maxAbs": 5.9604644775390625e-06,
+            "meanAbs": 4.1579301981152113e-07,
+            "nativeValue": -3.5793304443359375,
+            "upstreamValue": -3.579336404800415
+          },
+          {
+            "layer": 10,
+            "elements": 10368,
+            "worstIndex": 7038,
+            "maxAbs": 5.543231964111328e-06,
+            "meanAbs": 4.1666915584767e-07,
+            "nativeValue": 0.7459116578102112,
+            "upstreamValue": 0.7459172010421753
+          },
+          {
+            "layer": 11,
+            "elements": 10368,
+            "worstIndex": 2941,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.640218651834863e-07,
+            "nativeValue": 1.749279499053955,
+            "upstreamValue": 1.749284267425537
+          },
+          {
+            "layer": 12,
+            "elements": 10368,
+            "worstIndex": 1466,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.1982384256720765e-07,
+            "nativeValue": -12.404341697692871,
+            "upstreamValue": -12.404336929321289
+          },
+          {
+            "layer": 13,
+            "elements": 10368,
+            "worstIndex": 4863,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 4.0091512433076066e-07,
+            "nativeValue": 7.407604217529297,
+            "upstreamValue": 7.407610893249512
+          },
+          {
+            "layer": 14,
+            "elements": 10368,
+            "worstIndex": 5567,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 4.244322694564098e-07,
+            "nativeValue": -4.434468746185303,
+            "upstreamValue": -4.434473037719727
+          },
+          {
+            "layer": 15,
+            "elements": 10368,
+            "worstIndex": 4793,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.785013935353904e-07,
+            "nativeValue": -3.2510454654693604,
+            "upstreamValue": -3.251049280166626
+          }
+        ],
+        "values": [
+          {
+            "layer": 0,
+            "elements": 10368,
+            "worstIndex": 3058,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 7.979551698138685e-07,
+            "nativeValue": -5.758033752441406,
+            "upstreamValue": -5.7580389976501465
+          },
+          {
+            "layer": 1,
+            "elements": 10368,
+            "worstIndex": 5445,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 6.499215903013577e-07,
+            "nativeValue": 8.601881980895996,
+            "upstreamValue": 8.601875305175781
+          },
+          {
+            "layer": 2,
+            "elements": 10368,
+            "worstIndex": 5411,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 5.266940408748471e-07,
+            "nativeValue": 9.147083282470703,
+            "upstreamValue": 9.147088050842285
+          },
+          {
+            "layer": 3,
+            "elements": 10368,
+            "worstIndex": 7170,
+            "maxAbs": 4.410743713378906e-06,
+            "meanAbs": 4.1289698586937177e-07,
+            "nativeValue": 1.069670557975769,
+            "upstreamValue": 1.0696661472320557
+          },
+          {
+            "layer": 4,
+            "elements": 10368,
+            "worstIndex": 6460,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 3.71254232667536e-07,
+            "nativeValue": 2.1463916301727295,
+            "upstreamValue": 2.1463944911956787
+          },
+          {
+            "layer": 5,
+            "elements": 10368,
+            "worstIndex": 937,
+            "maxAbs": 1.9073486328125e-05,
+            "meanAbs": 5.213152218385842e-07,
+            "nativeValue": 40.81248474121094,
+            "upstreamValue": 40.81246566772461
+          },
+          {
+            "layer": 6,
+            "elements": 10368,
+            "worstIndex": 950,
+            "maxAbs": 1.33514404296875e-05,
+            "meanAbs": 5.006408802144528e-07,
+            "nativeValue": 31.659183502197266,
+            "upstreamValue": 31.659170150756836
+          },
+          {
+            "layer": 7,
+            "elements": 10368,
+            "worstIndex": 978,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 5.005835932765708e-07,
+            "nativeValue": -26.43770408630371,
+            "upstreamValue": -26.437692642211914
+          },
+          {
+            "layer": 8,
+            "elements": 10368,
+            "worstIndex": 9483,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 5.373048404663554e-07,
+            "nativeValue": -6.3688459396362305,
+            "upstreamValue": -6.368852615356445
+          },
+          {
+            "layer": 9,
+            "elements": 10368,
+            "worstIndex": 9895,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 5.74541490443804e-07,
+            "nativeValue": 17.742706298828125,
+            "upstreamValue": 17.74269676208496
+          },
+          {
+            "layer": 10,
+            "elements": 10368,
+            "worstIndex": 9876,
+            "maxAbs": 9.775161743164062e-06,
+            "meanAbs": 5.227859645979881e-07,
+            "nativeValue": -1.180384874343872,
+            "upstreamValue": -1.180375099182129
+          },
+          {
+            "layer": 11,
+            "elements": 10368,
+            "worstIndex": 333,
+            "maxAbs": 7.62939453125e-06,
+            "meanAbs": 3.904755835214423e-07,
+            "nativeValue": 28.69075584411621,
+            "upstreamValue": 28.69074821472168
+          },
+          {
+            "layer": 12,
+            "elements": 10368,
+            "worstIndex": 9590,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 3.936907146621875e-07,
+            "nativeValue": -47.105224609375,
+            "upstreamValue": -47.1052360534668
+          },
+          {
+            "layer": 13,
+            "elements": 10368,
+            "worstIndex": 9913,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 5.472431417100453e-07,
+            "nativeValue": 13.728473663330078,
+            "upstreamValue": 13.728464126586914
+          },
+          {
+            "layer": 14,
+            "elements": 10368,
+            "worstIndex": 9960,
+            "maxAbs": 8.58306884765625e-06,
+            "meanAbs": 6.165483783762385e-07,
+            "nativeValue": -6.801641941070557,
+            "upstreamValue": -6.801633358001709
+          },
+          {
+            "layer": 15,
+            "elements": 10368,
+            "worstIndex": 6419,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 4.801988976441301e-07,
+            "nativeValue": -5.586849689483643,
+            "upstreamValue": -5.586853504180908
+          }
+        ]
+      },
+      "raw": {
+        "vocabulary": 107520,
+        "maxAbs": 2.09808349609375e-05,
+        "meanAbs": 2.744923793735714e-06,
+        "medianAbs": 2.384185791015625e-06,
+        "worstId": 132,
+        "native": {
+          "sha256": "e05b84c12f10c5b90fdf66f059c3f669f348911a8bbab39fd33be4a5c9e7740d",
+          "top5": [
+            52204,
+            80990,
+            100258,
+            52045,
+            50401
+          ],
+          "top5Scores": [
+            33.421226501464844,
+            20.11363983154297,
+            16.71344566345215,
+            16.598604202270508,
+            16.430706024169922
+          ],
+          "worstValue": -11.158453941345215
+        },
+        "upstream": {
+          "sha256": "9581572c8aaef034334ab276723a3ccf7598a6f3f45325f217006218d8ab6d0b",
+          "top5": [
+            52204,
+            80990,
+            100258,
+            52045,
+            50401
+          ],
+          "top5Scores": [
+            33.42121124267578,
+            20.113632202148438,
+            16.71343994140625,
+            16.598596572875977,
+            16.43069839477539
+          ],
+          "worstValue": -11.158432960510254
+        }
+      },
+      "scores": {
+        "vocabulary": 107520,
+        "maxAbs": 2.09808349609375e-05,
+        "meanAbs": 2.744923793735714e-06,
+        "medianAbs": 2.384185791015625e-06,
+        "worstId": 132,
+        "native": {
+          "sha256": "e05b84c12f10c5b90fdf66f059c3f669f348911a8bbab39fd33be4a5c9e7740d",
+          "top5": [
+            52204,
+            80990,
+            100258,
+            52045,
+            50401
+          ],
+          "top5Scores": [
+            33.421226501464844,
+            20.11363983154297,
+            16.71344566345215,
+            16.598604202270508,
+            16.430706024169922
+          ],
+          "worstValue": -11.158453941345215
+        },
+        "upstream": {
+          "sha256": "9581572c8aaef034334ab276723a3ccf7598a6f3f45325f217006218d8ab6d0b",
+          "top5": [
+            52204,
+            80990,
+            100258,
+            52045,
+            50401
+          ],
+          "top5Scores": [
+            33.42121124267578,
+            20.113632202148438,
+            16.71343994140625,
+            16.598596572875977,
+            16.43069839477539
+          ],
+          "worstValue": -11.158432960510254
+        }
+      },
+      "selectedMatch": true
+    },
+    {
+      "id": "flores200.dev.0494.en-zh",
+      "request": 3,
+      "step": 3,
+      "prompt": [
+        1,
+        16,
+        48472,
+        19,
+        22125,
+        16,
+        2225,
+        17,
+        1943,
+        18,
+        1109,
+        19,
+        7747,
+        1165,
+        29195,
+        37172,
+        1090,
+        5588,
+        6473,
+        5266,
+        1156,
+        23355,
+        50119,
+        36859,
+        2747,
+        1231,
+        22028,
+        1163,
+        10637,
+        115,
+        40233,
+        5876,
+        44,
+        15655,
+        18414,
+        1116,
+        1743,
+        1087,
+        34916,
+        45,
+        34743,
+        115,
+        40233,
+        11955,
+        2087,
+        2504,
+        1165,
+        18386,
+        1087,
+        3516,
+        1637,
+        1119,
+        11955,
+        2087,
+        1227,
+        3516,
+        17767,
+        14542,
+        47684,
+        3197,
+        1243,
+        9186,
+        3347,
+        2392,
+        50119,
+        305,
+        57,
+        50,
+        48,
+        115,
+        46,
+        16,
+        4160,
+        17,
+        1943,
+        18,
+        5212,
+        45,
+        41383,
+        19
+      ],
+      "prefix": [
+        60711,
+        52204
+      ],
+      "nativeCache": 82,
+      "upstreamCache": 82,
+      "nativeForwardMs": 184.6053,
+      "upstreamForwardMs": 283.0730999703519,
+      "nativeSelected": 100094,
+      "cacheComparisons": {
+        "keys": [
+          {
+            "layer": 0,
+            "elements": 10496,
+            "worstIndex": 5167,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 1.8470590251864428e-07,
+            "nativeValue": -9.688535690307617,
+            "upstreamValue": -9.688529014587402
+          },
+          {
+            "layer": 1,
+            "elements": 10496,
+            "worstIndex": 7855,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.639623287644476e-07,
+            "nativeValue": 8.300472259521484,
+            "upstreamValue": 8.30047607421875
+          },
+          {
+            "layer": 2,
+            "elements": 10496,
+            "worstIndex": 1721,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 3.4430274878304326e-07,
+            "nativeValue": -9.172297477722168,
+            "upstreamValue": -9.17229175567627
+          },
+          {
+            "layer": 3,
+            "elements": 10496,
+            "worstIndex": 2993,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 2.876598371103239e-07,
+            "nativeValue": -9.902010917663574,
+            "upstreamValue": -9.902016639709473
+          },
+          {
+            "layer": 4,
+            "elements": 10496,
+            "worstIndex": 758,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.4246287947464627e-07,
+            "nativeValue": 8.550378799438477,
+            "upstreamValue": 8.550374031066895
+          },
+          {
+            "layer": 5,
+            "elements": 10496,
+            "worstIndex": 4798,
+            "maxAbs": 7.063150405883789e-06,
+            "meanAbs": 3.95534661413976e-07,
+            "nativeValue": 0.17469608783721924,
+            "upstreamValue": 0.17468902468681335
+          },
+          {
+            "layer": 6,
+            "elements": 10496,
+            "worstIndex": 7725,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 3.501770752392054e-07,
+            "nativeValue": 10.615278244018555,
+            "upstreamValue": 10.615272521972656
+          },
+          {
+            "layer": 7,
+            "elements": 10496,
+            "worstIndex": 1508,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 3.562644776912393e-07,
+            "nativeValue": 6.8767924308776855,
+            "upstreamValue": 6.876797676086426
+          },
+          {
+            "layer": 8,
+            "elements": 10496,
+            "worstIndex": 8382,
+            "maxAbs": 5.7220458984375e-06,
+            "meanAbs": 4.5190426715596294e-07,
+            "nativeValue": -2.9443647861480713,
+            "upstreamValue": -2.9443705081939697
+          },
+          {
+            "layer": 9,
+            "elements": 10496,
+            "worstIndex": 6263,
+            "maxAbs": 5.9604644775390625e-06,
+            "meanAbs": 4.146658479784514e-07,
+            "nativeValue": -3.5793304443359375,
+            "upstreamValue": -3.579336404800415
+          },
+          {
+            "layer": 10,
+            "elements": 10496,
+            "worstIndex": 7038,
+            "maxAbs": 5.543231964111328e-06,
+            "meanAbs": 4.1707242156384957e-07,
+            "nativeValue": 0.7459116578102112,
+            "upstreamValue": 0.7459172010421753
+          },
+          {
+            "layer": 11,
+            "elements": 10496,
+            "worstIndex": 2941,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.645892537467328e-07,
+            "nativeValue": 1.749279499053955,
+            "upstreamValue": 1.749284267425537
+          },
+          {
+            "layer": 12,
+            "elements": 10496,
+            "worstIndex": 1466,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 3.2254838399921157e-07,
+            "nativeValue": -12.404341697692871,
+            "upstreamValue": -12.404336929321289
+          },
+          {
+            "layer": 13,
+            "elements": 10496,
+            "worstIndex": 4863,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 4.004472520734464e-07,
+            "nativeValue": 7.407604217529297,
+            "upstreamValue": 7.407610893249512
+          },
+          {
+            "layer": 14,
+            "elements": 10496,
+            "worstIndex": 5567,
+            "maxAbs": 4.291534423828125e-06,
+            "meanAbs": 4.2439897068733466e-07,
+            "nativeValue": -4.434468746185303,
+            "upstreamValue": -4.434473037719727
+          },
+          {
+            "layer": 15,
+            "elements": 10496,
+            "worstIndex": 4793,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 2.794326715165492e-07,
+            "nativeValue": -3.2510454654693604,
+            "upstreamValue": -3.251049280166626
+          }
+        ],
+        "values": [
+          {
+            "layer": 0,
+            "elements": 10496,
+            "worstIndex": 3058,
+            "maxAbs": 5.245208740234375e-06,
+            "meanAbs": 7.972703315317631e-07,
+            "nativeValue": -5.758033752441406,
+            "upstreamValue": -5.7580389976501465
+          },
+          {
+            "layer": 1,
+            "elements": 10496,
+            "worstIndex": 5445,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 6.560393802185611e-07,
+            "nativeValue": 8.601881980895996,
+            "upstreamValue": 8.601875305175781
+          },
+          {
+            "layer": 2,
+            "elements": 10496,
+            "worstIndex": 5411,
+            "maxAbs": 4.76837158203125e-06,
+            "meanAbs": 5.292760938684251e-07,
+            "nativeValue": 9.147083282470703,
+            "upstreamValue": 9.147088050842285
+          },
+          {
+            "layer": 3,
+            "elements": 10496,
+            "worstIndex": 7170,
+            "maxAbs": 4.410743713378906e-06,
+            "meanAbs": 4.1352199687247686e-07,
+            "nativeValue": 1.069670557975769,
+            "upstreamValue": 1.0696661472320557
+          },
+          {
+            "layer": 4,
+            "elements": 10496,
+            "worstIndex": 6460,
+            "maxAbs": 2.86102294921875e-06,
+            "meanAbs": 3.711452003832475e-07,
+            "nativeValue": 2.1463916301727295,
+            "upstreamValue": 2.1463944911956787
+          },
+          {
+            "layer": 5,
+            "elements": 10496,
+            "worstIndex": 937,
+            "maxAbs": 1.9073486328125e-05,
+            "meanAbs": 5.191311019433027e-07,
+            "nativeValue": 40.81248474121094,
+            "upstreamValue": 40.81246566772461
+          },
+          {
+            "layer": 6,
+            "elements": 10496,
+            "worstIndex": 950,
+            "maxAbs": 1.33514404296875e-05,
+            "meanAbs": 4.976520092274835e-07,
+            "nativeValue": 31.659183502197266,
+            "upstreamValue": 31.659170150756836
+          },
+          {
+            "layer": 7,
+            "elements": 10496,
+            "worstIndex": 978,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 4.972630338714935e-07,
+            "nativeValue": -26.43770408630371,
+            "upstreamValue": -26.437692642211914
+          },
+          {
+            "layer": 8,
+            "elements": 10496,
+            "worstIndex": 9483,
+            "maxAbs": 6.67572021484375e-06,
+            "meanAbs": 5.347324686892268e-07,
+            "nativeValue": -6.3688459396362305,
+            "upstreamValue": -6.368852615356445
+          },
+          {
+            "layer": 9,
+            "elements": 10496,
+            "worstIndex": 9895,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 5.713363972928364e-07,
+            "nativeValue": 17.742706298828125,
+            "upstreamValue": 17.74269676208496
+          },
+          {
+            "layer": 10,
+            "elements": 10496,
+            "worstIndex": 9876,
+            "maxAbs": 9.775161743164062e-06,
+            "meanAbs": 5.2013546137903e-07,
+            "nativeValue": -1.180384874343872,
+            "upstreamValue": -1.180375099182129
+          },
+          {
+            "layer": 11,
+            "elements": 10496,
+            "worstIndex": 333,
+            "maxAbs": 7.62939453125e-06,
+            "meanAbs": 3.89884761960541e-07,
+            "nativeValue": 28.69075584411621,
+            "upstreamValue": 28.69074821472168
+          },
+          {
+            "layer": 12,
+            "elements": 10496,
+            "worstIndex": 9590,
+            "maxAbs": 1.1444091796875e-05,
+            "meanAbs": 3.932175609295927e-07,
+            "nativeValue": -47.105224609375,
+            "upstreamValue": -47.1052360534668
+          },
+          {
+            "layer": 13,
+            "elements": 10496,
+            "worstIndex": 9913,
+            "maxAbs": 9.5367431640625e-06,
+            "meanAbs": 5.461208230571639e-07,
+            "nativeValue": 13.728473663330078,
+            "upstreamValue": 13.728464126586914
+          },
+          {
+            "layer": 14,
+            "elements": 10496,
+            "worstIndex": 9960,
+            "maxAbs": 8.58306884765625e-06,
+            "meanAbs": 6.156062515468121e-07,
+            "nativeValue": -6.801641941070557,
+            "upstreamValue": -6.801633358001709
+          },
+          {
+            "layer": 15,
+            "elements": 10496,
+            "worstIndex": 6419,
+            "maxAbs": 3.814697265625e-06,
+            "meanAbs": 4.804890456243146e-07,
+            "nativeValue": -5.586849689483643,
+            "upstreamValue": -5.586853504180908
+          }
+        ]
+      },
+      "raw": {
+        "vocabulary": 107520,
+        "maxAbs": 9.059906005859375e-06,
+        "meanAbs": 1.3525513557916772e-06,
+        "medianAbs": 1.1324882507324219e-06,
+        "worstId": 94874,
+        "native": {
+          "sha256": "5515413119dcddd797d8eb859d2f38736ba0b021da82f9f80006a41c4e0da3d4",
+          "top5": [
+            100094,
+            50401,
+            100433,
+            50475,
+            100677
+          ],
+          "top5Scores": [
+            28.105487823486328,
+            24.575485229492188,
+            24.3620548248291,
+            24.357173919677734,
+            20.162790298461914
+          ],
+          "worstValue": -5.670569896697998
+        },
+        "upstream": {
+          "sha256": "659a0f4bb3fdf06252a1abe98f568a361da7aa34ff642f2f8d12e0fa694a53c0",
+          "top5": [
+            100094,
+            50401,
+            100433,
+            50475,
+            100677
+          ],
+          "top5Scores": [
+            28.10549545288086,
+            24.575489044189453,
+            24.362062454223633,
+            24.357179641723633,
+            20.162796020507812
+          ],
+          "worstValue": -5.670560836791992
+        }
+      },
+      "scores": {
+        "vocabulary": 107520,
+        "maxAbs": 9.059906005859375e-06,
+        "meanAbs": 1.3525513557916772e-06,
+        "medianAbs": 1.1324882507324219e-06,
+        "worstId": 94874,
+        "native": {
+          "sha256": "5515413119dcddd797d8eb859d2f38736ba0b021da82f9f80006a41c4e0da3d4",
+          "top5": [
+            100094,
+            50401,
+            100433,
+            50475,
+            100677
+          ],
+          "top5Scores": [
+            28.105487823486328,
+            24.575485229492188,
+            24.3620548248291,
+            24.357173919677734,
+            20.162790298461914
+          ],
+          "worstValue": -5.670569896697998
+        },
+        "upstream": {
+          "sha256": "659a0f4bb3fdf06252a1abe98f568a361da7aa34ff642f2f8d12e0fa694a53c0",
+          "top5": [
+            100094,
+            50401,
+            100433,
+            50475,
+            100677
+          ],
+          "top5Scores": [
+            28.10549545288086,
+            24.575489044189453,
+            24.362062454223633,
+            24.357179641723633,
+            20.162796020507812
+          ],
+          "worstValue": -5.670560836791992
+        }
+      },
+      "selectedMatch": true
+    }
+  ]
+}

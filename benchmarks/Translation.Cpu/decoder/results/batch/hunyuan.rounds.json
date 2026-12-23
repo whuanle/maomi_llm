@@ -1,0 +1,425 @@
+{
+  "base": {
+    "assembly": "1908F798379498B65B16477F153E00E8F3F098EB87DD31F6EF1527523506D6D2",
+    "metrics": {
+      "rate": {
+        "median": 0.408129208339645,
+        "minimum": 0.38845473857926827,
+        "maximum": 0.47243113378921653
+      },
+      "charsPerSecond": {
+        "median": 50.70597284411749,
+        "minimum": 48.261616721088295,
+        "maximum": 58.69484406197226
+      },
+      "tokensPerSecond": {
+        "median": 9.705312574316757,
+        "minimum": 9.237453683415,
+        "maximum": 11.234412361507568
+      },
+      "p50": {
+        "median": 19614.91325,
+        "minimum": 16077.13475,
+        "maximum": 20220.0845
+      },
+      "p95": {
+        "median": 23407.5175,
+        "minimum": 21461.5284,
+        "maximum": 23739.716
+      },
+      "p99": {
+        "median": 25290.0273,
+        "minimum": 21987.0633,
+        "maximum": 28155.3412
+      },
+      "queueP95": {
+        "median": 20776.7427,
+        "minimum": 19278.2258,
+        "maximum": 21929.5251
+      },
+      "serviceP95": {
+        "median": 4015.984199999999,
+        "minimum": 3561.8194999999996,
+        "maximum": 4359.2701
+      },
+      "cpuMsPerSuccess": {
+        "median": 9249.21875,
+        "minimum": 7954.375,
+        "maximum": 9652.1875
+      },
+      "busyCores": {
+        "median": 3.757894399834599,
+        "minimum": 3.7494379720305813,
+        "maximum": 3.7748763261977007
+      },
+      "bytesPerSuccess": {
+        "median": 10683512.16,
+        "minimum": 10683482.96,
+        "maximum": 10683561.44
+      },
+      "peak": {
+        "median": 3749920768,
+        "minimum": 3746328576,
+        "maximum": 3764297728
+      },
+      "rss": {
+        "median": 3734994944,
+        "minimum": 3722457088,
+        "maximum": 3764297728
+      }
+    },
+    "runs": [
+      {
+        "file": "hunyuan.en-zh.dev100.b2.c8.w1.r0.base.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 257.4302488,
+        "rate": 0.38845473857926827,
+        "charsPerSecond": 48.261616721088295,
+        "tokensPerSecond": 9.237453683415,
+        "queueP95": 21929.5251,
+        "serviceP95": 4359.2701,
+        "p50": 20220.0845,
+        "p95": 23739.716,
+        "p99": 28155.3412,
+        "loadMs": 2519.1039,
+        "firstMs": 3096.2927,
+        "cpuMsPerSuccess": 9652.1875,
+        "busyCores": 3.7494379720305813,
+        "bytesPerSuccess": 10683482.96,
+        "peak": 3764297728,
+        "rss": 3764297728,
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119
+      },
+      {
+        "file": "hunyuan.en-zh.dev100.b2.c8.w1.r1.base.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 211.6710624,
+        "rate": 0.47243113378921653,
+        "charsPerSecond": 58.69484406197226,
+        "tokensPerSecond": 11.234412361507568,
+        "queueP95": 19278.2258,
+        "serviceP95": 3561.8194999999996,
+        "p50": 16077.13475,
+        "p95": 21461.5284,
+        "p99": 21987.0633,
+        "loadMs": 2054.9159,
+        "firstMs": 2472.0985,
+        "cpuMsPerSuccess": 7954.375,
+        "busyCores": 3.757894399834599,
+        "bytesPerSuccess": 10683561.44,
+        "peak": 3749920768,
+        "rss": 3722457088,
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119
+      },
+      {
+        "file": "hunyuan.en-zh.dev100.b2.c8.w1.r2.base.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 245.0204444,
+        "rate": 0.408129208339645,
+        "charsPerSecond": 50.70597284411749,
+        "tokensPerSecond": 9.705312574316757,
+        "queueP95": 20776.7427,
+        "serviceP95": 4015.984199999999,
+        "p50": 19614.91325,
+        "p95": 23407.5175,
+        "p99": 25290.0273,
+        "loadMs": 2301.6906,
+        "firstMs": 2912.9008,
+        "cpuMsPerSuccess": 9249.21875,
+        "busyCores": 3.7748763261977007,
+        "bytesPerSuccess": 10683512.16,
+        "peak": 3746328576,
+        "rss": 3734994944,
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119
+      }
+    ]
+  },
+  "candidate": {
+    "assembly": "A1B44F5CCB7DD54A6BF0732C4947916CDC67807E190055E31B12A015457624DE",
+    "metrics": {
+      "rate": {
+        "median": 0.44866945361855454,
+        "minimum": 0.4312729006422377,
+        "maximum": 0.5081637833013194
+      },
+      "charsPerSecond": {
+        "median": 55.742692917569215,
+        "minimum": 53.58134517579162,
+        "maximum": 63.13426843735592
+      },
+      "tokensPerSecond": {
+        "median": 10.669359607049227,
+        "minimum": 10.255669577272414,
+        "maximum": 12.084134766905375
+      },
+      "p50": {
+        "median": 17790.119749999998,
+        "minimum": 15102.195800000001,
+        "maximum": 17833.40825
+      },
+      "p95": {
+        "median": 21487.7396,
+        "minimum": 20195.9613,
+        "maximum": 22910.7111
+      },
+      "p99": {
+        "median": 23899.4815,
+        "minimum": 21186.5261,
+        "maximum": 26516.2926
+      },
+      "queueP95": {
+        "median": 19342.3364,
+        "minimum": 17805.448,
+        "maximum": 20396.8508
+      },
+      "serviceP95": {
+        "median": 3815.305900000001,
+        "minimum": 3335.4243000000006,
+        "maximum": 3917.2749000000003
+      },
+      "cpuMsPerSuccess": {
+        "median": 8394.21875,
+        "minimum": 7371.40625,
+        "maximum": 8561.25
+      },
+      "busyCores": {
+        "median": 3.745881688250991,
+        "minimum": 3.6922351206233577,
+        "maximum": 3.7662295401171257
+      },
+      "bytesPerSuccess": {
+        "median": 10705380.72,
+        "minimum": 10705380.24,
+        "maximum": 10705406.0
+      },
+      "peak": {
+        "median": 3742359552,
+        "minimum": 3738210304,
+        "maximum": 3767701504
+      },
+      "rss": {
+        "median": 3738443776,
+        "minimum": 3734327296,
+        "maximum": 3767701504
+      }
+    },
+    "runs": [
+      {
+        "file": "hunyuan.en-zh.dev100.b2.c8.w1.r0.candidate.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 231.8717449,
+        "rate": 0.4312729006422377,
+        "charsPerSecond": 53.58134517579162,
+        "tokensPerSecond": 10.255669577272414,
+        "queueP95": 20396.8508,
+        "serviceP95": 3917.2749000000003,
+        "p50": 17790.119749999998,
+        "p95": 22910.7111,
+        "p99": 26516.2926,
+        "loadMs": 2278.087,
+        "firstMs": 2621.0141,
+        "cpuMsPerSuccess": 8561.25,
+        "busyCores": 3.6922351206233577,
+        "bytesPerSuccess": 10705380.72,
+        "peak": 3767701504,
+        "rss": 3767701504,
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119
+      },
+      {
+        "file": "hunyuan.en-zh.dev100.b2.c8.w1.r1.candidate.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 196.786948,
+        "rate": 0.5081637833013194,
+        "charsPerSecond": 63.13426843735592,
+        "tokensPerSecond": 12.084134766905375,
+        "queueP95": 17805.448,
+        "serviceP95": 3335.4243000000006,
+        "p50": 15102.195800000001,
+        "p95": 20195.9613,
+        "p99": 21186.5261,
+        "loadMs": 1983.6852,
+        "firstMs": 2581.8908,
+        "cpuMsPerSuccess": 7371.40625,
+        "busyCores": 3.745881688250991,
+        "bytesPerSuccess": 10705406.0,
+        "peak": 3742359552,
+        "rss": 3738443776,
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119
+      },
+      {
+        "file": "hunyuan.en-zh.dev100.b2.c8.w1.r2.candidate.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 222.8812307,
+        "rate": 0.44866945361855454,
+        "charsPerSecond": 55.742692917569215,
+        "tokensPerSecond": 10.669359607049227,
+        "queueP95": 19342.3364,
+        "serviceP95": 3815.305900000001,
+        "p50": 17833.40825,
+        "p95": 21487.7396,
+        "p99": 23899.4815,
+        "loadMs": 2082.9502,
+        "firstMs": 2763.6579,
+        "cpuMsPerSuccess": 8394.21875,
+        "busyCores": 3.7662295401171257,
+        "bytesPerSuccess": 10705380.24,
+        "peak": 3738210304,
+        "rss": 3734327296,
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119
+      }
+    ]
+  },
+  "batch": {
+    "assembly": "03ef43a87656c0f19acc73e61900a308cb0c428b19dd99b0569f3a212442889c",
+    "metrics": {
+      "rate": {
+        "median": 0.732193426539482,
+        "minimum": 0.70519783780927,
+        "maximum": 0.7525841361068037
+      },
+      "charsPerSecond": {
+        "median": 90.96771131326524,
+        "minimum": 87.61377936942371,
+        "maximum": 93.50105306990929
+      },
+      "tokensPerSecond": {
+        "median": 17.411559683108884,
+        "minimum": 16.769604583104442,
+        "maximum": 17.896450756619792
+      },
+      "p50": {
+        "median": 10553.695899999999,
+        "minimum": 10531.97135,
+        "maximum": 11102.1794
+      },
+      "p95": {
+        "median": 14791.9093,
+        "minimum": 14130.7377,
+        "maximum": 15275.2932
+      },
+      "p99": {
+        "median": 17365.0661,
+        "minimum": 16274.5681,
+        "maximum": 18177.7504
+      },
+      "queueP95": {
+        "median": 10891.3423,
+        "minimum": 10517.6605,
+        "maximum": 11027.7391
+      },
+      "serviceP95": {
+        "median": 6760.0476,
+        "minimum": 6517.7384999999995,
+        "maximum": 6961.0705
+      },
+      "cpuMsPerSuccess": {
+        "median": 4711.71875,
+        "minimum": 4672.34375,
+        "maximum": 5145.625
+      },
+      "busyCores": {
+        "median": 3.545964785046979,
+        "minimum": 3.421059380282833,
+        "maximum": 3.628683624177325
+      },
+      "bytesPerSuccess": {
+        "median": 10027068.32,
+        "minimum": 9984772.16,
+        "maximum": 10068625.52
+      },
+      "peak": {
+        "median": 3804549120,
+        "minimum": 3792822272,
+        "maximum": 3809083392
+      },
+      "rss": {
+        "median": 3783299072,
+        "minimum": 3753922560,
+        "maximum": 3795288064
+      }
+    },
+    "runs": [
+      {
+        "file": "hunyuan.en-zh.dev100.c8.batch3.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 136.5759325,
+        "rate": 0.732193426539482,
+        "charsPerSecond": 90.96771131326524,
+        "tokensPerSecond": 17.411559683108884,
+        "queueP95": 11027.7391,
+        "serviceP95": 6760.0476,
+        "p50": 10531.97135,
+        "p95": 14130.7377,
+        "p99": 18177.7504,
+        "loadMs": 2083.516,
+        "firstMs": 2924.0865,
+        "cpuMsPerSuccess": 4672.34375,
+        "busyCores": 3.421059380282833,
+        "bytesPerSuccess": 9984772.16,
+        "peak": 3792822272,
+        "rss": 3783299072,
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119
+      },
+      {
+        "file": "hunyuan.en-zh.dev100.c8.batch3.r1.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 141.8041784,
+        "rate": 0.70519783780927,
+        "charsPerSecond": 87.61377936942371,
+        "tokensPerSecond": 16.769604583104442,
+        "queueP95": 10891.3423,
+        "serviceP95": 6961.0705,
+        "p50": 11102.1794,
+        "p95": 15275.2932,
+        "p99": 16274.5681,
+        "loadMs": 2217.9839,
+        "firstMs": 2958.5585,
+        "cpuMsPerSuccess": 5145.625,
+        "busyCores": 3.628683624177325,
+        "bytesPerSuccess": 10027068.32,
+        "peak": 3804549120,
+        "rss": 3753922560,
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119
+      },
+      {
+        "file": "hunyuan.en-zh.dev100.c8.batch3.r2.json",
+        "count": 100,
+        "success": 100,
+        "seconds": 132.8755088,
+        "rate": 0.7525841361068037,
+        "charsPerSecond": 93.50105306990929,
+        "tokensPerSecond": 17.896450756619792,
+        "queueP95": 10517.6605,
+        "serviceP95": 6517.7384999999995,
+        "p50": 10553.695899999999,
+        "p95": 14791.9093,
+        "p99": 17365.0661,
+        "loadMs": 2168.7349,
+        "firstMs": 2860.3862,
+        "cpuMsPerSuccess": 4711.71875,
+        "busyCores": 3.545964785046979,
+        "bytesPerSuccess": 10068625.52,
+        "peak": 3809083392,
+        "rss": 3795288064,
+        "bleu": 49.37790761663097,
+        "chrf": 41.72387046938119
+      }
+    ]
+  }
+}

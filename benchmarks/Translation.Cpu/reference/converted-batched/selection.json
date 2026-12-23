@@ -1,0 +1,146 @@
+{
+  "marian": {
+    "trials": [
+      {
+        "path": "marian.float32.tune.en-zh.40.batch4.w2x2.c8.r0.json",
+        "sha256": "95406686c1984ff0746cbcb13a8f75d875f944118064af0ba90041347060ab41",
+        "config": [
+          4,
+          2,
+          2
+        ],
+        "rate": 17.5597712663234,
+        "p95": 776.2850999715738,
+        "peak": 582578176,
+        "success": 40
+      },
+      {
+        "path": "marian.float32.tune.en-zh.40.batch4.w1x4.c8.r0.json",
+        "sha256": "9cba1cb92e13c25365f90e5586ca3613ae3dc7420744867f29d33c467ba4279d",
+        "config": [
+          4,
+          1,
+          4
+        ],
+        "rate": 15.90582542530472,
+        "p95": 622.3002999904566,
+        "peak": 582033408,
+        "success": 40
+      },
+      {
+        "path": "marian.float32.tune.en-zh.40.batch8.w1x4.c8.r0.json",
+        "sha256": "3a6497973cf22518b0a0836eb00466cba7b2ee431cfcb2ed9376c7f4ffd863fe",
+        "config": [
+          8,
+          1,
+          4
+        ],
+        "rate": 23.740537763131186,
+        "p95": 440.00689999666065,
+        "peak": 581963776,
+        "success": 40
+      }
+    ],
+    "best": [
+      8,
+      1,
+      4
+    ]
+  },
+  "small100": {
+    "trials": [
+      {
+        "path": "small100.float32.tune.en-zh.40.batch4.w1x4.c8.r0.json",
+        "sha256": "eb0d0d913ed9bd1a17ad4de57d99524453b5ddad7ad380c5222fdfe62831976c",
+        "config": [
+          4,
+          1,
+          4
+        ],
+        "rate": 5.1315927030670565,
+        "p95": 1923.3895999495871,
+        "peak": 2290380800,
+        "success": 40
+      },
+      {
+        "path": "small100.float32.tune.en-zh.40.batch8.w1x4.c8.r0.json",
+        "sha256": "adf404c96028b9964de4f0f3aa052f6972c95f1f498f79a82858e8b7704de485",
+        "config": [
+          8,
+          1,
+          4
+        ],
+        "rate": 7.320265208035033,
+        "p95": 1379.3231000308879,
+        "peak": 2290282496,
+        "success": 40
+      },
+      {
+        "path": "small100.float32.tune.en-zh.40.batch4.w2x2.c8.r0.json",
+        "sha256": "322ed1fa05271b8be5cb208458fc09775dabd75cfc744ca521ab8ca833a6b688",
+        "config": [
+          4,
+          2,
+          2
+        ],
+        "rate": 4.346452371798519,
+        "p95": 3349.762699974235,
+        "peak": 2291138560,
+        "success": 40
+      }
+    ],
+    "best": [
+      8,
+      1,
+      4
+    ]
+  },
+  "m2m100": {
+    "trials": [
+      {
+        "path": "m2m100.float32.tune.en-zh.40.batch8.w1x4.c8.r0.json",
+        "sha256": "f7e1d10e217c59807b52c59b106673d51c9894ba12d4731a7492f2ebc8366cfd",
+        "config": [
+          8,
+          1,
+          4
+        ],
+        "rate": 3.9509322268942326,
+        "p95": 2610.0184000097215,
+        "peak": 3543572480,
+        "success": 40
+      },
+      {
+        "path": "m2m100.float32.tune.en-zh.40.batch4.w2x2.c8.r0.json",
+        "sha256": "32359473eec13dfa11d0bdbc428ef483ffba5ce2b0d4169dc0aaebb82d089f08",
+        "config": [
+          4,
+          2,
+          2
+        ],
+        "rate": 2.0131897853204213,
+        "p95": 6785.458700032905,
+        "peak": 3544305664,
+        "success": 40
+      },
+      {
+        "path": "m2m100.float32.tune.en-zh.40.batch4.w1x4.c8.r0.json",
+        "sha256": "e61ecba325e4769e0de8fb7bcfc5249539b22c2326e41bc39d973e6cc09ccde2",
+        "config": [
+          4,
+          1,
+          4
+        ],
+        "rate": 1.9870654656078817,
+        "p95": 5475.611199974082,
+        "peak": 3543801856,
+        "success": 40
+      }
+    ],
+    "best": [
+      8,
+      1,
+      4
+    ]
+  }
+}

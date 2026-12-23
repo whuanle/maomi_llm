@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Maomi.LLM.Runtime.Models.Translation.Hunyuan;
 
-internal sealed record HunyuanEncodedInput(string Prompt, int[] SourceIds, int[] PromptIds)
+internal sealed record HunyuanEncodedInput(string Prompt, int[] SourceIds, int[] PromptIds, int[] TemplateIds)
 {
     internal int SourceTokenCount => SourceIds.Length;
     internal int InputCount => PromptIds.Length;
@@ -131,15 +131,15 @@ internal sealed class HunyuanTokenizer
         CheckUnicodeAndBytes(source, HunyuanProfile.MaximumRawBytes, ct);
         int[] sourceIds = EncodeCore(source, ct);
         // Replace the target before inserting source, so source text containing placeholders is literal.
-        string instruction = _instruction.Replace("{target}", target, StringComparison.Ordinal)
-            .Replace("{source}", source, StringComparison.Ordinal);
-        string rendered = _bos + _user + instruction + _assistant;
+        string instruction = _instruction.Replace("{target}", target, StringComparison.Ordinal);
+        string prefix = _bos + _user + instruction[..instruction.IndexOf("{source}", StringComparison.Ordinal)];
+        string rendered = _bos + _user + instruction.Replace("{source}", source, StringComparison.Ordinal) + _assistant;
         CheckUnicodeAndBytes(rendered, HunyuanProfile.MaximumNormalizedBytes, ct);
         int[] promptIds = EncodeCore(rendered, ct);
         if (promptIds.Length > HunyuanProfile.MaximumPromptTokens)
             throw new EngineException(EngineError.InputLimitExceeded, "The complete formatted Hunyuan prompt exceeds 512 tokens.", "prompt");
         ct.ThrowIfCancellationRequested();
-        return new(rendered, sourceIds, promptIds);
+        return new(rendered, sourceIds, promptIds, EncodeCore(prefix, ct));
     }
 
     private string CheckLanguage(string language)

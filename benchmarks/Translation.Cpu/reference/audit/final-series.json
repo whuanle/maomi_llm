@@ -1,0 +1,452 @@
+[
+  {
+    "pair": "en-zh",
+    "clients": 1,
+    "round": 0,
+    "count": 100,
+    "sha256": {
+      "qingyi.en-zh.dev100.b2.c1.w1.r0.base.json": "74511ce4b16a05e3c2320d6226c2f95be3153922596fc0c0de2ba4126415f207",
+      "qingyi.en-zh.dev100.b2.c1.w1.r0.release.json": "01d3b8df5b94fe3f9399922e7ccdd43b4e995518d247beee65ae2fcfb3f5a8f2",
+      "ct2.dev.en-zh.b2.w1x4.c1.r0.json": "b015374787fe542594bd06464c0f797e36404ed49a3c23b52d25ae372b1f3893"
+    },
+    "independentReport": "formal/dev/ct2.dev.en-zh.b2.w1x4.c1.r0.json",
+    "independentHash": "d9c3e7e156b916526d2b81a7af1758f2169ca6ef818f9659b6c3eef23ff7b761",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 25,
+      "generated": 14
+    }
+  },
+  {
+    "pair": "en-zh",
+    "clients": 1,
+    "round": 1,
+    "count": 100,
+    "sha256": {
+      "qingyi.en-zh.dev100.b2.c1.w1.r1.base.json": "995f6ab9b8789e457a75b05656e5c876838c513fa1ceed8362ce9cb4fb74c2fa",
+      "qingyi.en-zh.dev100.b2.c1.w1.r1.release.json": "55ddcfc2feaa4db0461c1bdc19e791ad663c8b5b04cee56a2034a4b540c070e3",
+      "ct2.dev.en-zh.b2.w1x4.c1.r1.json": "1491a35c5bdd83048f088e10f5a61d27c143e8d62568211d33f81ed39ee65fd9"
+    },
+    "independentReport": "formal/dev/ct2.dev.en-zh.b2.w1x4.c1.r1.json",
+    "independentHash": "14a83e87035cec88ddc192bec5876d6d87e9aa3d7488897efa3b8bbde7d8cdce",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 25,
+      "generated": 14
+    }
+  },
+  {
+    "pair": "en-zh",
+    "clients": 1,
+    "round": 2,
+    "count": 100,
+    "sha256": {
+      "qingyi.en-zh.dev100.b2.c1.w1.r2.base.json": "3855e4a942a22700f312562f6cc2432a692256b822b93f04f3caf15f66d36a48",
+      "qingyi.en-zh.dev100.b2.c1.w1.r2.release.json": "64428083fe45d421f564a0c05cae2013de19baacfd65308bcfb805608e5957eb",
+      "ct2.dev.en-zh.b2.w1x4.c1.r2.json": "9ba1afe6e028cf492ace6ead2256a825e6ffd0b82b63fdfda33739df56f76455"
+    },
+    "independentReport": "formal/dev/ct2.dev.en-zh.b2.w1x4.c1.r2.json",
+    "independentHash": "10fbef94da6b24593e4c63ad831fb11ac2526431f7a1370ce42058a7293875ed",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 25,
+      "generated": 14
+    }
+  },
+  {
+    "pair": "en-zh",
+    "clients": 32,
+    "round": 0,
+    "count": 100,
+    "sha256": {
+      "qingyi.en-zh.dev100.b2.c32.w4.r0.base.json": "4c023714b87970cd21f3c7ad82fea2ca9ccad37bb3ba6bede4d26c6d1a37b65c",
+      "qingyi.en-zh.dev100.b2.c32.w4.r0.release.json": "a7736ba43edbb9fac6b5c6fd2f7b1ba8651e78bf0f63b30533e852c2052f2c0d",
+      "ct2.dev.en-zh.b2.w4x1.c32.r0.json": "3fd160c1517aa61523c7ec5f09e11bd3d6c5b90c60eefb88270dc1dddb109519"
+    },
+    "independentReport": "formal/fifo/ct2.dev.en-zh.b2.w4x1.c32.r0.json",
+    "independentHash": "f161987d47de121ef7d8cfa2a5b55aa2c1f2689f7429f663d727729f85f4b4e7",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 25,
+      "generated": 14
+    }
+  },
+  {
+    "pair": "en-zh",
+    "clients": 32,
+    "round": 1,
+    "count": 100,
+    "sha256": {
+      "qingyi.en-zh.dev100.b2.c32.w4.r1.base.json": "5e791b03d45098df551587161f9915cd2afcbde0e4368c1411ad665de8ac7661",
+      "qingyi.en-zh.dev100.b2.c32.w4.r1.release.json": "b014c5590e3678b08292d857d61531c41062e5c00bbdf4689ab6922aacb6e295",
+      "ct2.dev.en-zh.b2.w4x1.c32.r1.json": "3cf245b1b625307f3ba3e843c146e7feb4a5a5a89aa578d6c4339e3d016a88c5"
+    },
+    "independentReport": "formal/fifo/ct2.dev.en-zh.b2.w4x1.c32.r1.json",
+    "independentHash": "505b299bdc6c37b103cf193a9011991f7647bddfecc527dbc1125cf8a078feab",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 25,
+      "generated": 14
+    }
+  },
+  {
+    "pair": "en-zh",
+    "clients": 32,
+    "round": 2,
+    "count": 100,
+    "sha256": {
+      "qingyi.en-zh.dev100.b2.c32.w4.r2.base.json": "204785c7195afaf7d67fdb9fefc93afac75a6b9884b0bf272d07f79be2db6b22",
+      "qingyi.en-zh.dev100.b2.c32.w4.r2.release.json": "cb5a3c8981ebec8b2649cf8c81c10ddbe809e437c9401afc15257548cac5bbec",
+      "ct2.dev.en-zh.b2.w4x1.c32.r2.json": "a6126f611e6c1b929d4c51ac31c3e09993aeaa3f997fa603a62535b8e5d4f932"
+    },
+    "independentReport": "formal/fifo/ct2.dev.en-zh.b2.w4x1.c32.r2.json",
+    "independentHash": "2b77c94831339ac6f16065dee7c8cea4dbdda5873ec37a31397b3e9e72c1fd2e",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 25,
+      "generated": 14
+    }
+  },
+  {
+    "pair": "en-zh",
+    "clients": 8,
+    "round": 0,
+    "count": 100,
+    "sha256": {
+      "qingyi.en-zh.dev100.b2.c8.w4.r0.base.json": "ad15269cf72b549c8781082524d5174a5b0b0ffc7804048695166f2b1365083c",
+      "qingyi.en-zh.dev100.b2.c8.w4.r0.release.json": "8efc397c7addb9635a44c1c367e2b505449b87701f96d0be204304d9f2c07645",
+      "ct2.dev.en-zh.b2.w4x1.c8.r0.json": "94e751720a591efa5db8b9bc95aa05ab7c8af5c3715337226adcf5735bad7f0e"
+    },
+    "independentReport": "formal/fifo/ct2.dev.en-zh.b2.w4x1.c8.r0.json",
+    "independentHash": "bfda6163b667fb1e4ccb401003fb7b5156be47c25cf5bf675920681950c2abbf",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 25,
+      "generated": 14
+    }
+  },
+  {
+    "pair": "en-zh",
+    "clients": 8,
+    "round": 1,
+    "count": 100,
+    "sha256": {
+      "qingyi.en-zh.dev100.b2.c8.w4.r1.base.json": "b95c8a3f01163aef65afab5b2a9f6ebbcc4cbd052a71e84f7d4687e7eebc1c2b",
+      "qingyi.en-zh.dev100.b2.c8.w4.r1.release.json": "b3d9ecfe1d41a8fc3dcfda3d744e25061a4fef3da2c189e2bebad8977ff8b989",
+      "ct2.dev.en-zh.b2.w4x1.c8.r1.json": "ba6662b4da6512ec4bdff75e3d4dcfd7c14c5ece03ea67ccffb20d11f57e26c8"
+    },
+    "independentReport": "formal/fifo/ct2.dev.en-zh.b2.w4x1.c8.r1.json",
+    "independentHash": "a8471b76802035146cfb1019a70beca0f411187372a6aca6690fef1b05f26393",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 25,
+      "generated": 14
+    }
+  },
+  {
+    "pair": "en-zh",
+    "clients": 8,
+    "round": 2,
+    "count": 100,
+    "sha256": {
+      "qingyi.en-zh.dev100.b2.c8.w4.r2.base.json": "a8a757f838e460deb22cfaa2c2d243c65b1927fc554dbf973396639540f91b01",
+      "qingyi.en-zh.dev100.b2.c8.w4.r2.release.json": "76972edf4566d59ae15f474821a49127e4b22e6b0f10d18605f4ddd19a650eda",
+      "ct2.dev.en-zh.b2.w4x1.c8.r2.json": "2bbef3986a9c35dcca15965f614dce9552def1c3a789f04de8cfd8efe9cea660"
+    },
+    "independentReport": "formal/fifo/ct2.dev.en-zh.b2.w4x1.c8.r2.json",
+    "independentHash": "0371940ca2f3f1f9fca1f47acf951f6028144861f89d3862f10c72ba023eb45e",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 25,
+      "generated": 14
+    }
+  },
+  {
+    "pair": "zh-en",
+    "clients": 1,
+    "round": 0,
+    "count": 100,
+    "sha256": {
+      "qingyi.zh-en.dev100.b2.c1.w1.r0.base.json": "618cbc780dfad5ba013dc203869818081c7dd2c231a203b9f375591025e27341",
+      "qingyi.zh-en.dev100.b2.c1.w1.r0.release.json": "15cc0a0f9984cbc7111e6a8166c0e0691473aa29b2b856d0de859481a771d0b8",
+      "ct2.dev.zh-en.b2.w1x4.c1.r0.json": "f89630df7f3fcb93fdc547fa37a5610a8b73ab74ecefad2ae3b20426842288ac"
+    },
+    "independentReport": "formal/dev/ct2.dev.zh-en.b2.w1x4.c1.r0.json",
+    "independentHash": "186828f345c156c4cbdad25a4e26b2bbb18279741f368f350f5d8cc2a5889158",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 19,
+      "generated": 13
+    }
+  },
+  {
+    "pair": "zh-en",
+    "clients": 1,
+    "round": 1,
+    "count": 100,
+    "sha256": {
+      "qingyi.zh-en.dev100.b2.c1.w1.r1.base.json": "4880c785c9294f16d1bf3e60fef2cdbe38343af3df5984b14935f28ef393d0d4",
+      "qingyi.zh-en.dev100.b2.c1.w1.r1.release.json": "599e8a75f65661b4a36b1268a738792a316b1da87a4f789eb767213f462ab3fd",
+      "ct2.dev.zh-en.b2.w1x4.c1.r1.json": "736589c96ddb32f1b10d50804db9556803a60463d3b04515f98af9a53d6d479c"
+    },
+    "independentReport": "formal/dev/ct2.dev.zh-en.b2.w1x4.c1.r1.json",
+    "independentHash": "41700ba3ea680050fb6b921c7aa23bde2f30d8deaa479550dd5de9f0c165cea1",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 19,
+      "generated": 13
+    }
+  },
+  {
+    "pair": "zh-en",
+    "clients": 1,
+    "round": 2,
+    "count": 100,
+    "sha256": {
+      "qingyi.zh-en.dev100.b2.c1.w1.r2.base.json": "a71395ad9eba1070fa37a3c3906481d79f44e30fc0e8fedc31f7e77db89c0724",
+      "qingyi.zh-en.dev100.b2.c1.w1.r2.release.json": "dc60761d055b423c89a1b69fff48dd3c749fb4445621d98db4bc98eb1a61645e",
+      "ct2.dev.zh-en.b2.w1x4.c1.r2.json": "776b9085fdafaaa98937549d31e7078eee8ba8983846b5297bba41bb361d18d6"
+    },
+    "independentReport": "formal/dev/ct2.dev.zh-en.b2.w1x4.c1.r2.json",
+    "independentHash": "86236cfbf45d0fa166c2a40b56490100f488394acf201be82a9517ff1414c59b",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 19,
+      "generated": 13
+    }
+  },
+  {
+    "pair": "zh-en",
+    "clients": 32,
+    "round": 0,
+    "count": 100,
+    "sha256": {
+      "qingyi.zh-en.dev100.b2.c32.w4.r0.base.json": "5956cc942a100b72b1f56818f11e92e04c91897957844d48e1b63f050d9e8a96",
+      "qingyi.zh-en.dev100.b2.c32.w4.r0.release.json": "a12a296345fdc505c4d50702be68a192e9fd660c7b9bda5243a06a2d627d0800",
+      "ct2.dev.zh-en.b2.w4x1.c32.r0.json": "39ea0a005328b56c3f59b50c4cb4bf0ce23ed3b370d5d766f57d8b88110b8d9d"
+    },
+    "independentReport": "formal/fifo/ct2.dev.zh-en.b2.w4x1.c32.r0.json",
+    "independentHash": "cf0a2849768e22437bc3d39fd3ec7f0e8c1f12931ca8c420d5edd78ea80571d9",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 19,
+      "generated": 13
+    }
+  },
+  {
+    "pair": "zh-en",
+    "clients": 32,
+    "round": 1,
+    "count": 100,
+    "sha256": {
+      "qingyi.zh-en.dev100.b2.c32.w4.r1.base.json": "09a9f146bd7eb6aea5f25c112a76401a2fe26810a5f54052f68d990176436012",
+      "qingyi.zh-en.dev100.b2.c32.w4.r1.release.json": "5fcaef884697b1ba9263d438b06a3c58074b49c104697b9b54de60f8b344f3b1",
+      "ct2.dev.zh-en.b2.w4x1.c32.r1.json": "5b170d1afbaf59cae7755e55245cb40b86d0cf1698c50ef9d627f8ca8018f7e1"
+    },
+    "independentReport": "formal/fifo/ct2.dev.zh-en.b2.w4x1.c32.r1.json",
+    "independentHash": "9fa450a1aecf5a9a71833628c0ceed8ee7e91ded91569ad739885c3ecff5cfc3",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 19,
+      "generated": 13
+    }
+  },
+  {
+    "pair": "zh-en",
+    "clients": 32,
+    "round": 2,
+    "count": 100,
+    "sha256": {
+      "qingyi.zh-en.dev100.b2.c32.w4.r2.base.json": "cf5da0bafc3166efc8aac4f4ac039a20608dc5ebc2a16cd0b262acd249ab8180",
+      "qingyi.zh-en.dev100.b2.c32.w4.r2.release.json": "483d4a1d51df0717a9e14f04c9d56279468c657171eb4b2bc7e1bde54e4cd64d",
+      "ct2.dev.zh-en.b2.w4x1.c32.r2.json": "4fa51be03e2ca96140f39eaca1b7fbaad8f3f23926136c677b35697bc1e8cc0a"
+    },
+    "independentReport": "formal/fifo/ct2.dev.zh-en.b2.w4x1.c32.r2.json",
+    "independentHash": "e27e281721a2d6511708ffbfb426177f41ef4cca0c53992726a83f0046e6f20a",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 19,
+      "generated": 13
+    }
+  },
+  {
+    "pair": "zh-en",
+    "clients": 8,
+    "round": 0,
+    "count": 100,
+    "sha256": {
+      "qingyi.zh-en.dev100.b2.c8.w4.r0.base.json": "94f160f88f551ade4a536c177b5807d7049f672e125aed68b915443427ce5fc5",
+      "qingyi.zh-en.dev100.b2.c8.w4.r0.release.json": "1d54a353ef5e8154aa2f2da31bc2bd26e172f6ba14dcb8f083d2e256200c4cdb",
+      "ct2.dev.zh-en.b2.w4x1.c8.r0.json": "37cd89ba820e989f97731987d54663d29ddb1dc150f98dec45b6e627b65da088"
+    },
+    "independentReport": "formal/fifo/ct2.dev.zh-en.b2.w4x1.c8.r0.json",
+    "independentHash": "231dcc35cd5b51797b5ef2fbcf216ad897b660bd2c77e18902d578bdffec4ef3",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 19,
+      "generated": 13
+    }
+  },
+  {
+    "pair": "zh-en",
+    "clients": 8,
+    "round": 1,
+    "count": 100,
+    "sha256": {
+      "qingyi.zh-en.dev100.b2.c8.w4.r1.base.json": "25ebee41e7867cae41b04c55c6eba12be9c3540970ea939947e3f51b5fc1e59b",
+      "qingyi.zh-en.dev100.b2.c8.w4.r1.release.json": "ee3faffb7d049eaf0b743731cfab01ed2f583e004c034671df259d352c9da896",
+      "ct2.dev.zh-en.b2.w4x1.c8.r1.json": "093890256050452230bed845f7033239647ae29c4b762422e3d0ea6fe3900ba7"
+    },
+    "independentReport": "formal/fifo/ct2.dev.zh-en.b2.w4x1.c8.r1.json",
+    "independentHash": "1fbb02e4eed0bf8611757964070f4cdc7c16b0fe62497b9b521c0ed47754b115",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 19,
+      "generated": 13
+    }
+  },
+  {
+    "pair": "zh-en",
+    "clients": 8,
+    "round": 2,
+    "count": 100,
+    "sha256": {
+      "qingyi.zh-en.dev100.b2.c8.w4.r2.base.json": "eaa59559602066096b8e98b7a8b366711b21a5dacb1ad77f7879dae3ffd5ffff",
+      "qingyi.zh-en.dev100.b2.c8.w4.r2.release.json": "ce24ff073e3f48559bd7a93a99c76dece1782270561c7985cc0a22a3ea7117a3",
+      "ct2.dev.zh-en.b2.w4x1.c8.r2.json": "2da828b4920286925fc656d24b423b002358fccd568feb248be9e12d6fc9ed55"
+    },
+    "independentReport": "formal/fifo/ct2.dev.zh-en.b2.w4x1.c8.r2.json",
+    "independentHash": "7469ae9b3b507eac7983166cdb1138507d983fe97617e260ad93c2d563ed562b",
+    "referenceMatchingRows": 100,
+    "nativeMatchingRows": 100,
+    "nativeDifferences": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100
+    },
+    "nativeVsReference": {
+      "unavailable_ids": 100,
+      "unavailable_sourceIds": 100,
+      "text": 19,
+      "generated": 13
+    }
+  }
+]

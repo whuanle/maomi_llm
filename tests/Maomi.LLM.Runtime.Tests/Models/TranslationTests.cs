@@ -11,6 +11,8 @@ internal static class TranslationTests
         new("unsupported-precision-and-incomplete-marian-rejected", InvalidProfile),
         new("bf16-translation-projection-parity-and-guards", Bf16TranslationTests.Project),
         new("indextranslate-state-products-and-strides", Bf16TranslationTests.State),
+        new("marian-parallel-projection-stride-tail-and-cancellation", MarianParallelTests.Run),
+        new("marian-batched-vocabulary-isolation-replay-ties-and-padding", MarianParallelTests.Vocabulary),
         new("mapped-projections-exact-rows-formats-and-reductions", MappedLinearTests.Parity),
         new("mapped-projections-all-finite-half-values", MappedLinearTests.HalfValues),
         new("mapped-projections-cancellation-guards-and-no-heap", MappedLinearTests.Guards)
@@ -22,6 +24,7 @@ internal static class TranslationTests
         {
             long bytes = loader.Budget.ReservedBytes;
             AssertEx.Equal(0, new MarianTranslationSessionOptions().RetainedKvBlocks);
+            AssertEx.Throws<ArgumentOutOfRangeException>(() => model.CreateMarianTranslationSession(new() { MaxProjectionThreads = 0 }));
             AssertEx.Throws<ArgumentOutOfRangeException>(() => model.CreateMarianTranslationSession(new() { RetainedKvBlocks = -1 }));
             foreach (int max in new[] { 0, 161 }) AssertEx.Throws<ArgumentOutOfRangeException>(() => model.CreateMarianTranslationSession(new() { MaxNewTokens = max }));
             AssertEx.ThrowsWithCode<EngineException, EngineError>(() => model.CreateMarianTranslationSession(), e => e.Code, EngineError.UnsupportedProfile);
