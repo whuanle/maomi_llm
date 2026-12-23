@@ -1,0 +1,2 @@
+name,mode,clients,threads,round,requests,success,rejected,expired,timeout,wallSec,rate,checkedBoxes,checkedLines,meanCores,cpuMs,peakMiB,endMiB,allocated,readySec,firstMs,ms50,ms95,ms99,queueMs50,queueMs95,queueMs99
+adaptive-long,detect,8,4,0,12000,12000,0,0,0,111.4834158999729,107.6393282635585,354360,0,3.9526618954282253,36.721354166666664,662.12890625,553.296875,,0.6239188999752514,141.90200000302866,70.99915001890622,107.2967000072822,125.95989997498691,4.6685,33.734,41.592

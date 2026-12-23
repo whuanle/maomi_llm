@@ -1,17 +1,17 @@
-using StbImageSharp;
+using Maomi.LLM.Image;
 
 namespace Maomi.LLM.Runtime.Models.Ocr;
 
 /// <summary>Decoded RGB pixels. Crops share storage and can be recognized independently.</summary>
-public sealed class OcrImage
+public sealed partial class OcrImage
 {
-    private readonly byte[] _pixels;
+    private readonly ReadOnlyMemory<byte> _pixels;
     private readonly int _offset;
     private readonly int _stride;
     public int Width { get; }
     public int Height { get; }
 
-    private OcrImage(byte[] pixels, int width, int height, int offset, int stride)
+    private OcrImage(ReadOnlyMemory<byte> pixels, int width, int height, int offset, int stride)
     {
         _pixels = pixels;
         Width = width;
@@ -31,43 +31,45 @@ public sealed class OcrImage
     public static OcrImage Load(byte[] encodedImage, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(encodedImage);
-        using var stream = new MemoryStream(encodedImage, writable: false);
-        return Decode(stream, cancellationToken);
+        return LoadEncoded(encodedImage, cancellationToken);
     }
 
-    /// <summary>Reads from the current position and leaves the stream open, including non-seekable uploads.</summary>
+    /// <summary>Decode just the supplied bytes. The RGB result owns its pixels.</summary>
+    public static OcrImage LoadEncoded(ReadOnlySpan<byte> encodedImage, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ImageBuffer image = SkiaImageDecoder.Decode(encodedImage,
+            Maomi.LLM.Image.ImagePixelFormat.Rgb24,
+            CreateDecodeOptions(), cancellationToken);
+        return new(image.Pixels, image.Width, image.Height, 0, image.StrideBytes);
+    }
+
     public static OcrImage Load(Stream stream, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
-        if (stream.CanSeek && stream.Position == 0) return Decode(stream, cancellationToken);
-        using var copy = new MemoryStream();
-        byte[] buffer = new byte[81920];
-        int count;
-        while ((count = stream.Read(buffer)) > 0)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (copy.Length + count > 32 * 1024 * 1024)
-                throw new InvalidDataException("Buffered image stream exceeds 32 MiB.");
-            copy.Write(buffer, 0, count);
-        }
-        copy.Position = 0;
-        return Decode(copy, cancellationToken);
+        ImageBuffer image = SkiaImageDecoder.Decode(stream,
+            Maomi.LLM.Image.ImagePixelFormat.Rgb24,
+            CreateDecodeOptions(), cancellationToken);
+        return new(image.Pixels, image.Width, image.Height, 0, image.StrideBytes);
     }
 
     private static OcrImage Decode(Stream stream, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var info = ImageInfo.FromStream(stream) ?? throw new InvalidDataException("Invalid or unsupported image.");
-        if (info.Width is <= 0 or > 4096 || info.Height is <= 0 or > 4096 ||
-            (long)info.Width * info.Height * 3 > 16 * 1024 * 1024)
-            throw new InvalidDataException("Image exceeds OCR limits. Crop the image to one text line.");
-        token.ThrowIfCancellationRequested();
-        stream.Position = 0;
-        var image = ImageResult.FromStream(stream, ColorComponents.RedGreenBlue);
-        token.ThrowIfCancellationRequested();
-        return new(image.Data, image.Width, image.Height, 0, checked(image.Width * 3));
+        ImageBuffer image = SkiaImageDecoder.Decode(stream,
+            Maomi.LLM.Image.ImagePixelFormat.Rgb24,
+            CreateDecodeOptions(), token);
+        return new(image.Pixels, image.Width, image.Height, 0, image.StrideBytes);
     }
+
+    private static ImageDecodeOptions CreateDecodeOptions() => new()
+    {
+        MaximumEncodedBytes = 32 * 1024 * 1024,
+        MaximumWidth = 4096,
+        MaximumHeight = 4096,
+        MaximumDecodedBytes = 16L * 1024 * 1024,
+    };
 
     /// <summary>Returns a rectangle relative to the upper-left corner of this image.</summary>
     public OcrImage Crop(int x, int y, int width, int height)
@@ -97,10 +99,12 @@ public sealed class OcrImage
                 180 => (Height - 1 - y) * width + Width - 1 - x,
                 _ => (Width - 1 - x) * width + y
             };
-            _pixels.AsSpan(_offset + y * _stride + x * 3, 3).CopyTo(pixels.AsSpan(index * 3));
+            _pixels.Span.Slice(_offset + y * _stride + x * 3, 3)
+                .CopyTo(pixels.AsSpan(index * 3));
         }
         return new(pixels, width, height, 0, width * 3);
     }
 
-    public ImageView AsView() => new(_pixels.AsSpan(_offset), Width, Height, _stride, ImagePixelFormat.Rgb24);
+    public ImageView AsView() => new(_pixels.Span[_offset..], Width, Height, _stride,
+        Models.Ocr.ImagePixelFormat.Rgb24);
 }

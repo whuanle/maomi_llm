@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels.Scalar;
+using Maomi.LLM.Runtime.Kernels.X86;
 using Maomi.LLM.Runtime.Memory;
 using Maomi.LLM.Runtime.Inference;
 
@@ -46,9 +47,25 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
             var node = g.Nodes[i];
             ct.ThrowIfCancellationRequested();
             if (region is not null && i <= region.End &&
-                region.Execute(i, g, this, arena, trace is not null, ct, out int skip))
+                region.Execute(i, g, this, arena, trace is not null, ct, out int skip, length))
             {
                 i += skip;
+            }
+            else if (node.Op == FixedOp.Conv && trace is null && region is null &&
+                cpu.Mode == CpuKernelMode.Avx2 && cpu.UsesFma && !cpu.AllowFp32Accumulation &&
+                i + ClippedSwish.Length < length &&
+                (DepthwiseSwish.Matches(g, i) || MatchesPointwiseSwish(i, arena.Length)))
+            {
+                Bind(new() { Owner = this, Arena = arena, Node = node, Ct = ct, Context = context, SwishIndex = i + 1 });
+                i += ClippedSwish.Length;
+                continue;
+            }
+            else if (node.Activation is { } activation && trace is null &&
+                cpu.Mode == CpuKernelMode.Avx2 && i + ClippedSwish.Length <= length)
+            {
+                i += ClippedSwish.Length - 1;
+                activation.Run(Buffer(arena, node.Inputs[0]), Buffer(arena, g.Nodes[i].Output), ct);
+                continue;
             }
             else if (trace is null && g.FuseHardSwish[i] && i + 1 < length)
             {
@@ -72,6 +89,17 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
         }
         ct.ThrowIfCancellationRequested();
     }
+    private bool MatchesPointwiseSwish(int i, int arenaLength)
+    {
+        var n = graph.Nodes[i];
+        var next = graph.Nodes[i + 1];
+        // PreparePointwise has checked the geometry and scratch lifetimes.
+        // The compact convolution and expanded activation must occupy distinct slots.
+        return n.PointwiseScratchOffset >= 0 && n.PointwiseScratchOffset < arenaLength &&
+            next.Activation is not null && next.Inputs[0] == n.Output && graph.Graph.Consumers[n.Output] == 1 &&
+            graph.Offsets[n.Output] != graph.Offsets[graph.Nodes[i + ClippedSwish.Length].Output];
+    }
+
     private void Bind(Binding state)
     {
         var g = graph;
@@ -91,7 +119,7 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
         internal FixedNode Node;
         internal CancellationToken Ct;
         internal InferenceContext Context;
-        internal int Next;
+        internal int Next, SwishIndex;
         internal ReadOnlySpan<float> A, B, C, D, E;
         internal void Set(ReadOnlySpan<float> value) { switch (Next++) { case 0: A = value; break; case 1: B = value; break; case 2: C = value; break; case 3: D = value; break; case 4: E = value; break; default: throw new InvalidOperationException("Fixed operand cap."); } }
         internal readonly ReadOnlySpan<float> Get(int index) => index switch { 0 => A, 1 => B, 2 => C, 3 => D, 4 => E, _ => throw new ArgumentOutOfRangeException(nameof(index)) };
@@ -104,6 +132,34 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
         switch (n.Op)
         {
             case FixedOp.Conv:
+                if (n.Convolution != null)
+                {
+                    n.Convolution(s.A, s.B, s.C, y, ct);
+                    break;
+                }
+                if (s.SwishIndex != 0)
+                {
+                    int result = g.Nodes[s.SwishIndex + ClippedSwish.Length - 1].Output;
+                    var destination = Buffer(s.Arena, result);
+                    var swish = g.Nodes[s.SwishIndex].Activation!;
+                    if (n.PointwiseScratchOffset < 0)
+                    {
+                        DepthwiseSwish.Run(s.A, s.B, s.C, destination, sa[2], n.Strides[0], swish, ct);
+                        break;
+                    }
+                    if (!Avx2Convolution.TryPackedPointwiseCompact(s.A, s.B, s.C, y, sa[2] * sa[3],
+                        s.Arena[n.PointwiseScratchOffset..], cpu.AllowAvx512, ct, sa[3], out int start, out int skip))
+                        cpu.Conv2D(s.A, sa, s.B, v[n.Inputs[1]].Shape, s.C, y, sy, n.Strides, n.Pads, n.Dilations, n.Groups, ct);
+                    // All input and scratch reads are complete. The activation can now
+                    // reuse their arena space even if it aliases the convolution input.
+                    if (skip == 0) swish.Run(y, destination, ct);
+                    else swish.RunExpanded(y, destination, sa[3], start, skip, ct);
+                    break;
+                }
+                if (n.PointwiseScratchOffset >= 0 && n.PointwiseScratchOffset < s.Arena.Length &&
+                    cpu.Mode == CpuKernelMode.Avx2 && cpu.UsesFma && !cpu.AllowFp32Accumulation &&
+                    Avx2Convolution.TryPackedPointwise(s.A, s.B, s.C, y, sa[2] * sa[3],
+                        s.Arena[n.PointwiseScratchOffset..], cpu.AllowAvx512, ct, sa[3])) break;
                 cpu.Conv2D(s.A, sa, s.B, v[n.Inputs[1]].Shape, s.C, y, sy, n.Strides, n.Pads, n.Dilations, n.Groups, ct); break;
             case FixedOp.ConvTranspose:
                 NchwKernels.ConvTranspose2(s.A, sa, s.B, v[n.Inputs[1]].Shape, s.C, y, sy, ct); break;
@@ -112,7 +168,8 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
                 cpu.Binary(s.A, sa, s.B, v[n.Inputs[1]].Shape, y, sy, op, ct); break;
             case FixedOp.Clip:
                 if (s.B.Length != 1 || s.C.Length != 1) throw new InvalidDataException("Frozen Clip scalar bounds.");
-                TensorTransformKernels.Unary(s.A, y, TensorUnaryOperation.Clip, s.B[0], s.C[0], ct); break;
+                TensorTransformKernels.UnaryCore(s.A, y, TensorUnaryOperation.Clip, s.B[0], s.C[0],
+                    cpu.Mode == CpuKernelMode.Avx2, ct); break;
             case FixedOp.HardSigmoid: TensorTransformKernels.Unary(s.A, y, TensorUnaryOperation.HardSigmoid, n.Alpha, n.Beta, ct); break;
             case FixedOp.Relu: TensorTransformKernels.Unary(s.A, y, TensorUnaryOperation.Relu, ct: ct); break;
             case FixedOp.Sqrt: TensorTransformKernels.Unary(s.A, y, TensorUnaryOperation.Sqrt, ct: ct); break;

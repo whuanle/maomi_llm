@@ -1,0 +1,201 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
+
+namespace Maomi.LLM.Runtime.Models.Ocr.PpOcrV6.Tiny.Det.Fp32;
+
+// Node 234 only. Nearest-neighbor pyramid planes are concatenated in
+// 8x, 4x, 2x, 1x order. Each scale contributes 16 channels to a 3x3 Conv.
+internal sealed class Sliding
+{
+    private const int Side = 160, Plane = Side * Side, Row = 32 * 64;
+    private readonly float[] _weights;
+
+    internal Sliding(ReadOnlySpan<float> weights, ReadOnlySpan<float> bias) =>
+        _weights = Tile24.Pack(weights, bias, 576, 16);
+
+    [SkipLocalsInit]
+    internal unsafe void Run(ReadOnlySpan<float> x, Span<float> y, int start, int end, CancellationToken ct)
+    {
+        if (x.Length != 64 * Plane || y.Length != 16 * Plane || start < 0 || start >= end || end > Side)
+            throw new ArgumentException("Invalid detector head.");
+        float* rows = stackalloc float[3 * Row];
+        // 24 KiB for the three input rows plus 3 KiB for the two partial sums.
+        // Each worker initializes its own halo and prefixes at the stripe boundary.
+        float* first = stackalloc float[16 * 24];
+        float* second = stackalloc float[16 * 24];
+        fixed (float* src = x, dst = y, weights = _weights)
+        {
+            for (int col = 0; col < Side; col += 24)
+            {
+                int left = Math.Min(col, Side - 24);
+                float* a = rows;
+                float* b = a + Row;
+                float* c = b + Row;
+                Pack(a, src, start - 1, left);
+                Pack(b, src, start, left);
+                for (int r = start; r < end; r++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    Pack(c, src, r + 1, left);
+                    // For 8x nearest expansion, rows 1..6 have identical vertical
+                    // neighborhoods. For 4x, only rows 1 and 2 do. Resume the original
+                    // bias-first FMA chain without regrouping or applying ReLU early.
+                    if (r == start || (r & 7) is not (>= 2 and <= 6))
+                        Project(a, b, c, weights, null, first, 0, 16);
+                    if (r == start || (r & 3) != 2)
+                        Project(a, b, c, weights, first, second, 16, 32);
+                    Project(a, b, c, weights, second, dst + r * Side + left, 32, 64);
+                    float* t = a; a = b; b = c; c = t;
+                }
+            }
+        }
+    }
+
+    private static unsafe void Pack(float* dst, float* src, int row, int left)
+    {
+        // Slots 3 and 28 are the horizontal halo. Every tap uses only slots 3..28.
+        if ((uint)row >= Side) { new Span<float>(dst, Row).Clear(); return; }
+        for (int i = 0; i < 64; i++, dst += 32)
+        {
+            float* p = src + i * Plane + row * Side + left;
+            dst[3] = left == 0 ? 0 : p[-1];
+            Avx.Store(dst + 4, Avx.LoadVector256(p));
+            Avx.Store(dst + 12, Avx.LoadVector256(p + 8));
+            Avx.Store(dst + 20, Avx.LoadVector256(p + 16));
+            dst[28] = left == Side - 24 ? 0 : p[24];
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static unsafe void Project(float* top, float* mid, float* low, float* weights,
+        float* previous, float* dst, int start, int end)
+    {
+        // 12 accumulators, three pixel vectors and one broadcast fit in 16 YMM registers.
+        // Channels are traversed in the original order, starting with the bias.
+        int stride = end == 64 ? Plane : 24;
+        for (int o = 0; o < 16; o += 4)
+        {
+            float* w = weights + o * (1 + 64 * 9);
+            Vector256<float> a0, a1, a2, a3, b0, b1, b2, b3, c0, c1, c2, c3;
+            if (previous == null)
+            {
+                a0 = b0 = c0 = Avx.BroadcastScalarToVector256(w);
+                a1 = b1 = c1 = Avx.BroadcastScalarToVector256(w + 1);
+                a2 = b2 = c2 = Avx.BroadcastScalarToVector256(w + 2);
+                a3 = b3 = c3 = Avx.BroadcastScalarToVector256(w + 3);
+            }
+            else
+            {
+                float* q = previous + o * 24;
+                a0 = Avx.LoadVector256(q);
+                b0 = Avx.LoadVector256(q + 8);
+                c0 = Avx.LoadVector256(q + 16);
+                a1 = Avx.LoadVector256(q + 24);
+                b1 = Avx.LoadVector256(q + 32);
+                c1 = Avx.LoadVector256(q + 40);
+                a2 = Avx.LoadVector256(q + 48);
+                b2 = Avx.LoadVector256(q + 56);
+                c2 = Avx.LoadVector256(q + 64);
+                a3 = Avx.LoadVector256(q + 72);
+                b3 = Avx.LoadVector256(q + 80);
+                c3 = Avx.LoadVector256(q + 88);
+            }
+            w += 4 + start * 36;
+            for (int offset = start * 32; offset < end * 32; offset += 32)
+            {
+                for (int ky = 0; ky < 3; ky++, w += 12)
+                {
+                    float* p = (ky == 0 ? top : ky == 1 ? mid : low) + offset + 3;
+                    {
+                        var a = Avx.LoadVector256(p);
+                        var b = Avx.LoadVector256(p + 8);
+                        var c = Avx.LoadVector256(p + 16);
+                        var weight = Avx.BroadcastScalarToVector256(w);
+                        a0 = Fma.MultiplyAdd(a, weight, a0);
+                        b0 = Fma.MultiplyAdd(b, weight, b0);
+                        c0 = Fma.MultiplyAdd(c, weight, c0);
+                        weight = Avx.BroadcastScalarToVector256(w + 1);
+                        a1 = Fma.MultiplyAdd(a, weight, a1);
+                        b1 = Fma.MultiplyAdd(b, weight, b1);
+                        c1 = Fma.MultiplyAdd(c, weight, c1);
+                        weight = Avx.BroadcastScalarToVector256(w + 2);
+                        a2 = Fma.MultiplyAdd(a, weight, a2);
+                        b2 = Fma.MultiplyAdd(b, weight, b2);
+                        c2 = Fma.MultiplyAdd(c, weight, c2);
+                        weight = Avx.BroadcastScalarToVector256(w + 3);
+                        a3 = Fma.MultiplyAdd(a, weight, a3);
+                        b3 = Fma.MultiplyAdd(b, weight, b3);
+                        c3 = Fma.MultiplyAdd(c, weight, c3);
+                    }
+                    {
+                        var a = Avx.LoadVector256(p + 1);
+                        var b = Avx.LoadVector256(p + 9);
+                        var c = Avx.LoadVector256(p + 17);
+                        var weight = Avx.BroadcastScalarToVector256(w + 4);
+                        a0 = Fma.MultiplyAdd(a, weight, a0);
+                        b0 = Fma.MultiplyAdd(b, weight, b0);
+                        c0 = Fma.MultiplyAdd(c, weight, c0);
+                        weight = Avx.BroadcastScalarToVector256(w + 5);
+                        a1 = Fma.MultiplyAdd(a, weight, a1);
+                        b1 = Fma.MultiplyAdd(b, weight, b1);
+                        c1 = Fma.MultiplyAdd(c, weight, c1);
+                        weight = Avx.BroadcastScalarToVector256(w + 6);
+                        a2 = Fma.MultiplyAdd(a, weight, a2);
+                        b2 = Fma.MultiplyAdd(b, weight, b2);
+                        c2 = Fma.MultiplyAdd(c, weight, c2);
+                        weight = Avx.BroadcastScalarToVector256(w + 7);
+                        a3 = Fma.MultiplyAdd(a, weight, a3);
+                        b3 = Fma.MultiplyAdd(b, weight, b3);
+                        c3 = Fma.MultiplyAdd(c, weight, c3);
+                    }
+                    {
+                        var a = Avx.LoadVector256(p + 2);
+                        var b = Avx.LoadVector256(p + 10);
+                        var c = Avx.LoadVector256(p + 18);
+                        var weight = Avx.BroadcastScalarToVector256(w + 8);
+                        a0 = Fma.MultiplyAdd(a, weight, a0);
+                        b0 = Fma.MultiplyAdd(b, weight, b0);
+                        c0 = Fma.MultiplyAdd(c, weight, c0);
+                        weight = Avx.BroadcastScalarToVector256(w + 9);
+                        a1 = Fma.MultiplyAdd(a, weight, a1);
+                        b1 = Fma.MultiplyAdd(b, weight, b1);
+                        c1 = Fma.MultiplyAdd(c, weight, c1);
+                        weight = Avx.BroadcastScalarToVector256(w + 10);
+                        a2 = Fma.MultiplyAdd(a, weight, a2);
+                        b2 = Fma.MultiplyAdd(b, weight, b2);
+                        c2 = Fma.MultiplyAdd(c, weight, c2);
+                        weight = Avx.BroadcastScalarToVector256(w + 11);
+                        a3 = Fma.MultiplyAdd(a, weight, a3);
+                        b3 = Fma.MultiplyAdd(b, weight, b3);
+                        c3 = Fma.MultiplyAdd(c, weight, c3);
+                    }
+                }
+            }
+            if (end == 64)
+            {
+                a0 = Positive(a0); b0 = Positive(b0); c0 = Positive(c0);
+                a1 = Positive(a1); b1 = Positive(b1); c1 = Positive(c1);
+                a2 = Positive(a2); b2 = Positive(b2); c2 = Positive(c2);
+                a3 = Positive(a3); b3 = Positive(b3); c3 = Positive(c3);
+            }
+            float* row = dst + o * stride;
+            Store(row, a0, b0, c0);
+            Store(row + stride, a1, b1, c1);
+            Store(row + stride * 2, a2, b2, c2);
+            Store(row + stride * 3, a3, b3, c3);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe void Store(float* row, Vector256<float> a, Vector256<float> b, Vector256<float> c)
+    {
+        Avx.Store(row, a);
+        Avx.Store(row + 8, b);
+        Avx.Store(row + 16, c);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<float> Positive(Vector256<float> value) =>
+        Vector256.ConditionalSelect(Vector256.LessThanOrEqual(value, Vector256<float>.Zero), Vector256<float>.Zero, value);
+}

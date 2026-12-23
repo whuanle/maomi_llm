@@ -1,3 +1,4 @@
+using System.Buffers;
 using SkiaSharp;
 
 namespace Maomi.LLM.Image;
@@ -5,41 +6,62 @@ namespace Maomi.LLM.Image;
 internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
 {
     internal const string Name = "SkiaSharp";
+    private const int MaximumPooledRgbaBytes = 16 * 1024 * 1024;
+    private static readonly ArrayPool<byte> RgbaPool =
+        ArrayPool<byte>.Create(MaximumPooledRgbaBytes, 4);
 
     public ImageBuffer Decode(ReadOnlySpan<byte> encodedImage,
         ImagePixelFormat destinationFormat, ImageDecodeOptions options,
         CancellationToken cancellationToken)
     {
+        var result = DecodePixels(encodedImage, default, destinationFormat, options, cancellationToken);
+        return ImageBuffer.Create(result.Owned!, result.Width, result.Height, destinationFormat);
+    }
+
+    // Only the owning Decode entry point passes an empty destination.
+    internal static unsafe (int Width, int Height, byte[]? Owned) DecodePixels(
+        ReadOnlySpan<byte> encodedImage, Span<byte> destination,
+        ImagePixelFormat destinationFormat, ImageDecodeOptions options,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            using SKData data = SKData.CreateCopy(encodedImage);
-            using SKCodec? codec = SKCodec.Create(data);
-            return Decode(codec, destinationFormat, options, cancellationToken);
+            fixed (byte* encoded = encodedImage)
+            {
+                using SKData data = SKData.Create((IntPtr)encoded, encodedImage.Length);
+                using SKCodec? codec = SKCodec.Create(data);
+                return Decode(codec, destination, destinationFormat, options, cancellationToken);
+            }
         }
-        catch (Exception error) when (IsDecodeError(error))
+        catch (Exception error) when (IsDecodeError(error) &&
+            error is not ArgumentException { ParamName: nameof(destination) })
         {
             throw InvalidImage(error);
         }
     }
 
-    private static ImageBuffer Decode(SKCodec? codec, ImagePixelFormat destinationFormat,
+    private static (int Width, int Height, byte[]? Owned) Decode(SKCodec? codec,
+        Span<byte> destination, ImagePixelFormat destinationFormat,
         ImageDecodeOptions options, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (codec is null)
             throw new InvalidDataException("Invalid or unsupported raster image.");
 
-        int width = codec.Info.Width;
-        int height = codec.Info.Height;
+        SKImageInfo encodedInfo = codec.Info;
+        int width = encodedInfo.Width;
+        int height = encodedInfo.Height;
         ValidateDimensions(width, height, options);
 
-        int frameCount = codec.FrameCount;
-        if (options.FrameIndex > 0 && options.FrameIndex >= frameCount)
+        if (options.FrameIndex > 0 && options.FrameIndex >= codec.FrameCount)
             throw new InvalidDataException("The requested image frame does not exist.");
 
-        bool applyOrientation = options.ApplyOrientation && codec.EncodedOrigin is not
+        var origin = options.ApplyOrientation ? codec.EncodedOrigin : SKEncodedOrigin.Default;
+        bool applyOrientation = origin is not
             (SKEncodedOrigin.TopLeft or SKEncodedOrigin.Default);
-        bool swapDimensions = applyOrientation && SwapsDimensions(codec.EncodedOrigin);
+        bool directDecode = !applyOrientation && destinationFormat is
+            ImagePixelFormat.Rgba32 or ImagePixelFormat.Bgra32;
+        bool swapDimensions = applyOrientation && SwapsDimensions(origin);
         int outputWidth = swapDimensions ? height : width;
         int outputHeight = swapDimensions ? width : height;
         ValidateDimensions(outputWidth, outputHeight, options);
@@ -54,7 +76,9 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
         {
             decodedBytes = checked(pixelCount * destinationFormat.BytesPerPixel());
             long rgbaBytes = checked(pixelCount * 4);
-            workingBytes = checked(rgbaBytes + decodedBytes + (applyOrientation ? rgbaBytes : 0));
+            workingBytes = directDecode
+                ? decodedBytes
+                : checked(rgbaBytes + decodedBytes + (applyOrientation ? rgbaBytes : 0));
         }
         catch (OverflowException error)
         {
@@ -65,28 +89,93 @@ internal sealed class SkiaImageDecoderBackend : IImageDecoderBackend
         if (workingBytes > options.MaximumDecodeWorkingBytes)
             throw new InvalidDataException("Decoded image exceeds the configured working byte limit.");
 
-        var info = new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-        using var bitmap = new SKBitmap(info);
+        byte[]? owned = null;
+        int length = checked((int)decodedBytes);
+        if (destination.IsEmpty)
+        {
+            owned = directDecode ? new byte[length] : GC.AllocateUninitializedArray<byte>(length);
+            destination = owned;
+        }
+        if (destination.Length < length)
+            throw new ArgumentException("Destination is shorter than the decoded image.", nameof(destination));
+        destination = destination[..length];
+        int outputStride = checked(outputWidth * destinationFormat.BytesPerPixel());
+
+        SKColorType colorType = directDecode && destinationFormat == ImagePixelFormat.Bgra32
+            ? SKColorType.Bgra8888
+            : SKColorType.Rgba8888;
+        var info = new SKImageInfo(width, height, colorType, SKAlphaType.Unpremul);
         var codecOptions = new SKCodecOptions(options.FrameIndex, -1);
+        if (directDecode)
+        {
+            SKCodecResult directResult;
+            unsafe
+            {
+                fixed (byte* pixels = destination)
+                {
+                    directResult = codec.GetPixels(info, (IntPtr)pixels, outputStride,
+                        codecOptions);
+                }
+            }
+            if (directResult != SKCodecResult.Success)
+                throw new InvalidDataException($"Raster image could not be decoded ({directResult}).");
+            cancellationToken.ThrowIfCancellationRequested();
+            return (width, height, owned);
+        }
+
+        if (OperatingSystem.IsWindows() && !applyOrientation &&
+            encodedPixelCount * 4 <= MaximumPooledRgbaBytes)
+        {
+            int rgbaStride = checked(width * 4);
+            int rgbaBytes = checked(rgbaStride * height);
+            byte[] rgba = RgbaPool.Rent(rgbaBytes);
+            try
+            {
+                SKCodecResult directResult;
+                unsafe
+                {
+                    fixed (byte* pixels = rgba)
+                    {
+                        directResult = codec.GetPixels(info, (IntPtr)pixels, rgbaStride,
+                            codecOptions);
+                    }
+                }
+                if (directResult != SKCodecResult.Success)
+                    throw new InvalidDataException(
+                        $"Raster image could not be decoded ({directResult}).");
+
+                cancellationToken.ThrowIfCancellationRequested();
+                ImageView pooledSource = new(rgba.AsSpan(0, rgbaBytes), width, height, rgbaStride,
+                    ImagePixelFormat.Rgba32);
+                ImageConverter.Convert(in pooledSource, destination, outputStride, destinationFormat,
+                    options.ConversionOptions, cancellationToken);
+                return (width, height, owned);
+            }
+            finally
+            {
+                RgbaPool.Return(rgba);
+            }
+        }
+
+        using var bitmap = new SKBitmap(info);
         SKCodecResult result = codec.GetPixels(info, bitmap.GetPixels(), bitmap.RowBytes,
             codecOptions);
         if (result != SKCodecResult.Success)
             throw new InvalidDataException($"Raster image could not be decoded ({result}).");
 
         cancellationToken.ThrowIfCancellationRequested();
-        ImageView source = new(bitmap.GetPixelSpan(), width, height,
-            checked(bitmap.RowBytes), ImagePixelFormat.Rgba32);
+        ImageView source = new(bitmap.GetPixelSpan(), width, height, checked(bitmap.RowBytes),
+            ImagePixelFormat.Rgba32);
         if (applyOrientation)
         {
-            byte[] oriented = ApplyOrientation(in source, codec.EncodedOrigin, cancellationToken,
+            byte[] oriented = ApplyOrientation(in source, origin, cancellationToken,
                 out int orientedWidth, out int orientedHeight);
             source = new ImageView(oriented, orientedWidth, orientedHeight,
                 checked(orientedWidth * 4), ImagePixelFormat.Rgba32);
-            return ImageConverter.Convert(in source, destinationFormat, options.ConversionOptions,
-                cancellationToken);
         }
-        return ImageConverter.Convert(in source, destinationFormat, options.ConversionOptions,
-            cancellationToken);
+        ImageConverter.Convert(in source, destination, outputStride, destinationFormat,
+            options.ConversionOptions, cancellationToken);
+        return (outputWidth, outputHeight, owned);
     }
 
     private static void ValidateDimensions(int width, int height, ImageDecodeOptions options)

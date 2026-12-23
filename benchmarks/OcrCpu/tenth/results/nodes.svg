@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 270" role="img" aria-labelledby="title desc">
+<title id="title">真实图片上的检测头 · 平均毫秒</title><desc id="desc">RCTW-17 单会话，单独插桩。扣除五次预热，取 120 张图的算术平均。越短越好。。记录节点 234 至 235 整段的墙钟耗时。四核值包含调度和等待其他线程结束的时间。</desc>
+<rect width="960" height="270" rx="16" fill="#f5f8fc"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#19324c">
+<text x="24" y="35" font-size="24" font-weight="700" fill="#19324c">真实图片上的检测头 · 平均毫秒</text>
+<text x="24" y="63" font-size="16" font-weight="400" fill="#44617b">RCTW-17 单会话，单独插桩。扣除五次预热，取 120 张图的算术平均。越短越好。</text>
+<text x="24" y="102" font-size="19" font-weight="650" fill="#19324c">单核</text>
+<text x="24" y="138" font-size="16" font-weight="400" fill="#19324c">第九轮</text>
+<rect x="151" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="119" width="230.000" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="138" font-size="17" font-weight="650" fill="#19324c">3.02</text>
+<text x="24" y="190" font-size="16" font-weight="400" fill="#19324c">第十轮</text>
+<rect x="151" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="171" width="202.342" height="25" rx="4" fill="#008677"/>
+<text x="392" y="190" font-size="17" font-weight="650" fill="#19324c">2.66</text>
+<text x="484" y="102" font-size="19" font-weight="650" fill="#19324c">四核</text>
+<text x="484" y="138" font-size="16" font-weight="400" fill="#19324c">第九轮</text>
+<rect x="611" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="119" width="59.082" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="138" font-size="17" font-weight="650" fill="#19324c">0.78</text>
+<text x="484" y="190" font-size="16" font-weight="400" fill="#19324c">第十轮</text>
+<rect x="611" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="171" width="48.001" height="25" rx="4" fill="#008677"/>
+<text x="852" y="190" font-size="17" font-weight="650" fill="#19324c">0.63</text>
+<text x="24" y="251" font-size="15" font-weight="400" fill="#44617b">记录节点 234 至 235 整段的墙钟耗时。四核值包含调度和等待其他线程结束的时间。</text>
+</g></svg>

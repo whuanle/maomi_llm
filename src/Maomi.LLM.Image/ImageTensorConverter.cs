@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -7,6 +8,27 @@ namespace Maomi.LLM.Image;
 /// <summary>Converts packed pixels into normalized single-image model tensors.</summary>
 public static class ImageTensorConverter
 {
+    /// <summary>Letterboxes RGB24, BGR24, RGBA32 or BGRA32 into three normalized RGB planes.
+    /// Composites alpha before bilinear interpolation, rounds to byte precision and scales by 1/255.</summary>
+    public static ImageLetterboxLayout LetterboxToNchw(in ImageView source, Span<float> destination,
+        int width, int height, byte paddingValue = 114, bool allowUpscaling = true,
+        ImageConversionOptions background = default, CancellationToken cancellationToken = default)
+    {
+        if (source.Format is not (ImagePixelFormat.Rgb24 or ImagePixelFormat.Bgr24 or
+            ImagePixelFormat.Rgba32 or ImagePixelFormat.Bgra32))
+            throw new ArgumentException("Expected RGB24, BGR24, RGBA32 or BGRA32 pixels.", nameof(source));
+        var layout = ImageProcessor.GetLetterboxLayout(in source, width, height, allowUpscaling);
+        int count = ValueCount(width, height, ImagePixelFormat.Rgb24);
+        if (destination.Length < count)
+            throw new ArgumentException("Destination tensor is too short.", nameof(destination));
+        if (source.Pixels.Overlaps(MemoryMarshal.AsBytes(destination[..count])))
+            throw new ArgumentException("Source and destination must not overlap.", nameof(destination));
+        cancellationToken.ThrowIfCancellationRequested();
+        ImageResizer.ResizeToTensor(in source, destination[..count], layout, paddingValue,
+            background, cancellationToken);
+        return layout;
+    }
+
     public static int ValueCount(int width, int height, ImagePixelFormat format)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
@@ -149,11 +171,18 @@ public static class ImageTensorConverter
                 hasNormalization, cancellationToken))
             return;
         if (layout == ImageTensorLayout.Nchw &&
-            source.Format is ImagePixelFormat.Rgb24 or ImagePixelFormat.Bgr24 &&
-            Avx2.IsSupported && Ssse3.IsSupported &&
-            TryConvertRgbAvx2(in source, destination, mean, standardDeviation, scale,
-                hasNormalization, cancellationToken))
-            return;
+            source.Format is ImagePixelFormat.Rgb24 or ImagePixelFormat.Bgr24)
+        {
+            if (Avx512Vbmi.IsSupported && source.Width >= 16)
+            {
+                ConvertRgbAvx512(in source, destination, mean, standardDeviation, scale,
+                    cancellationToken);
+                return;
+            }
+            if (Avx2.IsSupported && Ssse3.IsSupported && TryConvertRgbAvx2(in source,
+                destination, mean, standardDeviation, scale, hasNormalization, cancellationToken))
+                return;
+        }
         for (int y = 0; y < source.Height; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -233,6 +262,58 @@ public static class ImageTensorConverter
         }
         cancellationToken.ThrowIfCancellationRequested();
         return true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void ConvertRgbAvx512(in ImageView source, Span<float> destination,
+        ReadOnlySpan<float> mean, ReadOnlySpan<float> standardDeviation, float scale,
+        CancellationToken cancellationToken)
+    {
+        bool bgr = source.Format == ImagePixelFormat.Bgr24;
+        Vector128<byte> offsets = Vector128.Create((byte)0, 3, 6, 9, 12, 15, 18, 21,
+            24, 27, 30, 33, 36, 39, 42, 45);
+        var mask = Vector512.Create(
+            Vector256.Create(offsets + Vector128.Create((byte)(bgr ? 2 : 0)),
+                offsets + Vector128.Create((byte)1)),
+            Vector256.Create(offsets + Vector128.Create((byte)(bgr ? 0 : 2)), Vector128<byte>.Zero));
+        Vector512<float> factor = Vector512.Create(scale);
+        int width = source.Width;
+        int plane = width * source.Height;
+        for (int y = 0; y < source.Height; y++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ReadOnlySpan<byte> row = source.Pixels.Slice(y * source.StrideBytes, width * 3);
+            int x = 0;
+            while (true)
+            {
+                // Read exactly 48 bytes. The final block can overlap its predecessor,
+                // so an unpadded row never requires an out-of-range load or store.
+                int offset = x * 3;
+                var packed = Vector512.Create(MemoryMarshal.Read<Vector256<byte>>(row[offset..]),
+                    MemoryMarshal.Read<Vector128<byte>>(row[(offset + 32)..]).ToVector256Unsafe());
+                Vector512<byte> channels = Avx512Vbmi.PermuteVar64x8(packed, mask);
+                Vector512<float> r = Avx512F.ConvertToVector512Single(
+                    Avx512F.ConvertToVector512Int32(channels.GetLower().GetLower())) * factor;
+                Vector512<float> g = Avx512F.ConvertToVector512Single(
+                    Avx512F.ConvertToVector512Int32(channels.GetLower().GetUpper())) * factor;
+                Vector512<float> b = Avx512F.ConvertToVector512Single(
+                    Avx512F.ConvertToVector512Int32(channels.GetUpper().GetLower())) * factor;
+                if (!mean.IsEmpty)
+                {
+                    r = (r - Vector512.Create(mean[0])) / Vector512.Create(standardDeviation[0]);
+                    g = (g - Vector512.Create(mean[1])) / Vector512.Create(standardDeviation[1]);
+                    b = (b - Vector512.Create(mean[2])) / Vector512.Create(standardDeviation[2]);
+                }
+                int i = y * width + x;
+                r.CopyTo(destination[i..]);
+                g.CopyTo(destination[(plane + i)..]);
+                b.CopyTo(destination[(2 * plane + i)..]);
+                if (x == width - 16)
+                    break;
+                x = Math.Min(x + 16, width - 16);
+            }
+        }
+        cancellationToken.ThrowIfCancellationRequested();
     }
 
     private static bool TryConvertRgbAvx2(in ImageView source, Span<float> destination,

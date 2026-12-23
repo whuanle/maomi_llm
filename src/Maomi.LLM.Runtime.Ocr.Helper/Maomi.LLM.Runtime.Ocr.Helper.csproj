@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <PackageId>Maomi.LLM.Runtime.Ocr.Helper</PackageId>
+    <Description>Simple encoded-image and pixel conversion helpers for Maomi OCR sessions.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Maomi.LLM.Image/Maomi.LLM.Image.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Image.SkiaSharp/Maomi.LLM.Image.SkiaSharp.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr/Maomi.LLM.Runtime.Ocr.csproj" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

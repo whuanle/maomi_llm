@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 374" role="img" aria-labelledby="title desc">
+<title id="title">照片到文字 · 张/秒</title><desc id="desc">包含读取、解码、检测、裁剪和逐框识别，四核三轮中位数，越高越好。三方同权重。Maomi 两版都复用 RGB 缓冲，参考宿主按原实现解码。默认关闭方向复核。</desc>
+<rect width="960" height="374" rx="16" fill="#f5f8fc"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#19324c">
+<text x="24" y="35" font-size="24" font-weight="700" fill="#19324c">照片到文字 · 张/秒</text>
+<text x="24" y="63" font-size="16" font-weight="400" fill="#44617b">包含读取、解码、检测、裁剪和逐框识别，四核三轮中位数，越高越好</text>
+<text x="24" y="102" font-size="19" font-weight="650" fill="#19324c">RCTW-17</text>
+<text x="24" y="138" font-size="16" font-weight="400" fill="#19324c">Maomi 新版</text>
+<rect x="151" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="119" width="230.000" height="25" rx="4" fill="#008677"/>
+<text x="392" y="138" font-size="17" font-weight="650" fill="#19324c">48.01</text>
+<text x="24" y="190" font-size="16" font-weight="400" fill="#19324c">Maomi 原版</text>
+<rect x="151" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="171" width="224.656" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="190" font-size="17" font-weight="650" fill="#19324c">46.90</text>
+<text x="24" y="242" font-size="16" font-weight="400" fill="#19324c">OpenVINO</text>
+<rect x="151" y="223" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="223" width="191.470" height="25" rx="4" fill="#b86b18"/>
+<text x="392" y="242" font-size="17" font-weight="650" fill="#19324c">39.97</text>
+<text x="24" y="294" font-size="16" font-weight="400" fill="#19324c">PyTorch</text>
+<rect x="151" y="275" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="275" width="148.316" height="25" rx="4" fill="#2565a9"/>
+<text x="392" y="294" font-size="17" font-weight="650" fill="#19324c">30.96</text>
+<text x="484" y="102" font-size="19" font-weight="650" fill="#19324c">Total-Text</text>
+<text x="484" y="138" font-size="16" font-weight="400" fill="#19324c">Maomi 新版</text>
+<rect x="611" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="119" width="221.359" height="25" rx="4" fill="#008677"/>
+<text x="852" y="138" font-size="17" font-weight="650" fill="#19324c">46.21</text>
+<text x="484" y="190" font-size="16" font-weight="400" fill="#19324c">Maomi 原版</text>
+<rect x="611" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="171" width="213.397" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="190" font-size="17" font-weight="650" fill="#19324c">44.55</text>
+<text x="484" y="242" font-size="16" font-weight="400" fill="#19324c">OpenVINO</text>
+<rect x="611" y="223" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="223" width="163.145" height="25" rx="4" fill="#b86b18"/>
+<text x="852" y="242" font-size="17" font-weight="650" fill="#19324c">34.06</text>
+<text x="484" y="294" font-size="16" font-weight="400" fill="#19324c">PyTorch</text>
+<rect x="611" y="275" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="275" width="124.355" height="25" rx="4" fill="#2565a9"/>
+<text x="852" y="294" font-size="17" font-weight="650" fill="#19324c">25.96</text>
+<text x="24" y="355" font-size="15" font-weight="400" fill="#44617b">三方同权重。Maomi 两版都复用 RGB 缓冲，参考宿主按原实现解码。默认关闭方向复核。</text>
+</g></svg>

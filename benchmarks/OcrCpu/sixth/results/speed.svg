@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 930" role="img" aria-label="四核 CPU 吞吐量  ·  文件、裁剪与纯网络">
+<style>text{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect x="0" y="0" width="1080.000" height="930" rx="16" fill="#f5f8fb"/>
+<text x="34" y="46" font-size="26" font-weight="700" fill="#19314b" text-anchor="start">四核 CPU 吞吐量  ·  文件、裁剪与纯网络</text>
+<text x="34" y="79" font-size="17" font-weight="400" fill="#47556a" text-anchor="start">三轮中位数，越高越好。每一行两组数据共用刻度，图中标出每秒处理数量。</text>
+<rect x="24" y="105" width="506.000" height="185" rx="10" fill="#ffffff"/>
+<text x="43" y="137" font-size="18" font-weight="650" fill="#19314b" text-anchor="start">RCTW-17   /   整图 OCR（张/秒）</text>
+<text x="43" y="175" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">Maomi</text>
+<rect x="148" y="159" width="278.000" height="19" rx="4" fill="#08786c"/>
+<text x="509" y="175" font-size="18" font-weight="650" fill="#08786c" text-anchor="end">45.77</text>
+<text x="43" y="217" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">OpenVINO</text>
+<rect x="148" y="201" width="242.533" height="19" rx="4" fill="#4163b0"/>
+<text x="509" y="217" font-size="18" font-weight="650" fill="#4163b0" text-anchor="end">39.93</text>
+<text x="43" y="259" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">PyTorch</text>
+<rect x="148" y="243" width="189.139" height="19" rx="4" fill="#bc521b"/>
+<text x="509" y="259" font-size="18" font-weight="650" fill="#bc521b" text-anchor="end">31.14</text>
+<rect x="548" y="105" width="506.000" height="185" rx="10" fill="#ffffff"/>
+<text x="567" y="137" font-size="18" font-weight="650" fill="#19314b" text-anchor="start">Total-Text   /   整图 OCR（张/秒）</text>
+<text x="567" y="175" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">Maomi</text>
+<rect x="672" y="159" width="264.532" height="19" rx="4" fill="#08786c"/>
+<text x="1033" y="175" font-size="18" font-weight="650" fill="#08786c" text-anchor="end">43.55</text>
+<text x="567" y="217" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">OpenVINO</text>
+<rect x="672" y="201" width="201.353" height="19" rx="4" fill="#4163b0"/>
+<text x="1033" y="217" font-size="18" font-weight="650" fill="#4163b0" text-anchor="end">33.15</text>
+<text x="567" y="259" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">PyTorch</text>
+<rect x="672" y="243" width="155.369" height="19" rx="4" fill="#bc521b"/>
+<text x="1033" y="259" font-size="18" font-weight="650" fill="#bc521b" text-anchor="end">25.58</text>
+<rect x="24" y="306" width="506.000" height="185" rx="10" fill="#ffffff"/>
+<text x="43" y="338" font-size="18" font-weight="650" fill="#19314b" text-anchor="start">RCTW-17   /   标注裁剪识别（个/秒）</text>
+<text x="43" y="376" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">Maomi</text>
+<rect x="148" y="360" width="254.137" height="19" rx="4" fill="#08786c"/>
+<text x="509" y="376" font-size="18" font-weight="650" fill="#08786c" text-anchor="end">501.08</text>
+<text x="43" y="418" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">OpenVINO</text>
+<rect x="148" y="402" width="169.726" height="19" rx="4" fill="#4163b0"/>
+<text x="509" y="418" font-size="18" font-weight="650" fill="#4163b0" text-anchor="end">334.65</text>
+<text x="43" y="460" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">PyTorch</text>
+<rect x="148" y="444" width="133.075" height="19" rx="4" fill="#bc521b"/>
+<text x="509" y="460" font-size="18" font-weight="650" fill="#bc521b" text-anchor="end">262.38</text>
+<rect x="548" y="306" width="506.000" height="185" rx="10" fill="#ffffff"/>
+<text x="567" y="338" font-size="18" font-weight="650" fill="#19314b" text-anchor="start">Total-Text   /   标注裁剪识别（个/秒）</text>
+<text x="567" y="376" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">Maomi</text>
+<rect x="672" y="360" width="278.000" height="19" rx="4" fill="#08786c"/>
+<text x="1033" y="376" font-size="18" font-weight="650" fill="#08786c" text-anchor="end">548.13</text>
+<text x="567" y="418" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">OpenVINO</text>
+<rect x="672" y="402" width="170.364" height="19" rx="4" fill="#4163b0"/>
+<text x="1033" y="418" font-size="18" font-weight="650" fill="#4163b0" text-anchor="end">335.91</text>
+<text x="567" y="460" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">PyTorch</text>
+<rect x="672" y="444" width="132.014" height="19" rx="4" fill="#bc521b"/>
+<text x="1033" y="460" font-size="18" font-weight="650" fill="#bc521b" text-anchor="end">260.29</text>
+<rect x="24" y="507" width="506.000" height="185" rx="10" fill="#ffffff"/>
+<text x="43" y="539" font-size="18" font-weight="650" fill="#19314b" text-anchor="start">RCTW-17   /   检测网络（张/秒）</text>
+<text x="43" y="577" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">Maomi</text>
+<rect x="148" y="561" width="269.442" height="19" rx="4" fill="#08786c"/>
+<text x="509" y="577" font-size="18" font-weight="650" fill="#08786c" text-anchor="end">122.88</text>
+<text x="43" y="619" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">OpenVINO</text>
+<rect x="148" y="603" width="276.465" height="19" rx="4" fill="#4163b0"/>
+<text x="509" y="619" font-size="18" font-weight="650" fill="#4163b0" text-anchor="end">126.09</text>
+<text x="43" y="661" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">PyTorch</text>
+<rect x="148" y="645" width="178.749" height="19" rx="4" fill="#bc521b"/>
+<text x="509" y="661" font-size="18" font-weight="650" fill="#bc521b" text-anchor="end">81.52</text>
+<rect x="548" y="507" width="506.000" height="185" rx="10" fill="#ffffff"/>
+<text x="567" y="539" font-size="18" font-weight="650" fill="#19314b" text-anchor="start">Total-Text   /   检测网络（张/秒）</text>
+<text x="567" y="577" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">Maomi</text>
+<rect x="672" y="561" width="278.000" height="19" rx="4" fill="#08786c"/>
+<text x="1033" y="577" font-size="18" font-weight="650" fill="#08786c" text-anchor="end">126.79</text>
+<text x="567" y="619" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">OpenVINO</text>
+<rect x="672" y="603" width="275.524" height="19" rx="4" fill="#4163b0"/>
+<text x="1033" y="619" font-size="18" font-weight="650" fill="#4163b0" text-anchor="end">125.66</text>
+<text x="567" y="661" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">PyTorch</text>
+<rect x="672" y="645" width="181.161" height="19" rx="4" fill="#bc521b"/>
+<text x="1033" y="661" font-size="18" font-weight="650" fill="#bc521b" text-anchor="end">82.62</text>
+<rect x="24" y="708" width="506.000" height="185" rx="10" fill="#ffffff"/>
+<text x="43" y="740" font-size="18" font-weight="650" fill="#19314b" text-anchor="start">RCTW-17   /   识别网络全概率（个/秒）</text>
+<text x="43" y="778" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">Maomi</text>
+<rect x="148" y="762" width="252.945" height="19" rx="4" fill="#08786c"/>
+<text x="509" y="778" font-size="18" font-weight="650" fill="#08786c" text-anchor="end">481.56</text>
+<text x="43" y="820" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">OpenVINO</text>
+<rect x="148" y="804" width="180.769" height="19" rx="4" fill="#4163b0"/>
+<text x="509" y="820" font-size="18" font-weight="650" fill="#4163b0" text-anchor="end">344.15</text>
+<text x="43" y="862" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">PyTorch</text>
+<rect x="148" y="846" width="142.688" height="19" rx="4" fill="#bc521b"/>
+<text x="509" y="862" font-size="18" font-weight="650" fill="#bc521b" text-anchor="end">271.65</text>
+<rect x="548" y="708" width="506.000" height="185" rx="10" fill="#ffffff"/>
+<text x="567" y="740" font-size="18" font-weight="650" fill="#19314b" text-anchor="start">Total-Text   /   识别网络全概率（个/秒）</text>
+<text x="567" y="778" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">Maomi</text>
+<rect x="672" y="762" width="278.000" height="19" rx="4" fill="#08786c"/>
+<text x="1033" y="778" font-size="18" font-weight="650" fill="#08786c" text-anchor="end">529.26</text>
+<text x="567" y="820" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">OpenVINO</text>
+<rect x="672" y="804" width="181.197" height="19" rx="4" fill="#4163b0"/>
+<text x="1033" y="820" font-size="18" font-weight="650" fill="#4163b0" text-anchor="end">344.96</text>
+<text x="567" y="862" font-size="17" font-weight="500" fill="#19314b" text-anchor="start">PyTorch</text>
+<rect x="672" y="846" width="142.600" height="19" rx="4" fill="#bc521b"/>
+<text x="1033" y="862" font-size="18" font-weight="650" fill="#bc521b" text-anchor="end">271.48</text>
+</svg>

@@ -1,0 +1,11 @@
+{
+  "files": 100,
+  "status": 200,
+  "cancelled": 1,
+  "rejected": 94,
+  "timedOut": 4,
+  "rgbInUse": 0,
+  "rgbCapacityBytes": 16777216,
+  "active": 0,
+  "queued": 0
+}

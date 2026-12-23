@@ -19,6 +19,32 @@ public sealed class PpOcrV6Detector : IDisposable
     private readonly int[] _queue;
     private readonly object _gate = new();
     private bool _disposed;
+    private readonly Memory.MemoryReservation? _sharedBuffers;
+
+    // The owner closes the ONNX model after creating all sessions. Each
+    // session retains one lease, and the caller owns the shared CPU scheduler.
+    internal PpOcrV6Detector(ModelLoader loader, OnnxModel model)
+    {
+        _loader = loader;
+        _model = model;
+        _side = 640;
+        _threshold = .4f;
+        int area = _side * _side;
+        _sharedBuffers = loader.Budget.Reserve(23L * area + 512);
+        try
+        {
+            _input = new float[3 * area];
+            _map = new float[area];
+            _pixels = new byte[3 * area];
+            _queue = new int[area];
+            _session = model.CreateSession();
+        }
+        catch
+        {
+            _sharedBuffers.Dispose();
+            throw;
+        }
+    }
 
     internal PpOcrV6Detector(string path, V6Profile profile, int side, CancellationToken ct)
     {
@@ -31,7 +57,9 @@ public sealed class PpOcrV6Detector : IDisposable
         _loader = profile.CreateLoader();
         try
         {
-            _model = _loader.LoadOnnx(path, [1, 3, side, side], ct);
+            _model = profile.Size == "tiny" && side == 640
+                ? Tiny.Det.Fp32.TinyDetectorFp32.Load(_loader, path, ct)
+                : _loader.LoadOnnx(path, [1, 3, side, side], ct);
             if (_model.Output.Elements != _map.Length) throw new InvalidDataException("Unexpected text score map.");
             _session = _model.CreateSession();
         }
@@ -43,8 +71,28 @@ public sealed class PpOcrV6Detector : IDisposable
         }
     }
 
+    private void RunMap(CancellationToken ct, bool allowWorkers)
+    {
+#if NET9_0_OR_GREATER
+        if (_loader.Kernels.UsesFp32Fma && _model.Graph.Steps[^1].Operation == "Sigmoid")
+        {
+            _session.RunWithSigmoidConsumer(_input, _map, ForegroundSigmoid.Run, ct, allowWorkers);
+            return;
+        }
+#endif
+        if (allowWorkers) _session.Run(_input, _map, ct);
+        else _session.RunSerial(_input, _map, ct);
+    }
+
     /// <summary>Detect horizontal text regions without recognizing their contents.</summary>
     public IReadOnlyList<PpOcrV6Box> Detect(in ImageView page, CancellationToken cancellationToken = default)
+        => DetectCore(page, cancellationToken, allowWorkers: true);
+
+    /// <summary>Run detection on one CPU permit when the caller parallelizes across pages.</summary>
+    public IReadOnlyList<PpOcrV6Box> DetectSingleThread(in ImageView page, CancellationToken cancellationToken = default)
+        => DetectCore(page, cancellationToken, allowWorkers: false);
+
+    private IReadOnlyList<PpOcrV6Box> DetectCore(in ImageView page, CancellationToken cancellationToken, bool allowWorkers)
     {
         lock (_gate)
         {
@@ -79,7 +127,7 @@ public sealed class PpOcrV6Detector : IDisposable
                     _input[dst + 2 * plane] = red[bgr[src + 2]];
                 }
             }
-            _session.Run(_input, _map, cancellationToken);
+            RunMap(cancellationToken, allowWorkers);
             return Extract(width, height, page.Width, page.Height, cancellationToken);
         }
     }
@@ -167,6 +215,11 @@ public sealed class PpOcrV6Detector : IDisposable
             if (_disposed) return;
             _disposed = true;
             _session.Dispose();
+            if (_sharedBuffers is not null)
+            {
+                _sharedBuffers.Dispose();
+                return;
+            }
             _model.Dispose();
             _loader.CpuScheduler.Dispose();
         }

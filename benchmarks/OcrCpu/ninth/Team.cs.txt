@@ -1,0 +1,87 @@
+        private readonly CpuScheduler _budget = scheduler;
+        private int _degree, _owner, _epoch, _borrowers, _finish, _joined;
+        private CompiledGraph? _image;
+        private float[]? _data;
+        private CpuKernelDispatch? _kernels;
+        private CancellationToken _token;
+        private int? _stop;
+
+        internal void RunTeam(CompiledGraph plan, CpuKernelDispatch cpu, float[] arena, CancellationToken ct, int? stop)
+        {
+            int active = Volatile.Read(ref plan._activeImages);
+            _degree = Math.Min(AvailableWorkers, Math.Max(1, _capacity / active));
+            if (_degree < 2)
+            {
+                plan.Execute(cpu, arena, ct, stop, null);
+                return;
+            }
+            Enter();
+            try
+            {
+                _image = plan;
+                _data = arena;
+                _token = ct;
+                _stop = stop;
+                _kernels = cpu;
+                _owner = Environment.CurrentManagedThreadId;
+                _finish = _epoch = _joined = 0;
+                RunWorkers(_degree);
+            }
+            finally
+            {
+                _image = null;
+                _data = null;
+                _token = default;
+                _kernels = null;
+                Exit();
+            }
+        }
+
+        protected override void Drain()
+        {
+            if (_image == null) { Process(); return; }
+            if (Environment.CurrentManagedThreadId == _owner)
+            {
+                try { _image.Execute(_kernels!, _data!, _token, _stop, this); }
+                finally { Volatile.Write(ref _finish, 1); }
+                return;
+            }
+
+            int rank = Interlocked.Increment(ref _joined);
+            int last = 0;
+            int idle = 0;
+            while (Volatile.Read(ref _finish) == 0)
+            {
+                int epoch = Volatile.Read(ref _epoch);
+                if (epoch == last)
+                {
+                    if (++idle > 2048) return;
+                    Thread.SpinWait(4);
+                    continue;
+                }
+                last = epoch;
+                idle = 0;
+                if (_budget.QueuedOperations != 0 || rank >= _capacity / Volatile.Read(ref _image._activeImages)) return;
+                int slots = Volatile.Read(ref _borrowers);
+                while (slots > 0)
+                {
+                    int seen = Interlocked.CompareExchange(ref _borrowers, slots - 1, slots);
+                    if (seen != slots) { slots = seen; continue; }
+                    try { Process(); }
+                    finally { Interlocked.Increment(ref _borrowers); }
+                    break;
+                }
+            }
+        }
+
+        private void RunLayer()
+        {
+            Volatile.Write(ref _borrowers, 4);
+            Volatile.Write(ref _epoch, _epoch + 1);
+            try { Process(); }
+            finally
+            {
+                Interlocked.Add(ref _borrowers, -4);
+                while (Volatile.Read(ref _borrowers) != 0) Thread.SpinWait(8);
+            }
+        }

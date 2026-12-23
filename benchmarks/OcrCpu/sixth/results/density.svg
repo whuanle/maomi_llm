@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 524" role="img" aria-label="每张图的文字框越多，识别速度越重要">
+<style>text{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect x="0" y="0" width="1080.000" height="524" rx="16" fill="#f5f8fb"/>
+<text x="34" y="46" font-size="26" font-weight="700" fill="#19314b" text-anchor="start">每张图的文字框越多，识别速度越重要</text>
+<text x="34" y="79" font-size="17" font-weight="400" fill="#47556a" text-anchor="start">按 Maomi 检测框数分组，同组对齐图片。纵轴是组内平均耗时的三轮中位数，越低越好。</text>
+<rect x="38" y="104" width="15.000" height="15" rx="4" fill="#08786c"/>
+<text x="62" y="118" font-size="16" font-weight="500" fill="#19314b" text-anchor="start">Maomi</text>
+<rect x="208" y="104" width="15.000" height="15" rx="4" fill="#4163b0"/>
+<text x="232" y="118" font-size="16" font-weight="500" fill="#19314b" text-anchor="start">OpenVINO</text>
+<rect x="378" y="104" width="15.000" height="15" rx="4" fill="#bc521b"/>
+<text x="402" y="118" font-size="16" font-weight="500" fill="#19314b" text-anchor="start">PyTorch</text>
+<rect x="24" y="141" width="506.000" height="362" rx="10" fill="white"/>
+<text x="41" y="174" font-size="19" font-weight="700" fill="#19314b" text-anchor="start">RCTW-17  ·  毫秒/张</text>
+<rect x="85" y="427.0" width="426.000" height="1" rx="0" fill="#cddae2"/>
+<text x="73" y="432.0" font-size="15" font-weight="400" fill="#50657c" text-anchor="end">0</text>
+<rect x="85" y="372.0" width="426.000" height="1" rx="0" fill="#cddae2"/>
+<text x="73" y="377.0" font-size="15" font-weight="400" fill="#50657c" text-anchor="end">100</text>
+<rect x="85" y="317.0" width="426.000" height="1" rx="0" fill="#cddae2"/>
+<text x="73" y="322.0" font-size="15" font-weight="400" fill="#50657c" text-anchor="end">200</text>
+<rect x="85" y="262.0" width="426.000" height="1" rx="0" fill="#cddae2"/>
+<text x="73" y="267.0" font-size="15" font-weight="400" fill="#50657c" text-anchor="end">300</text>
+<rect x="85" y="206.99999999999997" width="426.000" height="1" rx="0" fill="#cddae2"/>
+<text x="73" y="211.99999999999997" font-size="15" font-weight="400" fill="#50657c" text-anchor="end">400</text>
+<rect x="101" y="391.0261918" width="22.000" height="35.97380820000001" rx="2" fill="#08786c"/>
+<rect x="127" y="389.70954075" width="22.000" height="37.290459250000005" rx="2" fill="#4163b0"/>
+<rect x="153" y="378.2043289" width="22.000" height="48.79567110000001" rx="2" fill="#bc521b"/>
+<text x="138" y="456" font-size="16" font-weight="600" fill="#19314b" text-anchor="middle">0–2 框</text>
+<text x="138" y="483" font-size="15" font-weight="400" fill="#50657c" text-anchor="middle">54 张</text>
+<rect x="207" y="379.30331689999997" width="22.000" height="47.69668310000001" rx="2" fill="#08786c"/>
+<rect x="233" y="372.90195765" width="22.000" height="54.09804235000001" rx="2" fill="#4163b0"/>
+<rect x="259" y="356.6626725" width="22.000" height="70.3373275" rx="2" fill="#bc521b"/>
+<text x="244" y="456" font-size="16" font-weight="600" fill="#19314b" text-anchor="middle">3–6 框</text>
+<text x="244" y="483" font-size="15" font-weight="400" fill="#50657c" text-anchor="middle">48 张</text>
+<rect x="313" y="361.8216923" width="22.000" height="65.1783077" rx="2" fill="#08786c"/>
+<rect x="339" y="342.67439655" width="22.000" height="84.32560345" rx="2" fill="#4163b0"/>
+<rect x="365" y="320.3996127" width="22.000" height="106.60038730000001" rx="2" fill="#bc521b"/>
+<text x="350" y="456" font-size="16" font-weight="600" fill="#19314b" text-anchor="middle">7–12 框</text>
+<text x="350" y="483" font-size="15" font-weight="400" fill="#50657c" text-anchor="middle">14 张</text>
+<rect x="419" y="305.5387425" width="22.000" height="121.46125750000002" rx="2" fill="#08786c"/>
+<rect x="445" y="266.6761275" width="22.000" height="160.32387250000002" rx="2" fill="#4163b0"/>
+<rect x="471" y="223.10772624999998" width="22.000" height="203.89227375000002" rx="2" fill="#bc521b"/>
+<text x="456" y="456" font-size="16" font-weight="600" fill="#19314b" text-anchor="middle">≥13 框</text>
+<text x="456" y="483" font-size="15" font-weight="400" fill="#50657c" text-anchor="middle">4 张</text>
+<rect x="548" y="141" width="506.000" height="362" rx="10" fill="white"/>
+<text x="565" y="174" font-size="19" font-weight="700" fill="#19314b" text-anchor="start">Total-Text  ·  毫秒/张</text>
+<rect x="609" y="427.0" width="426.000" height="1" rx="0" fill="#cddae2"/>
+<text x="597" y="432.0" font-size="15" font-weight="400" fill="#50657c" text-anchor="end">0</text>
+<rect x="609" y="372.0" width="426.000" height="1" rx="0" fill="#cddae2"/>
+<text x="597" y="377.0" font-size="15" font-weight="400" fill="#50657c" text-anchor="end">100</text>
+<rect x="609" y="317.0" width="426.000" height="1" rx="0" fill="#cddae2"/>
+<text x="597" y="322.0" font-size="15" font-weight="400" fill="#50657c" text-anchor="end">200</text>
+<rect x="609" y="262.0" width="426.000" height="1" rx="0" fill="#cddae2"/>
+<text x="597" y="267.0" font-size="15" font-weight="400" fill="#50657c" text-anchor="end">300</text>
+<rect x="609" y="206.99999999999997" width="426.000" height="1" rx="0" fill="#cddae2"/>
+<text x="597" y="211.99999999999997" font-size="15" font-weight="400" fill="#50657c" text-anchor="end">400</text>
+<rect x="625" y="398.65699465" width="22.000" height="28.343005350000002" rx="2" fill="#08786c"/>
+<rect x="651" y="396.84965065" width="22.000" height="30.150349350000003" rx="2" fill="#4163b0"/>
+<rect x="677" y="385.3438514" width="22.000" height="41.6561486" rx="2" fill="#bc521b"/>
+<text x="662" y="456" font-size="16" font-weight="600" fill="#19314b" text-anchor="middle">0–2 框</text>
+<text x="662" y="483" font-size="15" font-weight="400" fill="#50657c" text-anchor="middle">63 张</text>
+<rect x="731" y="385.88485945" width="22.000" height="41.11514055000001" rx="2" fill="#08786c"/>
+<rect x="757" y="377.30336125" width="22.000" height="49.69663875" rx="2" fill="#4163b0"/>
+<rect x="783" y="360.5567" width="22.000" height="66.44330000000001" rx="2" fill="#bc521b"/>
+<text x="768" y="456" font-size="16" font-weight="600" fill="#19314b" text-anchor="middle">3–6 框</text>
+<text x="768" y="483" font-size="15" font-weight="400" fill="#50657c" text-anchor="middle">138 张</text>
+<rect x="837" y="368.31480365" width="22.000" height="58.685196350000005" rx="2" fill="#08786c"/>
+<rect x="863" y="348.56308155" width="22.000" height="78.43691845000001" rx="2" fill="#4163b0"/>
+<rect x="889" y="323.45397555" width="22.000" height="103.54602445" rx="2" fill="#bc521b"/>
+<text x="874" y="456" font-size="16" font-weight="600" fill="#19314b" text-anchor="middle">7–12 框</text>
+<text x="874" y="483" font-size="15" font-weight="400" fill="#50657c" text-anchor="middle">70 张</text>
+<rect x="943" y="313.9281213" width="22.000" height="113.07187870000001" rx="2" fill="#08786c"/>
+<rect x="969" y="257.01557934999994" width="22.000" height="169.98442065000003" rx="2" fill="#4163b0"/>
+<rect x="995" y="206.54746769999997" width="22.000" height="220.45253230000003" rx="2" fill="#bc521b"/>
+<text x="980" y="456" font-size="16" font-weight="600" fill="#19314b" text-anchor="middle">≥13 框</text>
+<text x="980" y="483" font-size="15" font-weight="400" fill="#50657c" text-anchor="middle">29 张</text>
+</svg>

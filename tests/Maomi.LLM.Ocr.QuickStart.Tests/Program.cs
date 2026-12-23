@@ -6,8 +6,18 @@ using Maomi.LLM.Runtime.Models.Ocr.PpOcrV4;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV5;
 using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6;
 
+if (args.Length > 1 && args[0] == "load-into")
+{
+    foreach (var file in args.Skip(1)) BorrowedImageTests.Run(File.ReadAllBytes(file));
+    Console.WriteLine($"PASS borrowed RGB decode ({args.Length - 1} files)");
+    return;
+}
+
 if (args is ["v6-page", var root])
 {
+#if NET9_0_OR_GREATER
+    ForegroundTests.Check();
+#endif
     V6PageTests.Run(root);
     return;
 }
@@ -28,6 +38,7 @@ Expect<OperationCanceledException>(() => load(args[1], cancelled).Dispose());
 Expect<EngineException>(() => load(args[2], default).Dispose());
 
 var bytes = File.ReadAllBytes(args[2]);
+BorrowedImageTests.Run(bytes);
 var ocr = load(args[1], default);
 OcrRecResult result;
 using (ocr)

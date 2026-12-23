@@ -32,10 +32,29 @@ internal sealed partial class CompiledGraph
         return macs >= 512 * 1024;
     }
 
+    // Only adapters that opt in count running images. A waiting or idle
+    // session owns no share. This hint never replaces scheduler admission.
+    internal Func<int, int, int>? ImageWorkerLimit { get; set; }
+    private int _activeImages;
+
+    internal void RunImage(CpuKernelDispatch cpu, float[] arena, CancellationToken ct, int? stop, ImageWork? work)
+    {
+        if (ImageWorkerLimit == null)
+        {
+            Execute(cpu, arena, ct, stop, work);
+            return;
+        }
+
+        Interlocked.Increment(ref _activeImages);
+        try { Execute(cpu, arena, ct, stop, work); }
+        finally { Interlocked.Decrement(ref _activeImages); }
+    }
+
     // A worker borrows the session arena only for the duration of RunWorkers.
     // Each range owns complete output pixels or channels, never partial sums.
     internal sealed class ImageWork(CpuScheduler scheduler) : Models.SpareCpuWork(scheduler, 4)
     {
+        private readonly int _capacity = scheduler.MaxConcurrency;
         private CompiledGraph? _plan;
         private float[]? _arena;
         private CpuKernelDispatch? _cpu;
@@ -47,10 +66,14 @@ internal sealed partial class CompiledGraph
         internal bool TryRun(CompiledGraph plan, CpuKernelDispatch cpu, int index, Partition kind, float[] arena, CancellationToken ct)
         {
             var n = plan.At(index);
-            if (!CanShare(n, kind)) return false;
-            int workers = AvailableWorkers;
+            if (kind != Partition.Custom && !CanShare(n, kind)) return false;
+            var policy = plan.ImageWorkerLimit;
+            int limit = policy?.Invoke(_capacity, Math.Max(1, Volatile.Read(ref plan._activeImages))) ?? 4;
+            if (limit < 2) return false;
+            int workers = Math.Min(limit, AvailableWorkers);
             if (workers < 2) return false;
-            int count = Units(n, kind);
+            int count = kind == Partition.Custom ? plan._ranges![index]!.Units : Units(n, kind);
+            if (count < 2) return false;
             Enter();
             try
             {
@@ -96,6 +119,7 @@ internal sealed partial class CompiledGraph
                 int end = Math.Min(start + _step, _end);
                 switch (_kind)
                 {
+                    case Partition.Custom: plan._ranges![_index]!.Execute(arena, start, end, _ct); break;
                     case Partition.Join: plan.JoinPlanes(_index, arena, start, end, _ct); break;
                     case Partition.Residual: plan.Residual(_index, arena, start, end, _ct); break;
                     case Partition.Stripes: plan.ComputeStripes(_cpu!, n, arena, a, y, start, end, _ct); break;
@@ -108,7 +132,7 @@ internal sealed partial class CompiledGraph
         }
     }
 
-    private Instruction At(int index) => code[index];
+    internal Instruction At(int index) => code[index];
 
     // Operations with no cross-channel dependencies can split the same NCHW
     // range on both sides, including per-channel and scalar broadcasts.
@@ -196,7 +220,7 @@ internal sealed partial class CompiledGraph
 
     internal enum Partition
     {
-        None, Stripes, Join, Residual, Planes, Spatial, SpatialRelu, PixelTiles,
+        None, Custom, Stripes, Join, Residual, Planes, Spatial, SpatialRelu, PixelTiles,
         GatedPair, Pointwise, Depthwise, PaddedDepthwise, Transposed, UpsamplePair
     }
 

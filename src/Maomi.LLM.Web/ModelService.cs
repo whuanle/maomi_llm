@@ -6,15 +6,19 @@ namespace Maomi.LLM.Web;
 
 internal sealed class ModelService : BackgroundService
 {
-    private sealed class Slot(ModelInfo info, Adapter adapter, string root) : IProgress<ModelDownloadProgress>
+    private sealed class Slot(ModelInfo info, Adapter adapter, string root, int parallelism) : IProgress<ModelDownloadProgress>
     {
         public readonly ModelInfo Info = info;
         public readonly Adapter Adapter = adapter;
         public readonly string Marker = Path.Combine(root, "enabled", info.Id);
-        public readonly SemaphoreSlim Gate = new(1, 1);
+        public readonly int Parallelism = parallelism;
+        public readonly SemaphoreSlim Gate = new(parallelism, parallelism);
         public volatile ModelStatus Status = new(info.Id, adapter.Task, Path.GetExtension(info.Entry)[1..],
             info.TotalBytes, "missing");
         public object? Handle;
+        // A fresh generation on each enable prevents queued requests from
+        // being forwarded to a newly loaded model after a disable.
+        public CancellationTokenSource? OcrWaiting;
         public bool HasFiles(string directory) => Info.Files.All(f =>
             new FileInfo(Path.Combine(directory, Info.Id, f.Path)) is { Exists: true } file && file.Length == f.Bytes);
 
@@ -22,10 +26,26 @@ internal sealed class ModelService : BackgroundService
 
         public async ValueTask Unload()
         {
-            var handle = Handle;
-            Handle = null;
-            if (handle is IAsyncDisposable asyncOwner) await asyncOwner.DisposeAsync();
-            else if (handle is IDisposable owner) owner.Dispose();
+            lock (this)
+            {
+                OcrWaiting?.Cancel();
+                OcrWaiting?.Dispose();
+                OcrWaiting = null;
+            }
+            // The lifecycle caller holds one permit. All pending requests were
+            // cancelled above. Drain in-flight leases before releasing the model.
+            for (int i = 1; i < Parallelism; i++) await Gate.WaitAsync();
+            try
+            {
+                var handle = Handle;
+                Handle = null;
+                if (handle is IAsyncDisposable asyncOwner) await asyncOwner.DisposeAsync();
+                else if (handle is IDisposable owner) owner.Dispose();
+            }
+            finally
+            {
+                if (Parallelism > 1) Gate.Release(Parallelism - 1);
+            }
         }
     }
 
@@ -34,18 +54,20 @@ internal sealed class ModelService : BackgroundService
     private readonly Channel<(Slot Slot, string Action)> _queue =
         Channel.CreateUnbounded<(Slot, string)>(new() { SingleReader = true });
     private readonly string _models;
+    private readonly OcrDispatcher _ocr;
     private readonly ILogger<ModelService> _log;
 
     public ModelService(IConfiguration config, ILogger<ModelService> log)
     {
         _log = log;
+        _ocr = new(config);
         var root = Path.GetFullPath(config["MAOMI_DATA"] ?? Path.Combine(AppContext.BaseDirectory, "data"));
         Directory.CreateDirectory(Path.Combine(root, "enabled"));
         _models = Path.Combine(root, "models");
         foreach (var info in ModelCatalog.All.OrderBy(m => m.TotalBytes))
         {
             if (info.Kind != ModelKind.Ready || Adapter.Find(info.Id) is not { } adapter) continue;
-            var slot = new Slot(info, adapter, root);
+            var slot = new Slot(info, adapter, root, info.Id == "pp-ocrv6-tiny-det-onnx" ? _ocr.TinySessions : 1);
             _slots.Add(info.Id, slot);
             bool enabled = File.Exists(slot.Marker);
             bool present = slot.HasFiles(_models);
@@ -70,7 +92,11 @@ internal sealed class ModelService : BackgroundService
                 (action == "disable" && !state.AutoStart) || (action == "download" && state.AutoStart))
                 return Results.Conflict();
             // A queued download can take minutes. Persist the revocation before acknowledging it.
-            if (action == "disable") File.Delete(slot.Marker);
+            if (action == "disable")
+            {
+                File.Delete(slot.Marker);
+                slot.OcrWaiting?.Cancel();
+            }
             slot.Status = state with { State = action == "disable" ? "unloading" : "queued", Error = null,
                 AutoStart = action != "disable" && state.AutoStart };
             if (!_queue.Writer.TryWrite((slot, action))) return Results.StatusCode(503);
@@ -102,9 +128,16 @@ internal sealed class ModelService : BackgroundService
                 }
 
                 slot.Status = slot.Status with { State = "loading" };
-                slot.Handle = slot.Adapter.Load(file.EntryPath, stoppingToken);
+                slot.Handle = slot.Parallelism > 1 || (_ocr.ReuseTinyRgb && slot.Info.Id == "pp-ocrv6-tiny-det-onnx")
+                    ? new TinyDetectors(file.EntryPath, slot.Parallelism, _ocr.ReuseTinyRgb, stoppingToken)
+                    : slot.Adapter.Load(file.EntryPath, stoppingToken);
                 if (!File.Exists(slot.Marker)) File.WriteAllText(slot.Marker, slot.Info.Revision);
-                slot.Status = slot.Status with { State = "active", AutoStart = true };
+                lock (slot)
+                {
+                    if (slot.Info.Id.StartsWith("pp-ocr", StringComparison.Ordinal))
+                        slot.OcrWaiting = new();
+                    slot.Status = slot.Status with { State = "active", AutoStart = true };
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
             catch (Exception ex)
@@ -123,6 +156,34 @@ internal sealed class ModelService : BackgroundService
         }
     }
 
+    public Task<IResult> RunOcr<T>(string id, string task, HttpContext context, Func<object, bool, T> run)
+    {
+        if (string.IsNullOrWhiteSpace(id) || !id.StartsWith("pp-ocr", StringComparison.Ordinal))
+            return Run(id, task, context.RequestAborted, m => run(m, false));
+        if (!_slots.TryGetValue(id, out var slot)) return Task.FromResult(Results.NotFound());
+        if (!slot.Adapter.Supports(task)) return Task.FromResult(Results.BadRequest());
+        CancellationToken unloaded;
+        lock (slot)
+        {
+            if (slot.Status.State != "active" || slot.OcrWaiting is null) return Task.FromResult(Results.Conflict());
+            unloaded = slot.OcrWaiting.Token;
+        }
+        return _ocr.Run(context, slot.Gate, unloaded, task == "ocr/detect" && slot.Parallelism == 1,
+            () => Execute(slot.Parallelism > 1), slot.Parallelism > 1 ? () => Execute(false) : null);
+
+        IResult Execute(bool singleThread)
+        {
+            if (slot.Status.State != "active" || slot.Handle is null) return Results.Conflict();
+            try { return Results.Ok(slot.Handle is TinyDetectors pool ? pool.Run(run, singleThread) : run(slot.Handle, false)); }
+            catch (Exception ex) when (InvalidInput(ex)) { return BadInput(); }
+        }
+    }
+
+    private static bool InvalidInput(Exception ex) => ex is ArgumentException or InvalidDataException or
+        FormatException or EngineException { Code: EngineError.InputLimitExceeded or EngineError.LimitExceeded };
+
+    private static IResult BadInput() => Results.BadRequest(new ApiError("请检查输入内容、长度和模型支持的参数。"));
+
     public Task<IResult> Run<T>(string id, string task, CancellationToken token, Func<object, T> run) =>
         RunAsync(id, task, token, model => ValueTask.FromResult(run(model)));
 
@@ -138,17 +199,15 @@ internal sealed class ModelService : BackgroundService
             if (slot.Status.State != "active" || slot.Handle is null) return Results.Conflict();
             return Results.Ok(await run(slot.Handle));
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidDataException or FormatException or
-            EngineException { Code: EngineError.InputLimitExceeded or EngineError.LimitExceeded })
-        {
-            return Results.BadRequest(new ApiError("请检查输入内容、长度和模型支持的参数。"));
-        }
+        catch (Exception ex) when (InvalidInput(ex)) { return BadInput(); }
         finally { slot.Gate.Release(); }
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         _queue.Writer.TryComplete();
+        foreach (var slot in _slots.Values)
+            lock (slot) slot.OcrWaiting?.Cancel();
         await base.StopAsync(cancellationToken);
         foreach (var slot in _slots.Values)
         {
@@ -156,5 +215,11 @@ internal sealed class ModelService : BackgroundService
             try { await slot.Unload(); }
             finally { slot.Gate.Release(); }
         }
+    }
+
+    public override void Dispose()
+    {
+        _ocr.Dispose();
+        base.Dispose();
     }
 }

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" role="img">
+<title>整页连续请求期间的工作集</title><desc>每个时间窗内的峰值和最后一次采样，单位 MiB。</desc>
+<rect width="960" height="340" rx="16" fill="#f5f8fc"/><g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#19324c" font-size="16">
+<text x="24" y="36" font-size="24" font-weight="700">整页连续 2,400 次请求 · 进程工作集 MiB</text>
+<text x="24" y="66">RCTW-17 循环 20 遍。橙线为各时间窗的采样峰值，绿线为最后一次采样。</text>
+<text x="64" y="288" text-anchor="end">0</text><path d="M75 283h850" stroke="#d5deeb"/>
+<text x="64" y="240" text-anchor="end">125</text><path d="M75 235h850" stroke="#d5deeb"/>
+<text x="64" y="192" text-anchor="end">250</text><path d="M75 187h850" stroke="#d5deeb"/>
+<text x="64" y="144" text-anchor="end">375</text><path d="M75 139h850" stroke="#d5deeb"/>
+<text x="64" y="96" text-anchor="end">500</text><path d="M75 91h850" stroke="#d5deeb"/>
+<circle cx="90.0" cy="122.542" r="4" fill="#b86b18"><title>417.9 MiB</title></circle>
+<circle cx="180.0" cy="120.643" r="4" fill="#b86b18"><title>422.8 MiB</title></circle>
+<circle cx="270.0" cy="119.7895" r="4" fill="#b86b18"><title>425.0 MiB</title></circle>
+<circle cx="360.0" cy="123.436" r="4" fill="#b86b18"><title>415.5 MiB</title></circle>
+<circle cx="450.0" cy="122.66050000000001" r="4" fill="#b86b18"><title>417.6 MiB</title></circle>
+<circle cx="540.0" cy="122.63499999999999" r="4" fill="#b86b18"><title>417.6 MiB</title></circle>
+<circle cx="630.0" cy="121.94049999999999" r="4" fill="#b86b18"><title>419.4 MiB</title></circle>
+<circle cx="720.0" cy="121.684" r="4" fill="#b86b18"><title>420.1 MiB</title></circle>
+<circle cx="810.0" cy="121.036" r="4" fill="#b86b18"><title>421.8 MiB</title></circle>
+<circle cx="900.0" cy="122.608" r="4" fill="#b86b18"><title>417.7 MiB</title></circle>
+<polyline stroke="#b86b18" stroke-width="2.5" fill="none" points="90.00,122.54 180.00,120.64 270.00,119.79 360.00,123.44 450.00,122.66 540.00,122.63 630.00,121.94 720.00,121.68 810.00,121.04 900.00,122.61"/>
+<circle cx="90.0" cy="122.542" r="4" fill="#008677"><title>417.9 MiB</title></circle>
+<text x="90.0" y="311" text-anchor="middle">4.7 s</text>
+<circle cx="180.0" cy="120.643" r="4" fill="#008677"><title>422.8 MiB</title></circle>
+<text x="180.0" y="311" text-anchor="middle">9.5 s</text>
+<circle cx="270.0" cy="123.50649999999999" r="4" fill="#008677"><title>415.3 MiB</title></circle>
+<text x="270.0" y="311" text-anchor="middle">14.2 s</text>
+<circle cx="360.0" cy="123.49000000000001" r="4" fill="#008677"><title>415.4 MiB</title></circle>
+<text x="360.0" y="311" text-anchor="middle">19.0 s</text>
+<circle cx="450.0" cy="123.4615" r="4" fill="#008677"><title>415.5 MiB</title></circle>
+<text x="450.0" y="311" text-anchor="middle">23.7 s</text>
+<circle cx="540.0" cy="123.44049999999999" r="4" fill="#008677"><title>415.5 MiB</title></circle>
+<text x="540.0" y="311" text-anchor="middle">28.5 s</text>
+<circle cx="630.0" cy="122.84200000000001" r="4" fill="#008677"><title>417.1 MiB</title></circle>
+<text x="630.0" y="311" text-anchor="middle">33.2 s</text>
+<circle cx="720.0" cy="122.725" r="4" fill="#008677"><title>417.4 MiB</title></circle>
+<text x="720.0" y="311" text-anchor="middle">37.9 s</text>
+<circle cx="810.0" cy="122.86000000000001" r="4" fill="#008677"><title>417.0 MiB</title></circle>
+<text x="810.0" y="311" text-anchor="middle">42.7 s</text>
+<circle cx="900.0" cy="122.80600000000001" r="4" fill="#008677"><title>417.2 MiB</title></circle>
+<text x="900.0" y="311" text-anchor="middle">47.4 s</text>
+<polyline stroke="#008677" stroke-width="2.5" fill="none" points="90.00,122.54 180.00,120.64 270.00,123.51 360.00,123.49 450.00,123.46 540.00,123.44 630.00,122.84 720.00,122.72 810.00,122.86 900.00,122.81"/>
+</g></svg>

@@ -1,0 +1,124 @@
+    [SkipLocalsInit]
+    internal unsafe void Run(ReadOnlySpan<float> x, Span<float> y, int start, int end, CancellationToken ct)
+    {
+        if (x.Length != 64 * Plane || y.Length != 16 * Plane || start < 0 || start >= end || end > Side)
+            throw new ArgumentException("Invalid detector head.");
+
+        const int Pitch = 164, Size = Pitch * 32;
+        float* rows = stackalloc float[3 * Size];
+        float* patch = stackalloc float[2 * 16 * 32];
+        float* tile = stackalloc float[16 * 24];
+        float* first = stackalloc float[16 * 120];
+        float* second = stackalloc float[16 * Side];
+        fixed (float* src = x, dst = y, weights = _weights)
+        {
+            float* a = rows;
+            float* b = a + Size;
+            float* c = b + Size;
+            Pack(a, src, start - 1);
+            Pack(b, src, start);
+            for (int r = start; r < end; r++)
+            {
+                ct.ThrowIfCancellationRequested();
+                Pack(c, src, r + 1);
+                if (r == start || (r & 7) is not (>= 2 and <= 6))
+                {
+                    for (int i = 0; i < 20; i += 8)
+                    {
+                        int cell = Math.Min(i, 12);
+                        Prefix(patch, src, r, cell, 8, weights, null, tile, 0);
+                        for (int o = 0; o < 16; o++)
+                            DoubleCells(tile + 24 * o, first + o * 120 + cell * 6);
+                    }
+                }
+                if (r == start || (r & 3) != 2)
+                {
+                    for (int cell = 0; cell < 40; cell += 8)
+                    {
+                        Prefix(patch, src + 16 * Plane, r, cell, 4, weights, first + cell * 3, tile, 16);
+                        for (int o = 0; o < 16; o++)
+                            Expand(tile + 24 * o, second + o * Side + cell * 4);
+                    }
+                }
+                for (int col = 0; col < Side; col += 24)
+                {
+                    int left = Math.Min(col, Side - 24);
+                    Project(a + left, b + left, c + left, weights, second + left, dst + r * Side + left, 32, 64, Pitch);
+                }
+                float* t = a; a = b; b = c; c = t;
+            }
+        }
+    }
+
+    private static unsafe void Pack(float* dst, float* src, int row)
+    {
+        const int Pitch = 164;
+        if ((uint)row >= Side) { new Span<float>(dst, 32 * Pitch).Clear(); return; }
+        for (int i = 32; i < 64; i++, dst += Pitch)
+        {
+            dst[0] = dst[Side + 1] = 0;
+            new ReadOnlySpan<float>(src + i * Plane + row * Side, Side).CopyTo(new Span<float>(dst + 1, Side));
+        }
+    }
+
+    // A nearest-neighbor run of length >= 3 can be shortened to three
+    // identical samples. The left, interior and right 3-tap windows are
+    // unchanged. Eight runs now fit into one 24-pixel convolution.
+    private static unsafe void Prefix(float* patch, float* src, int row, int cell, int scale,
+        float* weights, float* previous, float* tile, int start)
+    {
+        float* extra = patch + 16 * 32;
+        float* a = patch;
+        float* c = patch;
+        Compact(patch, src, row, cell, scale);
+        if (row % scale == 0)
+        {
+            Compact(extra, src, row - 1, cell, scale);
+            a = extra;
+        }
+        else if (row % scale == scale - 1)
+        {
+            Compact(extra, src, row + 1, cell, scale);
+            c = extra;
+        }
+        Project(a, patch, c, weights, previous, tile, start, start + 16, 32);
+    }
+
+    private static unsafe void Compact(float* dst, float* src, int row, int cell, int scale)
+    {
+        if ((uint)row >= Side) { new Span<float>(dst, 16 * 32).Clear(); return; }
+        int left = cell * scale;
+        var idx = Vector256.Create(0,1,2,3,4,5,6,7) * Vector256.Create(scale);
+        for (int i = 0; i < 16; i++, dst += 32)
+        {
+            float* p = src + i * Plane + row * Side + left;
+            var v = Avx2.GatherVector256(p, idx, 4);
+            dst[0] = left == 0 ? 0 : p[-1];
+            Avx.Store(dst + 1, Avx2.PermuteVar8x32(v, Vector256.Create(0,0,0,1,1,1,2,2)));
+            Avx.Store(dst + 9, Avx2.PermuteVar8x32(v, Vector256.Create(2,3,3,3,4,4,4,5)));
+            Avx.Store(dst + 17, Avx2.PermuteVar8x32(v, Vector256.Create(5,5,6,6,6,7,7,7)));
+            dst[25] = left + 8 * scale == Side ? 0 : p[8 * scale];
+        }
+    }
+
+    // Each [left, middle, right] in the 8x grid initializes two 4x cells.
+    private static unsafe void DoubleCells(float* p, float* dst)
+    {
+        for (int i = 0; i < 2; i++, p += 12, dst += 24)
+        {
+            var a = Avx.LoadVector256(p);
+            var b = Avx.LoadVector256(p + 4);
+            Avx.Store(dst, Avx2.PermuteVar8x32(a, Vector256.Create(0,1,1,1,1,2,3,4)));
+            Avx.Store(dst + 8, Avx2.PermuteVar8x32(a, Vector256.Create(4,4,4,5,6,7,7,7)));
+            Avx.Store(dst + 16, Avx2.PermuteVar8x32(b, Vector256.Create(3,4,5,6,6,6,6,7)));
+        }
+    }
+
+    private static unsafe void Expand(float* p, float* dst)
+    {
+        for (int i = 0; i < 2; i++, p += 12, dst += 16)
+        {
+            Avx.Store(dst, Avx2.PermuteVar8x32(Avx.LoadVector256(p), Vector256.Create(0,1,1,2,3,4,4,5)));
+            Avx.Store(dst + 8, Avx2.PermuteVar8x32(Avx.LoadVector256(p + 4), Vector256.Create(2,3,3,4,5,6,6,7)));
+        }
+    }

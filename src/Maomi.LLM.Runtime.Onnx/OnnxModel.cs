@@ -40,7 +40,7 @@ public static partial class OnnxLoaderExtensions
         }
     }
 
-    private static (byte[] Bytes, MemoryReservation Resident) ReadImage(ModelLoader loader, string path, CancellationToken cancellationToken)
+    internal static (byte[] Bytes, MemoryReservation Resident) ReadImage(ModelLoader loader, string path, CancellationToken cancellationToken)
     {
         if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException("Little-endian CPU required.");
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
@@ -61,6 +61,17 @@ public static partial class OnnxLoaderExtensions
 
 public sealed partial class OnnxModel : IDisposable
 {
+    private MemoryReservation? _specialization;
+
+    // Only called by the owning adapter before the model becomes observable.
+    internal void Specialize(long bytes, Action<CompiledGraph> bind)
+    {
+        if (_specialization != null || _sessions != 0 || _closed)
+            throw new InvalidOperationException("The model has already been initialized.");
+        _specialization = _loader.Budget.Reserve(bytes);
+        bind(_plan!);
+    }
+
     private readonly Lock _gate = new();
     private readonly ModelLoader _loader;
     private readonly MemoryReservation _resident;
@@ -90,10 +101,11 @@ public sealed partial class OnnxModel : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_closed, this);
-            var reservation = _loader.Budget.ReserveSession(WorkspaceBytes + 256L + _plan!.WorkerBytes(_loader));
+            int workerBytes = _plan!.WorkerBytes(_loader);
+            var reservation = _loader.Budget.ReserveSession(WorkspaceBytes + 256L + workerBytes);
             try
             {
-                var session = new OnnxSession(this, _loader, _plan!, reservation);
+                var session = new OnnxSession(this, _loader, _plan!, reservation, workerBytes != 0);
                 _sessions++;
                 return session;
             }
@@ -114,6 +126,7 @@ public sealed partial class OnnxModel : IDisposable
     {
         _plan = null;
         _projectionWeights = null;
+        _specialization?.Dispose();
         _projectionBudget?.Dispose();
         _packed?.Dispose();
         _resident.Dispose();
@@ -140,17 +153,20 @@ public sealed class OnnxSession : IDisposable
     private float[] _scratch;
     private int _state;
 
-    internal OnnxSession(OnnxModel model, ModelLoader loader, CompiledGraph plan, MemoryReservation reservation)
+    internal OnnxSession(OnnxModel model, ModelLoader loader, CompiledGraph plan, MemoryReservation reservation, bool workers)
     {
         _model = model;
         _loader = loader;
         _plan = plan;
         _reservation = reservation;
         _scratch = new float[model.WorkspaceBytes / sizeof(float)];
-        if (plan.WorkerBytes(loader) != 0) _work = new(loader.CpuScheduler);
+        if (workers) _work = new(loader.CpuScheduler);
     }
 
-    internal readonly ref struct Request(OnnxSession session, ReadOnlySpan<float> source, Span<float> destination)
+    internal delegate void SigmoidConsumer(ReadOnlySpan<float> logits, Span<float> output, CancellationToken ct);
+
+    internal readonly ref struct Request(OnnxSession session, ReadOnlySpan<float> source, Span<float> destination,
+        SigmoidConsumer? consumer, bool allowWorkers)
     {
         private readonly ReadOnlySpan<float> input = source;
         private readonly Span<float> output = destination;
@@ -158,7 +174,20 @@ public sealed class OnnxSession : IDisposable
         {
             ct.ThrowIfCancellationRequested();
             input.CopyTo(session._scratch.AsSpan(session._model.Graph.Offsets[0] / 4, input.Length));
-            session._plan!.Execute(session._loader.Kernels, session._scratch, ct, work: session._work);
+            var workers = allowWorkers ? session._work : null;
+            if (consumer != null)
+            {
+                // The caller consumes the final Sigmoid inside CPU admission. Keep
+                // all preceding nodes and their original scratch lifetimes intact.
+                var graph = session._model.Graph;
+                int last = graph.Steps.Count - 1;
+                session._plan!.RunImage(session._loader.Kernels, session._scratch, ct, last, workers);
+                int offset = graph.Offsets[graph.Steps[last].Inputs[0]] / sizeof(float);
+                consumer(session._scratch.AsSpan(offset, output.Length), output, ct);
+                ct.ThrowIfCancellationRequested();
+                return;
+            }
+            session._plan!.RunImage(session._loader.Kernels, session._scratch, ct, null, workers);
             ct.ThrowIfCancellationRequested();
             session._scratch.AsSpan(session._model.Graph.Offsets[session._model.Graph.Output] / 4,
                 output.Length).CopyTo(output);
@@ -166,6 +195,23 @@ public sealed class OnnxSession : IDisposable
     }
 
     public void Run(ReadOnlySpan<float> input, Span<float> output, CancellationToken cancellationToken = default)
+        => RunCore(input, output, null, cancellationToken);
+
+    internal void RunSerial(ReadOnlySpan<float> input, Span<float> output, CancellationToken ct)
+        => RunCore(input, output, null, ct, allowWorkers: false);
+
+    internal void RunWithSigmoidConsumer(ReadOnlySpan<float> input, Span<float> output,
+        SigmoidConsumer consumer, CancellationToken cancellationToken, bool allowWorkers = true)
+    {
+        var g = _model.Graph;
+        if (g.Steps.Count == 0 || g.Steps[^1] is not { Operation: nameof(Op.Sigmoid), Inputs: [int id] } end ||
+            end.Output != g.Output || g.Offsets[id] < 0 || g.Tensors[id].Elements != _model.Output.Elements)
+            throw new InvalidOperationException("Expected a terminal Sigmoid with an activation input.");
+        RunCore(input, output, consumer, cancellationToken, allowWorkers);
+    }
+
+    private void RunCore(ReadOnlySpan<float> input, Span<float> output,
+        SigmoidConsumer? consumer, CancellationToken cancellationToken, bool allowWorkers = true)
     {
         int state = Interlocked.CompareExchange(ref _state, 1, 0);
         ObjectDisposedException.ThrowIf(state == 2, this);
@@ -174,7 +220,7 @@ public sealed class OnnxSession : IDisposable
         {
             if (input.Length != _model.Input.Elements || output.Length != _model.Output.Elements)
                 throw new ArgumentException("ONNX input or output size mismatch.");
-            _loader.CpuScheduler.Execute(new Request(this, input, output), static (r, ct) => r.Run(ct), cancellationToken);
+            _loader.CpuScheduler.Execute(new Request(this, input, output, consumer, allowWorkers), static (r, ct) => r.Run(ct), cancellationToken);
         }
         finally { Volatile.Write(ref _state, 0); }
     }

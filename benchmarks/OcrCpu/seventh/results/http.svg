@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 374" role="img" aria-labelledby="title desc">
+<title id="title">八路 HTTP 客户端延迟 · 毫秒</title><desc id="desc">相同图片、同一台服务器、四个性能核，三轮 P95 中位数，越低越好。服务端排队包含在客户端总耗时内。各分位数独立计算，不能用两个 P95 相减估算推理时间。</desc>
+<rect width="960" height="374" rx="16" fill="#f5f8fc"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif" fill="#19324c">
+<text x="24" y="35" font-size="24" font-weight="700" fill="#19324c">八路 HTTP 客户端延迟 · 毫秒</text>
+<text x="24" y="63" font-size="16" font-weight="400" fill="#44617b">相同图片、同一台服务器、四个性能核，三轮 P95 中位数，越低越好</text>
+<text x="24" y="102" font-size="19" font-weight="650" fill="#19324c">RCTW-17</text>
+<text x="24" y="138" font-size="16" font-weight="400" fill="#19324c">原版总耗时</text>
+<rect x="151" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="119" width="198.918" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="138" font-size="17" font-weight="650" fill="#19324c">219.55</text>
+<text x="24" y="190" font-size="16" font-weight="400" fill="#19324c">新版总耗时</text>
+<rect x="151" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="171" width="190.435" height="25" rx="4" fill="#008677"/>
+<text x="392" y="190" font-size="17" font-weight="650" fill="#19324c">210.19</text>
+<text x="24" y="242" font-size="16" font-weight="400" fill="#19324c">原版排队</text>
+<rect x="151" y="223" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="223" width="91.604" height="25" rx="4" fill="#71849a"/>
+<text x="392" y="242" font-size="17" font-weight="650" fill="#19324c">101.11</text>
+<text x="24" y="294" font-size="16" font-weight="400" fill="#19324c">新版排队</text>
+<rect x="151" y="275" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="151" y="275" width="88.408" height="25" rx="4" fill="#2565a9"/>
+<text x="392" y="294" font-size="17" font-weight="650" fill="#19324c">97.58</text>
+<text x="484" y="102" font-size="19" font-weight="650" fill="#19324c">Total-Text</text>
+<text x="484" y="138" font-size="16" font-weight="400" fill="#19324c">原版总耗时</text>
+<rect x="611" y="119" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="119" width="230.000" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="138" font-size="17" font-weight="650" fill="#19324c">253.86</text>
+<text x="484" y="190" font-size="16" font-weight="400" fill="#19324c">新版总耗时</text>
+<rect x="611" y="171" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="171" width="219.266" height="25" rx="4" fill="#008677"/>
+<text x="852" y="190" font-size="17" font-weight="650" fill="#19324c">242.01</text>
+<text x="484" y="242" font-size="16" font-weight="400" fill="#19324c">原版排队</text>
+<rect x="611" y="223" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="223" width="112.591" height="25" rx="4" fill="#71849a"/>
+<text x="852" y="242" font-size="17" font-weight="650" fill="#19324c">124.27</text>
+<text x="484" y="294" font-size="16" font-weight="400" fill="#19324c">新版排队</text>
+<rect x="611" y="275" width="230" height="25" rx="4" fill="#e4eaf2"/>
+<rect x="611" y="275" width="112.985" height="25" rx="4" fill="#2565a9"/>
+<text x="852" y="294" font-size="17" font-weight="650" fill="#19324c">124.70</text>
+<text x="24" y="355" font-size="15" font-weight="400" fill="#44617b">服务端排队包含在客户端总耗时内。各分位数独立计算，不能用两个 P95 相减估算推理时间。</text>
+</g></svg>

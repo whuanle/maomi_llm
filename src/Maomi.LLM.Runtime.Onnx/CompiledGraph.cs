@@ -26,6 +26,13 @@ internal sealed partial class CompiledGraph(TensorGraph graph, int opset, Instru
             ct.ThrowIfCancellationRequested();
             if (graph.Steps[i].IsView) continue;
             var n = code[i];
+            if (_ranges?[i] is { } range && range.Last < count)
+            {
+                if (work == null || !work.TryRun(this, cpu, i, Partition.Custom, arena, ct))
+                    range.Execute(arena, 0, range.Units, ct);
+                i = range.Last;
+                continue;
+            }
             var args = n.Inputs;
             if (_swish?[i] is { } swish)
             {

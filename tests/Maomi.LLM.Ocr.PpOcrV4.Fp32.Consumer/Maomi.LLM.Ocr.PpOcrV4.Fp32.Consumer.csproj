@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <DefineConstants Condition="'$(UseOcrPackages)' != 'true'">$(DefineConstants);CHECK_LEGACY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseOcrPackages)' != 'true'">
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV4/Maomi.LLM.Runtime.Ocr.PpOcrV4.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV4.Fp32/Maomi.LLM.Runtime.Ocr.PpOcrV4.Fp32.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseOcrPackages)' == 'true'">
+    <PackageReference Include="Maomi.LLM.Runtime.Ocr.PpOcrV4.Fp32" Version="[$(MaomiPackageVersion)]" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseOcrPackages)' != 'true'">
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Ocr.PpOcrV6.Tiny.Det.Fp32/Maomi.LLM.Runtime.Ocr.PpOcrV6.Tiny.Det.Fp32.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseOcrPackages)' == 'true'">
+    <PackageReference Include="Maomi.LLM.Runtime.Ocr.PpOcrV6.Tiny.Det.Fp32" Version="[$(MaomiPackageVersion)]" />
+  </ItemGroup>
+</Project>

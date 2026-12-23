@@ -12,6 +12,13 @@ internal readonly ref struct GraphSlots(ModelLoadContext context, float[][]? fol
     private readonly ModelLoadContext _context = context;
     public static implicit operator GraphSlots(ModelLoadContext context) => new(context, null);
 
+    internal float Scalar(FixedValue value)
+    {
+        float result = 0;
+        WithTensorBytes(value.TensorSlot, 0, sizeof(float), (bytes, _) => result = MemoryMarshal.Read<float>(bytes), 0);
+        return result;
+    }
+
     internal void WithTensorBytes<T>(int slot, long offset, int count, ReadOnlySpanAction<byte, T> action, T argument)
     {
         if (folded is null) _context.WithTensorBytes(slot, offset, count, action, argument);

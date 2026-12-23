@@ -1,0 +1,51 @@
+using System.Diagnostics;
+using Maomi.LLM.Runtime.Models.Ocr.PpOcrV6.Tiny.Det.Fp32;
+if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+Process.GetCurrentProcess().ProcessorAffinity = 4;
+var random = new Random(12345);
+float[] Source(int n) => Enumerable.Range(0,n).Select(_ => random.NextSingle() - .5f).ToArray();
+var weights = Source(64*16*9);
+var biases = Source(16);
+var kernels = new (string Name, Apply Run)[] {
+    // LIST
+};
+var x = new float[64*160*160];
+for (int c=0;c<64;c++)
+{
+    int scale=8>>(c/16);
+    for (int r=0;r<160;r++)
+    for (int i=0;i<160;i++)
+        x[c*25600+r*160+i]=r%scale==0 && i%scale==0 ? random.NextSingle()-.5f :
+            x[c*25600+(r-r%scale)*160+i-i%scale];
+}
+var y = new float[16*25600];
+var check = new float[y.Length];
+kernels[0].Run(x,check,0,160,default);
+void Invoke(int k,int stripe)
+{
+    for (int i=0;i<160;i+=stripe) kernels[k].Run(x,y,i,Math.Min(i+stripe,160),default);
+}
+for(int k=0;k<kernels.Length;k++)
+foreach(int stripe in new[]{160,1,7,13,31,8,16})
+{
+    Array.Fill(y,float.NaN);
+    Invoke(k,stripe);
+    if(!System.Runtime.InteropServices.MemoryMarshal.AsBytes(y.AsSpan()).SequenceEqual(
+        System.Runtime.InteropServices.MemoryMarshal.AsBytes(check.AsSpan())))
+    {
+        int mismatch = Enumerable.Range(0, y.Length).First(i =>
+            BitConverter.SingleToInt32Bits(y[i]) != BitConverter.SingleToInt32Bits(check[i]));
+        throw new InvalidDataException($"{kernels[k].Name} stripe {stripe} at {mismatch}: {check[mismatch]:R} vs {y[mismatch]:R}");
+    }
+}
+Console.WriteLine("stripe,round,variant,ms");
+foreach(int stripe in new[]{160,16,8})
+for(int r=0;r<9;r++)
+for(int slot=0;slot<kernels.Length;slot++)
+{
+    int k=(slot+r)%kernels.Length;
+    var t=Stopwatch.StartNew();
+    for (int j=0;j<6;j++) Invoke(k,stripe);
+    Console.WriteLine($"{stripe},{r},{kernels[k].Name},{t.Elapsed.TotalMilliseconds/6}");
+}
+delegate void Apply(ReadOnlySpan<float> input,Span<float> output,int start,int end,CancellationToken ct);

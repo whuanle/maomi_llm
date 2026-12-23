@@ -1,15 +1,21 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 
 namespace Maomi.LLM.Image;
 
 /// <summary>Resizes packed pixel buffers without changing their pixel format.</summary>
-public static class ImageResizer
+public static partial class ImageResizer
 {
     private static readonly bool UseAvx2Bilinear = Avx2.IsSupported;
-    private static readonly bool UseAvx2Packed24Vertical = Avx2.IsSupported &&
-        !IsAmdProcessor();
+    private static readonly bool UsePairedPacked24Horizontal = PreferPairedPacked24();
+    private static readonly bool UseAvx2Packed24 = Avx2.IsSupported && Sse41.IsSupported &&
+        UsePairedPacked24Horizontal;
+    // Fused output writes float planes directly. It benefits from SIMD on Ryzen even
+    // when the standalone packed-byte resize prefers its scalar merge.
+    private static readonly bool UseAvx2Tensor = Avx2.IsSupported && Sse41.IsSupported &&
+        Ssse3.IsSupported;
 
     /// <summary>Allocates and returns a tightly packed resized image.</summary>
     public static ImageBuffer Resize(in ImageView source, int width, int height,
@@ -103,7 +109,8 @@ public static class ImageResizer
     }
 
     private static void ResizeBilinear(in ImageView source, Span<byte> destination,
-        int destinationStride, int width, int height, CancellationToken cancellationToken)
+        int destinationStride, int width, int height, CancellationToken cancellationToken,
+        TensorOutput tensor = default)
     {
         int step = source.BytesPerPixel;
         double xScale = (double)source.Width / width;
@@ -121,16 +128,21 @@ public static class ImageResizer
                 horizontal[x] = new(x0 * step, x1 * step, weight, (float)weight);
             }
 
-            if (step == 3)
+            if (step == 3 || tensor.Enabled)
             {
                 double[] intermediate = ArrayPool<double>.Shared.Rent(checked(width * 6));
+                PlanarSample[]? plan = null;
                 try
                 {
+                    if (tensor.Enabled)
+                        plan = PreparePlanar(in source, horizontal.AsSpan(0, width), cancellationToken);
                     ResizeBilinearPacked24Cached(in source, destination, destinationStride, width,
-                        height, horizontal, intermediate, cancellationToken);
+                        height, horizontal, intermediate, cancellationToken, tensor, plan);
                 }
                 finally
                 {
+                    if (plan is not null)
+                        ArrayPool<PlanarSample>.Shared.Return(plan);
                     ArrayPool<double>.Shared.Return(intermediate);
                 }
                 return;
@@ -190,7 +202,8 @@ public static class ImageResizer
         double yWeight)
     {
         int maximumRight = horizontal[x + 7].Right;
-        if (step != 4 && maximumRight + 3 >= top.Length)
+        // The bottom slice can be the final unpadded row. Gather reads four bytes per lane.
+        if (step != 4 && maximumRight > bottom.Length - 4)
             return false;
         Vector256<int> leftOffsets = Vector256.Create(horizontal[x].Left,
             horizontal[x + 1].Left, horizontal[x + 2].Left, horizontal[x + 3].Left,
@@ -250,9 +263,10 @@ public static class ImageResizer
     private static void ResizeBilinearPacked24Cached(in ImageView source, Span<byte> destination,
         int destinationStride, int width, int height,
         ReadOnlySpan<BilinearSample> horizontal, double[] intermediate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, TensorOutput tensor, PlanarSample[]? plan)
     {
         int rowValues = checked(width * 3);
+        bool vectorHorizontal = tensor.Enabled ? UseAvx2Tensor : UseAvx2Packed24;
         int firstRow = -1;
         int secondRow = -1;
         int firstOffset = 0;
@@ -277,7 +291,8 @@ public static class ImageResizer
                 else
                 {
                     ResizeHorizontalPacked24Row(in source, topRow, horizontal, width,
-                        intermediate.AsSpan(firstOffset, rowValues));
+                        intermediate.AsSpan(firstOffset, rowValues), tensor.Background,
+                        vectorHorizontal, plan);
                     firstRow = topRow;
                 }
             }
@@ -291,15 +306,24 @@ public static class ImageResizer
                 else
                 {
                     ResizeHorizontalPacked24Row(in source, bottomRow, horizontal, width,
-                        intermediate.AsSpan(secondOffset, rowValues));
+                        intermediate.AsSpan(secondOffset, rowValues), tensor.Background,
+                        vectorHorizontal, plan);
                     secondRow = bottomRow;
                 }
             }
 
             ReadOnlySpan<double> top = intermediate.AsSpan(firstOffset, rowValues);
             ReadOnlySpan<double> bottom = intermediate.AsSpan(secondOffset, rowValues);
+            if (tensor.Enabled)
+            {
+                if (plan is not null)
+                    tensor.WritePlanar(top, bottom, y, yWeight);
+                else
+                    tensor.WriteRow(top, bottom, y, yWeight);
+                continue;
+            }
             Span<byte> output = destination.Slice(y * destinationStride, width * 3);
-            if (UseAvx2Packed24Vertical && rowValues >= 8)
+            if (UseAvx2Packed24 && rowValues >= 8)
             {
                 InterpolatePacked24VerticalAvx2(top, bottom, output, yWeight);
                 continue;
@@ -313,30 +337,34 @@ public static class ImageResizer
     {
         int vectorValues = output.Length / 8 * 8;
         Vector256<double> verticalWeight = Vector256.Create(yWeight);
-        Vector256<double> rounding = Vector256.Create(0.5d);
         fixed (double* topPointer = top)
         fixed (double* bottomPointer = bottom)
         fixed (byte* outputPointer = output)
         {
             for (int value = 0; value < vectorValues; value += 8)
             {
-                Vector256<double> low = Avx.LoadVector256(topPointer + value) +
-                    (Avx.LoadVector256(bottomPointer + value) -
-                        Avx.LoadVector256(topPointer + value)) * verticalWeight;
-                Vector256<double> high = Avx.LoadVector256(topPointer + value + 4) +
-                    (Avx.LoadVector256(bottomPointer + value + 4) -
-                        Avx.LoadVector256(topPointer + value + 4)) * verticalWeight;
-                Vector128<int> lowIntegers = Avx.ConvertToVector128Int32WithTruncation(
-                    low + rounding);
-                Vector128<int> highIntegers = Avx.ConvertToVector128Int32WithTruncation(
-                    high + rounding);
-                Vector128<short> words = Sse2.PackSignedSaturate(lowIntegers, highIntegers);
+                Vector128<short> words = InterpolateEight(topPointer + value,
+                    bottomPointer + value, verticalWeight);
                 Vector128<byte> bytes = Sse2.PackUnsignedSaturate(words, Vector128<short>.Zero);
                 *(ulong*)(outputPointer + value) = bytes.AsUInt64().ToScalar();
             }
         }
         InterpolatePacked24VerticalScalar(top[vectorValues..], bottom[vectorValues..],
             output[vectorValues..], yWeight);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe Vector128<short> InterpolateEight(double* top, double* bottom,
+        Vector256<double> weight)
+    {
+        Vector256<double> low = Avx.LoadVector256(top);
+        Vector256<double> high = Avx.LoadVector256(top + 4);
+        low += (Avx.LoadVector256(bottom) - low) * weight;
+        high += (Avx.LoadVector256(bottom + 4) - high) * weight;
+        Vector256<double> rounding = Vector256.Create(0.5d);
+        return Sse2.PackSignedSaturate(
+            Avx.ConvertToVector128Int32WithTruncation(low + rounding),
+            Avx.ConvertToVector128Int32WithTruncation(high + rounding));
     }
 
     private static void InterpolatePacked24VerticalScalar(ReadOnlySpan<double> top,
@@ -350,12 +378,98 @@ public static class ImageResizer
     }
 
     private static void ResizeHorizontalPacked24Row(in ImageView source, int row,
+        ReadOnlySpan<BilinearSample> horizontal, int width, Span<double> destination,
+        ImageConversionOptions background, bool vectorHorizontal, PlanarSample[]? plan)
+    {
+        ReadOnlySpan<byte> input = source.Pixels.Slice(row * source.StrideBytes,
+            source.Width * source.BytesPerPixel);
+        if (plan is not null)
+            HorizontalPlanar(input, plan.AsSpan(0, (width + PlanarLanes - 1) / PlanarLanes),
+                width, destination);
+        else if (source.BytesPerPixel == 4 && !ImageConverter.IsRowOpaque(input, 3))
+            InterpolateWithAlpha(input, horizontal[..width], destination, background);
+        else if (vectorHorizontal)
+            ResizeHorizontalPacked24Avx2(input, horizontal, width, destination);
+        else if (UsePairedPacked24Horizontal)
+            ResizeHorizontalPacked24Paired(input, horizontal, width, destination);
+        else
+            ResizeHorizontalPacked24Single(input, horizontal, width, destination);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static unsafe void ResizeHorizontalPacked24Avx2(ReadOnlySpan<byte> input,
         ReadOnlySpan<BilinearSample> horizontal, int width, Span<double> destination)
     {
-        ReadOnlySpan<byte> input = source.Pixels.Slice(row * source.StrideBytes);
+        int x = 0;
+        fixed (byte* pixels = input)
+        fixed (double* output = destination)
+        {
+            // Widen RGB together. The next pixel overwrites the spare fourth lane.
+            // Leave the final store and any four-byte load crossing the row to the scalar tail.
+            for (; x < width - 1; x++)
+            {
+                ref readonly BilinearSample sample = ref horizontal[x];
+                if (sample.Right > input.Length - 4)
+                    break;
+                Vector256<double> left = Avx.ConvertToVector256Double(
+                    Sse41.ConvertToVector128Int32(pixels + sample.Left));
+                Vector256<double> right = Avx.ConvertToVector256Double(
+                    Sse41.ConvertToVector128Int32(pixels + sample.Right));
+                Avx.Store(output + x * 3, left + (right - left) * Vector256.Create(sample.Weight));
+            }
+        }
+        ResizeHorizontalPacked24Single(input, horizontal[x..], width - x, destination[(x * 3)..]);
+    }
+
+    private static void ResizeHorizontalPacked24Paired(ReadOnlySpan<byte> input,
+        ReadOnlySpan<BilinearSample> horizontal, int width, Span<double> destination)
+    {
+        int x = 0;
+        for (; x + 1 < width; x += 2)
+        {
+            ref readonly BilinearSample first = ref horizontal[x];
+            ref readonly BilinearSample second = ref horizontal[x + 1];
+            int output = x * 3;
+            int firstLeft = first.Left;
+            int firstRight = first.Right;
+            int secondLeft = second.Left;
+            int secondRight = second.Right;
+            double firstWeight = first.Weight;
+            double secondWeight = second.Weight;
+            destination[output] = input[firstLeft] +
+                (input[firstRight] - input[firstLeft]) * firstWeight;
+            destination[output + 1] = input[firstLeft + 1] +
+                (input[firstRight + 1] - input[firstLeft + 1]) * firstWeight;
+            destination[output + 2] = input[firstLeft + 2] +
+                (input[firstRight + 2] - input[firstLeft + 2]) * firstWeight;
+            destination[output + 3] = input[secondLeft] +
+                (input[secondRight] - input[secondLeft]) * secondWeight;
+            destination[output + 4] = input[secondLeft + 1] +
+                (input[secondRight + 1] - input[secondLeft + 1]) * secondWeight;
+            destination[output + 5] = input[secondLeft + 2] +
+                (input[secondRight + 2] - input[secondLeft + 2]) * secondWeight;
+        }
+        if (x < width)
+        {
+            ref readonly BilinearSample sample = ref horizontal[x];
+            int output = x * 3;
+            int left = sample.Left;
+            int right = sample.Right;
+            double weight = sample.Weight;
+            destination[output] = input[left] + (input[right] - input[left]) * weight;
+            destination[output + 1] = input[left + 1] +
+                (input[right + 1] - input[left + 1]) * weight;
+            destination[output + 2] = input[left + 2] +
+                (input[right + 2] - input[left + 2]) * weight;
+        }
+    }
+
+    private static void ResizeHorizontalPacked24Single(ReadOnlySpan<byte> input,
+        ReadOnlySpan<BilinearSample> horizontal, int width, Span<double> destination)
+    {
         for (int x = 0; x < width; x++)
         {
-            BilinearSample sample = horizontal[x];
+            ref readonly BilinearSample sample = ref horizontal[x];
             int output = x * 3;
             for (int channel = 0; channel < 3; channel++)
             {
@@ -377,10 +491,14 @@ public static class ImageResizer
         return (byte)Math.Clamp((int)(value + 0.5d), 0, 255);
     }
 
-    private static bool IsAmdProcessor()
+    private static bool PreferPairedPacked24()
     {
+        if (!X86Base.IsSupported)
+            return false;
+
+        // Keep the AMD fallback for standalone packed-byte resize.
         (_, int ebx, int ecx, int edx) = X86Base.CpuId(0, 0);
-        return ebx == 0x68747541 && edx == 0x69746E65 && ecx == 0x444D4163;
+        return !(ebx == 0x68747541 && edx == 0x69746E65 && ecx == 0x444D4163);
     }
 
     private readonly record struct BilinearSample(int Left, int Right, double Weight,

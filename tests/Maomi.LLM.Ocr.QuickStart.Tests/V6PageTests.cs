@@ -43,6 +43,8 @@ internal static class V6PageTests
                 throw new InvalidDataException("Agenda row order or recognition mismatch.");
             foreach (var (box, _) in lines)
                 _ = page.Crop(box.X, box.Y, box.Width, box.Height);
+            if (size == "tiny")
+                CheckShared(path, page, lines.Select(x => x.Box).ToArray());
             var blank = new byte[128 * 96];
             if (detector.Detect(new ImageView(blank, 128, 96, 128, ImagePixelFormat.Gray8)).Count != 0)
                 throw new InvalidDataException("Unexpected regions in a blank image.");
@@ -50,6 +52,52 @@ internal static class V6PageTests
             Expect<EngineException>(() => detector.Detect(page.AsView()));
         }
         Console.WriteLine("PASS PP-OCRv6 Small / Medium recognition and Tiny / Small detection.");
+    }
+
+    private static void CheckShared(string path, OcrImage page, PpOcrV6Box[] expected)
+    {
+        var loader = new ModelLoader(new()
+        {
+            MaxSessions = 2, MaxCpuConcurrency = 2, MaxControlledBytes = 192L << 20,
+            CpuKernels = new() { AllowFp32Accumulation = true }
+        });
+        using var scheduler = loader.CpuScheduler;
+        Expect<ArgumentOutOfRangeException>(() => PpOcrV6Runtime.LoadTinyDetectorSessions(loader, path, 3));
+        var sessions = PpOcrV6Runtime.LoadTinyDetectorSessions(loader, path, 2);
+        try
+        {
+            if (loader.Budget.ActiveSessions != 2) throw new InvalidOperationException("Missing shared leases.");
+            Expect<OperationCanceledException>(() => sessions[0].DetectSingleThread(page.AsView(), new(true)));
+            var blank = new byte[128 * 96];
+            Parallel.Invoke(
+                () =>
+                {
+                    if (!sessions[0].DetectSingleThread(page.AsView()).SequenceEqual(expected))
+                        throw new InvalidDataException("Single-worker detection mismatch.");
+                },
+                () =>
+                {
+                    if (sessions[1].DetectSingleThread(new ImageView(blank, 128, 96, 128, ImagePixelFormat.Gray8)).Count != 0)
+                        throw new InvalidDataException("Cross-session detector contamination.");
+                });
+            sessions[0].Dispose();
+            if (!sessions[1].Detect(page.AsView()).SequenceEqual(expected))
+                throw new InvalidDataException("Shared detector failed after releasing another session.");
+        }
+        finally { foreach (var session in sessions) session.Dispose(); }
+        if (loader.Budget.ActiveSessions != 0 || loader.Budget.ReservedBytes != 0 || scheduler.HighWaterCompute > 2)
+            throw new InvalidOperationException("Shared detector budget mismatch.");
+
+        // A second arena exceeds this budget. The first lease must roll back.
+        var small = new ModelLoader(new()
+        {
+            MaxSessions = 2, MaxCpuConcurrency = 2, MaxControlledBytes = 80L << 20,
+            CpuKernels = new() { AllowFp32Accumulation = true }
+        });
+        using var smallScheduler = small.CpuScheduler;
+        Expect<EngineException>(() => PpOcrV6Runtime.LoadTinyDetectorSessions(small, path, 2));
+        if (small.Budget.ActiveSessions != 0 || small.Budget.ReservedBytes != 0)
+            throw new InvalidOperationException("A failed detector pool retained its first lease.");
     }
 
     private static void Expect<T>(Action action) where T : Exception

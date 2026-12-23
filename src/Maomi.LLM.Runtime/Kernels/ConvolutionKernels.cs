@@ -28,7 +28,8 @@ internal static class ConvolutionKernels
         return numerator < 0 ? 0 : checked((int)(numerator / stride + 1));
     }
     internal static void Conv(ReadOnlySpan<float> x, ReadOnlySpan<int> sx, ReadOnlySpan<float> w, ReadOnlySpan<int> sw,
-        ReadOnlySpan<float> bias, Span<float> y, ReadOnlySpan<int> sy, ReadOnlySpan<int> strides, ReadOnlySpan<int> pads, ReadOnlySpan<int> dilations, int groups, CancellationToken ct = default, CpuKernelMode mode = CpuKernelMode.Scalar, bool useFma = true, bool useFp32 = false)
+        ReadOnlySpan<float> bias, Span<float> y, ReadOnlySpan<int> sy, ReadOnlySpan<int> strides, ReadOnlySpan<int> pads, ReadOnlySpan<int> dilations, int groups, CancellationToken ct = default, CpuKernelMode mode = CpuKernelMode.Scalar, bool useFma = true, bool useFp32 = false,
+        bool allowWidePointwise = false)
     {
         Rank4(sx); Rank4(sw); Rank4(sy); Validate(x, sx, y, sy);
         Distinct(sw,y); Distinct(strides,y); Distinct(pads,y); Distinct(dilations,y);
@@ -45,6 +46,13 @@ internal static class ConvolutionKernels
             width >= sw[3] + 15 * strides[1] && ow >= 16;
         if (mode == CpuKernelMode.Avx2 && Avx2.IsSupported && !x.IsEmpty && !w.IsEmpty && (pointwise || spatial))
         {
+            if (n == 1 && inputsPerGroup == 1 && outputsPerGroup == 1 && width == 80 && ow == 80 &&
+                sw[2] == 5 && sw[3] == 5 && pads[0] == 2 && pads[1] == 2 && strides[1] == 1 &&
+                useFma && Fma.IsSupported)
+            {
+                Avx2Convolution.Depthwise5x5(x, w, bias, y, h, oh, strides[0], ct);
+                return;
+            }
             bool sequence = useFp32 && useFma && Fma.IsSupported && h == 1 && oh == 1 &&
                 width == 40 && ow == 40 && (pointwise || sw[2] == 1 && sw[3] == 3 &&
                 strides[0] == 1 && strides[1] == 1 && pads[1] == 1);
@@ -65,7 +73,7 @@ internal static class ConvolutionKernels
                     inputsPerGroup >= 32 && outputsPerGroup % 4 == 0 && h * width % 16 == 0)
                     Avx2Convolution.PointwiseFp32(input, weights, initial, output, h * width, ct);
                 else if (pointwise)
-                    Avx2Convolution.Pointwise(input, weights, initial, output, h * width, ct, useFma);
+                    Avx2Convolution.Pointwise(input, weights, initial, output, h * width, ct, useFma, allowWidePointwise);
                 else
                     Avx2Convolution.Spatial(input, weights, initial, output, h, width, oh, ow,
                         sw[2], sw[3], strides[0], strides[1], pads[0], pads[1], ct, useFma);

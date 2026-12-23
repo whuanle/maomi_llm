@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
 using Maomi.LLM.Runtime.Execution;
 
 namespace Maomi.LLM.Runtime.Kernels.Scalar;
@@ -92,11 +94,29 @@ public static class TensorTransformKernels
         ct.ThrowIfCancellationRequested();
     }
     public static void Unary(ReadOnlySpan<float> x, Span<float> y, TensorUnaryOperation op, float alpha = 0, float beta = 0, CancellationToken ct = default)
+        => UnaryCore(x, y, op, alpha, beta, false, ct);
+
+    internal static void UnaryCore(ReadOnlySpan<float> x, Span<float> y, TensorUnaryOperation op,
+        float alpha, float beta, bool vectorize, CancellationToken ct)
     {
         if (x.Length != y.Length || !Enum.IsDefined(op)) throw new ArgumentException("Unary shape/operator mismatch."); TensorOps.RequireDistinct(x, y);
         if (!float.IsFinite(alpha) || !float.IsFinite(beta) || (op == TensorUnaryOperation.Clip && alpha > beta)) throw new ArgumentException("Invalid unary bounds.");
         ct.ThrowIfCancellationRequested();
-        for (int i = 0; i < y.Length; i++) { if ((i & 255) == 0) ct.ThrowIfCancellationRequested(); float v = x[i]; y[i] = op switch { TensorUnaryOperation.Erf => Erf(v), TensorUnaryOperation.Relu => MathF.Max(0, v), TensorUnaryOperation.Sqrt => MathF.Sqrt(v), TensorUnaryOperation.HardSigmoid => Math.Clamp(alpha * v + beta, 0, 1), TensorUnaryOperation.Clip => Math.Clamp(v, alpha, beta), _ => v >= 0 ? 1 / (1 + MathF.Exp(-v)) : MathF.Exp(v) / (1 + MathF.Exp(v)) }; }
+        int i = 0;
+        if (vectorize && op == TensorUnaryOperation.Clip && Avx2.IsSupported)
+        {
+            var lower = Vector256.Create(alpha);
+            var upper = Vector256.Create(beta);
+            for (; i <= y.Length - 8; i += 8)
+            {
+                if ((i & 255) == 0) ct.ThrowIfCancellationRequested();
+                // AVX selects the second operand for NaN or equal values. Keep
+                // the input there to preserve NaNs and signed zero like Math.Clamp.
+                var value = Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(x), (nuint)i);
+                Avx.Min(upper, Avx.Max(lower, value)).CopyTo(y[i..]);
+            }
+        }
+        for (; i < y.Length; i++) { if ((i & 255) == 0) ct.ThrowIfCancellationRequested(); float v = x[i]; y[i] = op switch { TensorUnaryOperation.Erf => Erf(v), TensorUnaryOperation.Relu => MathF.Max(0, v), TensorUnaryOperation.Sqrt => MathF.Sqrt(v), TensorUnaryOperation.HardSigmoid => Math.Clamp(alpha * v + beta, 0, 1), TensorUnaryOperation.Clip => Math.Clamp(v, alpha, beta), _ => v >= 0 ? 1 / (1 + MathF.Exp(-v)) : MathF.Exp(v) / (1 + MathF.Exp(v)) }; }
         ct.ThrowIfCancellationRequested();
     }
     // Abramowitz and Stegun 7.1.26, as in TransformerKernels.GeluErf.

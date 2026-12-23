@@ -94,3 +94,9 @@ The caller supplies the packed RGB bytes and dimensions. Use distinct sessions f
 ## CPU acceleration
 
 Set `CpuKernels = new() { AllowFp32Accumulation = true }` in the loader options before loading the model to opt into the packed NHWC backbone on AVX2/FMA. This uses more resident weight memory and can change confidence values. The default keeps the original accumulation precision. Measurements and configuration（本地资料）.
+
+## Concurrent Tiny detection
+
+`PpOcrV6Runtime.LoadDetector(path)` automatically uses the dedicated 640 × 640 Tiny FP32 plan on compatible AVX2/FMA systems. The Small detector and other input sizes keep their existing execution plans. For the full probability map on preprocessed inputs, reference `Maomi.LLM.Runtime.Ocr.PpOcrV6.Tiny.Det.Fp32` directly.
+
+Use `PpOcrV6Runtime.LoadTinyDetectorSessions(loader, path, count)` to share one model. Configure the loader with FP32 accumulation enabled and at least `count` sessions and CPU permits. Each detector owns its input, output, and workspace. Use `DetectSingleThread` for one page per worker, or `Detect` when a single page has the CPU budget. Dispose every detector, then the caller-owned scheduler.

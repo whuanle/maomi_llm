@@ -1,0 +1,2 @@
+dataset,upload,name,mode,clients,threads,round,requests,success,rejected,expired,timeout,wallSec,rate,checkedBoxes,checkedLines,meanCores,cpuMs,peakMiB,endMiB,allocated,readySec,firstMs,ms50,ms95,ms99,queueMs50,queueMs95,queueMs99,gen2,payload
+rctw,json,json-0,v4,8,1,0,120,120,0,0,0,2.495327599986922,48.08987805874825,480,480,3.9135642951455276,81.38020833333333,714.53125,714.53125,448666032,1.4814946000115015,406.4005000400357,157.14299998944625,229.94069999549538,286.88879997935146,65.32925,99.1837,135.9176,0,153000524

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <PackageId>Maomi.LLM.Runtime.Ocr.PpOcrV4.Fp32</PackageId>
+    <Description>Native C# PP-OCRv4 FP32 text-line recognition with packed channels-last convolutions and SIMD squeeze gates.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Maomi.LLM.Ocr.PpOcrV4.Fp32.Consumer" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PaddleCtc/Maomi.LLM.Runtime.Ocr.PaddleCtc.csproj" />
+    <!-- Both v4 entry points compile the exact same gate. No legacy assembly is required at runtime. -->
+    <Compile Include="../Maomi.LLM.Runtime.Ocr.PpOcrV4/Models/Ocr/Squeeze.cs" Link="Kernels/Squeeze.cs" />
+    <None Include="../Maomi.LLM.Runtime.Ocr.PaddleCtc/Notices/*" Pack="true" PackagePath="notices/%(Filename)%(Extension)" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>
