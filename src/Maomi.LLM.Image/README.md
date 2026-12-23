@@ -37,11 +37,75 @@ Paths, byte arrays, `ReadOnlyMemory<byte>`, `ReadOnlySpan<byte>` and readable st
 Stream overloads read from the current position and never dispose the caller's stream. Core validation
 and stream-copy limits apply before the selected backend runs. Cancellation is checked before and
 after backend decode; a backend's native codec call remains synchronous and cannot be interrupted.
-`MaximumDecodedBytes` bounds the owned destination pixels. `MaximumDecodeWorkingBytes` separately
+`MaximumDecodedBytes` bounds the decoded pixel payload. `MaximumDecodeWorkingBytes` separately
 bounds the known pixel working set: the backend's RGBA intermediate, an optional orientation
-intermediate, and the owned destination buffer. The Skia backend applies encoded EXIF orientation by default; set
+intermediate, and the destination pixels. The Skia backend applies encoded EXIF orientation by default. Set
 `ApplyOrientation` to `false` for raw encoded pixels. Animated images decode `FrameIndex` (zero by
 default), including the required prior-frame composition performed by SkiaSharp.
+
+### Decode directly to an RGB model tensor
+
+For bilinear letterboxing followed by RGB NCHW normalization, reuse one scratch buffer and
+one tensor per worker. `SkiaImageDecoder.DecodeToNchw` accepts either a stream or encoded bytes.
+It decodes to RGBA32 and writes the resized pixels directly into the three float planes.
+The resize step caches two interpolated rows and skips the full RGB24 and resized images.
+
+```csharp
+byte[] rgba = new byte[1920 * 1080 * 4]; // Four bytes per source pixel.
+float[] tensor = new float[3 * 640 * 640];
+foreach (string path in paths)
+{
+    using var stream = File.OpenRead(path);
+    ImageLetterboxLayout layout = SkiaImageDecoder.DecodeToNchw(stream, rgba, tensor, 640, 640);
+    // Run inference before reusing tensor. Map detections back using layout.Left,
+    // layout.Top, layout.ScaleX and layout.ScaleY.
+}
+```
+
+The defaults allow upscaling and fill the border with 114. Alpha is composited using
+`ImageDecodeOptions.ConversionOptions` before interpolation. Results round to bytes before
+scaling by `1f / 255f`. Decode limits apply to RGBA32, including four decoded bytes per
+source pixel. The scratch buffer, tensor and encoded input must be separate.
+
+When the pixels are already available, use
+`ImageTensorConverter.LetterboxToNchw(in source, tensor, 640, 640)` with RGB24, BGR24, RGBA32
+or BGRA32. For other normalization parameters or interpolation modes, use the separate
+letterbox and tensor operations below.
+
+On x64, the fused path can cache two rows of separate color channels for opaque RGBA32
+and BGRA32 inputs. This avoids rearranging the channels again during vertical interpolation.
+Both source and content widths must be at least 16 pixels. AVX2 supports this path for
+upscaling and unchanged widths. AVX-512 VBMI also supports shrinking by up to 4× in width.
+Other ratios and translucent inputs use the general interpolation path.
+
+Opaque images that already match the target size skip interpolation with AVX2 at widths
+of at least 8 pixels or AVX-512F at widths of at least 16. For RGB24 and BGR24 input,
+`ToNchw` can use AVX-512 VBMI to separate 16 pixels at once, including when applying
+per-channel normalization. The runtime selects the available instructions automatically.
+
+### Reuse decoded pixels
+
+For synchronous batches with a known size limit, reuse one decode buffer per worker.
+`DecodeInto` accepts encoded bytes or a readable stream. The returned `ImageView` covers the
+tightly packed output only. Finish reading it before reusing the buffer. Use `Decode` for images
+that must survive the next call. An undersized or overlapping destination throws
+`ArgumentException`. Discard the destination contents after a failed or canceled decode.
+
+```csharp
+// RGB24 inputs up to 1920 × 1080 pixels, including portrait orientation.
+byte[] pixels = new byte[1920 * 1080 * 3];
+byte[] resized = new byte[640 * 640 * 3];
+float[] tensor = new float[640 * 640 * 3];
+foreach (string path in paths)
+{
+    using var stream = File.OpenRead(path);
+    ImageView image = SkiaImageDecoder.DecodeInto(stream, pixels);
+    ImageProcessor.Letterbox(in image, resized, 640 * 3, 640, 640, 114);
+    var input = new ImageView(resized, 640, 640, 640 * 3, ImagePixelFormat.Rgb24);
+    ImageTensorConverter.ToNchw(in input, tensor);
+    // Consume tensor before the next iteration.
+}
+```
 
 `ImageBuffer` owns packed pixels for queued work. The converter supports caller-owned row stride,
 preserves image geometry and alpha when the destination includes an alpha channel, and composites
@@ -58,12 +122,14 @@ ImageBuffer rgb = ImageConverter.Convert(in source, ImagePixelFormat.Rgb24,
 Resize decoded or converted pixels with nearest or bilinear interpolation. Bilinear sampling uses
 half-pixel coordinates (`align_corners=false`), and all packed channels are interpolated independently.
 Three-channel packed formats (`Rgb24` and `Bgr24`) use separable double-precision interpolation:
-horizontal rows are calculated once and two adjacent rows are reused across output rows. AVX2 packs
-eight vertically interpolated values at a time on processor classes where that route is faster;
-the scalar vertical route retains identical rounding semantics on other x86/x64 CPUs. Other packed
-formats use AVX2 gathers for eight samples on supported CPUs, with exact double-precision correction
-near rounding boundaries, and otherwise fall back to scalar interpolation. Tensor conversion
-selects SIMD independently from resize.
+horizontal rows are calculated once and two adjacent rows are reused across output rows. On
+non-AMD x86/x64 CPUs with AVX2 and SSE4.1, horizontal interpolation processes all three channels
+together and vertical interpolation packs eight values at a time. The last pixels use bounded
+scalar loads. Standalone packed resize keeps the scalar AMD path. Fused RGB NCHW output uses
+AVX2, SSE4.1 and SSSE3 when available on both AMD and Intel. When X86Base is unavailable, the
+resizer skips CPU vendor detection and uses scalar interpolation. Other packed formats use AVX2 gathers for eight samples
+on supported CPUs, with exact double-precision correction near rounding boundaries, and otherwise
+fall back to scalar interpolation. Tensor conversion selects SIMD independently from resize.
 
 ```csharp
 ImageBuffer resized = ImageResizer.Resize(image.View, 640, 640);

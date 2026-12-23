@@ -1333,10 +1333,21 @@ static void RunSessionTests()
         var image = new YoloImage(pixels, 1, 1, 3);
         session.Detect(in image);
     }, "Busy session rejects a second detection call.");
+    Expect<InvalidOperationException>(() => session.DetectNchw([], 100, 50),
+        "A prepared tensor cannot overwrite an active session.");
     Expect<InvalidOperationException>(() => session.Dispose(), "Busy session rejects disposal.");
     blocker.Release.Set();
     YoloBox[] boxes = task.GetAwaiter().GetResult();
     CheckSessionBoxes(boxes);
+    float[] nchw = new float[3 * 640 * 640];
+    Expect<ArgumentException>(() => session.DetectNchw(nchw.AsSpan(1), 100, 50),
+        "Prepared tensor must be complete.");
+    Expect<ArgumentOutOfRangeException>(() => session.DetectNchw(nchw, 0, 50),
+        "Prepared tensor requires original dimensions.");
+    Expect<OperationCanceledException>(() =>
+        session.DetectNchw(nchw, 100, 50, cancellationToken: new CancellationToken(true)),
+        "Prepared inference honors cancellation.");
+    CheckSessionBoxes(session.DetectNchw(nchw, 100, 50));
 
     using var preCancelled = new CancellationTokenSource();
     preCancelled.Cancel();
@@ -1349,6 +1360,8 @@ static void RunSessionTests()
     Check(beforeRun.CancellationToken == preCancelled.Token, "Pre-cancelled token is retained.");
     session.Dispose();
     session.Dispose();
+    Expect<ObjectDisposedException>(() => session.DetectNchw(nchw, 100, 50),
+        "Disposed session refuses prepared tensors.");
     Check(model.ActiveSessions == 0 && model.ActiveBudgetSessions == 0 &&
         model.ReservedBytes == modelBytes,
         "Session release returns buffers, workspace and slot.");

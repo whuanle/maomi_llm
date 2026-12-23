@@ -15,6 +15,11 @@ internal static partial class Program
         using (var session = model.CreateWattFlashSession())
         using (var reference = JsonDocument.Parse(File.ReadAllBytes(Evidence + "/watt-edge-reference.json")))
         {
+            // LF, Metaspace and the digit occupy three IDs per two UTF-8 bytes.
+            // Exercise a fresh arena before the overflow case requests all 8192 rows.
+            string lines = string.Concat(Enumerable.Repeat("\n1", 128));
+            var multiline = session.Choose(lines, "1", [new("y"), new("n")]);
+            Check(multiline.ComputedTokens == 128 * 3 + 12, "Watt reserves all packed rows after line feeds");
             // Each " a" is a single token in the frozen BPE. BOS and EOS fill the last two slots.
             string full = string.Concat(Enumerable.Repeat(" a", 8190));
             var rejected = session.Submit(DecisionWork.Run(DecisionRequest.Noul(full, "Check."))).Completion.GetAwaiter().GetResult();

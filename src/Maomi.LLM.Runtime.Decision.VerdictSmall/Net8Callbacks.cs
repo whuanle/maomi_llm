@@ -6,6 +6,14 @@ namespace Maomi.LLM.Runtime.Models.Decision.VerdictSmall;
 // .NET 8 cannot pass stack-only state as a generic argument.
 internal static class Net8Callbacks
 {
+    internal delegate void ProjectionTensor(ReadOnlySpan<byte> bytes, VerdictProjection.State state);
+    internal static void WithTensorBytes(this InferenceContext context, int slot, long offset, int count,
+        ProjectionTensor callback, VerdictProjection.State state)
+    {
+        using var read = context.BorrowTensor(slot, offset, count);
+        callback(read.Bytes, state);
+    }
+
     internal delegate void VerdictSmallProgramOperationForwardStateConstants(DecisionModelConstants constants, VerdictSmallProgram.Operation.ForwardState state);
     internal static void WithConstants(this InferenceContext owner,
         VerdictSmallProgramOperationForwardStateConstants callback, VerdictSmallProgram.Operation.ForwardState state)

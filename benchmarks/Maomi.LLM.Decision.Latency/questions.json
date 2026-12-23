@@ -1,0 +1,130 @@
+{
+  "seed": 3572869397,
+  "poolSize": 44,
+  "cases": [
+    {
+      "id": "routing-zh-technical-2",
+      "language": "zh",
+      "evidence": "更新以后没有声音。",
+      "question": "声音故障是否发生在更新之后？",
+      "truth": true
+    },
+    {
+      "id": "routing-zh-technical-3",
+      "language": "zh",
+      "evidence": "点击下载按钮会显示错误代码。",
+      "question": "点击下载按钮后是否正常开始下载且没有报错？",
+      "truth": false
+    },
+    {
+      "id": "routing-zh-shipping-0",
+      "language": "zh",
+      "evidence": "我的包裹还没有送到。",
+      "question": "包裹现在已经送达了吗？",
+      "truth": false
+    },
+    {
+      "id": "routing-billing-1",
+      "language": "en",
+      "evidence": "Please send me a VAT invoice.",
+      "question": "Is this a request to cancel a payment?",
+      "truth": false
+    },
+    {
+      "id": "emotion-0-0",
+      "language": "en",
+      "evidence": "I am calm and happy with the service.",
+      "question": "Does the message express satisfaction with the service?",
+      "truth": true
+    },
+    {
+      "id": "routing-zh-technical-1",
+      "language": "zh",
+      "evidence": "打印机无法连接无线网络。",
+      "question": "打印机已经成功接入无线网络了吗？",
+      "truth": false
+    },
+    {
+      "id": "routing-shipping-3",
+      "language": "en",
+      "evidence": "The courier delivered to the wrong house.",
+      "question": "Did the courier deliver to an incorrect location?",
+      "truth": true
+    },
+    {
+      "id": "routing-technical-4",
+      "language": "en",
+      "evidence": "The latest update broke audio playback.",
+      "question": "Did audio stop working after a software update?",
+      "truth": true
+    },
+    {
+      "id": "emotion-3-0",
+      "language": "en",
+      "evidence": "I am absolutely furious and outraged!",
+      "question": "Is the speaker feeling calm?",
+      "truth": false
+    },
+    {
+      "id": "routing-zh-billing-3",
+      "language": "zh",
+      "evidence": "订阅续费的金额不正确。",
+      "question": "用户质疑的是订阅续费金额吗？",
+      "truth": true
+    }
+  ],
+  "warmup": [
+    {
+      "id": "warm1",
+      "evidence": "The museum is open on Sundays.",
+      "question": "Is the museum open on Sunday?",
+      "truth": true,
+      "language": "en"
+    },
+    {
+      "id": "warm2",
+      "evidence": "图书馆今天闭馆维修。",
+      "question": "图书馆今天对外开放吗？",
+      "truth": false,
+      "language": "zh"
+    }
+  ],
+  "orders": [
+    [
+      5,
+      0,
+      7,
+      2,
+      9,
+      4,
+      1,
+      3,
+      6,
+      8
+    ],
+    [
+      3,
+      8,
+      0,
+      9,
+      6,
+      1,
+      5,
+      4,
+      2,
+      7
+    ],
+    [
+      4,
+      0,
+      9,
+      3,
+      1,
+      6,
+      5,
+      7,
+      2,
+      8
+    ]
+  ]
+}

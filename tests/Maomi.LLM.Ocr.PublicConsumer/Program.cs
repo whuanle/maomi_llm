@@ -88,6 +88,7 @@ static void Inspect(string path, bool contracts)
     if (contracts)
     {
         Check(!references.Any(n => n.StartsWith("Maomi.LLM.Runtime.Ocr.", StringComparison.Ordinal)), "Contracts reference a family.");
+        Check(!references.Contains("Maomi.LLM.Image"), "Contracts reference the native image implementation.");
         Check(names.All(n => !n.Contains("Adapter", StringComparison.Ordinal) && !n.Contains("Graph", StringComparison.Ordinal) && !n.Contains("Ctc", StringComparison.Ordinal) && !n.Contains("Preprocessor", StringComparison.Ordinal)), "Algorithm leaked into contracts.");
         var publicNames = definitions.Where(t => (t.Attributes & TypeAttributes.VisibilityMask) == TypeAttributes.Public).Select(t => metadata.GetString(t.Name)).Order(StringComparer.Ordinal).ToArray();
         Check(publicNames.SequenceEqual(new[] { "IOcrRecognitionSession", "ImagePixelFormat", "ImageView", "OcrRecResult" }), "Unexpected public OCR contract surface.");

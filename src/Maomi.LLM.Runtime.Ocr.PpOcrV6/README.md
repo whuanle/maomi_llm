@@ -15,7 +15,7 @@ The same call accepts [cstr GGUF](https://huggingface.co/cstr/PP-OCRv6_tiny_rec-
 
 ## Read upright pages
 
-Install [Maomi.LLM.Runtime.Ocr.StbImageSharp](https://www.nuget.org/packages/Maomi.LLM.Runtime.Ocr.StbImageSharp) to decode the image. Use a Tiny or Small ONNX detector and a Small or Medium recognizer.
+Install [Maomi.LLM.Runtime.Ocr.Helper](https://www.nuget.org/packages/Maomi.LLM.Runtime.Ocr.Helper) to decode the image. Use a Tiny or Small ONNX detector and a Small or Medium recognizer.
 
 ```csharp
 using Maomi.LLM.Models;
@@ -42,7 +42,7 @@ Detection uses a 640-pixel square canvas by default, connected foreground compon
 
 ## Recognize an image
 
-Add `Maomi.LLM.Runtime.Ocr.StbImageSharp` to read a cropped text line from a file or encoded bytes.
+Add `Maomi.LLM.Runtime.Ocr.Helper` to read a cropped text line from a file or encoded bytes.
 
 ```csharp
 using Maomi.LLM.Runtime.Models.Ocr;

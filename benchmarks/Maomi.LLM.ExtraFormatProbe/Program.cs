@@ -5,6 +5,7 @@ using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 using Maomi.LLM.Runtime.Onnx;
 using V4 = Maomi.LLM.Runtime.Models.Jev.JevOS.JevOsRuntime;
+using Q4 = Maomi.LLM.Runtime.Models.Jev.JevOS.Q4.JevOsRuntime;
 
 if (args.Length != 5) throw new ArgumentException("Expected kind id path shape lanes.");
 string kind = args[0], id = args[1], path = Path.GetFullPath(args[2]), shapeText = args[3];
@@ -56,6 +57,18 @@ void RunJevEmbed()
 
 void RunJevOs()
 {
+    if (id is "jevos-v4-q4_k_m" or "jevos-v4-q4")
+    {
+        MeasureHandle<Maomi.LLM.Runtime.Models.Jev.JevOS.Q4.JevOsSession,
+            Maomi.LLM.Runtime.Models.Jev.JevOS.Q4.JevOsResult>(load: () =>
+        {
+            var loader = new ModelLoader(Q4.CreateEngineOptions() with { MaxCpuConcurrency = lanes }, adapters: new(Q4.Adapter));
+            return (loader, loader.Load(path));
+        }, open: model => Q4.CreateJevOsSession(model),
+            run: session => session.Run("The train from London arrives at noon.", "Does the train arrive at noon?"),
+            inspect: result => new { result.NoLogit, result.YesLogit, result.YesProbability, result.PromptTokens });
+        return;
+    }
     MeasureHandle<Maomi.LLM.Runtime.Models.Jev.JevOS.JevOsSession,
         Maomi.LLM.Runtime.Models.Jev.JevOS.JevOsResult>(load: () =>
     {

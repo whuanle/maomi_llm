@@ -15,22 +15,18 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageReference Include="Scalar.AspNetCore" Version="2.17.1" />
     <ProjectReference Include="../Maomi.LLM.Models/Maomi.LLM.Models.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Bge/Maomi.LLM.Runtime.Embedding.Bge.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.E5/Maomi.LLM.Runtime.Embedding.E5.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Granite/Maomi.LLM.Runtime.Embedding.Granite.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Gte/Maomi.LLM.Runtime.Embedding.Gte.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Bert/Maomi.LLM.Runtime.Embedding.Bert.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.JevEmbed/Maomi.LLM.Runtime.Embedding.JevEmbed.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.MiniLM/Maomi.LLM.Runtime.Embedding.MiniLM.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.MpNet/Maomi.LLM.Runtime.Embedding.MpNet.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.MultilingualE5/Maomi.LLM.Runtime.Embedding.MultilingualE5.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.MultilingualMiniLM/Maomi.LLM.Runtime.Embedding.MultilingualMiniLM.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Nomic/Maomi.LLM.Runtime.Embedding.Nomic.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Embedding.Encoders/Maomi.LLM.Runtime.Embedding.Encoders.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Decision.VerdictSmall/Maomi.LLM.Runtime.Decision.VerdictSmall.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Decision.WattFlash/Maomi.LLM.Runtime.Decision.WattFlash.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Jev.JevOS/Maomi.LLM.Runtime.Jev.JevOS.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Jev.JevOS.Q4/Maomi.LLM.Runtime.Jev.JevOS.Q4.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Jev.JevOS.V5/Maomi.LLM.Runtime.Jev.JevOS.V5.csproj" />
-    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.StbImageSharp/Maomi.LLM.Runtime.Ocr.StbImageSharp.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.Helper/Maomi.LLM.Runtime.Ocr.Helper.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.Indra/Maomi.LLM.Runtime.Ocr.Indra.csproj" />
+    <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.Pleias/Maomi.LLM.Runtime.Ocr.Pleias.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PpOcrV5/Maomi.LLM.Runtime.Ocr.PpOcrV5.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Ocr.PpOcrV6/Maomi.LLM.Runtime.Ocr.PpOcrV6.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Translation.Hunyuan/Maomi.LLM.Runtime.Translation.Hunyuan.csproj" />

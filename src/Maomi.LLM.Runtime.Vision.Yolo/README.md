@@ -4,6 +4,12 @@
 
 ## 使用
 
+已有模型输入时，可调用 `session.DetectNchw(tensor, sourceWidth, sourceHeight)`。
+输入必须是 640×640 的 RGB 单张 NCHW 张量，像素缩放到 [0, 1]，按长边等比缩放至
+640 并居中留白（填充值 114/255）。传入原图宽高，检测框将还原到原图坐标。
+会话复制一次输入，然后复用现有推理和后处理逻辑。不同的缩放算法可能产生不同检测框。
+参见 [TurboJPEG 实测及调用示例](../../benchmarks/Maomi.LLM.Image.ModelBenchmarks/README.md)。
+
 先用仓库内的离线转换工具处理调用方自有的本地 detection checkpoint：
 
 ```powershell

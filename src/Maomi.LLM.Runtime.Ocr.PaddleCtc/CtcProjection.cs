@@ -87,8 +87,10 @@ internal sealed class CtcProjection
         executor.ExecutePrefix(arena, context, ct, null, _prefix, _workspace);
         Span<int> ids = stackalloc int[40];
         Span<float> scores = stackalloc float[40];
+        // WorkspaceBytes reserves eight rows. Strict projections reuse the
+        // spare four to expand inputs once per tile.
         _projection.Top1(executor.Kernels, executor.Buffer(arena, _input), _bias,
-            executor.Buffer(arena, _scratch, _projection.PreferredScratchElements(executor.Kernels)), ids, scores, ct, skipZeroClassScore: true);
+            executor.Buffer(arena, _scratch, PackedLinear.FastTileRows * _projection.Columns), ids, scores, ct, skipZeroClassScore: true);
         return CtcDecoder.Collapse(ids, scores, characters, ct);
     }
 }

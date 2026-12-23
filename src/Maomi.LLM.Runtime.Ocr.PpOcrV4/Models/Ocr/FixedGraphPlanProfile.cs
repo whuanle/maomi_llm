@@ -49,6 +49,11 @@ internal sealed class FixedGraphPlanProfile : ValidatedModelProfile
         if (Profile == Rec && CtcProjection.Reservation(graph) != ProjectionAllowanceBytes)
             throw new InvalidDataException("Frozen projection dimensions changed.");
         var region = _layout.End > 0 ? new ChannelsLastPlan(graph, _layout, context, ct) : null;
+        if (Profile == Rec && region is null)
+        {
+            ClippedSwish.Prepare(graph, context, ct);
+            graph.PreparePointwise(ct);
+        }
         return new FixedGraphConstants(graph, characters, Profile == Rec ? CtcProjection.Create(graph, context, ct) : null, region);
     }
 

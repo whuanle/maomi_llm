@@ -150,18 +150,26 @@ public static class ImageProcessor
         int height, bool allowUpscaling = true)
     {
         source.Validate();
+        return GetLetterboxLayout(source.Width, source.Height, width, height, allowUpscaling);
+    }
+
+    internal static ImageLetterboxLayout GetLetterboxLayout(int sourceWidth, int sourceHeight,
+        int width, int height, bool allowUpscaling)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sourceWidth);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sourceHeight);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
-        double scale = Math.Min(width / (double)source.Width, height / (double)source.Height);
+        double scale = Math.Min(width / (double)sourceWidth, height / (double)sourceHeight);
         if (!allowUpscaling)
             scale = Math.Min(1d, scale);
-        int contentWidth = Math.Clamp((int)Math.Round(source.Width * scale,
+        int contentWidth = Math.Clamp((int)Math.Round(sourceWidth * scale,
             MidpointRounding.ToEven), 1, width);
-        int contentHeight = Math.Clamp((int)Math.Round(source.Height * scale,
+        int contentHeight = Math.Clamp((int)Math.Round(sourceHeight * scale,
             MidpointRounding.ToEven), 1, height);
         int left = (width - contentWidth) / 2;
         int top = (height - contentHeight) / 2;
-        return new(source.Width, source.Height, width, height, contentWidth, contentHeight, left,
+        return new(sourceWidth, sourceHeight, width, height, contentWidth, contentHeight, left,
             top, scale);
     }
 

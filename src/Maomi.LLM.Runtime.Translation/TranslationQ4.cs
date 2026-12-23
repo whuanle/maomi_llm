@@ -3,7 +3,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
-using Maomi.LLM.Runtime.Models.Jev.JevOS;
 
 namespace Maomi.LLM.Runtime.Models.Translation;
 
@@ -37,8 +36,8 @@ internal static class TranslationQ4
                         right = Pair<Dot>(src + bytes, d1, m1, g, ref x, right);
                     }
                 }
-                output[col] = JevOsQuant.Sum(left);
-                output[col + 1] = JevOsQuant.Sum(right);
+                output[col] = TranslationQuant.Sum(left);
+                output[col + 1] = TranslationQuant.Sum(right);
             }
         }
         ct.ThrowIfCancellationRequested();
@@ -68,7 +67,7 @@ internal static class TranslationQ4
     private static unsafe void Parameters(byte* src, out Vector256<float> factors, out Vector256<float> offsets)
     {
         var block = new ReadOnlySpan<byte>(src, 16);
-        float d = JevOsQuant.Scale(block), m = JevOsQuant.Scale(block[2..]);
+        float d = TranslationQuant.Scale(block), m = TranslationQuant.Scale(block[2..]);
         uint a = BinaryPrimitives.ReadUInt32LittleEndian(block[4..]);
         uint b = BinaryPrimitives.ReadUInt32LittleEndian(block[8..]);
         uint c = BinaryPrimitives.ReadUInt32LittleEndian(block[12..]);

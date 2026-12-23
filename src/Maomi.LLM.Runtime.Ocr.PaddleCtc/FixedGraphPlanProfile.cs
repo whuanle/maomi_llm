@@ -23,6 +23,8 @@ internal sealed class FixedNode
     internal required FixedOp Op { get; init; }
     internal required int[] Inputs { get; init; }
     internal required int Output { get; init; }
+    internal ClippedSwish? Activation { get; set; }
+    internal int PointwiseScratchOffset { get; set; } = -1;
     internal int[] Strides { get; init; } = [];
     internal int[] Pads { get; init; } = [];
     internal int[] Dilations { get; init; } = [];
@@ -48,6 +50,29 @@ internal sealed class FixedGraph
     internal ExecutionPlan Plan => Graph.Plan;
     internal IReadOnlyList<int> Offsets => Graph.Offsets;
     internal int FinalValue => Graph.Output;
+
+    internal void PreparePointwise(CancellationToken ct)
+    {
+        for (int i = 0; i < Nodes.Length; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var node = Nodes[i];
+            if (node is not { Op: FixedOp.Conv, Groups: 1, Strides: [1, 1],
+                Pads: [0, 0, 0, 0], Dilations: [1, 1] }) continue;
+            if (Values[node.Inputs[0]].Shape is not [1, int inputs, int h, int w] ||
+                Values[node.Inputs[1]].Shape is not [int outputs, int channels, 1, 1] ||
+                inputs != channels || !Values[node.Output].Shape.AsSpan().SequenceEqual([1, outputs, h, w]))
+                continue;
+
+            // Lifetimes are inclusive. Keep all live buffers (including unrelated
+            // residual paths and views) intact, even when a prefix uses a shorter arena.
+            int end = 0;
+            foreach (var buffer in Plan.Buffers)
+                if (buffer.Lifetime.FirstOperation <= i && i <= buffer.Lifetime.LastOperation)
+                    end = Math.Max(end, checked(buffer.Offset + buffer.Lifetime.ByteLength));
+            node.PointwiseScratchOffset = end;
+        }
+    }
 }
 
 // The SHA guard is the registration boundary: there is no arbitrary graph registration.

@@ -54,16 +54,33 @@ public sealed class VerdictSmallProgram(CpuKernelDispatch kernels) : InferencePr
                 }, new(this, cancellationToken, ref tokenOutput));
                 return tokenOutput is null ? InferenceStep<DecisionOutput>.Yield() : InferenceStep<DecisionOutput>.Complete(tokenOutput);
             }
-            float[]? vector = null;
+            // Only whole sequences share the row-wise projections. One step still
+            // fits the original 512-row workspace, including multi-chunk states.
+            int end = _next, rows = 0;
+            while (end < _tokens.Length && _tokens[end].Length <= 512 - rows)
+            {
+                if (_tokens[end].Length == 0) throw new EngineException(EngineError.InputLimitExceeded, "Empty encoder sequence.", "tokens");
+                rows += _tokens[end++].Length;
+            }
+            if (rows == 0) throw new EngineException(EngineError.InputLimitExceeded, "Encoder expects 1..512 tokens.", "tokens");
             context.WithConstants(static (DecisionModelConstants constants, ForwardState s) =>
-                s.Context.WithWorkspace(0, ScratchBytes(s.Operation._tokens![s.Operation._next].Length), static (bytes, a) =>
-                    a.Vector = new VerdictSmallModel(a.Context, a.Kernels, a.Operation.Scheduler).Forward(a.Profile, a.Constants, bytes, a.Operation._tokens![a.Operation._next],
-                        a.Operation._next == 0 ? a.Operation._traces : null, a.Token),
-                    new ComputeState(s.Context, s.Profile, constants, s.Kernels, s.Operation, s.Token, ref s.Vector)),
-                new(context, profile, kernels, this, cancellationToken, ref vector));
-            _vectors![_next] = vector!; _computedTokens += _tokens[_next].Length;
-            if (_traces is not null) _traces.Add("sequence/" + _texts![_next].Role, Array.AsReadOnly(vector!));
-            if (++_next < _tokens.Length) return InferenceStep<DecisionOutput>.Yield();
+                s.Context.WithWorkspace(0, ScratchBytes(s.Rows), static (bytes, a) =>
+                {
+                    var batch = a.Batch;
+                    var operation = batch.Operation;
+                    var model = new VerdictSmallModel(batch.Context, batch.Kernels, operation.Scheduler);
+                    model.Forward(batch.Profile, a.Constants, bytes, batch.Rows,
+                        operation._tokens.AsSpan(operation._next, batch.Count),
+                        operation._vectors.AsSpan(operation._next, batch.Count),
+                        operation._next == 0 ? operation._traces : null, batch.Token);
+                }, new ComputeState(s, constants)),
+                new(context, profile, kernels, this, cancellationToken, rows, end - _next));
+            _computedTokens += rows;
+            if (_traces is not null)
+                for (int i = _next; i < end; i++)
+                    _traces.Add("sequence/" + _texts![i].Role, Array.AsReadOnly(_vectors![i]));
+            _next = end;
+            if (_next < _tokens.Length) return InferenceStep<DecisionOutput>.Yield();
             float[] stateVector = _vectors![0];
             if (_stateChunks > 1)
             {
@@ -105,9 +122,20 @@ public sealed class VerdictSmallProgram(CpuKernelDispatch kernels) : InferencePr
         public override void Dispose() { _work = null; _texts = null; _tokens = null; _vectors = null; _traces = null; }
         internal ref struct InitializeState(Operation operation, CancellationToken token, ref DecisionOutput? output)
         { internal Operation Operation = operation; internal CancellationToken Token = token; internal ref DecisionOutput? Output = ref output; }
-        internal ref struct ForwardState(InferenceContext context, ClosedDecisionProfile profile, CpuKernelDispatch kernels, Operation operation, CancellationToken token, ref float[]? vector)
-        { internal InferenceContext Context = context; internal ClosedDecisionProfile Profile = profile; internal CpuKernelDispatch Kernels = kernels; internal Operation Operation = operation; internal CancellationToken Token = token; internal ref float[]? Vector = ref vector; }
-        internal ref struct ComputeState(InferenceContext context, ClosedDecisionProfile profile, DecisionModelConstants constants, CpuKernelDispatch kernels, Operation operation, CancellationToken token, ref float[]? vector)
-        { internal InferenceContext Context = context; internal ClosedDecisionProfile Profile = profile; internal DecisionModelConstants Constants = constants; internal CpuKernelDispatch Kernels = kernels; internal Operation Operation = operation; internal CancellationToken Token = token; internal ref float[]? Vector = ref vector; }
+        internal readonly ref struct ForwardState(InferenceContext context, ClosedDecisionProfile profile,
+            CpuKernelDispatch kernels, Operation operation, CancellationToken token, int rows, int count)
+        {
+            internal readonly InferenceContext Context = context;
+            internal readonly ClosedDecisionProfile Profile = profile;
+            internal readonly CpuKernelDispatch Kernels = kernels;
+            internal readonly Operation Operation = operation;
+            internal readonly CancellationToken Token = token;
+            internal readonly int Rows = rows, Count = count;
+        }
+        internal readonly ref struct ComputeState(ForwardState batch, DecisionModelConstants constants)
+        {
+            internal readonly ForwardState Batch = batch;
+            internal readonly DecisionModelConstants Constants = constants;
+        }
     }
 }

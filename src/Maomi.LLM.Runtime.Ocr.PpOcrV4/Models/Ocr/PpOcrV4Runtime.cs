@@ -10,6 +10,9 @@ public static class PpOcrV4Runtime
     public static IOcrRecognitionSession Load(string path, CancellationToken cancellationToken = default)
         => OwnedRecognitionSession.Load(path, Adapter, CreatePpOcrV4RecSession, cancellationToken);
     public static PpOcrV4RecSession CreatePpOcrV4RecSession(this LoadedModel model) => PpOcrV4RecSession.Create(model);
+    /// <summary>Creates a reusable batch with one session per worker, bounded by the model's CPU scheduler.</summary>
+    public static PpOcrV4RecBatch CreatePpOcrV4RecBatch(this LoadedModel model, int workers,
+        CancellationToken cancellationToken = default) => new(model, workers, cancellationToken);
     /// <summary>Creates one lightweight Core session. Submit an explicitly owned snapshot; no legacy session or arena is created.</summary>
     public static InferenceSession<PpOcrV4ImageSnapshot, OcrRecResult> CreatePpOcrV4RecSession(
         this InferenceRuntime runtime, LoadedModel model, InferenceSessionOptions? options = null)

@@ -126,24 +126,17 @@ internal sealed class ChannelsLastPlan
             _layers[i] = new(kernel!, bias);
             if (i + 4 < layout.End && CanFuseErf(g, i))
             {
-                float divisor = Scalar(context, g.Values[g.Nodes[i + 1].Inputs[1]]);
-                float offset = Scalar(context, g.Values[g.Nodes[i + 3].Inputs[1]]);
+                float divisor = context.Scalar(g.Values[g.Nodes[i + 1].Inputs[1]]);
+                float offset = context.Scalar(g.Values[g.Nodes[i + 3].Inputs[1]]);
                 if (divisor != 0 && float.IsFinite(divisor) && float.IsFinite(offset))
                     _erfGates[i + 1] = new(divisor, offset);
             }
             if (i + 5 < layout.End && CanFuse(g, i))
             {
-                _activations[i + 1] = new(Scalar(context, g.Values[g.Nodes[i + 1].Inputs[1]]),
-                    Scalar(context, g.Values[g.Nodes[i + 4].Inputs[0]]), Scalar(context, g.Values[g.Nodes[i + 5].Inputs[1]]));
+                _activations[i + 1] = new(context.Scalar(g.Values[g.Nodes[i + 1].Inputs[1]]),
+                    context.Scalar(g.Values[g.Nodes[i + 4].Inputs[0]]), context.Scalar(g.Values[g.Nodes[i + 5].Inputs[1]]));
             }
         }
-    }
-
-    private static float Scalar(GraphSlots context, FixedValue value)
-    {
-        float result = 0;
-        context.WithTensorBytes(value.TensorSlot, 0, sizeof(float), (bytes, _) => result = MemoryMarshal.Read<float>(bytes), 0);
-        return result;
     }
 
     private static bool CanFuseErf(FixedGraph g, int i)

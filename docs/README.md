@@ -3,6 +3,7 @@
 [返回项目首页](../README.md)
 
 - [模型包架构与 CPU 性能开发指南](model-package-architecture.md)
+- [按模型和量化版本优化 CPU 推理](model-cpu-optimization.md)
 - [决策模型 CLI](models/community-decision-cli.md)
 - [模型下载、文件选择与 Maomi LLM 加载指南](models/download-and-load.md)
 - [MiniLM embedding 冻结实现契约（P4，F32/F16/Q8_0 已实现）](models/embedding-reference.md)

@@ -1,6 +1,36 @@
 # Maomi.LLM.Runtime.Ocr.PpOcrV4
 
-Use `using var ocr = PpOcrV4Runtime.Load(path);` for a single reusable recognition session. Install `Maomi.LLM.Runtime.Ocr.StbImageSharp` and import `Maomi.LLM.Runtime.Models.Ocr` to call `ocr.Recognize("line.png").Text`.
+Use `using var ocr = PpOcrV4Runtime.Load(path);` for a single reusable recognition session. Install `Maomi.LLM.Runtime.Ocr.Helper` and import `Maomi.LLM.Runtime.Models.Ocr` to call `ocr.Recognize("line.png").Text`.
+
+## Parallel recognition of independent text lines
+
+For already cropped lines, reuse a batch across calls. Set the loader's CPU budget explicitly. Its default is one. Each worker reserves one session and about 3.33 MiB of controlled memory for the pinned recognition model. All workers share one set of model weights.
+
+```csharp
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Ocr;
+using Maomi.LLM.Runtime.Models.Ocr.PpOcrV4;
+
+const int workers = 4;
+var loader = new ModelLoader(new()
+{
+    MaxControlledBytes = 128L << 20, MaxCpuConcurrency = workers, MaxSessions = workers
+}, adapters: new ModelAdapterRegistry(PpOcrV4Runtime.Adapter));
+using var model = loader.Load(path);
+using var batch = model.CreatePpOcrV4RecBatch(workers);
+
+// lines is an array of PpOcrV4ImageSnapshot created with CopyFrom.
+OcrRecResult[] results = batch.Run(lines, cancellationToken);
+for (int i = 0; i < results.Length; i++)
+    Console.WriteLine(results[i].Text);
+```
+
+`Run` preserves input order. To avoid retaining a whole decoded batch, use `batch.Run(count, read, cancellationToken)` with a synchronous reader returning an `ImageView` for each index. Keep the underlying pixels valid through recognition. For concurrent delivery use `batch.ForEach(count, read, completed, cancellationToken)`. Treat both callbacks as concurrent and avoid blocking on work using the same CPU budget. A failure or cancellation joins all workers before the call returns. Completed callbacks may already have delivered partial results.
+
+Only one batch may run on an instance at a time. The shared scheduler limits CPU work across instances. Worker count cannot exceed its concurrency limit. The existing single-line and task APIs retain their original behavior.
+
+## Model and task API
 
 Pure C# CPU PP-OCRv4 family module. V4 owns profile selection, schema versions, dictionary checks, detector constraints and recognition sessions. It references Core, the shared OCR contracts and `Maomi.LLM.Runtime.Ocr.PaddleCtc`. Validation checks each neural weight against the pinned plan before mapping.
 

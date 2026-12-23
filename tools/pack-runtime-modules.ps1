@@ -12,38 +12,35 @@ New-Item -ItemType Directory -Path $output -Force | Out-Null
 if (Get-ChildItem -LiteralPath $output -File | Where-Object Extension -in '.nupkg', '.snupkg') { throw 'Package output already contains packages; choose a fresh directory.' }
 $modules = @(
     @{ Id = 'Maomi.LLM.Models'; Dependencies = @() }
+    @{ Id = 'Maomi.LLM.Image'; Dependencies = @(); External = @{ 'SkiaSharp' = '4.159.0'; 'SkiaSharp.NativeAssets.Linux.NoDependencies' = '4.159.0'; 'SkiaSharp.NativeAssets.Win32' = '4.159.0' } }
     @{ Id = 'Maomi.LLM.Runtime'; Dependencies = @() }
     @{ Id = 'Maomi.LLM.Runtime.Onnx'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Vision.Yolo'; Dependencies = @('Maomi.LLM.Runtime.Onnx') }
     @{ Id = 'Maomi.LLM.Runtime.Vision.Yolo.OnnxRuntime'; Dependencies = @('Maomi.LLM.Runtime.Vision.Yolo'); External = @{ 'Microsoft.ML.OnnxRuntime' = '1.23.2' } }
-    @{ Id = 'Maomi.LLM.Runtime.Vision.StbImageSharp'; Dependencies = @('Maomi.LLM.Runtime.Vision.Yolo'); External = @{ StbImageSharp = '2.30.15' } }
+    @{ Id = 'Maomi.LLM.Runtime.Vision.StbImageSharp'; Dependencies = @('Maomi.LLM.Image', 'Maomi.LLM.Runtime.Vision.Yolo') }
     @{ Id = 'Maomi.LLM.Runtime.Decision.Common'; Dependencies = @('Maomi.LLM.Runtime') }
+    @{ Id = 'Maomi.LLM.Runtime.Jev.JevOS.Q4'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Jev.JevOS.V5'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Decision.VerdictSmall'; Dependencies = @('Maomi.LLM.Runtime.Decision.Common') }
     @{ Id = 'Maomi.LLM.Runtime.Decision.WattFlash'; Dependencies = @('Maomi.LLM.Runtime.Decision.Common') }
     @{ Id = 'Maomi.LLM.Runtime.Jev'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Jev.JevOS'; Dependencies = @('Maomi.LLM.Runtime') }
+    # Canonical embedding implementation packages.
     @{ Id = 'Maomi.LLM.Runtime.Embedding'; Dependencies = @() }
-    @{ Id = 'Maomi.LLM.Runtime.Embedding.MiniLM'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Embedding') }
     @{ Id = 'Maomi.LLM.Runtime.Embedding.Bert'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Embedding') }
-    @{ Id = 'Maomi.LLM.Runtime.Embedding.Bge'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Bert') }
-    @{ Id = 'Maomi.LLM.Runtime.Embedding.E5'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Bert') }
-    @{ Id = 'Maomi.LLM.Runtime.Embedding.Gte'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Bert') }
     @{ Id = 'Maomi.LLM.Runtime.Embedding.Encoders'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Embedding') }
-    @{ Id = 'Maomi.LLM.Runtime.Embedding.MultilingualMiniLM'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Encoders') }
-    @{ Id = 'Maomi.LLM.Runtime.Embedding.MpNet'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Encoders') }
-    @{ Id = 'Maomi.LLM.Runtime.Embedding.MultilingualE5'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Encoders') }
-    @{ Id = 'Maomi.LLM.Runtime.Embedding.Nomic'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Encoders') }
-    @{ Id = 'Maomi.LLM.Runtime.Embedding.Granite'; Dependencies = @('Maomi.LLM.Runtime.Embedding.Encoders') }
+    @{ Id = 'Maomi.LLM.Runtime.Embedding.MiniLM'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Embedding') }
     @{ Id = 'Maomi.LLM.Runtime.Embedding.JevEmbed'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Embedding') }
     @{ Id = 'Maomi.LLM.Runtime.Ocr'; Dependencies = @('Maomi.LLM.Runtime') }
-    @{ Id = 'Maomi.LLM.Runtime.Ocr.StbImageSharp'; Dependencies = @('Maomi.LLM.Runtime.Ocr'); External = @{ StbImageSharp = '2.30.15' } }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr.Helper'; Dependencies = @('Maomi.LLM.Image', 'Maomi.LLM.Runtime.Ocr') }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr.StbImageSharp'; Dependencies = @('Maomi.LLM.Runtime.Ocr.Helper') }
     @{ Id = 'Maomi.LLM.Runtime.Ocr.PaddleCtc'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Ocr') }
     @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV3'; Dependencies = @('Maomi.LLM.Runtime.Ocr.PaddleCtc') }
     @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV4'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Ocr', 'Maomi.LLM.Runtime.Ocr.PaddleCtc') }
     @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV5'; Dependencies = @('Maomi.LLM.Runtime.Ocr.PaddleCtc') }
     @{ Id = 'Maomi.LLM.Runtime.Ocr.PpOcrV6'; Dependencies = @('Maomi.LLM.Runtime.Ocr.PaddleCtc', 'Maomi.LLM.Runtime.Onnx') }
     @{ Id = 'Maomi.LLM.Runtime.Ocr.Indra'; Dependencies = @('Maomi.LLM.Runtime', 'Maomi.LLM.Runtime.Ocr') }
+    @{ Id = 'Maomi.LLM.Runtime.Ocr.Pleias'; Dependencies = @('Maomi.LLM.Runtime.Ocr') }
     @{ Id = 'Maomi.LLM.Runtime.Translation.Hunyuan'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Translation.M2M100'; Dependencies = @('Maomi.LLM.Runtime') }
     @{ Id = 'Maomi.LLM.Runtime.Translation.IndexTranslate'; Dependencies = @('Maomi.LLM.Runtime') }

@@ -24,13 +24,26 @@ internal readonly ref struct WattFlashModel(InferenceContext context, CpuKernelD
         }
         return layers;
     }
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal float[][] Forward(ClosedDecisionProfile profile, DecisionModelConstants constants, Span<byte> arena, WattLayout layout,
         Dictionary<string, IReadOnlyList<float>>? traces, CancellationToken ct)
     {
+        using var placement = new PerformanceCoreScope();
         const int H = 384, F = 1152;
-        int n = layout.Ids.Length; var math = new CpuDecisionMath(_context, kernels, scheduler);
+        int n = layout.Ids.Length; var math = new CpuDecisionMath(_context, kernels);
+        var projection = new WattProjection(_context, kernels, scheduler);
         int block = n * H;
         var scratch = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(arena);
+        // Scores can reuse the normalized input after QKV. Use the spare
+        // score row for cache-line alignment on sufficiently large requests.
+        if (n >= 16)
+        {
+            unsafe
+            {
+                fixed (byte* start = arena)
+                    scratch = scratch[((int)(-(nint)start & 63) / sizeof(float))..];
+            }
+        }
         var x = scratch[..block];
         var norm = scratch.Slice(block, block);
         math.Embeddings(profile.Slot("backbone.model.embeddings.tok_embeddings.weight"), layout.Ids, x, H, 256000, ct);
@@ -45,52 +58,107 @@ internal readonly ref struct WattFlashModel(InferenceContext context, CpuKernelD
         var projected = qkv[..block];
         var wi = scratch.Slice(2 * block, 6 * block);
         var act = wi[..(3 * block)];
-        var scores = scratch.Slice(8 * block, n);
+        var scores = norm[..n];
         Span<float> activated = stackalloc float[F];
+        bool vectorize = kernels.Mode == CpuKernelMode.Avx2 && Vector256.IsHardwareAccelerated;
+        var attention = vectorize && scheduler is { MaxConcurrency: > 1 } && n >= 16
+            ? new WattAttentionWorkers(scheduler, kernels) : null;
+        var normalization = vectorize && scheduler is { MaxConcurrency: > 1 } && n >= 96
+            ? new WattNormWorkers(scheduler) : null;
         var layers = Layers.GetValue(profile, BindLayers);
         for (int layer = 0; layer < layers.Length; layer++)
         {
             ct.ThrowIfCancellationRequested();
             ref readonly var slots = ref layers[layer];
-            if (layer != 0) CpuDecisionMath.Norm(x, norm, constants.Vector(slots.AttentionNorm), default, n, H, 1e-5f, ct);
-            math.Project(slots.Qkv, norm, qkv, n, H, 3 * H, default, ct);
+            if (layer != 0 && !vectorize) CpuDecisionMath.Norm(x, norm, constants.Vector(slots.AttentionNorm), default, n, H, 1e-5f, ct);
+            projection.Project(slots.Qkv, norm, qkv, n, H, 3 * H, ct);
             Rotate(qkv, q, k, layout.Positions, constants.Cos, constants.Sin, ct);
             // QKV has consumed the normalized input. The next Norm overwrites this scratch.
-            if (!WattAttention.TryRun(kernels, q, k, qkv[(2 * H)..], attended, norm,
+            if (attention?.TryRun(scratch, layout, layer % 3 != 0, ct) != true &&
+                !WattAttention.TryRun(kernels, q, k, qkv[(2 * H)..], attended, norm,
                 layout.Positions, layout.Segments, layer % 3 != 0, ct))
                 CpuDecisionMath.Attention(q, H, k, H, qkv[(2 * H)..], 3 * H, attended, scores, n, 6, 64,
                     layout.Positions, layout.Segments, layer % 3 != 0, ct, kernels);
-            math.Project(slots.AttentionOutput, attended, projected, n, H, H, default, ct); CpuDecisionMath.Add(x, projected, ct);
-            CpuDecisionMath.Norm(x, norm, constants.Vector(slots.MlpNorm), default, n, H, 1e-5f, ct);
-            math.Project(slots.Wi, norm, wi, n, H, 2 * F, default, ct);
+            // After the last attention, every remaining operation is row-local.
+            // Keep row zero for the minimum 3-row tile, all option markers
+            // and the last row when diagnostics need it. Marker indices rise,
+            // so compaction can only overwrite already-consumed rows.
+            if (layer == layers.Length - 1)
+            {
+                int keep = 1;
+                foreach (int[] markers in layout.Markers)
+                {
+                    foreach (int marker in markers)
+                    {
+                        CopyRow(x, attended, marker, keep);
+                        keep++;
+                    }
+                }
+                if (traces is not null)
+                {
+                    CopyRow(x, attended, n - 1, keep);
+                    keep++;
+                }
+                n = keep;
+                block = n * H;
+                x = x[..block];
+                norm = norm[..block];
+                attended = attended[..block];
+                projected = projected[..block];
+                wi = wi[..(6 * block)];
+                act = act[..(3 * block)];
+            }
+            projection.Project(slots.AttentionOutput, attended, projected, n, H, H, ct);
+            if (normalization != null) normalization.Run(x, norm, constants.Vector(slots.MlpNorm), projected, ct);
+            else if (vectorize) WattElementwise.Norm(x, norm, constants.Vector(slots.MlpNorm), ct, projected);
+            else
+            {
+                CpuDecisionMath.Add(x, projected, ct);
+                CpuDecisionMath.Norm(x, norm, constants.Vector(slots.MlpNorm), default, n, H, 1e-5f, ct);
+            }
+            projection.Project(slots.Wi, norm, wi, n, H, 2 * F, ct);
             for (int t = 0; t < n; t++)
             {
-                // Compact left to right. Row t only overwrites previously consumed
-                // data, including the first half of row zero after GELU.
-                TransformerKernels.GeluErf(wi.Slice(t * 2 * F, F), activated, ct);
+                ct.ThrowIfCancellationRequested();
+                // Compact left to right, only overwriting consumed Wi rows.
+                var row = wi.Slice(t * 2 * F, F);
                 var gate = wi.Slice(t * 2 * F + F, F);
                 var target = act.Slice(t * F, F);
-                if (kernels.Mode == CpuKernelMode.Avx2 && Vector256.IsHardwareAccelerated)
+                if (projection.FusesGelu)
                 {
                     for (int i = 0; i < F; i += 8)
-                        (Vector256.Create(activated.Slice(i, 8)) * Vector256.Create(gate.Slice(i, 8))).CopyTo(target[i..]);
+                        (Vector256.Create(row.Slice(i, 8)) * Vector256.Create(gate.Slice(i, 8))).CopyTo(target[i..]);
                 }
-                else for (int i = 0; i < F; i++) target[i] = activated[i] * gate[i];
+                else
+                {
+                    TransformerKernels.GeluErf(row, activated, ct);
+                    for (int i = 0; i < F; i++) target[i] = activated[i] * gate[i];
+                }
             }
-            CpuDecisionMath.Finite(act, ct);
-            math.Project(slots.Wo, act, norm, n, F, H, default, ct); CpuDecisionMath.Add(x, norm, ct);
+            if (vectorize) WattElementwise.Finite(act, ct);
+            else CpuDecisionMath.Finite(act, ct);
+            projection.Project(slots.Wo, act, norm, n, F, H, ct);
+            // All intermediate layers consume the updated residual through
+            // the next layer's attention norm. Compute both while the rows
+            // are hot, retaining x for diagnostics and residual connections.
+            if (normalization != null && layer + 1 < layers.Length)
+                normalization.Run(x, norm, constants.Vector(layers[layer + 1].AttentionNorm), norm, ct);
+            else if (vectorize && layer + 1 < layers.Length)
+                WattElementwise.Norm(x, norm, constants.Vector(layers[layer + 1].AttentionNorm), ct, norm);
+            else CpuDecisionMath.Add(x, norm, ct);
             if (layer == 0) Capture(traces, "block0", x);
         }
         CpuDecisionMath.Norm(x, norm, constants.Vector(profile.Slot("backbone.model.final_norm.weight")), default, n, H, 1e-5f, ct); Capture(traces, "final", norm);
         float[][] logits = new float[layout.Markers.Length][];
         var headActivation = q[..H]; var headNorm = k[..H]; Span<float> scalar = stackalloc float[1];
+        int markerRow = 1;
         for (int qi = 0; qi < logits.Length; qi++)
         {
             logits[qi] = new float[layout.Markers[qi].Length];
             for (int i = 0; i < logits[qi].Length; i++)
             {
                 ct.ThrowIfCancellationRequested();
-                math.Project(profile.Slot("scorer.0.weight"), norm.Slice(layout.Markers[qi][i] * H, H), projected[..H], 1, H, H, constants.Vector(profile.Slot("scorer.0.bias")), ct);
+                math.Project(profile.Slot("scorer.0.weight"), norm.Slice(markerRow++ * H, H), projected[..H], 1, H, H, constants.Vector(profile.Slot("scorer.0.bias")), ct);
                 TransformerKernels.GeluErf(projected[..H], headActivation, ct);
                 CpuDecisionMath.Norm(headActivation, headNorm, constants.Vector(profile.Slot("scorer.2.weight")), constants.Vector(profile.Slot("scorer.2.bias")), 1, H, 1e-5f, ct);
                 math.Project(profile.Slot("scorer.4.weight"), headNorm, scalar, 1, H, 1, constants.Vector(profile.Slot("scorer.4.bias")), ct);
@@ -99,6 +167,14 @@ internal readonly ref struct WattFlashModel(InferenceContext context, CpuKernelD
         }
         ct.ThrowIfCancellationRequested(); return logits;
     }
+    private static void CopyRow(Span<float> residual, Span<float> attention, int from, int to)
+    {
+        const int width = 384;
+        residual.Slice(from * width, width).CopyTo(residual[(to * width)..]);
+        attention.Slice(from * width, width).CopyTo(attention[(to * width)..]);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Rotate(ReadOnlySpan<float> packed, Span<float> q, Span<float> k, int[] positions, ReadOnlySpan<float> cos, ReadOnlySpan<float> sin, CancellationToken ct)
     {
         for (int t = 0; t < positions.Length; t++) for (int h = 0; h < 6; h++)
