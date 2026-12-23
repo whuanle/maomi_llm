@@ -4,7 +4,9 @@ import csv,statistics as st,re,json,sys,xml.etree.ElementTree as ET
 from run import B
 root=Path(sys.argv[1] if len(sys.argv)>1 else '../maomi-docs/docs/zh/maomi_runtime')
 md=(root/'04-ocr.md').read_text(encoding='utf-8-sig')
-section=md.split('## OCR 模型实测')[1].split('### 另一组小样本实测')[0]
+history=root/'appendix/ocr-history.md'
+report=history.read_text(encoding='utf-8-sig').replace('](../images/','](images/') if history.exists() else md
+section=report.split('## OCR 模型实测')[1].split('### 另一组小样本实测')[0]
 images=set(re.findall(r'\((images/ocr-cpu-[^)]*)\)',section))
 data=set(re.findall(r'/(data/ocr-cpu-[^)]*)\)',section))
 assert len(images)==12 and len(data)==9,(images,data)
@@ -161,6 +163,37 @@ assert long['requests']==long['success']=='2400' and long['checkedLines']==long[
 windows=tenth_rows('memory')
 assert len(windows)==10 and windows[-1]['lastMiB']==long['endMiB']
 assert max(float(x['peakMiB']) for x in windows)==float(long['peakMiB'])
+def check_current(page):
+    # Check published numbers against the raw runs, independently of chart generation.
+    article=(page/'04-ocr.md').read_text(encoding='utf-8-sig')
+    rows=[tuple(c.strip() for c in line.strip('|').split('|'))
+          for line in article.splitlines() if line.startswith('| ')]
+    chart=(page/'images/ocr-current-rate.svg').read_text(encoding='utf8')
+    ET.fromstring(chart)
+    for name in ('one','matrix','median','service','document','stages','memory','sustained','proof'):
+        link=f'data/ocr-ten-{name}.csv'
+        assert link+')' in article and (page/link).read_bytes()==(ten/(name+'.csv')).read_bytes(),link
+    def metric(table,field,key='final',sessions=None):
+        values=[float(x[field]) for x in tenth_rows(table)
+                if x['key']==key and x['dataset']==d and (sessions is None or int(x['sessions'])==sessions)]
+        assert len(values)==(5 if table=='matrix' else 3)
+        return f'{st.median(values):.2f}'
+    for d,title in [('rctw','RCTW-17'),('total','Total-Text')]:
+        for cores,w in [(1,1),(4,1),(4,2),(4,4)]:
+            table='one' if cores==1 else 'matrix'
+            cells=tuple(metric(table,field,key,w) for field,key in
+                        [('rate','final'),('rate','ov'),('p50','final'),('p95','final'),('p95','ov')])
+            assert (title,f'{cores} / {w}',*cells) in rows,(page,title,cores,w)
+            for rate in cells[:2]:
+                assert '>'+rate+'</text>' in chart
+        for table,label in [('service','检测' if page.parent.name=='zh' else 'Detection'),
+                            ('document','整页' if page.parent.name=='zh' else 'Full page')]:
+            cells=tuple(metric(table,f) for f in ['rate','ms50','ms95','queueMs'+'95','peakMiB'])
+            assert (label,title,*cells) in rows,(page,label,title)
+if history.exists():
+    check_current(root)
+    en=root.parents[1]/'en'/root.name
+    if (en/'appendix/ocr-history.md').exists():check_current(en)
 for path in sorted(images|data):
     file=root/path
     text=file.read_text(encoding='utf8')

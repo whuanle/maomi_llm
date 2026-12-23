@@ -3,7 +3,8 @@ from pathlib import Path
 import csv, re, xml.etree.ElementTree as ET
 from charts import OUT
 doc=Path('../maomi-docs/docs/zh/maomi_runtime')
-path=doc/'04-ocr.md'
+history=doc/'appendix/ocr-history.md'
+path=history if history.exists() else doc/'04-ocr.md'
 previous='### 第九轮，双会话检测的尾延迟'
 header='### 第十轮，压缩检测头的重复窗口'
 s=path.read_text(encoding='utf-8-sig')
@@ -38,5 +39,7 @@ assert '(results/' not in article
 for target,data in assets.items():
     target.write_bytes(data)
     assert target.read_bytes()==data
+if path==history:
+    article=article.replace('](images/','](../images/')
 path.write_text(s.replace(previous,article+'\n\n'+previous),encoding='utf8')
 print('Validated',len(assets),'local assets')
