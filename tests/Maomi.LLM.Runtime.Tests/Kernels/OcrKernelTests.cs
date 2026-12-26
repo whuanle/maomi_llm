@@ -122,6 +122,10 @@ internal static class OcrKernelTests
     private static void SharedColumnRuns(TestContext _)
     {
         const int width = 80, inputs = 96, outputs = 4;
+        var untouched = Enumerable.Range(0, outputs * 3 * width).Select(i => (float)i).ToArray();
+        AssertEx.Throws<ArgumentException>(() => WideProjection.Run([], [], untouched, 3, default));
+        AssertEx.Throws<ArgumentException>(() => WideProjection.Run(untouched, [], [], 3, default));
+        for (int i = 0; i < untouched.Length; i++) AssertEx.Equal((float)i, untouched[i]);
         var cpu = CpuKernelDispatch.Prepare(new() { AllowFp32Accumulation = true });
         foreach (int height in new[] { 3, 6, 12 })
         {
