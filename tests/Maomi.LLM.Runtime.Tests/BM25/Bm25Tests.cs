@@ -9,6 +9,7 @@ internal static class Bm25Tests
     [
         new("search-snapshot-exact-scores-and-query-limits", SnapshotScores),
         new("search-snapshot-version-isolation", SnapshotIsolation),
+        new("search-snapshot-sparse-multiple-terms", SnapshotSparse),
         new("search-snapshot-concurrent-capture", SnapshotCapture),
         new("search-snapshot-reentry-and-cancellation", SnapshotCallbacks),
         new("hand-computed-bm25-score", Score),
@@ -70,6 +71,22 @@ internal static class Bm25Tests
         AssertEx.Throws<ArgumentException>(() => view.Search("\ud800"));
         AssertEx.Throws<ArgumentOutOfRangeException>(() => view.Search("alpha", 0));
         ExpectLimit(() => view.Search(new string('a', 81)));
+    }
+
+    private static void SnapshotSparse(TestContext _)
+    {
+        var index = new Bm25Index(tokenizer: new Bm25RuleTokenizer());
+        for (int i = 0; i < 8192; i++) index.AddText(i.ToString("D4"), "common");
+        index.AddText("0030", "x y z");
+        index.AddText("0010", "x y z");
+        index.AddText("0050", "z");
+        var view = index.CreateSearchSnapshot();
+        foreach (int k in new[] { 1, 2, 5 })
+        {
+            AssertEx.True(index.Search("x y z", k).SequenceEqual(view.Search("z y x", k)));
+            AssertEx.True(index.Search("common x y z", k).SequenceEqual(view.Search("z y x common", k)));
+        }
+        AssertEx.Equal("0010", view.Search("x y z", 1).Single().DocumentId);
     }
 
     private static void SnapshotIsolation(TestContext _)
