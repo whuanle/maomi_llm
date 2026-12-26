@@ -54,7 +54,9 @@ def summarize(tag):
         p95 = median(float(x["p95"]) for x in rows)
         mid = median(seconds)
         baseline = groups[model, mode, "base"]
-        ratio = mid * 1000 / median(float(x["ms"]) for x in baseline)
+        ratio = median(float(x["ms"]) for x in rows) / median(
+            float(x["ms"]) for x in baseline
+        )
         tail = p95 / median(float(x["p95"]) for x in baseline)
         out.append(
             dict(
@@ -119,5 +121,6 @@ def archive(tags):
 if __name__ == "__main__":
     micro()
     for tag in sys.argv[1:]:
-        summarize(tag)
+        if tag != "repeat":
+            summarize(tag)
     archive(sys.argv[1:])
