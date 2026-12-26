@@ -14,28 +14,109 @@ internal sealed class QwenTokenizer : IDisposable
     private readonly record struct AddedToken(string Text, int Id);
     private readonly record struct Merge(int Rank, int Id);
     private readonly record struct Candidate(int Left, int Right, int LeftVersion, int RightVersion);
+    internal ReadOnlySpan<int> ByteIds => _byteIds;
+    internal IEnumerable<(string Text, int Id)> AddedTokens => _added.Select(t => (t.Text, t.Id));
+    internal IEnumerable<(ulong Key, int Rank, int Id)> EnumerateMerges()
+    {
+        foreach (var pair in _merges!)
+            yield return (pair.Key, pair.Value.Rank, pair.Value.Id);
+    }
+
     internal QwenTokenizer(ReadOnlyMemory<byte> bytes, CancellationToken ct)
     {
-        // Exact tensor hash/schema has already passed before mapping. All parsing follows resident admission.
-        using var json = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 32 });
-        var root = json.RootElement; var model = root.GetProperty("model");
-        Dictionary<string, int> vocab = new(151643, StringComparer.Ordinal);
-        foreach (var item in model.GetProperty("vocab").EnumerateObject()) { ct.ThrowIfCancellationRequested(); vocab.Add(item.Name, item.Value.GetInt32()); }
-        if (vocab.Count != 151643) throw new InvalidOperationException("Frozen Qwen vocabulary size mismatch.");
-        _byteIds = new int[256]; char[] alphabet = ByteAlphabet();
-        for (int b = 0; b < 256; b++) _byteIds[b] = vocab[alphabet[b].ToString()];
-        _merges = new(151387); int rank = 0;
-        foreach (var item in model.GetProperty("merges").EnumerateArray())
+        // Both frozen payloads are SHA-256 checked before this constructor. Only
+        // the small added-token array needs a DOM. Never retain the source bytes.
+        ct.ThrowIfCancellationRequested();
+        var reader = new Utf8JsonReader(bytes.Span, new JsonReaderOptions { MaxDepth = 32 });
+        Expect(ref reader, JsonTokenType.StartObject);
+        FindProperty(ref reader, "added_tokens"u8);
+        using (var added = JsonDocument.ParseValue(ref reader))
         {
-            ct.ThrowIfCancellationRequested(); string left, right;
-            if (item.ValueKind == JsonValueKind.Array) { left = item[0].GetString()!; right = item[1].GetString()!; }
-            else { string pair = item.GetString()!; int split = pair.IndexOf(' '); left = pair[..split]; right = pair[(split + 1)..]; }
-            _merges.Add(Key(vocab[left], vocab[right]), new(rank++, vocab[left + right]));
+            _added = added.RootElement.EnumerateArray()
+                .Select(t => new AddedToken(t.GetProperty("content").GetString()!, t.GetProperty("id").GetInt32()))
+                .OrderByDescending(t => t.Text.Length).ToArray();
         }
-        if (rank != 151387) throw new InvalidOperationException("Frozen Qwen merge count mismatch.");
-        _added = root.GetProperty("added_tokens").EnumerateArray().Select(t => new AddedToken(t.GetProperty("content").GetString()!, t.GetProperty("id").GetInt32())).OrderByDescending(t => t.Text.Length).ToArray();
-        _categories = new(); ct.ThrowIfCancellationRequested();
+        FindProperty(ref reader, "model"u8);
+        FindProperty(ref reader, "vocab"u8);
+
+        const int byteCount = 256, mergeCount = EosId - byteCount;
+        var keys = new TokenSlice[EosId];
+        var comparer = new TokenComparer(bytes);
+        var vocab = new Dictionary<TokenSlice, int>(EosId, comparer);
+        Dictionary<char, int> singles = new(byteCount);
+        for (int id = 0; id < keys.Length; id++)
+        {
+            ct.ThrowIfCancellationRequested();
+            Expect(ref reader, JsonTokenType.PropertyName);
+            keys[id] = Slice(ref reader);
+            vocab.Add(keys[id], id);
+            if (id < byteCount) singles.Add(reader.GetString()!.Single(), id);
+            Expect(ref reader, JsonTokenType.Number);
+            if (reader.GetInt32() != id) throw InvalidTokenizer();
+        }
+        Expect(ref reader, JsonTokenType.EndObject);
+        _byteIds = Array.ConvertAll(ByteAlphabet(), c => singles[c]);
+
+        FindProperty(ref reader, "merges"u8);
+        _merges = new(mergeCount);
+        for (int rank = 0; rank < mergeCount; rank++)
+        {
+            ct.ThrowIfCancellationRequested();
+            Expect(ref reader, JsonTokenType.StartArray);
+            Expect(ref reader, JsonTokenType.String);
+            var left = Slice(ref reader);
+            Expect(ref reader, JsonTokenType.String);
+            var right = Slice(ref reader);
+            Expect(ref reader, JsonTokenType.EndArray);
+            // Both profiles use exactly the same JSON escaping in both tables.
+            // Check the concatenation against the result at this rank in place.
+            int id = byteCount + rank;
+            var result = comparer.View(keys[id]);
+            if (result.Length != left.Length + right.Length ||
+                !result.StartsWith(comparer.View(left)) || !result.EndsWith(comparer.View(right)))
+                throw InvalidTokenizer();
+            _merges.Add(Key(vocab[left], vocab[right]), new(rank, id));
+        }
+        Expect(ref reader, JsonTokenType.EndArray);
+        _categories = new();
+        ct.ThrowIfCancellationRequested();
     }
+
+    private static InvalidOperationException InvalidTokenizer() => new("Unexpected frozen Qwen tokenizer layout.");
+
+    private static void Expect(ref Utf8JsonReader reader, JsonTokenType type)
+    {
+        if (!reader.Read() || reader.TokenType != type) throw InvalidTokenizer();
+    }
+
+    private static void FindProperty(ref Utf8JsonReader reader, ReadOnlySpan<byte> name)
+    {
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            bool found = reader.ValueTextEquals(name);
+            if (!reader.Read()) throw InvalidTokenizer();
+            if (found) return;
+            reader.Skip();
+        }
+        throw InvalidTokenizer();
+    }
+
+    private readonly record struct TokenSlice(int Offset, int Length);
+    private static TokenSlice Slice(ref Utf8JsonReader reader) =>
+        new(checked((int)reader.TokenStartIndex + 1), reader.ValueSpan.Length);
+
+    private sealed class TokenComparer(ReadOnlyMemory<byte> source) : IEqualityComparer<TokenSlice>
+    {
+        internal ReadOnlySpan<byte> View(TokenSlice slice) => source.Span.Slice(slice.Offset, slice.Length);
+        public bool Equals(TokenSlice x, TokenSlice y) => View(x).SequenceEqual(View(y));
+        public int GetHashCode(TokenSlice token)
+        {
+            HashCode hash = new();
+            hash.AddBytes(View(token));
+            return hash.ToHashCode();
+        }
+    }
+
     private static char[] ByteAlphabet()
     {
         char[] chars = new char[256]; int extra = 256;

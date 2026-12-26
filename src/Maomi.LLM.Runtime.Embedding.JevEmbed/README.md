@@ -104,6 +104,12 @@ Loading checks the entire model and the packed file against pinned SHA-256 diges
 
 Mapping reduces private memory and avoids packing on the first long request. Full validation adds load time even for short queries, and mapped pages still count toward the working set. Prefer on-demand packing for short-only or short-lived workers. See the [four-core and two-process measurements](../../benchmarks/Embedding.Cpu/round16/README.md).
 
+## Tokenizer startup
+
+After the existing SHA-256 checks and resident admission, loading reads the pinned tokenizer JSON with a forward-only UTF-8 reader. Vocabulary entries temporarily reference byte ranges in the source. The reader checks sequential IDs and each merge result against the corresponding vocabulary entry. The two supported exports use the same JSON spelling for a token in both tables. These assumptions are specific to the pinned files. The tokenizer retains numeric merge rules and the small added-token table after loading.
+
+On the measured Windows host, the change reduced managed allocations during model loading by about 36 MiB per load. The admission budget is unchanged. See the [startup and first-document results](../../benchmarks/Embedding.Cpu/round17/README.md).
+
 ## Validation
 
 Measured family migration and validation（本地资料） records independent short/1024-token gates, Windows JIT/native and ordinary NuGet consumers. [Dedicated public API benchmark](../../benchmarks/Maomi.LLM.JevEmbed.Benchmarks/README.md) provides finite workloads and raw timing/allocation reports. Model data/export instructions are in [JEVEMBED-OFFLINE.md](../../tools/model-export/JEVEMBED-OFFLINE.md).
