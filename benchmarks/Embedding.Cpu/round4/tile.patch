@@ -1,0 +1,49 @@
+--- a/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevWideProjection.cs
++++ b/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevWideProjection.cs
+@@ -8,7 +8,7 @@
+ // storage. K strips update the destination in order, without horizontal sums.
+ internal static class JevWideProjection
+ {
+-    private const int Block = 512;
++    private const int Block = 256;
+
+     internal static unsafe void Project(ReadOnlySpan<float> weights, ReadOnlySpan<float> input,
+         Span<float> output, int rows, int width, int stride, int count, CancellationToken ct)
+@@ -21,8 +21,9 @@
+         // Align both 256-bit loads from each input dimension on one cache line.
+         float* storage = stackalloc float[16 * Block + 15];
+         var tile = new Span<float>((void*)(((nuint)storage + 63) & ~(nuint)63), 16 * Block);
++        // Sweep the same input strip across all columns while it is cache-resident.
++        for (int k = 0; k < width; k += Block)
+         for (int col = 0; col < count; col += 16)
+-        for (int k = 0; k < width; k += Block)
+         {
+             ct.ThrowIfCancellationRequested();
+             int length = Math.Min(Block, width - k);
+--- a/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
++++ b/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
+@@ -36,6 +36,24 @@
+             JevWideProjection.Project(weights, input, output, rows, width, stride, count, ct);
+             return;
+         }
++        if (rows >= 128 && width <= 2048 && cpu.UsesFp32Fma)
++        {
++            // Keep each input slab and column group close to the worker.
++            for (int c = 0; c < count; c += 64)
++            for (int r = 0; r < rows; r += 72)
++            {
++                int n = Math.Min(rows - r, 72), cols = Math.Min(count - c, 64);
++                ProjectSlice(weights.Slice(c * width, cols * width), input.Slice(r * width, n * width),
++                    output[(r * stride + c)..], n, width, stride, cols, ct);
++            }
++            return;
++        }
++        ProjectSlice(weights, input, output, rows, width, stride, count, ct);
++    }
++
++    private void ProjectSlice(ReadOnlySpan<float> weights, ReadOnlySpan<float> input, Span<float> output,
++        int rows, int width, int stride, int count, CancellationToken ct)
++    {
+         if (!_fold)
+         {
+             Columns(weights, input, output, rows, width, stride, count, ct);

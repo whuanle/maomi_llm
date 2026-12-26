@@ -1,0 +1,9 @@
+input,sha256
+old-jevembed-kalm-mini-query-w4c8-r0,38f806df136113523d70ae91103b2c824103f277dbb5b86a2b8b4fb07fdcb4e2
+new-jevembed-kalm-mini-query-w4c8-r0,b02909f2d6b1357544e7a81c0e575500997a18f6261a9cd7a5837f3cbd1c81c5
+old-jevembed-kalm-mini-doc-w4c8-r0,b5bbc98612625f29ac6c87ca806f0a2212439fe6c8c711d8a889b36ad8341782
+new-jevembed-kalm-mini-doc-w4c8-r0,b5e246e3e3bfa3949094cc8452d89ad0ee366bdf7ee08b2137b1843aaec2af34
+old-jevembed-qwen3-0.6b-query-w4c8-r0,5c09f3f0cec1f597fd7af0ffab696e436a48cd9afd49348a986f5cf5ca457058
+new-jevembed-qwen3-0.6b-query-w4c8-r0,84f741983e9e67001f27ab5e20f13b744b8a1b2e1db6d517d9910c359138c757
+old-jevembed-qwen3-0.6b-doc-w4c8-r0,6bf9b9bc4b4ae9843d6ad9e00b337eafd088b8a77cc211e07e6b344c982d4811
+new-jevembed-qwen3-0.6b-doc-w4c8-r0,5b0b039844c37ec4637dee71ab35d980ab5054a991ae576796886aa257d8e903
