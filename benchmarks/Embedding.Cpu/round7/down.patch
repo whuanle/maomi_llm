@@ -1,0 +1,95 @@
+--- a/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
++++ b/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
+@@ -31,4 +31,13 @@
+         int width = input.Length / rows;
+         var weights = MemoryMarshal.Cast<byte, float>(bytes);
++        if (!_fold && width >= 3072 && rows >= 64 && count % 16 == 0 && cpu.UsesFp32Fma)
++        {
++            int full = rows - rows % 3;
++            JevPanel.Down16(weights, input, output, full, width, stride, count, ct);
++            if (full != rows)
++                Columns(weights, input[(full * width)..], output[(full * stride)..],
++                    rows - full, width, stride, count, ct);
++            return;
++        }
+         if (!_fold)
+         {
+--- a/src/ModelKernels/JevPanel.cs
++++ b/src/ModelKernels/JevPanel.cs
+@@ -145,4 +145,76 @@
+     }
+
++    // Full triples only. Carry each dot's eight FMA lanes through all K slices.
++    // Four panels share up to 12 input rows before moving to the next slice.
++    internal static void Down16(ReadOnlySpan<float> weightsPanel, ReadOnlySpan<float> x, Span<float> y,
++        int rows, int width, int stride, int count, CancellationToken ct)
++    {
++        if (width is not (3072 or 4864) || rows is < 3 or > 1024 || rows % 3 != 0 ||
++            stride < count || count < 16 || count % 16 != 0 || x.Length < rows * width ||
++            weightsPanel.Length != (long)count * width || y.Length < (long)(rows - 1) * stride + count ||
++            x.Overlaps(y) || weightsPanel.Overlaps(y)) throw new ArgumentException("Invalid down projection.");
++        const int block = 12;
++        int step = width == 4864 ? 608 : 512;
++        ref float weights = ref MemoryMarshal.GetReference(weightsPanel);
++        ref float input = ref MemoryMarshal.GetReference(x);
++        ref float output = ref MemoryMarshal.GetReference(y);
++        Span<Vector256<float>> partial = stackalloc Vector256<float>[16 * block];
++        for (int col = 0; col < count; col += 16)
++        for (int start = 0; start < rows; start += block)
++        {
++            int n = Math.Min(rows - start, block);
++            partial[..(n * 16)].Clear();
++            for (int k0 = 0; k0 < width; k0 += step)
++            for (int lane = 0; lane < 16; lane += 4)
++            {
++                ct.ThrowIfCancellationRequested();
++                ref float w0 = ref Unsafe.Add(ref weights, (col + lane) * width + k0);
++                ref float w1 = ref Unsafe.Add(ref w0, width);
++                ref float w2 = ref Unsafe.Add(ref w1, width);
++                ref float w3 = ref Unsafe.Add(ref w2, width);
++                for (int r = 0; r < n; r += 3)
++                {
++                    ref float x0 = ref Unsafe.Add(ref input, (r + start) * width + k0);
++                    ref float x1 = ref Unsafe.Add(ref x0, width);
++                    ref float x2 = ref Unsafe.Add(ref x1, width);
++                    Vector256<float> a0 = partial[lane * n + r * 4 + 0], a1 = partial[lane * n + r * 4 + 1], a2 = partial[lane * n + r * 4 + 2], a3 = partial[lane * n + r * 4 + 3];
++                    Vector256<float> b0 = partial[lane * n + r * 4 + 4], b1 = partial[lane * n + r * 4 + 5], b2 = partial[lane * n + r * 4 + 6], b3 = partial[lane * n + r * 4 + 7];
++                    Vector256<float> c0 = partial[lane * n + r * 4 + 8], c1 = partial[lane * n + r * 4 + 9], c2 = partial[lane * n + r * 4 + 10], c3 = partial[lane * n + r * 4 + 11];
++                    for (nuint k = 0; k < (nuint)step; k += 8)
++                    {
++                        var a = Vector256.LoadUnsafe(ref x0, k);
++                        var b = Vector256.LoadUnsafe(ref x1, k);
++                        var c = Vector256.LoadUnsafe(ref x2, k);
++                        var w = Vector256.LoadUnsafe(ref w0, k);
++                        a0 = Fma.MultiplyAdd(w, a, a0);
++                        b0 = Fma.MultiplyAdd(w, b, b0);
++                        c0 = Fma.MultiplyAdd(w, c, c0);
++                        w = Vector256.LoadUnsafe(ref w1, k);
++                        a1 = Fma.MultiplyAdd(w, a, a1);
++                        b1 = Fma.MultiplyAdd(w, b, b1);
++                        c1 = Fma.MultiplyAdd(w, c, c1);
++                        w = Vector256.LoadUnsafe(ref w2, k);
++                        a2 = Fma.MultiplyAdd(w, a, a2);
++                        b2 = Fma.MultiplyAdd(w, b, b2);
++                        c2 = Fma.MultiplyAdd(w, c, c2);
++                        w = Vector256.LoadUnsafe(ref w3, k);
++                        a3 = Fma.MultiplyAdd(w, a, a3);
++                        b3 = Fma.MultiplyAdd(w, b, b3);
++                        c3 = Fma.MultiplyAdd(w, c, c3);
++                    }
++                    partial[lane * n + r * 4 + 0] = a0; partial[lane * n + r * 4 + 1] = a1; partial[lane * n + r * 4 + 2] = a2; partial[lane * n + r * 4 + 3] = a3;
++                    partial[lane * n + r * 4 + 4] = b0; partial[lane * n + r * 4 + 5] = b1; partial[lane * n + r * 4 + 6] = b2; partial[lane * n + r * 4 + 7] = b3;
++                    partial[lane * n + r * 4 + 8] = c0; partial[lane * n + r * 4 + 9] = c1; partial[lane * n + r * 4 + 10] = c2; partial[lane * n + r * 4 + 11] = c3;
++                }
++            }
++            for (int lane = 0; lane < 16; lane += 4)
++            for (int r = 0; r < n; r++)
++            {
++                var p = partial.Slice(lane * n + r * 4, 4);
++                Reduce(p[0], p[1], p[2], p[3]).StoreUnsafe(ref output, (nuint)((start + r) * stride + col + lane));
++            }
++        }
++    }
++
+     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+     private static Vector128<float> Reduce(Vector256<float> a, Vector256<float> b, Vector256<float> c, Vector256<float> d)
