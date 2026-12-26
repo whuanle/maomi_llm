@@ -41,7 +41,7 @@ def files():
             for ext in (".time", ".csv", ".sha256")]
 
 
-def inspect(read, ref, tag, model, mode, batch, r):
+def inspect(read, ref, tag, model, mode, batch, r, *, worker_limit=4):
     name = prefix(tag, model, mode, batch, r)
     timing, = rows(read(name + ".time"))
     log = rows(read(name + ".csv"))
@@ -64,7 +64,7 @@ def inspect(read, ref, tag, model, mode, batch, r):
             or not all(a <= b < c <= ms + .001 for a, b, c in zip(submit, start, end))):
         raise ValueError(f"{name}: invalid submission window or timing")
     # A worker owns a whole batch until it publishes all its results under the lock.
-    workers = min(4, 8 // batch)
+    workers = min(worker_limit, 8 // batch)
     running = []
     for i in range(0, n, batch):
         running = [t for t in running if t > start[i]]

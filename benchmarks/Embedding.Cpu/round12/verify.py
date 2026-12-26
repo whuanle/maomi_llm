@@ -3,12 +3,6 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-import screen
-import longdocs
-import micro
-import repeat
-import results
-
 HERE = Path(__file__).resolve().parent
 SUITES = {
     "kernels": ("packed", "kernels", 3),
@@ -23,8 +17,8 @@ SUITES = {
 }
 
 
-def regression():
-    with ZipFile(HERE / "regression.zip") as z:
+def regression(folder, r10, tokens):
+    with ZipFile(folder / "regression.zip") as z:
         files = {f"jev-{key}.json" for key in SUITES} | {
             "consumer-final.log", "web-real.log", "assemblies.json", "package-check.log"}
         if sorted(z.namelist()) != sorted(files) or z.testzip():
@@ -39,12 +33,12 @@ def regression():
         consumer = z.read("consumer-final.log").decode().splitlines()
         web = z.read("web-real.log").decode().splitlines()
         checks = [json.loads(line) for line in z.read("package-check.log").splitlines()]
-        ref = results.r10.reference()
+        ref = r10.reference()
         if len(checks) != 8 or hashes["new"] != hashes["lib"]["11"]:
             raise ValueError("Missing package checks or unexpected assembly")
-        for model in results.r10.REFERENCE:
-            row, = [x for x in ref[model, "doc", 0] if x["tokens"] == "645"]
-            digest = row[results.r10.REFERENCE[model][0]]
+        for model in r10.REFERENCE:
+            row, = [x for x in ref[model, "doc", 0] if int(x["tokens"]) == tokens]
+            digest = row[r10.REFERENCE[model][0]]
             for version in range(8, 12):
                 check, = [x for x in checks if x["version"] == version and x["model"] == model]
                 if (check["new"] != hashes["lib"][str(version)] or check["base"] != hashes["oldLib"][str(version)]
@@ -57,12 +51,19 @@ def regression():
                 if not any(x.startswith(f"PASS {model} packed={packed} ") for x in web):
                     raise ValueError(f"Web {model} packed={packed}")
         print(f"PASS {sum(item[2] for item in SUITES.values())} JevEmbed tests, package consumers and Web")
+        return hashes
 
 
 if __name__ == "__main__":
+    import screen
+    import longdocs
+    import micro
+    import repeat
+    import results
+
     screen.verify()
     results.verify(HERE, False)
     repeat.verify(HERE)
     longdocs.verify(HERE / "longdocs")
     micro.verify(HERE)
-    regression()
+    regression(HERE, results.r10, 645)

@@ -1,4 +1,4 @@
-"""Check the longest regular document with a single session in four package consumers."""
+"""Compare the selected document with a single session in four package consumers."""
 import argparse
 from hashlib import sha256
 import json
@@ -19,15 +19,19 @@ from results import r10
 DLL = "Maomi.LLM.Runtime.Embedding.JevEmbed.dll"
 
 
-def check(source, models, baseline):
+def check(source, models, baseline, medium=False):
     ref = r10.reference()
-    selected_package = json.loads((HERE.parent / "round10/selected.json").read_bytes())
-    if sha256(baseline.read_bytes()).hexdigest() != selected_package["package"]:
-        raise ValueError("Expected the selected round 10 package")
+    if medium:
+        with ZipFile(HERE / "regression.zip") as z:
+            expected = json.loads(z.read("assemblies.json"))["libPackage"]
+    else:
+        expected = json.loads((HERE.parent / "round10/selected.json").read_bytes())["package"]
+    if sha256(baseline.read_bytes()).hexdigest() != expected:
+        raise ValueError("Unexpected baseline package")
     with TemporaryDirectory() as folder, ZipFile(baseline) as package:
         work = Path(folder)
         for model in r10.REFERENCE:
-            row = max(ref[model, "doc", 0], key=lambda x: int(x["tokens"]))
+            row, = [x for x in ref[model, "doc", 0] if x["tokens"] == ("262" if medium else "645")]
             lines = (source / f"{model}-doc-0.tsv").read_text(encoding="utf8").splitlines()
             selected, = [line for line in lines if line.startswith(row["key"] + "\t")]
             text = work / "sample.tsv"
@@ -45,7 +49,7 @@ def check(source, models, baseline):
                                     text, "1", "1", work / "sample", "55"], check=True, stdout=subprocess.PIPE,
                                    env=dict(os.environ, DOTNET_TieredCompilation="0", DOTNET_PROCESSOR_COUNT="4"))
                     actual, = r10.rows((work / "sample.csv").read_bytes())
-                    if (actual["key"] != row["key"] or actual["tokens"] != "645"
+                    if (actual["key"] != row["key"] or actual["tokens"] != row["tokens"]
                             or actual["truncated"] != "False" or actual["dim"] != row["dim"]):
                         raise ValueError(f"{model} .NET {ver} request drift")
                     outputs.append((work / "sample.bin").read_bytes())
@@ -69,5 +73,6 @@ if __name__ == "__main__":
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--models", type=Path, required=True)
     parser.add_argument("--baseline", type=Path, required=True)
+    parser.add_argument("--medium", action="store_true", help="262 tokens against the selected round 12 package")
     args = parser.parse_args()
-    check(args.source, args.models, args.baseline)
+    check(args.source, args.models, args.baseline, args.medium)

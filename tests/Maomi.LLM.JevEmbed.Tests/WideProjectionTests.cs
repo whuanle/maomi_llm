@@ -188,25 +188,36 @@ internal static class WideProjectionTests
     {
         // One independent packed reference per width. Every case uses the same
         // prefix of rows and columns, including both sides of the 640-row cutoff.
-        const int columns = 48;
+        const int columns = 48, maxRows = 1024, padding = 19;
         var packed = new float[weights.Length];
-        var reference = new float[1024 * columns];
+        var reference = new float[maxRows * columns];
         PackedProjection.Pack(weights, packed, width, default);
-        PackedProjection.Project(packed, input, reference, 1024, width, columns, default);
+        PackedProjection.Project(packed, input, reference, maxRows, width, columns, default);
+        var actual = new float[(maxRows + 2) * (columns + padding)];
+        var expected = new float[actual.Length];
         foreach (var (rows, count) in new[]
         {
+            // No full tile, then one full tile with every possible tail.
+            (1, 16), (2, 16), (3, 16), (4, 16), (5, 16), (6, 16),
+            (7, 16), (8, 16), (9, 16), (10, 16), (11, 16),
+            (128, 32), (255, 32), (382, 32), (509, 32), (511, 32),
             (639, 32), (640, 16), (640, 32), (641, 32),
-            (767, 32), (768, 32), (769, 48), (1024, 32)
+            (767, 32), (768, 32),
+            // The last 384-row block has 1..5 rows or 7..11 rows. Only the
+            // latter can borrow rows from a complete tile in the same block.
+            (769, 48), (770, 32), (771, 32), (772, 32), (773, 32),
+            (775, 32), (776, 32), (777, 32), (778, 32), (779, 48),
+            (1024, 32)
         })
         {
-            // Exact stride at two complete 384-row blocks. Otherwise protect
-            // both adjacent column ranges as well as the rows above and below.
-            int stride = rows == 768 ? count : count + 19;
-            int start = stride + (rows == 768 ? 0 : 16);
+            // Exercise tight strides with and without a tail. Padded cases
+            // also guard both adjacent column ranges on every row.
+            bool tight = rows is 509 or 768 or 779;
+            int stride = tight ? count : count + padding;
+            int start = stride + (tight ? 0 : 16);
             int length = (rows - 1) * stride + count;
-            var actual = new float[(rows + 2) * stride];
             Array.Fill(actual, -987f);
-            var expected = actual.ToArray();
+            Array.Fill(expected, -987f);
             void Project(int size, CancellationToken token) => JevWideProjection.Project(
                 weights.AsSpan(0, count * width), input.AsSpan(0, rows * width),
                 actual.AsSpan(start, size), rows, width, stride, count, token);

@@ -13,6 +13,18 @@ var cpu = CpuKernelDispatch.Prepare(new()
 using var scheduler = new CpuScheduler(1, 0);
 var projection = new JevEmbedProjection(scheduler, cpu);
 Console.WriteLine("width,columns,fold,rows,offset,iterations,ms_per_call,sha256,rounds");
+if (args is ["--medium"])
+{
+    // Cover each six-row remainder and the longer layer-profile samples.
+    foreach (int n in new[] { 128, 129, 130, 131, 132, 133, 262, 386, 499 })
+    {
+        Measure(4864, 896, false, 8, n);
+        Measure(3072, 1024, false, 24, n);
+        Measure(1024, 3072, false, 24, n);
+        Measure(2048, 1024, false, 24, n);
+    }
+    return;
+}
 if (args is ["--down"] or ["--long"])
 {
     foreach (int n in args[0] == "--down" ? new[] { 128, 256, 512, 1024 } : new[] { 645, 768, 896, 1024 })
@@ -49,7 +61,8 @@ void Measure(int width, int columns, bool fold, int modelOffset, int rows = 256)
         for (int i = 0; i < values.Length; i++) values[i] = random.NextSingle() - .5f;
     }
 
-    int[] offsets = width >= 3072 ? [modelOffset] : [0, modelOffset];
+    bool medium = args is ["--medium"];
+    int[] offsets = medium || width >= 3072 ? [modelOffset] : [0, modelOffset];
     var weights = offsets.Select(offset => BufferAt(width * columns, offset)).ToArray();
     var input = BufferAt(rows * width);
     var output = BufferAt(rows * columns);
@@ -92,7 +105,8 @@ void Measure(int width, int columns, bool fold, int modelOffset, int rows = 256)
     }
 
     // Use the same number of calls on both sides and alternate which runs first.
-    int iterations = Math.Clamp((int)Math.Round(.080 * Stopwatch.Frequency / Math.Max(1, warmupTicks / offsets.Length)), 1, 512);
+    double seconds = medium ? .030 : .080;
+    int iterations = Math.Clamp((int)Math.Round(seconds * Stopwatch.Frequency / Math.Max(1, warmupTicks / offsets.Length)), 1, 512);
     var times = new[] { new double[rounds], new double[rounds] };
     for (int round = 0; round < rounds; round++)
     {

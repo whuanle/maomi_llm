@@ -64,6 +64,27 @@ internal static class JevWideProjection
             Six(ref tile[0], ref Unsafe.AsRef(in input[r * width + k]),
                 ref output[r * stride + col], width, stride, length, k != 0);
         }
+        if (rows - r >= 2 && r != 0)
+        {
+            // End the tile at the last input row. Its prefix overlaps rows already
+            // computed for this K strip, so only publish the unfinished suffix.
+            ct.ThrowIfCancellationRequested();
+            int first = rows - 6;
+            Span<float> tail = stackalloc float[6 * 16];
+            if (k != 0)
+            {
+                tail[..((r - first) * 16)].Clear();
+                for (int i = r; i < rows; i++)
+                    output.Slice(i * stride + col, 16).CopyTo(tail[((i - first) * 16)..]);
+            }
+            Six(ref tile[0], ref Unsafe.AsRef(in input[first * width + k]),
+                ref tail[0], width, 16, length, k != 0);
+            for (; r < rows; r++)
+                tail.Slice((r - first) * 16, 16).CopyTo(output[(r * stride + col)..]);
+            return;
+        }
+
+        // One leftover row or a final row block smaller than six.
         for (; r < rows; r++)
         {
             var dst = output[(r * stride + col)..];

@@ -8,14 +8,16 @@ using Maomi.LLM.Runtime.Models.Embedding;
 using Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-if (args.Length != 7)
-    throw new ArgumentException("Driver <modelId> <model.safetensors> <input.tsv> <workers> <batchSize> <dest> <hexMask>");
+if (args.Length is not (7 or 8))
+    throw new ArgumentException("Driver <modelId> <model.safetensors> <input.tsv> <workers> <batchSize> <dest> <hexMask> [cpuLimit]");
 const int clients = 8;
+int cpuLimit = args.Length == 8 ? int.Parse(args[7]) : 4;
 int workers = int.Parse(args[3]), batchSize = int.Parse(args[4]);
 string dest = args[5];
 uint mask = Convert.ToUInt32(args[6], 16);
-if (workers is < 1 or > 4 || batchSize is not (1 or 2 or 4 or 8) || BitOperations.PopCount(mask) != 4)
-    throw new ArgumentException("Use 1-4 sessions, batches of 1/2/4/8, and exactly four logical CPUs.");
+if (cpuLimit is < 1 or > clients || workers < 1 || workers > cpuLimit ||
+    batchSize is not (1 or 2 or 4 or 8) || BitOperations.PopCount(mask) != cpuLimit)
+    throw new ArgumentException("Use 1-8 CPUs, one mask bit per CPU, at most one session per CPU and batches of 1/2/4/8.");
 int active = Math.Min(workers, clients / batchSize);
 using var proc = Process.GetCurrentProcess();
 if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
@@ -31,7 +33,7 @@ var adapter = args[0] switch
 var loader = new ModelLoader(new()
 {
     MaxControlledBytes = 6L << 30,
-    MaxCpuConcurrency = 4,
+    MaxCpuConcurrency = cpuLimit,
     CpuKernels = new() { AllowFp32Accumulation = true }
 }, adapters: new ModelAdapterRegistry(adapter));
 using var cpu = loader.CpuScheduler;
