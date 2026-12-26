@@ -1,0 +1,35 @@
+--- a/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
++++ b/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
+@@ -30,4 +30,10 @@
+         Span<float> output, int rows, int stride, int count, CancellationToken ct)
+     {
++        if (rows >= 192 && !_fold && input.Length <= 2048 * rows && cpu.UsesFp32Fma)
++        {
++            LongColumns(MemoryMarshal.Cast<byte, float>(bytes), input, output, rows,
++                input.Length / rows, stride, count, ct);
++            return;
++        }
+         int width = input.Length / rows;
+         var weights = MemoryMarshal.Cast<byte, float>(bytes);
+@@ -87,4 +93,21 @@
+     }
+
++    // Small requests retain their original call chain. Process only independent
++    // output columns here, leaving gated SiLU and wide projections untouched.
++    private static void LongColumns(ReadOnlySpan<float> weights, ReadOnlySpan<float> input,
++        Span<float> output, int rows, int width, int stride, int count, CancellationToken ct)
++    {
++        int groups = (rows + 143) / 144;
++        int step = (rows + 3 * groups - 1) / (3 * groups) * 3;
++        for (int c = 0; c < count; c += 64)
++        for (int r = 0; r < rows; r += step)
++        {
++            int n = Math.Min(rows - r, step), cols = Math.Min(count - c, 64);
++            JevPanel.Interleaved(weights.Slice(c * width, cols * width),
++                input.Slice(r * width, n * width), output[(r * stride + c)..],
++                n, width, stride, cols, ct);
++        }
++    }
++
+     // The last Qwen3 projection has one live row. Eight independent dots
+     // amortize each input load and hide the FMA accumulation latency.

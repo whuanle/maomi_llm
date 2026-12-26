@@ -1,0 +1,81 @@
+--- a/src/ModelKernels/JevPanel.cs
++++ b/src/ModelKernels/JevPanel.cs
+@@ -79,6 +79,78 @@
+         Reduce(a0, a1, a2, a3).StoreUnsafe(ref output);
+         if (typeof(T) != typeof(One)) Reduce(b0, b1, b2, b3).StoreUnsafe(ref output, (nuint)stride);
+         if (typeof(T) == typeof(Three)) Reduce(c0, c1, c2, c3).StoreUnsafe(ref output, (nuint)(stride * 2));
++    }
++
++    // Interleave K by eight, keeping all four weight vectors in one contiguous
++    // 128-byte span. Each dot still reduces lanes in exactly Tile<Three> order.
++    internal static unsafe void Interleaved(ReadOnlySpan<float> weights, ReadOnlySpan<float> input,
++        Span<float> output, int rows, int width, int stride, int count, CancellationToken ct)
++    {
++        if (rows is < 3 or > 1024 || width is not (896 or 1024 or 2048) || count < 4 ||
++            count % 4 != 0 || stride < count || weights.Length != (long)count * width ||
++            input.Length != rows * width || output.Length < (rows - 1L) * stride + count ||
++            input.Overlaps(output) || weights.Overlaps(output))
++            throw new ArgumentException("Invalid interleaved Jev projection.");
++        float* buffer = stackalloc float[4 * width + 15];
++        ref float pack = ref *(float*)(((nuint)buffer + 63) & ~(nuint)63);
++        for (int c = 0; c < count; c += 4)
++        {
++            ct.ThrowIfCancellationRequested();
++            ref float w = ref Unsafe.AsRef(in weights[c * width]);
++            for (nuint k = 0; k < (nuint)width; k += 8)
++            {
++                Vector256.LoadUnsafe(ref w, k).StoreUnsafe(ref pack, 4 * k);
++                Vector256.LoadUnsafe(ref w, k + (nuint)width).StoreUnsafe(ref pack, 4 * k + 8);
++                Vector256.LoadUnsafe(ref w, k + (nuint)(2 * width)).StoreUnsafe(ref pack, 4 * k + 16);
++                Vector256.LoadUnsafe(ref w, k + (nuint)(3 * width)).StoreUnsafe(ref pack, 4 * k + 24);
++            }
++
++            int r = 0;
++            for (; r <= rows - 3; r += 3)
++            {
++                ct.ThrowIfCancellationRequested();
++                ThreeRows(ref pack, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + c], width, stride);
++            }
++            if (rows - r == 2) Tile<Two>(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + c], width, stride);
++            if (rows - r == 1) Tile<One>(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + c], width, stride);
++        }
++        ct.ThrowIfCancellationRequested();
++    }
++
++    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
++    private static void ThreeRows(ref float pack, ref float x0, ref float output, int width, int stride)
++    {
++        ref float x1 = ref Unsafe.Add(ref x0, width);
++        ref float x2 = ref Unsafe.Add(ref x1, width);
++        Vector256<float> a0 = default, a1 = default, a2 = default, a3 = default;
++        Vector256<float> b0 = default, b1 = default, b2 = default, b3 = default;
++        Vector256<float> c0 = default, c1 = default, c2 = default, c3 = default;
++        for (nuint k = 0; k < (nuint)width; k += 8)
++        {
++            var a = Vector256.LoadUnsafe(ref x0, k);
++            var b = Vector256.LoadUnsafe(ref x1, k);
++            var c = Vector256.LoadUnsafe(ref x2, k);
++            var w = Vector256.LoadUnsafe(ref pack, 0);
++            a0 = Fma.MultiplyAdd(w, a, a0);
++            b0 = Fma.MultiplyAdd(w, b, b0);
++            c0 = Fma.MultiplyAdd(w, c, c0);
++            w = Vector256.LoadUnsafe(ref pack, 8);
++            a1 = Fma.MultiplyAdd(w, a, a1);
++            b1 = Fma.MultiplyAdd(w, b, b1);
++            c1 = Fma.MultiplyAdd(w, c, c1);
++            w = Vector256.LoadUnsafe(ref pack, 16);
++            a2 = Fma.MultiplyAdd(w, a, a2);
++            b2 = Fma.MultiplyAdd(w, b, b2);
++            c2 = Fma.MultiplyAdd(w, c, c2);
++            w = Vector256.LoadUnsafe(ref pack, 24);
++            a3 = Fma.MultiplyAdd(w, a, a3);
++            b3 = Fma.MultiplyAdd(w, b, b3);
++            c3 = Fma.MultiplyAdd(w, c, c3);
++            pack = ref Unsafe.Add(ref pack, 32);
++        }
++        Reduce(a0, a1, a2, a3).StoreUnsafe(ref output);
++        Reduce(b0, b1, b2, b3).StoreUnsafe(ref output, (nuint)stride);
++        Reduce(c0, c1, c2, c3).StoreUnsafe(ref output, (nuint)(stride * 2));
+     }
+
+     // Reuse a 9.5 or 12 KiB slice across at most 60 rows of the down

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Embedding.Cpu</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);CANDIDATE</DefineConstants>
+    <Work>../../../artifacts/r6</Work>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Work)/balance-src/Program.cs" />
+    <Reference Include="$(Work)/blocked/Maomi.*.dll" />
+  </ItemGroup>
+</Project>

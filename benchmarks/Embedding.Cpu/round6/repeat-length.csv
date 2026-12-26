@@ -1,0 +1,17 @@
+model,version,minTokens,requests,tokens,msPerToken,medianWorkMs
+jevembed-kalm-mini,base,0,24,2292,7.1713,643.133
+jevembed-kalm-mini,base,128,27,4146,6.6852,1029.684
+jevembed-kalm-mini,base,192,24,6414,6.8982,1739.281
+jevembed-kalm-mini,base,384,21,10110,6.4394,3223.16
+jevembed-kalm-mini,longonly,0,24,2292,7.1759,646.569
+jevembed-kalm-mini,longonly,128,27,4146,6.6938,1017.095
+jevembed-kalm-mini,longonly,192,24,6414,6.9358,1790.16
+jevembed-kalm-mini,longonly,384,21,10110,6.4639,3030.98
+jevembed-qwen3-0.6b,base,0,24,2292,8.291,807.979
+jevembed-qwen3-0.6b,base,128,27,4146,7.9761,1242.783
+jevembed-qwen3-0.6b,base,192,24,6414,8.445,2248.697
+jevembed-qwen3-0.6b,base,384,21,10110,7.9684,3626.755
+jevembed-qwen3-0.6b,longonly,0,24,2292,8.2763,776.987
+jevembed-qwen3-0.6b,longonly,128,27,4146,7.8628,1188.774
+jevembed-qwen3-0.6b,longonly,192,24,6414,8.2823,2138.6
+jevembed-qwen3-0.6b,longonly,384,21,10110,7.5524,3406.688

@@ -1,0 +1,43 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -129,6 +129,10 @@
+ var start=new double[rows.Length];var end=new double[rows.Length];var submit=new double[rows.Length];
+ object gate=new();
+ int next=0;
++bool longest=args.Contains("longest");
++if (batch != 1 || workers != 4 || clients != 8 || rows.Length != 32)
++    throw new ArgumentException("This replay is limited to the 32-document offline workload.");
++var pending=Enumerable.Range(0, clients).ToList();
+ ThreadPool.SetMinThreads(16,16); Parallel.For(0,workers,_=>Thread.Sleep(2));
+ long alloc=GC.GetTotalAllocatedBytes(true);
+ var t=proc.TotalProcessorTime;
+@@ -149,12 +153,27 @@
+ Parallel.For(0,workers,new ParallelOptions{MaxDegreeOfParallelism=workers},w=>{
+     while(true){
+         int i;
+-        lock(gate){i=next++;if(i>=rows.Length)return;}
++        lock(gate){
++            if(next++>=rows.Length)return;
++            int choice=0;
++            if(longest){
++                // Never look beyond the currently admitted requests. Only caller-visible
++                // string length is available. Ties go to the earliest submission.
++                for(int j=1;j<pending.Count;j++)
++                    if(rows[pending[j]].text.Length > rows[pending[choice]].text.Length)
++                        choice=j;
++            }
++            i=pending[choice];
++            pending.RemoveAt(choice);
++        }
+         start[i]=sw.Elapsed.TotalMilliseconds;
+         output[i]=sessions[w].Run(rows[i].text);
+         lock(gate){
+             end[i]=sw.Elapsed.TotalMilliseconds;
+-            if(clients<rows.Length && clients>0)submit[clients++]=end[i];
++            if(clients<rows.Length){
++                pending.Add(clients);
++                submit[clients++]=end[i];
++            }
+         }
+     }
+ });

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Maomi.LLM.JevEmbed.Tests</AssemblyName>
+    <StartupObject>Maomi.LLM.JevEmbed.Tests.Check</StartupObject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../tests/Maomi.LLM.JevEmbed.Tests/*.cs" />
+    <Compile Include="Check.cs" />
+    <Reference Include="../../../artifacts/r6/blocked/Maomi.*.dll" />
+  </ItemGroup>
+</Project>
