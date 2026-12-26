@@ -16,7 +16,7 @@ internal static class CoreSuiteRegistry
         new("memory", Maomi.LLM.Runtime.Tests.Memory.BudgetTests.Core),
         new("kv-cache", KvCacheTests.All),
         new("inference-runtime", InferenceRuntimeTests.All),
-        new("community-primitives", CommunityPrimitiveTests.All),
+        new("community-primitives", CommunityPrimitiveTests.All.Concat(ModelIntegrityTests.All).ToArray()),
         new("core-only", CoreProtocolTests.All),
     ];
 }

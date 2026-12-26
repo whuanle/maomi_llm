@@ -42,12 +42,13 @@ public sealed class ModelLoader
     {
         ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
-        if (_options.ExpectedModelSha256 is { } expected) ModelIntegrity.Verify(stream, expected, cancellationToken);
+        if (_options.ExpectedModelSha256 is { } expected) ModelIntegrity.Verify(stream, expected, cancellationToken, allowReadAhead: AllowReadAhead);
     }
 
     internal void CopyModelImage(FileStream stream, Span<byte> destination, CancellationToken cancellationToken = default) =>
         ModelIntegrity.Copy(stream, destination, _options.ExpectedModelSha256, cancellationToken);
 
+    private bool AllowReadAhead => _options.EnableModelReadAhead && _options.MaxCpuConcurrency > 1;
     public MemoryBudget Budget { get; }
     public CpuKernelDispatch Kernels { get; }
     public CpuScheduler CpuScheduler => Budget.CpuScheduler;
@@ -91,7 +92,7 @@ public sealed class ModelLoader
             stream = new(ResolveModelPath(path), FileMode.Open, FileAccess.Read, FileShare.Read,
                 bufferSize: FileBufferBytes, options: FileOptions.SequentialScan);
             ModelIntegrityResult? integrity = _options.ExpectedModelSha256 is { } expected
-                ? ModelIntegrity.Verify(stream, expected, cancellationToken) : null;
+                ? ModelIntegrity.Verify(stream, expected, cancellationToken, allowReadAhead: AllowReadAhead) : null;
             ModelDescriptor descriptor = InspectCore(stream, reservation, cancellationToken, integrity);
             if (descriptor.Capability.Format != FormatStatus.Valid ||
                 descriptor.Capability.Architecture != SupportStatus.Supported ||
@@ -227,7 +228,7 @@ public sealed class ModelLoader
                 reservation.Resize(validationBytes);
                 AdapterScope scope = new();
                 try { profile = adapter.ValidateCore(new(document,stream,new(issues,scope,adapter.MaximumIssues),scope,
-                    safetensors ? new ModelSourceFiles(sourceDirectory, adapter.ValidationAllowanceBytes) : null, Kernels, integrity),cancellationToken); }
+                    safetensors ? new ModelSourceFiles(sourceDirectory, adapter.ValidationAllowanceBytes) : null, Kernels, integrity, AllowReadAhead),cancellationToken); }
                 finally { scope.Active=false; }
                 profile?.Verify(document,safetensors ? _options.SafetensorsReadLimits.MaxTensorCount : _options.GgufReadLimits.MaxTensorCount);
                 compute = profile is null ? SupportStatus.Unsupported : SupportStatus.Supported;

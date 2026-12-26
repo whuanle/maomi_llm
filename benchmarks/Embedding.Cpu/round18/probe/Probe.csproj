@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Maomi.LLM.JevEmbed.Tests</AssemblyName>
+    <Tree Condition="'$(Tree)' == ''">../../../..</Tree>
+    <TieredCompilation>false</TieredCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(Tree)/src/Maomi.LLM.Runtime.Embedding.JevEmbed/Maomi.LLM.Runtime.Embedding.JevEmbed.csproj" />
+  </ItemGroup>
+</Project>

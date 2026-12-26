@@ -58,13 +58,15 @@ public readonly ref struct ModelValidationContext
     private readonly ModelSourceFiles? _sourceFiles;
     private readonly CpuKernelDispatch? _kernels;
     private readonly ModelIntegrityResult? _integrity;
+    private readonly bool _allowReadAhead;
     /// <summary>Prepared CPU policy, available before reserving packed constants.</summary>
     public CpuKernelDispatch Kernels
     {
         get { _scope.Check(); return _kernels ?? CpuKernelDispatch.Prepare(); }
     }
     internal ModelValidationContext(GgufDocument document, Stream stream, ModelDiagnostics diagnostics, AdapterScope scope,
-        ModelSourceFiles? sourceFiles = null, CpuKernelDispatch? kernels = null, ModelIntegrityResult? integrity = null)
+        ModelSourceFiles? sourceFiles = null, CpuKernelDispatch? kernels = null, ModelIntegrityResult? integrity = null,
+        bool allowReadAhead = false)
     {
         _document = document;
         _stream = stream;
@@ -73,6 +75,7 @@ public readonly ref struct ModelValidationContext
         _sourceFiles = sourceFiles;
         _kernels = kernels;
         _integrity = integrity;
+        _allowReadAhead = allowReadAhead;
     }
     public GgufDocument Document
     {
@@ -121,7 +124,7 @@ public readonly ref struct ModelValidationContext
             throw new EngineException(EngineError.InvalidModelSchema, "Full-file SHA256 mismatch.", "integrity.sha256");
         }
         if (_stream is not FileStream file) throw new EngineException(EngineError.UnsupportedProfile, "Full integrity verification requires a local file handle.", "integrity");
-        return ModelIntegrity.Verify(file, expected, cancellationToken);
+        return ModelIntegrity.Verify(file, expected, cancellationToken, allowReadAhead: _allowReadAhead);
     }
 
     /// <summary>Reads only a range of a tensor belonging to this document; loops over short reads and observes cancellation.</summary>
