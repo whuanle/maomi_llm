@@ -21,7 +21,10 @@ internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispat
             weights.Overlaps(MemoryMarshal.AsBytes(output)))
             throw new ArgumentException("Invalid JevEmbed projection.");
         _fold = fold;
-        _wide = !fold && !finalCausal && rows >= 128 && cpu.UsesFp32Fma;
+        // Keep Qwen3 Q/K/V in their original lane order. The longer sequential
+        // FMA chain here exceeded the frozen 1024-token hidden-state tolerance.
+        _wide = !fold && !finalCausal && rows >= 128 && cpu.UsesFp32Fma &&
+            (width != JevEmbedSpec.Qwen3.Hidden || columns == JevEmbedSpec.Qwen3.Intermediate);
         if (cpu.Mode != CpuKernelMode.Avx2 || !TryRun(weights, input, output, rows, width * sizeof(float), ct))
             ProjectColumns(weights, input, output, rows, columns, columns, ct);
     }
