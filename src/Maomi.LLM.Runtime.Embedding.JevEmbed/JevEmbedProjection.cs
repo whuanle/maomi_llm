@@ -10,10 +10,10 @@ namespace Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispatch cpu)
     : ParallelProjection(scheduler, Math.Min(4, scheduler.MaxConcurrency))
 {
-    private bool _fold;
+    private bool _fold, _wide;
 
     internal void Project(ReadOnlySpan<byte> weights, ReadOnlySpan<float> input, Span<float> output,
-        int rows, int width, int columns, bool fold, CancellationToken ct)
+        int rows, int width, int columns, bool fold, CancellationToken ct, bool finalCausal = false)
     {
         if (rows is < 1 or > JevEmbedSpec.MaxTokens || width is not (896 or 1024 or 2048 or 3072 or 4864) ||
             columns < 16 || columns % 16 != 0 || input.Length != rows * width || output.Length != (long)rows * columns ||
@@ -21,6 +21,7 @@ internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispat
             weights.Overlaps(MemoryMarshal.AsBytes(output)))
             throw new ArgumentException("Invalid JevEmbed projection.");
         _fold = fold;
+        _wide = !fold && !finalCausal && rows >= 128 && width >= 3072 && cpu.UsesFp32Fma;
         if (cpu.Mode != CpuKernelMode.Avx2 || !TryRun(weights, input, output, rows, width * sizeof(float), ct))
             ProjectColumns(weights, input, output, rows, columns, columns, ct);
     }
@@ -30,15 +31,20 @@ internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispat
     {
         int width = input.Length / rows;
         var weights = MemoryMarshal.Cast<byte, float>(bytes);
+        if (_wide)
+        {
+            JevWideProjection.Project(weights, input, output, rows, width, stride, count, ct);
+            return;
+        }
         if (!_fold)
         {
             Columns(weights, input, output, rows, width, stride, count, ct);
             return;
         }
 
-        // Four-column tails use the same FMA lane order. Keep the temporary
-        // SiLU result under 16 KiB even at the maximum sequence length.
-        int chunk = rows <= 256 && count % 16 == 0 ? 16 : 4;
+        // Limit the temporary up projection to 32 KiB on the SIMD path.
+        bool fast = cpu.UsesFp32Fma && count % 8 == 0;
+        int chunk = rows <= 256 && count % 16 == 0 ? 16 : fast ? 8 : 4;
         Span<float> up = stackalloc float[rows * chunk];
         for (int c = 0; c < count; c += chunk)
         {
@@ -46,7 +52,19 @@ internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispat
             for (int r = 0; r < rows; r++)
             {
                 var gate = output.Slice(r * stride + c, chunk);
-                JevEmbedMath.GatedSilu(gate, up.Slice(r * chunk, chunk), gate, ct);
+                if (!fast)
+                {
+                    JevEmbedMath.GatedSilu(gate, up.Slice(r * chunk, chunk), gate, ct);
+                    continue;
+                }
+                for (int i = 0; i < chunk; i += 8)
+                {
+                    var x = Vector256.Create<float>(gate[i..]);
+                    var exp = BertFloatMath.ExpNegative(-Vector256.Abs(x));
+                    var numerator = Avx.BlendVariable(Vector256<float>.One, exp, x);
+                    var silu = x * (numerator / (Vector256<float>.One + exp));
+                    (silu * Vector256.Create<float>(up[(r * chunk + i)..])).CopyTo(gate[i..]);
+                }
             }
         }
     }

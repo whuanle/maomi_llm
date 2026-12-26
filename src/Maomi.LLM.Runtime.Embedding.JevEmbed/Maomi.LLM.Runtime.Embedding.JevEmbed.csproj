@@ -18,6 +18,8 @@
     <None Include="LICENSE-APACHE-2.0.txt" Pack="true" PackagePath="/" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/PackedProjection.cs" Link="Shared/PackedProjection.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertFloatMath.cs" Link="Shared/BertFloatMath.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/EmbeddingProjection.cs" Link="Shared/EmbeddingProjection.cs" />
   </ItemGroup>
   <ItemGroup>
