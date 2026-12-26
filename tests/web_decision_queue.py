@@ -12,19 +12,20 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 
 DECIDE = "/v1/decisions"
 CAPACITY = "/admin/decisions/capacity"
-MODELS = ("jevos-v4", "verdict-small")
+JEVOS = ("jevos-v4", "jevos-v4-q4", "jevos-v5")
 
 
 @contextmanager
-def server(dll, models, timeout_ms):
+def server(dll, models, timeout_ms, model, int8):
     with tempfile.TemporaryDirectory(prefix="maomi-decisions-") as folder:
         root = Path(folder)
         (root / "enabled").mkdir()
-        for name in MODELS:
+        for name in (model, "verdict-small"):
             shutil.copytree(models / name, root / "models" / name)
             (root / "enabled" / name).touch()
         with socket.socket() as sock:
@@ -40,7 +41,7 @@ def server(dll, models, timeout_ms):
             MAOMI_DECISION_WORKERS="1",
             MAOMI_DECISION_QUEUE="2",
             MAOMI_DECISION_QUEUE_MS=str(timeout_ms),
-            MAOMI_DECISION_INT8="0",
+            MAOMI_DECISION_INT8="1" if int8 else "0",
             MAOMI_DECISION_PREPACK="0",
             ASPNETCORE_URLS=f"http://127.0.0.1:{port}",
             Logging__LogLevel__Default="Error",
@@ -78,7 +79,7 @@ def server(dll, models, timeout_ms):
                 time.sleep(0.1)
             else:
                 raise TimeoutError(
-                    "Expected local jevos-v4 and verdict-small catalog files"
+                    f"Expected local {model} and verdict-small catalog files"
                 )
             assert request(CAPACITY, key=api)[0] == 401
             yield request
@@ -102,9 +103,9 @@ def wait_for(call, **expected):
         time.sleep(0.005)
 
 
-def question(index, length=1):
+def make_question(model, index, length=1):
     return dict(
-        model="jevos-v4",
+        model=model,
         evidence=" Snow." * length,
         question=f"Was there snow on day {index}?",
     )
@@ -116,8 +117,23 @@ def check_busy(result):
     return float(headers["X-Maomi-Queue-Ms"])
 
 
-def exercise(call, pool):
-    assert call(DECIDE, question(1))[0] == 200
+def wait_for_model(call, model, expected):
+    deadline = time.monotonic() + 30
+    while True:
+        status, models, _ = call("/admin/models")
+        assert status == 200
+        state = next(item["state"] for item in models if item["id"] == model)
+        if state == expected:
+            return
+        if state == "failed" or time.monotonic() >= deadline:
+            raise RuntimeError((model, expected, state))
+        time.sleep(0.05)
+
+
+def exercise(call, pool, model):
+    question = partial(make_question, model)
+    status, original, _ = call(DECIDE, question(1))
+    assert status == 200
     first = pool.submit(call, DECIDE, question(2, 220))
     wait_for(call, activeCompute=1)
     pending = call(DECIDE, question(3), leave_open=True)
@@ -151,16 +167,23 @@ def exercise(call, pool):
     wait_for(call, running=0, activeCompute=0)
     assert call(DECIDE, question(8))[0] == 200
 
+    resident = call(CAPACITY)[1]["controlledBytes"]
     running = pool.submit(call, DECIDE, question(9, 218))
     wait_for(call, activeCompute=1)
     waiting = pool.submit(call, DECIDE, question(10))
     wait_for(call, queued=1)
-    assert call("/admin/models/jevos-v4/disable", {})[0] == 202
+    assert call(f"/admin/models/{model}/disable", {})[0] == 202
     assert waiting.result()[0] == 409
     assert call(DECIDE, question(11))[0] == 409
     assert running.result()[0] == 200
+    wait_for_model(call, model, "local")
+    assert call(CAPACITY)[1]["controlledBytes"] < resident
+    assert call(f"/admin/models/{model}/enable", {})[0] == 202
+    wait_for_model(call, model, "active")
+    status, reloaded, _ = call(DECIDE, question(1))
+    assert status == 200 and reloaded == original
     print(
-        "PASS shared queue, overload, disconnect, cancellation, reuse and unload",
+        "PASS shared queue, overload, disconnect, cancellation, reuse, unload and reload",
         wait_for(call, running=0, queued=0, activeCompute=0),
     )
 
@@ -169,13 +192,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dll", type=Path)
     parser.add_argument(
-        "models", type=Path, help="Catalog root containing jevos-v4 and verdict-small"
+        "models",
+        type=Path,
+        help="Catalog root containing the selected JevOS model and verdict-small",
     )
+    parser.add_argument("--model", choices=JEVOS, default=JEVOS[0])
+    parser.add_argument("--int8", action="store_true")
     args = parser.parse_args()
+    question = partial(make_question, args.model)
     with ThreadPoolExecutor(max_workers=3) as pool:
-        with server(args.dll, args.models, 30000) as call:
-            exercise(call, pool)
-        with server(args.dll, args.models, 100) as call:
+        with server(args.dll, args.models, 30000, args.model, args.int8) as call:
+            exercise(call, pool, args.model)
+        with server(args.dll, args.models, 100, args.model, args.int8) as call:
             running = pool.submit(call, DECIDE, question(12, 215))
             wait_for(call, activeCompute=1)
             assert check_busy(call(DECIDE, question(13))) >= 90
