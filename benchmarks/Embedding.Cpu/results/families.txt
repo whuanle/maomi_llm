@@ -1,0 +1,11 @@
+PASS quality bge-small-en-v1.5 requested=Auto actual=Avx2/FMA=True records=29 dims=384 max_abs=1.7881393432617188E-07 min_cos=0.9999999999997489 hidden_sample_max=1.4528632164001465E-06 Recall@1=8/8 resources=0
+PASS quality bge-small-zh-v1.5 requested=Auto actual=Avx2/FMA=True records=29 dims=512 max_abs=1.5861587598919868E-07 min_cos=0.9999999999995189 hidden_sample_max=4.76837158203125E-06 Recall@1=8/8 resources=0
+PASS quality e5-small-v2 requested=Auto actual=Avx2/FMA=True records=29 dims=384 max_abs=1.4156103134155273E-07 min_cos=0.9999999999996423 hidden_sample_max=2.5257468223571777E-06 Recall@1=8/8 resources=0
+PASS quality gte-small requested=Auto actual=Avx2/FMA=True records=29 dims=384 max_abs=1.1920928955078125E-07 min_cos=0.9999999999998015 hidden_sample_max=2.0265579223632812E-06 Recall@1=8/8 resources=0
+PASS lifecycle bge-small-en-v1.5 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle bge-small-zh-v1.5 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle e5-small-v2 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle gte-small overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS mixed-family shared-budget/shared-runtime Chinese512+English384 overlap=2 resources=0
+PASS negative family/config/tokenizer/vocabulary/weight-schema/missing-assets/budget/declarations/registry-boundary resources=0
+PASS embedding families suite=all quality_runs=4 dynamic_code=True

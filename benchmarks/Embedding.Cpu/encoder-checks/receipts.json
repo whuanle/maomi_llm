@@ -1,0 +1,169 @@
+{
+  "reference": [
+    {
+      "file": "all-mpnet-base-v2.json",
+      "bytes": 1710119,
+      "sha256": "6fa54910ebd2e454fd20da7d5831510ee9b9a938a6e2ed5ab2b2a0b45075b710"
+    },
+    {
+      "file": "granite-embedding-small-english-r2.json",
+      "bytes": 1418989,
+      "sha256": "26aa991a54823b834d866eae576864d4c83e74b0a06d977fdf08bb97c8ef831d"
+    },
+    {
+      "file": "multilingual-e5-small.json",
+      "bytes": 1361954,
+      "sha256": "d9888ccb8769fd979efbd44676f4e3d4dd05cd63e4ec3adb41d287265ff5606d"
+    },
+    {
+      "file": "nomic-embed-text-v1.5.json",
+      "bytes": 1710077,
+      "sha256": "ab991db86223e55b61e7661cbb8e86af4c74559fbf241bfadd4550b18f8fc7a2"
+    },
+    {
+      "file": "paraphrase-multilingual-MiniLM-L12-v2.json",
+      "bytes": 1342979,
+      "sha256": "d4de685617aa131e00ed231ce194993840bdf0b78e5924a88d816b5aa7cc75fd"
+    }
+  ],
+  "tokenizers": [
+    {
+      "file": "all-mpnet-base-v2.json",
+      "bytes": 188237,
+      "sha256": "fc4c03bd1ef3d3fece748957d123ae42bebe529303a82f047ed612fa249914ac"
+    },
+    {
+      "file": "granite-embedding-small-english-r2.json",
+      "bytes": 211043,
+      "sha256": "7a769ad78251fd79b50262ad4f372c808b930b3a50f3241f9a9c116990749344"
+    },
+    {
+      "file": "multilingual-e5-small.json",
+      "bytes": 200249,
+      "sha256": "e79da55457e30d58c3d269f3fddfa1a1e2fbb3b47095150cdf4e66a96fa553ea"
+    },
+    {
+      "file": "nomic-embed-text-v1.5.json",
+      "bytes": 191364,
+      "sha256": "363a331082ea3807b73d2f270727de24f6da1a01c39b97c06a2865a77c42e8fb"
+    },
+    {
+      "file": "paraphrase-multilingual-MiniLM-L12-v2.json",
+      "bytes": 188113,
+      "sha256": "33f25cc9495f6e5437df95709e1b7aab6b51de14809249885346a53e2323feb2"
+    }
+  ],
+  "audit": {
+    "file": "jevembed-tokenizer-audit-goldens.json",
+    "bytes": 528767,
+    "sha256": "4d0c8b50a727c7ab2866e7ac704e6a5ecb32003233a6eca2de7d800af72d7cbd"
+  },
+  "AOT": [
+    {
+      "file": "Maomi.LLM.Embedding.Community.Tests.exe",
+      "bytes": 4606976,
+      "sha256": "bf6d650ddb3df9fcce865c7da883ee3e548877dc4edff9f6d8611156de710e39"
+    },
+    {
+      "file": "Maomi.LLM.JevEmbed.Tests.exe",
+      "bytes": 3534848,
+      "sha256": "ec579bd8445407b10e4db9bc60b153f21179943cf0c3d08e78f7a1b4e7411476"
+    }
+  ],
+  "nuget": [
+    {
+      "name": "Maomi.LLM.Runtime.0.1.5-enc-check.nupkg",
+      "sha256": "3108e0c024fd234952aab821e456ea2ade9405651d255f31b127d27ae11520b4",
+      "verifiedConsumerDlls": {
+        "net10.0": "75a530e5d692b898e3d205de2a4ce6f7bf244264a2d45d9a3531243ba7668003",
+        "net11.0": "b53c15c53a381574b6c8c8292c941574ed669e02b6877dae9818ed6cce1f7f46",
+        "net8.0": "e7273b4fff72591f00e74770c4682d09298213195ab66d8dc6f333cde40c7672",
+        "net9.0": "96ac5173b01a3fd0588c799cbaff9c21c4ed74815a8aca536cf18239eb5799cf"
+      }
+    },
+    {
+      "name": "Maomi.LLM.Runtime.Embedding.0.1.5-enc-check.nupkg",
+      "sha256": "2d278297a188a5381c5e4fa456ed1b5455f7778407c0fcf51646ecb1176431fb",
+      "verifiedConsumerDlls": {
+        "net10.0": "fe150131cb3e76048090aa21966257a9a03b5c8f46a68f0672aa6586723ad0b4",
+        "net11.0": "b63b2e939780ce6c2b979ad931d3dca2c24fb31ba4ae7f4c80d8ae0eb28779e6",
+        "net8.0": "05334b11cc471fb4856ce06e38f2c1380d2cd7a940dade09f6660baa069a47a0",
+        "net9.0": "e9b16cfb0b19fdeed905609a7eca4e35887f2d5be7b60bada691ff2943d765f3"
+      }
+    },
+    {
+      "name": "Maomi.LLM.Runtime.Embedding.Encoders.0.1.5-enc-check.nupkg",
+      "sha256": "b900cc995111b0b36a08eabb37677d483eb92d8c80fd8485ce950117dd6bf03b",
+      "verifiedConsumerDlls": {
+        "net10.0": "2c517fad2e5b32b0858a63a682cd563d35da9acfb3459f828a5bab9893e3c8b3",
+        "net11.0": "fe7166b4919864bcf1992c7e77e054ec08685a3bb5e6321f44cbc5b4f7c852be",
+        "net8.0": "e51da95063c5af6204d669b5730f75d20a235220434b5b4635507d928aa49c34",
+        "net9.0": "766b294689e896cc9794e9a09eda52ef0cfe8c4b4bd7eb3b715cc504190229f2"
+      }
+    },
+    {
+      "name": "Maomi.LLM.Runtime.Embedding.JevEmbed.0.1.5-enc-check.nupkg",
+      "sha256": "c05cbd46b14efaa92e30bf3bc3b8ff9c41559e76a23659dfbba78f595aa2a9a5",
+      "verifiedConsumerDlls": {
+        "net10.0": "6c68ccc1e1d88184859f58b536a4edf184124507d494e206e5e79af6a2e58003",
+        "net11.0": "ac54f345fcfb660b3d67350fb742df6249c810003b655aef3ecfbda19ffa27c8",
+        "net8.0": "e3458a3546dc292c5b212dd695fdeff907e000fd6cb1a0d59182d2099a98110c",
+        "net9.0": "262e70e9935493780671ae27296046b2b53b1b92b6ab14308173f2c1be0a9145"
+      }
+    }
+  ],
+  "JITFallbackCheck": [
+    {
+      "file": "Maomi.LLM.Embedding.Community.Tests.dll",
+      "bytes": 110592,
+      "sha256": "def6aa8c67eeef88f3b26ad38b79ec569fa3e8232befc3e8c44161aea01f94b4"
+    },
+    {
+      "file": "Maomi.LLM.Runtime.dll",
+      "bytes": 271872,
+      "sha256": "9ccc9bfee2b89aee80722d7971b1b4d32f17380de49af4218b563de70a671ff9"
+    },
+    {
+      "file": "Maomi.LLM.Runtime.Embedding.dll",
+      "bytes": 8704,
+      "sha256": "7de41fef649cda2fca5dc3a330ceada5f400b4b13b514944a9f3d64ae002ad9d"
+    },
+    {
+      "file": "Maomi.LLM.Runtime.Embedding.Encoders.dll",
+      "bytes": 147456,
+      "sha256": "c0b023d695f3e939e39323499c0ad4c9b93649bc48c8fb73808d3edf1c672058"
+    },
+    {
+      "file": "Maomi.LLM.JevEmbed.Tests.dll",
+      "bytes": 83456,
+      "sha256": "50ebc00a0253527c7c947a5a94200ed34bac26e031e4e4e33b3d51884bafc442"
+    },
+    {
+      "file": "Maomi.LLM.Runtime.Embedding.JevEmbed.dll",
+      "bytes": 114176,
+      "sha256": "f714bbeb5cedc1cdfee7dbf000fc1a4fd2b5207b8e45cd71f778dc602db7470a"
+    }
+  ],
+  "JITFinal": [
+    {
+      "file": "Maomi.LLM.Embedding.Community.Tests.dll",
+      "bytes": 110592,
+      "sha256": "b00d75ea58cb0273a17f32f6e1a6de968bc9cc20d1931519be15c589ffbe1055"
+    },
+    {
+      "file": "Maomi.LLM.Runtime.dll",
+      "bytes": 272384,
+      "sha256": "4fdc8e6b25a03b3703b6a1cd05f9b765066cb1d078c7353af607c04fc54db94b"
+    },
+    {
+      "file": "Maomi.LLM.Runtime.Embedding.dll",
+      "bytes": 9216,
+      "sha256": "3d98e63002cefcc81c852889f06cb5cf6d972d61b662fd5b88489aa3c9aace6e"
+    },
+    {
+      "file": "Maomi.LLM.Runtime.Embedding.Encoders.dll",
+      "bytes": 155136,
+      "sha256": "5fa1bcf2e80dd4ed11a90d8a16c226fa1abdb708bad131b737acb7fa68e6d420"
+    }
+  ]
+}

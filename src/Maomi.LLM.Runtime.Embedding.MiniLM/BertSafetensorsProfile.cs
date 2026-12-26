@@ -9,7 +9,7 @@ namespace Maomi.LLM.Runtime.Models.Embedding.MiniLM;
 /// <summary>Native source bindings for the existing frozen MiniLM execution contract.</summary>
 internal static class BertSafetensorsProfile
 {
-    internal static BertProfile? Validate(ModelValidationContext context, CancellationToken ct)
+    internal static BertProfile? Validate(ModelValidationContext context, CancellationToken ct, bool packed = false)
     {
         if (!BitConverter.IsLittleEndian)
         { context.Diagnostics.Add(EngineError.UnsupportedEndian, "endianness", null, "Native MiniLM requires little endian."); return null; }
@@ -59,6 +59,6 @@ internal static class BertSafetensorsProfile
                 { context.Diagnostics.Add(EngineError.InvalidModelSchema, ids.Name, null, "Position IDs must be 0 through 511."); break; }
         }
         ct.ThrowIfCancellationRequested();
-        return context.Diagnostics.Count == before ? new(tensors, Array.AsReadOnly(words.Select(GgufValue.FromString).ToArray()), native: true) : null;
+        return context.Diagnostics.Count == before ? new(tensors, Array.AsReadOnly(words.Select(GgufValue.FromString).ToArray()), native: true, packed: packed) : null;
     }
 }

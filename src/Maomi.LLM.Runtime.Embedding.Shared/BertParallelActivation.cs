@@ -7,11 +7,12 @@ internal sealed class BertParallelActivation(CpuScheduler scheduler, CpuKernelDi
     : SpareCpuWork(scheduler, threads)
 {
     private int _width;
+    private bool _fastGelu;
     private nint _ff, _bias;
     private int _rows, _next;
     private CancellationToken _token;
 
-    internal unsafe bool TryRun(Span<float> ff, ReadOnlySpan<float> bias, int rows, CancellationToken ct)
+    internal unsafe bool TryRun(Span<float> ff, ReadOnlySpan<float> bias, int rows, CancellationToken ct, bool fastGelu)
     {
         int workers = AvailableWorkers;
         if (workers < 2 || rows < 8) return false;
@@ -26,6 +27,7 @@ internal sealed class BertParallelActivation(CpuScheduler scheduler, CpuKernelDi
             _bias = (nint)b;
             _rows = rows;
             _width = bias.Length;
+            _fastGelu = fastGelu;
             _next = 0;
             _token = ct;
             try { RunWorkers(workers); }
@@ -50,7 +52,7 @@ internal sealed class BertParallelActivation(CpuScheduler scheduler, CpuKernelDi
             int row = Interlocked.Increment(ref _next) - 1;
             if (row >= _rows) return;
             BertWorkspace.Activate(cpu, new Span<float>((float*)_ff + row * width, width),
-                new ReadOnlySpan<float>((void*)_bias, width), scratch, 1, _token);
+                new ReadOnlySpan<float>((void*)_bias, width), scratch, 1, _token, _fastGelu);
         }
     }
 }

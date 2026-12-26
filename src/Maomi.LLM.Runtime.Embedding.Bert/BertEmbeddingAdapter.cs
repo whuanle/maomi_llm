@@ -12,6 +12,7 @@ namespace Maomi.LLM.Runtime.Models.Embedding.Bert;
 public sealed class BertEmbeddingAdapter : ModelAdapter<BertEmbeddingProfile, BertEmbeddingConstants>
 {
     private readonly BertEmbeddingDefinition[] _definitions;
+    internal bool Packed { get; init; }
     public BertEmbeddingAdapter(string architecture, params BertEmbeddingDefinition[] definitions) : base(architecture, 32 * 1024 * 1024, 512)
     {
         ArgumentNullException.ThrowIfNull(definitions);
@@ -81,7 +82,7 @@ public sealed class BertEmbeddingAdapter : ModelAdapter<BertEmbeddingProfile, Be
             else context.Diagnostics.Add(EngineError.InvalidModelSchema, tensor.Name, null, "Unknown BERT tensor.");
         }
         ct.ThrowIfCancellationRequested();
-        return context.Diagnostics.Count == before ? new(definition, bindings, Array.AsReadOnly(words)) : null;
+        return context.Diagnostics.Count == before ? new(definition, bindings, Array.AsReadOnly(words), Packed) : null;
     }
     private static string Hash(ReadOnlyMemory<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes.Span));
     protected override BertEmbeddingConstants BuildConstants(BertEmbeddingProfile profile, ModelLoadContext context, CancellationToken ct)
@@ -111,11 +112,12 @@ public sealed class BertEmbeddingAdapter : ModelAdapter<BertEmbeddingProfile, Be
 
 public sealed class BertEmbeddingProfile : ValidatedModelProfile
 {
-    internal BertEmbeddingProfile(BertEmbeddingDefinition definition, GgufTensorInfo[] tensors, IReadOnlyList<string> words)
-        : this(definition, tensors, words, BertWorkspace.Plan(BertEmbeddingDefinition.MaxTokens, definition.HiddenSize, definition.IntermediateSize)) { }
-    private BertEmbeddingProfile(BertEmbeddingDefinition definition, GgufTensorInfo[] tensors, IReadOnlyList<string> words, ExecutionPlan plan)
-        : base(tensors, 16 * 1024 * 1024, checked((ulong)plan.PeakWorkspaceBytes + 16 * 1024 * 1024))
-    { Definition = definition; Vocabulary = words; Plan = plan; }
+    internal BertEmbeddingProfile(BertEmbeddingDefinition definition, GgufTensorInfo[] tensors, IReadOnlyList<string> words, bool packed)
+        : this(definition, tensors, words, packed, BertWorkspace.Plan(BertEmbeddingDefinition.MaxTokens, definition.HiddenSize, definition.IntermediateSize)) { }
+    private BertEmbeddingProfile(BertEmbeddingDefinition definition, GgufTensorInfo[] tensors, IReadOnlyList<string> words, bool packed, ExecutionPlan plan)
+        : base(tensors, 16 * 1024 * 1024 + (packed ? BertPackedWeights.Reservation(definition.Layers, definition.HiddenSize) : 0UL), checked((ulong)plan.PeakWorkspaceBytes + 16 * 1024 * 1024))
+    { Definition = definition; Vocabulary = words; Plan = plan; Packed = packed; }
+    internal bool Packed { get; }
     internal ExecutionPlan Plan { get; }
     public BertEmbeddingDefinition Definition { get; }
     internal IReadOnlyList<string> Vocabulary { get; }
@@ -128,11 +130,13 @@ public sealed class BertEmbeddingConstants : LoadedModelConstants
 {
     internal BertEmbeddingConstants(BertEmbeddingProfile profile, CancellationToken ct)
     {
+        if (profile.Packed) Packed = new(profile.Definition.Layers);
         Tokenizer = new(profile.Vocabulary, profile.Definition.LowerCase, profile.Definition.StripAccents, ct);
         try { Plan = profile.Plan; ct.ThrowIfCancellationRequested(); }
         catch { Tokenizer.Dispose(); throw; }
     }
     internal BertWordPieceTokenizer Tokenizer { get; }
     internal ExecutionPlan Plan { get; }
-    public override void Dispose() => Tokenizer.Dispose();
+    internal BertPackedWeights? Packed { get; }
+    public override void Dispose() { Tokenizer.Dispose(); Packed?.Clear(); }
 }

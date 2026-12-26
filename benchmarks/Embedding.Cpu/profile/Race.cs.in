@@ -1,0 +1,97 @@
+using System.Diagnostics;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Models.Embedding;
+using Maomi.LLM.Runtime.Models.Embedding.Bge;
+using Maomi.LLM.Runtime.Models.Embedding.E5;
+using Maomi.LLM.Runtime.Models.Embedding.Gte;
+using Maomi.LLM.Runtime.Models.Embedding.MiniLM;
+
+if (OperatingSystem.IsWindows()) Process.GetCurrentProcess().ProcessorAffinity = 0x100;
+using var output = new StreamWriter(args[1]) { AutoFlush = true };
+output.WriteLine("id,abort,blocked,owner_cancelled,waiter_cancelled,retry_bit_exact,remaining_bytes");
+foreach (string id in new[] { "bge-small-zh-v1.5", "bge-small-en-v1.5", "e5-small-v2", "gte-small",
+                              "minilm-l6-v2", "minilm-l6-v2-f16", "minilm-l6-v2-f32", "minilm-l6-v2-q8_0" })
+foreach (bool abortOwner in new[] { true, false })
+{
+    BarrierProbe.Reset();
+    string family = id.Split('-')[0];
+    var adapter = family switch
+    {
+        "bge" => BgeEmbeddingRuntime.PackedAdapter,
+        "e5" => E5EmbeddingRuntime.PackedAdapter,
+        "gte" => GteEmbeddingRuntime.PackedAdapter,
+        _ => MiniLmEmbeddingRuntime.PackedAdapter
+    };
+    var loader = new ModelLoader(new()
+    {
+        MaxCpuConcurrency = 2, MaxControlledBytes = 512L << 20,
+        CpuKernels = new() { AllowFp32Accumulation = true }
+    }, adapters: new(adapter));
+    using var cpu = loader.CpuScheduler;
+    string path = id.StartsWith("minilm-l6-v2-", StringComparison.Ordinal)
+        ? Path.Combine(args[0], "minilm-l6-v2", id + ".gguf")
+        : Path.Combine(args[0], id, "model.safetensors");
+    using var model = loader.Load(path);
+    if (!model.Kernels.UsesFp32Fma) throw new InvalidOperationException();
+    IEmbeddingSession Create() => family switch
+    {
+        "bge" => model.CreateBgeEmbeddingSession(),
+        "e5" => model.CreateE5EmbeddingSession(),
+        "gte" => model.CreateGteEmbeddingSession(),
+        _ => model.CreateMiniLmEmbeddingSession()
+    };
+    using var first = Create();
+    using var second = Create();
+    using var stopOwner = new CancellationTokenSource();
+    using var stopWaiter = new CancellationTokenSource();
+    const string text = "what is the return policy for an existing order";
+    Task<EmbeddingResult?> Submit(IEmbeddingSession session, CancellationToken token) =>
+        Task.Factory.StartNew<EmbeddingResult?>(() =>
+        {
+            try { return session.Run(text, token); }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { return null; }
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+    var owner = Submit(first, stopOwner.Token);
+    if (!BarrierProbe.Paused.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("owner");
+    var waiter = Submit(second, stopWaiter.Token);
+    if (!BarrierProbe.Waiting.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("waiter");
+    try
+    {
+        if (abortOwner) stopOwner.Cancel();
+        else
+        {
+            stopWaiter.Cancel();
+            if (!waiter.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("cancel waiter");
+        }
+    }
+    finally { BarrierProbe.Release.Set(); }
+
+    Task.WaitAll(owner, waiter);
+    if ((owner.Result is null) != abortOwner || (waiter.Result is null) == abortOwner)
+        throw new InvalidDataException("Cancellation leaked to the other operation.");
+    var expected = (owner.Result ?? waiter.Result)!.Vector;
+    var retry = (abortOwner ? first : second).Run(text);
+    if (!expected.SequenceEqual(retry.Vector)) throw new InvalidDataException("Retry mismatch.");
+    first.Dispose(); second.Dispose(); model.Dispose();
+    if (loader.Budget.ReservedBytes != 0) throw new InvalidDataException("Lease leak.");
+    output.WriteLine($"{id},{(abortOwner ? "owner" : "waiter")},True,{owner.Result is null},{waiter.Result is null},True,{loader.Budget.ReservedBytes}");
+}
+
+static class BarrierProbe
+{
+    internal static ManualResetEventSlim Paused { get; } = new();
+    internal static ManualResetEventSlim Release { get; } = new();
+    internal static ManualResetEventSlim Waiting { get; } = new();
+    private static int _claimed;
+    internal static void Reset()
+    {
+        Paused.Reset(); Release.Reset(); Waiting.Reset();
+        Volatile.Write(ref _claimed, 0);
+    }
+    internal static void Hold()
+    {
+        if (Interlocked.Exchange(ref _claimed, 1) != 0) return;
+        Paused.Set();
+        if (!Release.Wait(TimeSpan.FromSeconds(15))) throw new TimeoutException("release");
+    }
+}

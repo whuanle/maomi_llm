@@ -58,9 +58,12 @@ internal sealed partial class ModelService : BackgroundService
     private readonly ILogger<ModelService> _log;
 
     private readonly DecisionDispatcher _decisions;
+    private readonly EmbeddingDispatcher _embeddings;
 
-    public ModelService(IConfiguration config, ILogger<ModelService> log, DecisionDispatcher decisions)
+    public ModelService(IConfiguration config, ILogger<ModelService> log, DecisionDispatcher decisions,
+        EmbeddingDispatcher embeddings)
     {
+        _embeddings = embeddings;
         _decisions = decisions;
         _log = log;
         _ocr = new(config);
@@ -72,11 +75,12 @@ internal sealed partial class ModelService : BackgroundService
         _models = Path.Combine(root, "models");
         foreach (var info in ModelCatalog.All.OrderBy(m => m.TotalBytes))
         {
-            if (info.Kind != ModelKind.Ready || (decisions.Find(info.Id) ?? Adapter.Find(info.Id)) is not { } adapter) continue;
+            if (info.Kind != ModelKind.Ready || (decisions.Find(info.Id) ?? embeddings.Find(info.Id) ?? Adapter.Find(info.Id)) is not { } adapter) continue;
             var parallelism = info.Id switch
             {
                 "pp-ocrv6-tiny-det-onnx" => _ocr.TinySessions,
                 "qingyi-mt-140m" or "small100" => _translationCores,
+                _ when adapter.Task == "embeddings" => embeddings.Workers,
                 _ => 1
             };
             var slot = new Slot(info, adapter, root, parallelism);
@@ -146,7 +150,7 @@ internal sealed partial class ModelService : BackgroundService
                 if (!File.Exists(slot.Marker)) File.WriteAllText(slot.Marker, slot.Info.Revision);
                 lock (slot)
                 {
-                    if (slot.Handle is LoadedModel || slot.Adapter.Task == "translations" || slot.Info.Id.StartsWith("pp-ocr", StringComparison.Ordinal))
+                    if (slot.Handle is LoadedModel or EmbeddingHost || slot.Adapter.Task == "translations" || slot.Info.Id.StartsWith("pp-ocr", StringComparison.Ordinal))
                         slot.Waiting = new();
                     slot.Status = slot.Status with { State = "active", AutoStart = true };
                 }
@@ -195,6 +199,26 @@ internal sealed partial class ModelService : BackgroundService
         FormatException or EngineException { Code: EngineError.InputLimitExceeded or EngineError.LimitExceeded };
 
     private static IResult BadInput() => Results.BadRequest(new ApiError("请检查输入内容、长度和模型支持的参数。"));
+
+    public async Task<IResult> Embed(EmbedRequest request, HttpContext context, bool valid)
+    {
+        if (string.IsNullOrWhiteSpace(request.Model)) return Results.BadRequest();
+        if (!_slots.TryGetValue(request.Model, out var slot)) return Results.NotFound();
+        if (!slot.Adapter.Supports("embeddings")) return Results.BadRequest();
+        CancellationToken generation;
+        EmbeddingHost host;
+        lock (slot)
+        {
+            if (slot.Status.State != "active" || slot.Handle is not EmbeddingHost active || slot.Waiting is null)
+                return Results.Conflict();
+            if (!valid) return BadInput();
+            generation = slot.Waiting.Token;
+            host = active;
+        }
+
+        try { return await _embeddings.Run(request, context, generation, slot.Gate, host.BatchTokens, host.Execute); }
+        catch (Exception ex) when (InvalidInput(ex)) { return BadInput(); }
+    }
 
     public async Task<IResult> RunDecision<T>(string id, string task, HttpContext context, bool valid,
         Func<DecisionDispatcher, LoadedModel, Task<T>> run)

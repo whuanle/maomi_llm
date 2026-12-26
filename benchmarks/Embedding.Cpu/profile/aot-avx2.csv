@@ -1,0 +1,17 @@
+id,packedAdapter,reservedB,loadMs,coldCheckMs,direct8Ms,batch8Ms,maxAbs,allowFp32,usesFp32Fma,cancelled
+bge-small-zh-v1.5,False,114014976,5.11,32.43,76.83,58.96,0.00000E+000,False,False,False
+bge-small-zh-v1.5,True,164608768,4.72,44.60,52.69,49.02,4.47035E-007,True,True,True
+bge-small-en-v1.5,False,152294656,10.01,49.74,101.36,85.68,0.00000E+000,False,False,False
+bge-small-en-v1.5,True,237491456,23.68,52.63,127.03,39.65,4.60073E-007,True,True,False
+e5-small-v2,False,152294656,14.39,53.27,103.58,59.15,0.00000E+000,False,False,False
+e5-small-v2,True,237491456,40.84,60.03,59.59,26.38,1.42027E-007,True,True,True
+gte-small,False,85570304,22.04,26.62,76.23,41.84,0.00000E+000,False,False,False
+gte-small,True,170767104,9.65,44.79,49.79,21.62,5.43892E-007,True,True,True
+minilm-l6-v2,False,100980968,23.72,22.67,35.84,20.71,0.00000E+000,False,False,False
+minilm-l6-v2,True,143710440,10.38,29.42,25.94,10.67,3.20375E-007,True,True,True
+minilm-l6-v2-f32,False,97564264,11.12,21.51,32.43,19.64,0.00000E+000,False,False,False
+minilm-l6-v2-f32,True,140293736,20.82,23.11,25.43,10.56,3.20375E-007,True,True,False
+minilm-l6-v2-f16,False,52201674,13.91,12.38,44.22,19.93,0.00000E+000,False,False,False
+minilm-l6-v2-f16,True,94931146,10.07,34.09,25.09,10.60,2.68221E-007,True,True,False
+minilm-l6-v2-q8_0,False,30937790,11.39,19.52,28.60,19.23,0.00000E+000,False,False,False
+minilm-l6-v2-q8_0,True,73667262,13.34,18.55,24.12,10.68,2.86847E-007,True,True,False

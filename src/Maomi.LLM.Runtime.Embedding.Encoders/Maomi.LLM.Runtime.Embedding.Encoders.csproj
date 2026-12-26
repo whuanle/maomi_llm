@@ -1,7 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><PackageId>Maomi.LLM.Runtime.Embedding.Encoders</PackageId><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile><Description>Bounded native CPU encoder primitives for explicitly registered embedding checkpoints.</Description></PropertyGroup>
   <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj"/><ProjectReference Include="../Maomi.LLM.Runtime.Embedding/Maomi.LLM.Runtime.Embedding.csproj"/><None Include="README.md" Pack="true" PackagePath="/"/><None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/"/></ItemGroup>
+  <PropertyGroup><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertWorkspace.cs" Link="Shared/BertWorkspace.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertPackedAttention.cs" Link="Shared/BertPackedAttention.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/PackedProjection.cs" Link="Shared/PackedProjection.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertFloatMath.cs" Link="Shared/BertFloatMath.cs" />
+    <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/EmbeddingProjection.cs" Link="Shared/EmbeddingProjection.cs" />
   </ItemGroup>
 </Project>

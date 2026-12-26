@@ -38,6 +38,25 @@ docker compose up -d --no-build
 
 默认端口绑定到本机。远程使用时建议通过 HTTPS 反向代理接入，限制管理路径的来源。需要直接绑定指定网卡时设置 `MAOMI_BIND`。页面、文档和 `/health` 可匿名读取。管理员密钥可管理和调用模型，独立的 API 密钥只可推理和列出已启用模型。未配置管理员密钥时服务拒绝启动。
 
+## 文本嵌入的并发配置
+
+`POST /v1/embeddings` 接收一条非空 `input`，最长 8,192 个 UTF-16 代码单元，返回 `model` 和完整的 `vector` 数组。服务按原文编码。需要检索指令时，由调用方按模型给查询或文档添加一次前缀，和建库时保持一致。
+
+| 环境变量 | 默认值 | 作用 |
+|---|---|---|
+| `MAOMI_EMBEDDING_CPU` | 可用逻辑处理器数与 4 中较小的值 | 所有嵌入模型共享的计算线程上限，含辅助线程 |
+| `MAOMI_EMBEDDING_WORKERS` | 1 | 同时执行的批数，取 1 至 CPU 额度。每批独占可变状态 |
+| `MAOMI_EMBEDDING_BERT_THREADS` | CPU 额度 | BGE、E5 small v2、GTE 的单批投影并行度上限，取 1 至 CPU 额度 |
+| `MAOMI_EMBEDDING_BATCH` | 8 | BERT 系及 MiniLM 每批最多 1–8 条。设为 1 关闭动态合批 |
+| `MAOMI_EMBEDDING_QUEUE` | 32 | 全部嵌入模型合计等待名额，取 0–4096。设为 0 时执行名额满即拒绝 |
+| `MAOMI_EMBEDDING_QUEUE_MS` | 5000 | 等待执行名额的期限，取 1–600000 毫秒 |
+| `MAOMI_EMBEDDING_MEMORY_MIB` | 12288 | 共享受控预算，取 64–1048576 MiB。计入映射权重、工作区和等待载荷额度，实际工作集另测 |
+| `MAOMI_EMBEDDING_PACKED` | 0 | 设为 1 允许 FP32 累加，且 BERT 系及 MiniLM 使用常驻投影面板。耗用更多内存，切换前验证检索和旧索引兼容性 |
+
+短句仅与同一模型同一加载代次的已到达短句合批，没有额外等待窗口。长句队首最多让行三个短批。停用时等待和正在执行的嵌入请求会收到取消信号，返回 409 或已经完成的结果。队满或执行预算不足返回 429 并附 `Retry-After: 1`，排队超时返回 504。一个用户断开不会取消仍有其他用户在等的批次。
+
+`GET /admin/embeddings/capacity` 使用管理员密钥，返回计算与执行名额、排队、受控字节数和累计拒绝数。`X-Maomi-Queue-Ms`、`X-Maomi-Batch-Id`、`X-Maomi-Batch-Size`、`X-Maomi-Batch-Tokens`、`X-Maomi-Tokens`、`X-Maomi-Truncated` 分别报告服务器等待毫秒数、批号、批内条数、批内有效词元数、本条有效词元数、是否截断。详见[调度与回归](../../benchmarks/Embedding.Cpu/web.md)。
+
 ## 决策与分类的并发配置
 
 `POST /v1/decisions` 的三个 JevOS 模型与 `POST /v1/classifications` 的 Verdict Small、Watt Flash 0.1 共用一个进程内队列和 CPU 调度器。每个请求使用独立会话。同一份只读模型权重可同时处理不同用户的输入。进程内使用 8 GiB 的受控内存预算，包含映射权重、模型常量和工作区。实际工作集还受文件页驻留和应用自身开销影响。

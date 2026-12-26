@@ -1,0 +1,60 @@
+using System.Text.Json;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Embedding.Encoders;
+using Maomi.LLM.Runtime.Models.Embedding.MultilingualMiniLM;
+using Maomi.LLM.Runtime.Models.Embedding.MultilingualE5;
+using Maomi.LLM.Runtime.Models.Embedding.MpNet;
+using Maomi.LLM.Runtime.Models.Embedding.Nomic;
+using Maomi.LLM.Runtime.Models.Embedding.Granite;
+
+// Standalone, serial only. Probe.Ids always comes from the pinned reference JSON.
+foreach (var item in new (string Id, ModelAdapter Adapter, Func<LoadedModel,EncoderSession> Create)[] {
+    ("multilingual-e5-small", MultilingualE5EmbeddingRuntime.Adapter, m=>m.CreateMultilingualE5EmbeddingSession()),
+    ("paraphrase-multilingual-MiniLM-L12-v2", MultilingualMiniLMEmbeddingRuntime.Adapter, m=>m.CreateMultilingualMiniLMEmbeddingSession()),
+    ("all-mpnet-base-v2", MpNetEmbeddingRuntime.Adapter, m=>m.CreateMpNetEmbeddingSession()),
+    ("nomic-embed-text-v1.5", NomicEmbeddingRuntime.Adapter, m=>m.CreateNomicEmbeddingSession()),
+    ("granite-embedding-small-english-r2", GraniteEmbeddingRuntime.Adapter, m=>m.CreateGraniteEmbeddingSession())
+})
+{
+    bool audit = args[2]=="audit";
+    if (!audit && item.Id != "multilingual-e5-small") continue;
+    using var data = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(args[1],item.Id+".json")));
+    var records = data.RootElement.GetProperty("records").EnumerateArray().ToDictionary(x=>x.GetProperty("key").GetString()!);
+    var loader = new ModelLoader(new() { MaxControlledBytes = 2L << 30, MaxCpuConcurrency = 1,
+        CpuKernels = new() { AllowFp32Accumulation = args[2]!="old" } }, adapters: new ModelAdapterRegistry(item.Adapter));
+    using var scheduler = loader.CpuScheduler;
+    using (var model = loader.Load(Path.Combine(args[0],item.Id,"model.safetensors")))
+    using (var session = item.Create(model))
+    {
+        var profile = (EncoderProfile)model.Descriptor.ValidatedProfile!;
+        foreach (string key in args.Skip(3))
+        {
+            var record = records[key];
+            Probe.Ids = record.GetProperty("ids").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
+            Probe.Truncated = record.GetProperty("truncated").GetBoolean();
+            var result = session.Run("");
+            if (result.TokenCount!=Probe.Ids.Length || result.Truncated!=Probe.Truncated)
+                throw new InvalidDataException(key);
+            if (audit)
+            {
+                var d = profile.Definition;
+                Console.WriteLine(JsonSerializer.Serialize(new { item.Id, d.HiddenSize, d.IntermediateSize,
+                    layers=profile.Layers.Length, tensors=profile.Tensors.Count, profile.ConstantBytes,
+                    tokenizerJsonBytes=profile.TokenizerJson.Length, Probe.ConstructorBytes,
+                    Probe.ArrayCount, Probe.PayloadBytes }));
+            }
+            else Console.WriteLine(JsonSerializer.Serialize(new { key, ms=Probe.Ms, vector=result.Vector }));
+        }
+    }
+    if (loader.Budget.ReservedBytes != 0 || loader.Budget.ActiveSessions != 0) throw new InvalidOperationException("Leaked resources.");
+}
+
+internal static class Probe
+{
+    internal static int[] Ids = [];
+    internal static bool Truncated;
+    internal static double Ms;
+    internal static long ConstructorBytes = 0, PayloadBytes = 0;
+    internal static int ArrayCount = 0;
+}

@@ -16,6 +16,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/EmbeddingProjection.cs" Link="Shared/EmbeddingProjection.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/PackedProjection.cs" Link="Shared/PackedProjection.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertPackedWeights.cs" Link="Shared/BertPackedWeights.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertFloatMath.cs" Link="Shared/BertFloatMath.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertPackedAttention.cs" Link="Shared/BertPackedAttention.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertWorkspace.cs" Link="Shared/BertWorkspace.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertParallelActivation.cs" Link="Shared/BertParallelActivation.cs" />
   </ItemGroup>

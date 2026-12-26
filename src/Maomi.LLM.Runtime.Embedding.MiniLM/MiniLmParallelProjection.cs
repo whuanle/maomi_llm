@@ -7,6 +7,8 @@ namespace Maomi.LLM.Runtime.Models.Embedding.MiniLM;
 internal sealed class MiniLmParallelProjection(CpuScheduler scheduler, CpuKernelDispatch cpu)
     : ParallelProjection(scheduler, Math.Min(4, scheduler.MaxConcurrency))
 {
+    internal BertPackedProjection Packed { get; } = new(scheduler, Math.Min(4, scheduler.MaxConcurrency));
+    internal BertPackedAttention PackedAttention { get; } = new(scheduler, Math.Min(4, scheduler.MaxConcurrency));
     internal BertParallelActivation Activation { get; } = new(scheduler, cpu, Math.Min(4, scheduler.MaxConcurrency));
     internal JevHeadWork Attention { get; } = new(scheduler, cpu, new(12, 12, 32, false));
     private WeightEncoding _encoding;

@@ -1,0 +1,18 @@
+PASS tokenizer paraphrase-multilingual-MiniLM-L12-v2 independent_cases=267 resources=0
+PASS tokenizer all-mpnet-base-v2 independent_cases=267 resources=0
+PASS tokenizer multilingual-e5-small independent_cases=267 resources=0
+PASS tokenizer nomic-embed-text-v1.5 independent_cases=267 resources=0
+PASS tokenizer granite-embedding-small-english-r2 independent_cases=267 resources=0
+PASS quality paraphrase-multilingual-MiniLM-L12-v2 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=384 max_abs=1.2479722499847412E-07 min_cos=0.9999999999997339 hidden_sample_max=5.7220458984375E-06 Recall@1=8/8 resources=0
+PASS quality all-mpnet-base-v2 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=768 max_abs=1.6868580132722855E-07 min_cos=0.9999999999990358 hidden_sample_max=1.8477439880371094E-06 Recall@1=8/8 resources=0
+PASS quality multilingual-e5-small requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=384 max_abs=1.2293457984924316E-07 min_cos=0.9999999999997043 hidden_sample_max=3.337860107421875E-06 Recall@1=8/8 resources=0
+PASS quality nomic-embed-text-v1.5 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=768 max_abs=8.642673492431641E-07 min_cos=0.9999999999966654 hidden_sample_max=2.47955322265625E-05 Recall@1=8/8 resources=0
+PASS quality granite-embedding-small-english-r2 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=384 max_abs=2.980232238769531E-07 min_cos=0.9999999999994474 hidden_sample_max=0.00023651123046875 Recall@1=8/8 resources=0
+PASS lifecycle paraphrase-multilingual-MiniLM-L12-v2 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle all-mpnet-base-v2 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle multilingual-e5-small overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle nomic-embed-text-v1.5 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle granite-embedding-small-english-r2 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS mixed-family shared-budget/shared-runtime MPNet768+Multilingual384 overlap=2 resources=0
+PASS negative family/config/tokenizer/weight-schema/missing-assets/budget/declarations/registry-boundary resources=0
+PASS embedding families suite=all quality_runs=5 dynamic_code=False

@@ -1,0 +1,199 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
+using Maomi.LLM.Runtime.Execution;
+
+namespace Maomi.LLM.Runtime.Models.Embedding.Encoders;
+
+internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch cpu)
+    : SpareCpuWork(scheduler, Math.Min(4, scheduler.MaxConcurrency))
+{
+    private nint _q, _k, _v, _output, _bias;
+    private int _total, _heads, _width, _next;
+    private bool _local;
+    private CancellationToken _token;
+
+    // The frozen MPNet checkpoint has 16 buckets per direction. The table
+    // contains only relative distances, never an input-dependent square.
+    private static readonly byte[] Buckets = CreateBuckets();
+
+    private static byte[] CreateBuckets()
+    {
+        var buckets = new byte[512];
+        for (int d = 0; d < buckets.Length; d++)
+            buckets[d] = (byte)(d < 8 ? d : Math.Min(15, 8 + (int)(Math.Log(d / 8.0) / Math.Log(16) * 8)));
+        return buckets;
+    }
+
+    internal unsafe void Run(ReadOnlySpan<float> q, ReadOnlySpan<float> k, ReadOnlySpan<float> v,
+        Span<float> output, Span<float> scores, int total, int queries, int heads, int width,
+        bool local, ReadOnlySpan<float> bias, CancellationToken ct)
+    {
+        if (total is < 1 or > 512 || (queries != total && queries != 1) || heads != 12 ||
+            width is not (32 or 64) || q.Length < queries * width * heads ||
+            output.Length < queries * width * heads || k.Length != total * width * heads ||
+            v.Length != k.Length || scores.Length < total || (!bias.IsEmpty && bias.Length != heads * 32) ||
+            output.Overlaps(q) || output.Overlaps(k) || output.Overlaps(v) || output.Overlaps(bias))
+            throw new ArgumentException("Invalid encoder attention shape.");
+
+        int workers = queries >= 32 ? AvailableWorkers : 1;
+        if (workers < 2)
+        {
+            Compute(q, k, v, output, scores, total, queries, heads, width, local, bias, 0, heads, ct);
+            return;
+        }
+
+        // Each worker owns complete heads. All borrowers join before the
+        // arena or mapped relative bias is released by this operation.
+        ct.ThrowIfCancellationRequested();
+        Enter();
+        fixed (float* qp = q, kp = k, vp = v, op = output, bp = bias)
+        {
+            _q = (nint)qp; _k = (nint)kp; _v = (nint)vp;
+            _output = (nint)op; _bias = (nint)bp;
+            _total = total; _heads = heads; _width = width;
+            _next = 0; _local = local; _token = ct;
+            try { RunWorkers(workers); }
+            finally
+            {
+                _q = _k = _v = _output = _bias = 0;
+                _token = default;
+                Exit();
+            }
+        }
+        ct.ThrowIfCancellationRequested();
+    }
+
+    protected override unsafe void Drain()
+    {
+        int length = _total * _heads * _width;
+        Span<float> scores = stackalloc float[_total];
+        while (!Failed)
+        {
+            int head = Interlocked.Increment(ref _next) - 1;
+            if (head >= _heads) return;
+            Compute(new((void*)_q, length), new((void*)_k, length), new((void*)_v, length),
+                new((void*)_output, length), scores, _total, _total, _heads, _width, _local,
+                new((void*)_bias, _bias == 0 ? 0 : 32 * _heads), head, head + 1, _token);
+        }
+    }
+
+    private void Compute(ReadOnlySpan<float> q, ReadOnlySpan<float> k, ReadOnlySpan<float> v,
+        Span<float> output, Span<float> scores, int total, int queries, int heads, int width,
+        bool local, ReadOnlySpan<float> bias, int firstHead, int endHead, CancellationToken ct)
+    {
+        bool vector = cpu.Mode == CpuKernelMode.Avx2 && Avx2.IsSupported && width is 32 or 64;
+        float scale = 1 / MathF.Sqrt(width);
+        Span<float> relative = stackalloc float[bias.IsEmpty ? 0 : 2 * total - 1];
+        for (int head = firstHead; head < endHead; head++)
+        {
+            var keys = k.Slice(head * total * width, total * width);
+            var values = v.Slice(head * total * width, total * width);
+            if (!bias.IsEmpty)
+            {
+                for (int d = 0; d < total; d++)
+                {
+                    relative[total - 1 - d] = bias[Buckets[d] * heads + head];
+                    if (d > 0) relative[total - 1 + d] = bias[(16 + Buckets[d]) * heads + head];
+                }
+            }
+
+            for (int row = 0; row < queries; row++)
+            {
+                ct.ThrowIfCancellationRequested();
+                int lo = local ? Math.Max(0, row - 64) : 0;
+                int hi = local ? Math.Min(total, row + 65) : total;
+                int start = (head * queries + row) * width;
+                var query = q.Slice(start, width);
+                int j = lo;
+                if (vector && cpu.UsesFma && Fma.IsSupported)
+                {
+                    for (; j <= hi - 4; j += 4)
+                        Four(query, keys.Slice(j * width, 4 * width), width).CopyTo(scores[j..]);
+                }
+                for (; j < hi; j++)
+                    scores[j] = cpu.Dot(query, keys.Slice(j * width, width));
+                float max = float.NegativeInfinity;
+                for (j = lo; j < hi; j++)
+                {
+                    float score = scores[j] * scale;
+                    if (!bias.IsEmpty) score += relative[total - 1 + j - row];
+                    scores[j] = score;
+                    max = Math.Max(max, score);
+                }
+                double sum = 0;
+                for (j = lo; j < hi; j++)
+                {
+                    scores[j] = MathF.Exp(scores[j] - max);
+                    sum += scores[j];
+                }
+                var dest = output.Slice(start, width);
+                if (vector)
+                {
+                    Weighted(values, scores, dest, width, lo, hi, sum);
+                    continue;
+                }
+                dest.Clear();
+                for (j = lo; j < hi; j++)
+                {
+                    float probability = (float)(scores[j] / sum);
+                    for (int d = 0; d < width; d++)
+                        dest[d] += probability * values[j * width + d];
+                }
+            }
+        }
+    }
+
+    // Exactly the dispatcher's eight-lane dot order, horizontally reduced
+    // across four contiguous keys instead of extracting 32 individual lanes.
+    private static Vector128<float> Four(ReadOnlySpan<float> query, ReadOnlySpan<float> keys, int width)
+    {
+        ref float q = ref MemoryMarshal.GetReference(query);
+        ref float k = ref MemoryMarshal.GetReference(keys);
+        Vector256<float> a = default, b = default, c = default, d = default;
+        for (int i = 0; i < width; i += 8)
+        {
+            var x = Vector256.LoadUnsafe(ref q, (nuint)i);
+            a = Fma.MultiplyAdd(x, Vector256.LoadUnsafe(ref k, (nuint)i), a);
+            b = Fma.MultiplyAdd(x, Vector256.LoadUnsafe(ref k, (nuint)(i + width)), b);
+            c = Fma.MultiplyAdd(x, Vector256.LoadUnsafe(ref k, (nuint)(i + 2 * width)), c);
+            d = Fma.MultiplyAdd(x, Vector256.LoadUnsafe(ref k, (nuint)(i + 3 * width)), d);
+        }
+        var ab = Avx.UnpackLow(a, b);
+        var cd = Avx.UnpackLow(c, d);
+        var x0 = Avx.Shuffle(ab, cd, 0x44);
+        var x1 = Avx.Shuffle(ab, cd, 0xee);
+        ab = Avx.UnpackHigh(a, b);
+        cd = Avx.UnpackHigh(c, d);
+        var x2 = Avx.Shuffle(ab, cd, 0x44);
+        var x3 = Avx.Shuffle(ab, cd, 0xee);
+        return Vector128<float>.Zero + x0.GetLower() + x1.GetLower() + x2.GetLower() + x3.GetLower()
+            + x0.GetUpper() + x1.GetUpper() + x2.GetUpper() + x3.GetUpper();
+    }
+
+    private static void Weighted(ReadOnlySpan<float> values, ReadOnlySpan<float> scores,
+        Span<float> output, int width, int lo, int hi, double sum)
+    {
+        ref float v = ref MemoryMarshal.GetReference(values);
+        Vector256<float> a = default, b = default, c = default, d = default;
+        Vector256<float> e = default, f = default, g = default, h = default;
+        for (int j = lo; j < hi; j++)
+        {
+            var p = Vector256.Create((float)(scores[j] / sum));
+            ref float x = ref Unsafe.Add(ref v, j * width);
+            a += p * Vector256.LoadUnsafe(ref x);
+            b += p * Vector256.LoadUnsafe(ref x, 8);
+            c += p * Vector256.LoadUnsafe(ref x, 16);
+            d += p * Vector256.LoadUnsafe(ref x, 24);
+            if (width == 32) continue;
+            e += p * Vector256.LoadUnsafe(ref x, 32);
+            f += p * Vector256.LoadUnsafe(ref x, 40);
+            g += p * Vector256.LoadUnsafe(ref x, 48);
+            h += p * Vector256.LoadUnsafe(ref x, 56);
+        }
+        a.CopyTo(output); b.CopyTo(output[8..]); c.CopyTo(output[16..]); d.CopyTo(output[24..]);
+        if (width == 32) return;
+        e.CopyTo(output[32..]); f.CopyTo(output[40..]); g.CopyTo(output[48..]); h.CopyTo(output[56..]);
+    }
+}

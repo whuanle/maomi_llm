@@ -27,7 +27,7 @@ internal static class Program
                 output=candidate;
             }
             string suite=options.GetValueOrDefault("--suite","smoke"), mode=options.GetValueOrDefault("--mode","auto"), profile=options.GetValueOrDefault("--profile","both");
-            if (suite is not ("tokenizer" or "models" or "smoke" or "long" or "all") || mode is not ("auto" or "scalar" or "parallel") || profile is not ("both" or "qwen2" or "qwen3")) throw new ArgumentException("Unsupported suite/mode/profile.");
+            if (suite is not ("tokenizer" or "models" or "smoke" or "long" or "all") || mode is not ("auto" or "scalar" or "parallel" or "fma") || profile is not ("both" or "qwen2" or "qwen3")) throw new ArgumentException("Unsupported suite/mode/profile.");
             report.Suite=suite; report.RequestedMode=mode; report.Runtime=RuntimeInformation.FrameworkDescription; report.Os=RuntimeInformation.OSDescription; report.Architecture=RuntimeInformation.ProcessArchitecture.ToString();
             report.CoreHash=HashAssembly(typeof(ModelLoader)); report.PackageHash=HashAssembly(typeof(JevEmbedRuntime));
             report.ConcurrentEnvironment="Shared workstation; no isolated performance or latency claim. This is correctness validation, not timing.";
@@ -66,7 +66,7 @@ internal static class Program
     internal static void Require(bool condition,string message) { if(!condition) throw new InvalidOperationException(message); }
     internal static void Throws<T>(Action action) where T:Exception { try { action(); } catch(T) { return; } throw new InvalidOperationException("Expected "+typeof(T).Name); }
     internal static void Engine(EngineError error,Action action) { try { action(); } catch(EngineException ex) when(ex.Code==error) { return; } throw new InvalidOperationException("Expected engine error "+error); }
-    internal static EngineOptions Options(string mode) => new() { MaxControlledBytes=4L*1024*1024*1024,MaxSessions=4,MaxCpuConcurrency=mode=="parallel"?4:1,CpuKernels=new() { Mode=mode=="scalar"?CpuKernelMode.Scalar:CpuKernelMode.Auto,Fma=FmaMode.Disabled } };
+    internal static EngineOptions Options(string mode) => new() { MaxControlledBytes=4L*1024*1024*1024,MaxSessions=4,MaxCpuConcurrency=mode=="parallel"?4:1,CpuKernels=new() { Mode=mode=="scalar"?CpuKernelMode.Scalar:CpuKernelMode.Auto,Fma=mode=="fma"?FmaMode.Required:FmaMode.Disabled } };
     internal static ModelLoader Loader(string mode) => new(Options(mode),adapters:new ModelAdapterRegistry(JevEmbedRuntime.Qwen2Adapter,JevEmbedRuntime.Qwen3Adapter));
 }
 

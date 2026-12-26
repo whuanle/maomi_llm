@@ -37,6 +37,7 @@ internal sealed class QualityReport
     public required string RequestedMode { get; init; }
     public required string ActualMode { get; init; }
     public bool Fma { get; init; }
+    public bool Packed { get; init; }
     public int Records { get; init; }
     public int Dimensions { get; init; }
     public double MaximumComponentError { get; init; }

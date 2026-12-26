@@ -9,6 +9,7 @@ public class EncoderProgram : InferenceProgram<string,EmbeddingResult>
 {
     private readonly ModelInstanceId _modelId;
     private readonly CpuKernelDispatch _kernels;
+    private readonly CpuScheduler _scheduler;
     private readonly EncoderOptions _options;
     private readonly IEncoderObserver? _observer;
     public EncoderDefinition Definition { get; }
@@ -18,7 +19,7 @@ public class EncoderProgram : InferenceProgram<string,EmbeddingResult>
         if(model.Descriptor.ValidatedProfile is not EncoderProfile profile||profile.Definition.Family!=family)
             throw new EngineException(EngineError.UnsupportedProfile,"Loaded model belongs to another encoder family.","profile");
         _options=options??new();if(!Enum.IsDefined(_options.Role))throw new ArgumentOutOfRangeException(nameof(options));
-        _modelId=model.InstanceId;_kernels=model.Kernels;_observer=observer;Definition=profile.Definition;
+        _scheduler=model.CpuScheduler;_modelId=model.InstanceId;_kernels=model.Kernels;_observer=observer;Definition=profile.Definition;
         WorkspaceBytes=profile.Plan.PeakWorkspaceBytes;
     }
     public override int WorkspaceBytes { get; }
@@ -50,7 +51,9 @@ public class EncoderProgram : InferenceProgram<string,EmbeddingResult>
                 Span<int> ids=MemoryMarshal.Cast<byte,int>(bytes.Slice(c.Plan.Buffers[16].Offset,s.Program.Definition.MaxTokens*4));
                 int n=c.Tokenizer.Encode(s.Input,ids,s.Program._options.RejectTruncation,out bool truncated,s.Ct);
                 s.Program._observer?.Tokens(ids[..n],truncated);
-                EncoderMath math=new(s.Context,s.Program._kernels,bytes,c.Plan,s.Ct);
+                // Programs may serve concurrent sessions. Only this operation owns the dispatcher.
+                var projection = new EncoderProjection(s.Program._scheduler, s.Program._kernels);
+                EncoderMath math=new(s.Context,s.Program._kernels,bytes,c.Plan,s.Ct,projection,c.Panels);
                 math.Forward(ids[..n],s.Program._observer);
                 var output=new EmbeddingResult(math.Buffer(17,s.Program.Definition.HiddenSize),n,truncated);
                 s.Ct.ThrowIfCancellationRequested();s.Result=output;

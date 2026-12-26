@@ -1,0 +1,1027 @@
+{
+  "Suite": "smoke",
+  "RequestedMode": "scalar",
+  "Runtime": ".NET 11.0.0",
+  "Os": "Microsoft Windows 10.0.26300",
+  "Architecture": "X64",
+  "CoreHash": "dll:9ccc9bfee2b89aee80722d7971b1b4d32f17380de49af4218b563de70a671ff9",
+  "PackageHash": "dll:f714bbeb5cedc1cdfee7dbf000fc1a4fd2b5207b8e45cd71f778dc602db7470a",
+  "ConcurrentEnvironment": "Shared workstation; no isolated performance or latency claim. This is correctness validation, not timing.",
+  "Passed": 25,
+  "Failed": 0,
+  "Results": [
+    {
+      "Name": "folded-projection",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/default-budget-rejects",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/inspect-and-profile",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/quality/hello",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/quality/multilingual",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/wrong-adapter-before-admission",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/construction-cancel-and-recovery",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/strict-truncation-cancel-and-owned-result",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/cancel-before-publication-and-recovery",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/final-budget-session-zero",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/factory-rejects-equivalent-adapter-instance",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/corrupt-profile-and-small-constants",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/synthetic-head128-rms-rope-gqa",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/default-budget-rejects",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/inspect-and-profile",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/quality/hello",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/quality/multilingual",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/wrong-adapter-before-admission",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/construction-cancel-and-recovery",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/strict-truncation-cancel-and-owned-result",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/cancel-before-publication-and-recovery",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/final-budget-session-zero",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/factory-rejects-equivalent-adapter-instance",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/corrupt-profile-and-small-constants",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/synthetic-head128-rms-rope-gqa",
+      "Passed": true,
+      "Error": null
+    }
+  ],
+  "Models": [
+    {
+      "Profile": "maomi.jevembed-kalm-mini.f32.v1",
+      "ModelHash": "1b6e35a33b87f39e3748312456bf3674f01b0c19a6afa5221074d985fab729b9",
+      "ReferenceHash": "35641835b4656b5af1e88743224b29d36c1fba750c59f9beac49627be6815d57",
+      "ActualGemm": "Scalar; FMA=False",
+      "Arithmetic": "Core GEMM/FMA disabled; Core scalar double-reduction attention; package RMS of F32 squares/double sum/F32 mean+rsqrt, mapped F32 RoPE, F32 SiLU, double pool sum, twice L2",
+      "SchedulerConcurrency": 1
+    },
+    {
+      "Profile": "maomi.jevembed-qwen3-0.6b.f32.v1",
+      "ModelHash": "1948bb187efb3b4dd0b973966e90ff28220b311b7e9c1e1fcc11c2589f850308",
+      "ReferenceHash": "ecbcd95f834a71aababdce66a8f5cec8d2c0f92ce893c8b7cfa7b04c2f57f625",
+      "ActualGemm": "Scalar; FMA=False",
+      "Arithmetic": "Core GEMM/FMA disabled; Core scalar double-reduction attention; package RMS of F32 squares/double sum/F32 mean+rsqrt, mapped F32 RoPE, F32 SiLU, double pool sum, twice L2",
+      "SchedulerConcurrency": 1
+    }
+  ],
+  "Metrics": [
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-0",
+      "MaxAbs": 0,
+      "Rms": 0,
+      "Cosine": 1,
+      "Norm": 0.8847120360081896
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-1",
+      "MaxAbs": 8.106231689453125e-06,
+      "Rms": 4.666656672172398e-07,
+      "Cosine": 0.9999999999987635,
+      "Norm": 15.097584616911696
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-2",
+      "MaxAbs": 8.106231689453125e-06,
+      "Rms": 6.520010420098399e-07,
+      "Cosine": 0.9999999999989725,
+      "Norm": 23.45894821684803
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-3",
+      "MaxAbs": 7.62939453125e-06,
+      "Rms": 7.750666183192479e-07,
+      "Cosine": 0.9999999999989588,
+      "Norm": 27.496518184239314
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-4",
+      "MaxAbs": 6.67572021484375e-06,
+      "Rms": 9.620331217910126e-07,
+      "Cosine": 0.9999999999988142,
+      "Norm": 32.05529901796804
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-5",
+      "MaxAbs": 8.58306884765625e-06,
+      "Rms": 1.0883422990735272e-06,
+      "Cosine": 0.9999999999988348,
+      "Norm": 36.977143546334545
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-6",
+      "MaxAbs": 5.7220458984375e-06,
+      "Rms": 1.22767681923064e-06,
+      "Cosine": 0.9999999999988478,
+      "Norm": 41.83334274467797
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-7",
+      "MaxAbs": 5.7220458984375e-06,
+      "Rms": 1.296065783496596e-06,
+      "Cosine": 0.9999999999988669,
+      "Norm": 44.535212435155714
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-8",
+      "MaxAbs": 7.62939453125e-06,
+      "Rms": 1.304708144658278e-06,
+      "Cosine": 0.999999999998882,
+      "Norm": 44.89097463427283
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-9",
+      "MaxAbs": 9.5367431640625e-06,
+      "Rms": 1.3249858757292868e-06,
+      "Cosine": 0.9999999999988691,
+      "Norm": 45.216111548166275
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-10",
+      "MaxAbs": 7.62939453125e-06,
+      "Rms": 1.329258445027278e-06,
+      "Cosine": 0.9999999999990024,
+      "Norm": 48.100879002735134
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-11",
+      "MaxAbs": 7.62939453125e-06,
+      "Rms": 1.3874254944240793e-06,
+      "Cosine": 0.9999999999990019,
+      "Norm": 50.58078893660293
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-12",
+      "MaxAbs": 9.5367431640625e-06,
+      "Rms": 1.5102443111185351e-06,
+      "Cosine": 0.9999999999989473,
+      "Norm": 53.58916644026994
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-13",
+      "MaxAbs": 7.867813110351562e-06,
+      "Rms": 1.6454599106249462e-06,
+      "Cosine": 0.9999999999987474,
+      "Norm": 53.71457395460958
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-14",
+      "MaxAbs": 7.957220077514648e-06,
+      "Rms": 1.824321179396738e-06,
+      "Cosine": 0.9999999999986461,
+      "Norm": 57.37423911256299
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-15",
+      "MaxAbs": 8.322298526763916e-06,
+      "Rms": 2.210851009487128e-06,
+      "Cosine": 0.9999999999981993,
+      "Norm": 60.1850280978296
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-16",
+      "MaxAbs": 1.52587890625e-05,
+      "Rms": 2.5782712390699915e-06,
+      "Cosine": 0.9999999999981971,
+      "Norm": 70.08861737636371
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-17",
+      "MaxAbs": 1.71661376953125e-05,
+      "Rms": 2.9150425057353097e-06,
+      "Cosine": 0.9999999999984114,
+      "Norm": 83.82704718908774
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-18",
+      "MaxAbs": 1.52587890625e-05,
+      "Rms": 3.3064994164833738e-06,
+      "Cosine": 0.9999999999984703,
+      "Norm": 97.10704800176384
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-19",
+      "MaxAbs": 1.52587890625e-05,
+      "Rms": 3.754317698538212e-06,
+      "Cosine": 0.9999999999986217,
+      "Norm": 116.55598113957873
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-20",
+      "MaxAbs": 1.5497207641601562e-05,
+      "Rms": 4.4214703721415574e-06,
+      "Cosine": 0.9999999999987637,
+      "Norm": 145.93536728619412
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-21",
+      "MaxAbs": 3.0517578125e-05,
+      "Rms": 5.024135367080694e-06,
+      "Cosine": 0.9999999999988863,
+      "Norm": 174.41546158540095
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-22",
+      "MaxAbs": 3.814697265625e-05,
+      "Rms": 5.599544640185488e-06,
+      "Cosine": 0.9999999999988602,
+      "Norm": 191.62363106114861
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-23",
+      "MaxAbs": 3.814697265625e-05,
+      "Rms": 6.403524206979518e-06,
+      "Cosine": 0.999999999998858,
+      "Norm": 218.52986590347214
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/final_hidden",
+      "MaxAbs": 2.765655517578125e-05,
+      "Rms": 3.806581791286763e-06,
+      "Cosine": 0.9999999999975083,
+      "Norm": 76.32984379952227
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/official_sdpa_hidden",
+      "MaxAbs": 2.193450927734375e-05,
+      "Rms": 3.528038622317542e-06,
+      "Cosine": 0.9999999999972421,
+      "Norm": 76.32984379952227
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/layer-24",
+      "MaxAbs": 2.765655517578125e-05,
+      "Rms": 3.806581791286763e-06,
+      "Cosine": 0.9999999999975083,
+      "Norm": 76.32984379952227
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/vector_f32",
+      "MaxAbs": 3.129243850708008e-07,
+      "Rms": 6.702709229207836e-08,
+      "Cosine": 0.9999999999979894,
+      "Norm": 1.000000020602607
+    },
+    {
+      "Name": "jevembed-kalm-mini/hello/official_sdpa_vector_f32",
+      "MaxAbs": 3.129243850708008e-07,
+      "Rms": 7.159756280956152e-08,
+      "Cosine": 0.9999999999977087,
+      "Norm": 1.000000020602607
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-0",
+      "MaxAbs": 0,
+      "Rms": 0,
+      "Cosine": 1,
+      "Norm": 2.1195092604803945
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-1",
+      "MaxAbs": 1.239776611328125e-05,
+      "Rms": 6.55016367640682e-07,
+      "Cosine": 0.9999999999977995,
+      "Norm": 38.501385576260596
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-2",
+      "MaxAbs": 1.3828277587890625e-05,
+      "Rms": 8.390593501012043e-07,
+      "Cosine": 0.999999999998053,
+      "Norm": 52.61803099446294
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-3",
+      "MaxAbs": 1.3828277587890625e-05,
+      "Rms": 9.418714514625703e-07,
+      "Cosine": 0.9999999999981556,
+      "Norm": 60.75440092879873
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-4",
+      "MaxAbs": 1.7642974853515625e-05,
+      "Rms": 1.0791873424944123e-06,
+      "Cosine": 0.9999999999978553,
+      "Norm": 64.56741809690016
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-5",
+      "MaxAbs": 1.71661376953125e-05,
+      "Rms": 1.2706282732673303e-06,
+      "Cosine": 0.9999999999977587,
+      "Norm": 74.14297627169475
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-6",
+      "MaxAbs": 3.4332275390625e-05,
+      "Rms": 1.4194066224036402e-06,
+      "Cosine": 0.9999999999977754,
+      "Norm": 83.31547486244477
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-7",
+      "MaxAbs": 3.62396240234375e-05,
+      "Rms": 1.5323833845281433e-06,
+      "Cosine": 0.9999999999978845,
+      "Norm": 92.10341020093661
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-8",
+      "MaxAbs": 3.62396240234375e-05,
+      "Rms": 1.6033279065958796e-06,
+      "Cosine": 0.999999999997885,
+      "Norm": 96.02909613818846
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-9",
+      "MaxAbs": 4.1961669921875e-05,
+      "Rms": 1.6542214694484716e-06,
+      "Cosine": 0.9999999999979802,
+      "Norm": 101.19504515565366
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-10",
+      "MaxAbs": 4.1961669921875e-05,
+      "Rms": 1.7610249852721615e-06,
+      "Cosine": 0.9999999999978074,
+      "Norm": 103.6981403799334
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-11",
+      "MaxAbs": 4.1961669921875e-05,
+      "Rms": 1.781271405736074e-06,
+      "Cosine": 0.9999999999979077,
+      "Norm": 107.33795534845754
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-12",
+      "MaxAbs": 3.814697265625e-05,
+      "Rms": 1.9293508473861392e-06,
+      "Cosine": 0.9999999999977764,
+      "Norm": 113.02601891464872
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-13",
+      "MaxAbs": 4.1961669921875e-05,
+      "Rms": 2.066468286021832e-06,
+      "Cosine": 0.9999999999977637,
+      "Norm": 120.97140669763318
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-14",
+      "MaxAbs": 4.57763671875e-05,
+      "Rms": 2.314839749827972e-06,
+      "Cosine": 0.9999999999976427,
+      "Norm": 131.45742978513798
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-15",
+      "MaxAbs": 4.1961669921875e-05,
+      "Rms": 2.659755647549719e-06,
+      "Cosine": 0.9999999999973433,
+      "Norm": 142.4566121686523
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-16",
+      "MaxAbs": 3.4332275390625e-05,
+      "Rms": 3.080219619211586e-06,
+      "Cosine": 0.9999999999972947,
+      "Norm": 163.67833178224905
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-17",
+      "MaxAbs": 5.14984130859375e-05,
+      "Rms": 3.7250156911781803e-06,
+      "Cosine": 0.999999999997648,
+      "Norm": 212.1952448064054
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-18",
+      "MaxAbs": 4.1961669921875e-05,
+      "Rms": 4.101055553274947e-06,
+      "Cosine": 0.9999999999979992,
+      "Norm": 253.2053649066735
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-19",
+      "MaxAbs": 4.76837158203125e-05,
+      "Rms": 4.596926790755166e-06,
+      "Cosine": 0.9999999999979834,
+      "Norm": 282.8357761213509
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-20",
+      "MaxAbs": 4.57763671875e-05,
+      "Rms": 5.063443997077457e-06,
+      "Cosine": 0.999999999998212,
+      "Norm": 332.76297459691625
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-21",
+      "MaxAbs": 5.340576171875e-05,
+      "Rms": 5.608660079715148e-06,
+      "Cosine": 0.999999999998565,
+      "Norm": 411.35692374287595
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-22",
+      "MaxAbs": 6.103515625e-05,
+      "Rms": 6.227179715852664e-06,
+      "Cosine": 0.9999999999985514,
+      "Norm": 453.59160227919745
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-23",
+      "MaxAbs": 7.62939453125e-05,
+      "Rms": 6.9051016375535005e-06,
+      "Cosine": 0.9999999999985301,
+      "Norm": 499.8975116187551
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/final_hidden",
+      "MaxAbs": 0.0001544952392578125,
+      "Rms": 6.760213998057116e-06,
+      "Cosine": 0.9999999999944861,
+      "Norm": 251.38167775369692
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/official_sdpa_hidden",
+      "MaxAbs": 0.00014209747314453125,
+      "Rms": 6.666908007576795e-06,
+      "Cosine": 0.9999999999946959,
+      "Norm": 251.38167775369692
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/layer-24",
+      "MaxAbs": 0.0001544952392578125,
+      "Rms": 6.760213998057116e-06,
+      "Cosine": 0.9999999999944861,
+      "Norm": 251.38167775369692
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/vector_f32",
+      "MaxAbs": 2.2351741790771484e-07,
+      "Rms": 6.905458174865987e-08,
+      "Cosine": 0.9999999999978653,
+      "Norm": 1.0000000642585738
+    },
+    {
+      "Name": "jevembed-kalm-mini/multilingual/official_sdpa_vector_f32",
+      "MaxAbs": 2.0302832126617432e-07,
+      "Rms": 6.400722165903968e-08,
+      "Cosine": 0.999999999998169,
+      "Norm": 1.0000000642585738
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-0",
+      "MaxAbs": 0,
+      "Rms": 0,
+      "Cosine": 1,
+      "Norm": 1.709095833852431
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-1",
+      "MaxAbs": 2.384185791015625e-06,
+      "Rms": 3.9632661493824924e-07,
+      "Cosine": 0.9999999999992444,
+      "Norm": 17.876181776577916
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-2",
+      "MaxAbs": 3.814697265625e-06,
+      "Rms": 6.319227571239405e-07,
+      "Cosine": 0.9999999999989533,
+      "Norm": 23.917211939635603
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-3",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.0001416172108883809,
+      "Cosine": 0.9999999999999852,
+      "Norm": 6514.670563413117
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-4",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014161779121949598,
+      "Cosine": 0.9999999999999825,
+      "Norm": 6514.046247597604
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-5",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014161819122481537,
+      "Cosine": 0.9999999999999868,
+      "Norm": 6513.715969237221
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-6",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014161921806399327,
+      "Cosine": 0.99999999999999,
+      "Norm": 6513.726749428335
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-7",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.0001416208342367658,
+      "Cosine": 0.9999999999999847,
+      "Norm": 6512.0523668269825
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-8",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014162190396722462,
+      "Cosine": 0.9999999999999868,
+      "Norm": 6510.520999648534
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-9",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.0001416229258175515,
+      "Cosine": 0.9999999999999877,
+      "Norm": 6506.695294104707
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-10",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014161642314990212,
+      "Cosine": 0.9999999999999778,
+      "Norm": 6501.236304678794
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-11",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014162024620364752,
+      "Cosine": 0.9999999999999868,
+      "Norm": 6500.298120215927
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-12",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014161022614015797,
+      "Cosine": 0.9999999999999866,
+      "Norm": 6496.9451403360135
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-13",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014161375312101741,
+      "Cosine": 0.999999999999989,
+      "Norm": 6494.690772468134
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-14",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014161756480152464,
+      "Cosine": 0.9999999999999875,
+      "Norm": 6492.511361335384
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-15",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014162293074070642,
+      "Cosine": 0.999999999999983,
+      "Norm": 6488.637428121077
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-16",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014163371908454872,
+      "Cosine": 0.9999999999999832,
+      "Norm": 6487.667571372834
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-17",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014165749587706508,
+      "Cosine": 0.9999999999999892,
+      "Norm": 6486.792491136136
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-18",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014168124699195743,
+      "Cosine": 0.9999999999999765,
+      "Norm": 6488.333471271416
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-19",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014172599913029005,
+      "Cosine": 0.9999999999999898,
+      "Norm": 6493.892731558853
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-20",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.0001418619159608582,
+      "Cosine": 0.9999999999999807,
+      "Norm": 6504.333522789504
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-21",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.0001420273437524848,
+      "Cosine": 0.9999999999999821,
+      "Norm": 6511.613357209737
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-22",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014255093969985,
+      "Cosine": 0.9999999999999718,
+      "Norm": 6524.843162410198
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-23",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014309263355070763,
+      "Cosine": 0.9999999999999682,
+      "Norm": 6532.20493240766
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-24",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014372351957377038,
+      "Cosine": 0.9999999999999595,
+      "Norm": 6547.348524409159
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-25",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014468111599210903,
+      "Cosine": 0.9999999999999486,
+      "Norm": 6564.406932693671
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-26",
+      "MaxAbs": 0.0078125,
+      "Rms": 0.00014558069872255033,
+      "Cosine": 0.9999999999999388,
+      "Norm": 6583.392968608308
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-27",
+      "MaxAbs": 0.00830078125,
+      "Rms": 0.00015479683189882182,
+      "Cosine": 0.9999999999999105,
+      "Norm": 6342.132195183076
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/final_hidden",
+      "MaxAbs": 0.00020694732666015625,
+      "Rms": 1.609930622426551e-05,
+      "Cosine": 0.9999999999894048,
+      "Norm": 193.01308332535072
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/official_sdpa_hidden",
+      "MaxAbs": 0.00020694732666015625,
+      "Rms": 1.623962298214787e-05,
+      "Cosine": 0.9999999999892119,
+      "Norm": 193.01308332535072
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/layer-28",
+      "MaxAbs": 0.00020694732666015625,
+      "Rms": 1.609930622426551e-05,
+      "Cosine": 0.9999999999894048,
+      "Norm": 193.01308332535072
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/vector_f32",
+      "MaxAbs": 6.011687219142914e-07,
+      "Rms": 1.7426757906991748e-07,
+      "Cosine": 0.9999999999844531,
+      "Norm": 1.0000000387312489
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/hello/official_sdpa_vector_f32",
+      "MaxAbs": 6.258487701416016e-07,
+      "Rms": 1.8002779858442336e-07,
+      "Cosine": 0.9999999999834097,
+      "Norm": 1.0000000387312489
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-0",
+      "MaxAbs": 0,
+      "Rms": 0,
+      "Cosine": 1,
+      "Norm": 3.721231556089996
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-1",
+      "MaxAbs": 4.5299530029296875e-06,
+      "Rms": 4.0363815036129295e-07,
+      "Cosine": 0.9999999999990982,
+      "Norm": 40.014908248985044
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-2",
+      "MaxAbs": 8.58306884765625e-06,
+      "Rms": 5.51669605901217e-07,
+      "Cosine": 0.9999999999990226,
+      "Norm": 52.23261129572046
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-3",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.638252749561486e-05,
+      "Cosine": 0.9999999999999994,
+      "Norm": 6303.0552415453385
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-4",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.638702913682796e-05,
+      "Cosine": 0.9999999999999822,
+      "Norm": 6302.529350939784
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-5",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.6389927112929506e-05,
+      "Cosine": 0.9999999999999976,
+      "Norm": 6302.306698363274
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-6",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.640119345704148e-05,
+      "Cosine": 0.9999999999999921,
+      "Norm": 6302.487745335864
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-7",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.6408078325373628e-05,
+      "Cosine": 0.9999999999999957,
+      "Norm": 6300.8824650089055
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-8",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.6421791085202655e-05,
+      "Cosine": 0.9999999999999775,
+      "Norm": 6299.509763905985
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-9",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.643019935575203e-05,
+      "Cosine": 0.9999999999999826,
+      "Norm": 6295.906021000292
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-10",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.6450744338324713e-05,
+      "Cosine": 0.9999999999999954,
+      "Norm": 6290.713431016041
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-11",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.651484083833328e-05,
+      "Cosine": 0.9999999999999768,
+      "Norm": 6290.5694301026
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-12",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.6553540602953118e-05,
+      "Cosine": 0.9999999999999803,
+      "Norm": 6288.167410044742
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-13",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.6572792276524438e-05,
+      "Cosine": 0.9999999999999889,
+      "Norm": 6286.250425677315
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-14",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.660258645742288e-05,
+      "Cosine": 0.9999999999999857,
+      "Norm": 6284.460322626082
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-15",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.660761950556872e-05,
+      "Cosine": 0.9999999999999896,
+      "Norm": 6280.480047838242
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-16",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.6690156259589202e-05,
+      "Cosine": 0.9999999999999707,
+      "Norm": 6280.387661794664
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-17",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.689062477492502e-05,
+      "Cosine": 0.9999999999999836,
+      "Norm": 6282.393331873744
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-18",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.7320817038177263e-05,
+      "Cosine": 0.9999999999999738,
+      "Norm": 6288.5050590364435
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-19",
+      "MaxAbs": 0.00341796875,
+      "Rms": 2.7691942708173174e-05,
+      "Cosine": 0.9999999999999706,
+      "Norm": 6299.996187121656
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-20",
+      "MaxAbs": 0.00390625,
+      "Rms": 3.191767883351624e-05,
+      "Cosine": 0.9999999999999553,
+      "Norm": 6319.548832025471
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-21",
+      "MaxAbs": 0.00390625,
+      "Rms": 3.3640131184200746e-05,
+      "Cosine": 0.9999999999999275,
+      "Norm": 6345.2625381121825
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-22",
+      "MaxAbs": 0.00390625,
+      "Rms": 3.5391090006327506e-05,
+      "Cosine": 0.9999999999999006,
+      "Norm": 6382.526258074979
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-23",
+      "MaxAbs": 0.00390625,
+      "Rms": 3.7806387663644645e-05,
+      "Cosine": 0.999999999999857,
+      "Norm": 6423.270376156588
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-24",
+      "MaxAbs": 0.00390625,
+      "Rms": 4.1250968477590516e-05,
+      "Cosine": 0.9999999999998019,
+      "Norm": 6473.146857589044
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-25",
+      "MaxAbs": 0.00390625,
+      "Rms": 4.616772018353246e-05,
+      "Cosine": 0.9999999999997153,
+      "Norm": 6543.094873718628
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-26",
+      "MaxAbs": 0.00390625,
+      "Rms": 5.082760508031145e-05,
+      "Cosine": 0.999999999999634,
+      "Norm": 6628.651165063033
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-27",
+      "MaxAbs": 0.00439453125,
+      "Rms": 5.6826912815484584e-05,
+      "Cosine": 0.9999999999995005,
+      "Norm": 6504.8798387030165
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/final_hidden",
+      "MaxAbs": 0.000438690185546875,
+      "Rms": 1.8552400743616074e-05,
+      "Cosine": 0.999999999987716,
+      "Norm": 493.4646675994893
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/official_sdpa_hidden",
+      "MaxAbs": 0.000438690185546875,
+      "Rms": 1.8435478828476593e-05,
+      "Cosine": 0.9999999999878781,
+      "Norm": 493.4646675994893
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/layer-28",
+      "MaxAbs": 0.000438690185546875,
+      "Rms": 1.8552400743616074e-05,
+      "Cosine": 0.999999999987716,
+      "Norm": 493.4646675994893
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/vector_f32",
+      "MaxAbs": 5.923211574554443e-07,
+      "Rms": 1.3577492762342444e-07,
+      "Cosine": 0.9999999999905647,
+      "Norm": 0.9999999880585972
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/multilingual/official_sdpa_vector_f32",
+      "MaxAbs": 5.587935447692871e-07,
+      "Rms": 1.333541154604809e-07,
+      "Cosine": 0.9999999999908984,
+      "Norm": 0.9999999880585972
+    }
+  ]
+}

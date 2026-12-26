@@ -8,6 +8,8 @@ namespace Maomi.LLM.Runtime.Models.Embedding.Bert;
 internal sealed class BertParallelProjection(CpuScheduler scheduler, CpuKernelDispatch cpu, int threads, BertEmbeddingDefinition definition)
     : ParallelProjection(scheduler, threads)
 {
+    internal BertPackedProjection Packed { get; } = new(scheduler, threads);
+    internal BertPackedAttention PackedAttention { get; } = new(scheduler, threads);
     internal BertParallelActivation Activation { get; } = new(scheduler, cpu, threads);
     internal JevHeadWork Attention { get; } = new(scheduler, cpu,
         new(definition.Heads, definition.Heads, definition.HiddenSize / definition.Heads, false), threads);

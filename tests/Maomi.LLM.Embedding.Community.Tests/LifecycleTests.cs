@@ -26,9 +26,13 @@ internal static class LifecycleTests
         internal void Wait() { if (!Arrived.Wait(Watchdog)) throw new TimeoutException("Family lifecycle arrival."); }
         public void Dispose() { Release.Set(); Arrived.Dispose(); Release.Dispose(); }
     }
-    internal static void Run(string root, string id)
+    internal static void Run(string root, string id, bool packed = false)
     {
-        var loader = Loader(id);
+        // In packed mode both sessions first touch the same model-level
+        // panels. Cancelling one session must not poison the other or retries.
+        var options = Options();
+        if (packed) options = options with { CpuKernels = new() { AllowFp32Accumulation = true } };
+        var loader = Loader(id, options);
         using var model = loader.Load(Path.Combine(root, id));
         var runtime = model.CreateInferenceRuntime(new() { WorkerCount = 2, MaxQueuedTasks = 2, MaxSessions = 8, MaxTerminalRecords = 8 });
         using var aGate = new Observer(); using var bGate = new Observer();

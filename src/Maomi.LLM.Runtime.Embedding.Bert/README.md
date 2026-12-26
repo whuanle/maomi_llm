@@ -15,3 +15,33 @@ Models require exact compiled config/tokenizer/vocabulary identities and checked
 `BertEmbeddingOptions.Role` selects explicit family input semantics (Raw/Query/Passage); Raw preserves the caller's text. Families define instruction strings and pooling. All results are caller-owned immutable `EmbeddingResult` snapshots. Native F16 weights decode to F32 for computation, including layer norm and bias; this is not native FP16 GEMM.
 
 The Core registry accepts one adapter per source `model_type`. To host several BERT families concurrently, create one ModelLoader per family using the same MemoryBudget and CPU options, then share one InferenceRuntime across their loaded models. No model-specific branch has been added to Core. See the small embedding validation report for qualified profiles and measured limitations.
+
+## Compact batches and optional FP32 panels
+
+Register `BgeEmbeddingRuntime.PackedAdapter` and set `CpuKernels.AllowFp32Accumulation` to use the AVX2/FMA path. The explicit `BgeEmbeddingRuntime.LoadPacked(path, options)` facade sets both for a single reusable session. The same choices exist on `E5EmbeddingRuntime` and `GteEmbeddingRuntime`. Existing `Load` and `Adapter` use the original numerical path. Compare near ties against the target index before switching policies.
+
+```csharp
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Inference;
+using Maomi.LLM.Runtime.Models.Embedding.Bert;
+using Maomi.LLM.Runtime.Models.Embedding.Bge;
+
+var loader = new ModelLoader(new()
+{
+    MaxControlledBytes = 512L << 20,
+    MaxCpuConcurrency = 4,
+    CpuKernels = new() { AllowFp32Accumulation = true }
+}, adapters: new(BgeEmbeddingRuntime.PackedAdapter));
+using var cpu = loader.CpuScheduler;
+using var model = loader.Load("models/bge-small-zh-v1.5/model.safetensors");
+await using var runtime = model.CreateInferenceRuntime(new() { WorkerCount = 1 });
+await using var queries = runtime.CreateBgeBatchSession(model, new() { Role = EmbeddingTextRole.Query });
+var task = queries.Submit(new BertBatch(["如何修改收货地址？", "退货期限是几天？"]));
+var reply = await task.Completion;
+if (reply.Status == InferenceTaskStatus.Completed)
+    Console.WriteLine(reply.Output![0].TokenCount);
+```
+
+`CreateBgeBatchSession`, `CreateE5BatchSession` and `CreateGteBatchSession` accept 2–8 texts of one role with either adapter. Prefixes and special tokens count toward 512 tokens per sentence. Full sentences share one 512-token arena. A new forward starts before the next sentence would overflow it. Each position range and attention mask restarts independently, and failure or cancellation publishes no partial output.
+
+Per loaded model the packed adapter reserves an extra 48.25 MiB for Chinese BGE or 81.25 MiB for English BGE, E5 and GTE. The first eligible request builds each projection panel once and other sessions share it. Model disposal releases references after the last lease. The original adapter avoids this allowance. A host disabling FMA or FP32 accumulation still reserves the allowance when registering the packed adapter.
