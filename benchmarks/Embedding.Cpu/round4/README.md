@@ -19,7 +19,7 @@ KaLM 三轮建库时间均缩短，候选范围 11.146–12.697 秒，中位数�
 
 ## 固定工作量
 
-沿用 [R3 脚本](../round3/suite.py) 的 [C# 入口](../Program.cs) 和 [输入准备与重放](../run.py)。每个版本、模型、轮次和任务单独启动进程，使用四个独立会话、四个 CPU 计算名额、八路逻辑在途请求。每次加载后先运行两次预热。计时包括正式输入的分词、推理、归一化、结果构造以及首次走到的新代码路径，加载和预热另记。禁止向量缓存。短问共 100 条、1,270 个有效词元。建库共 32 段、7,654 个有效词元。种子按 1226 加轮号改变顺序，版本间输入顺序一致。P95 取逐条完成时间减提交时间后升序第 95 项，包含排队。
+沿用 R3 快照中的 `benchmarks/Embedding.Cpu/round3/suite.py` 的 [C# 入口](../Program.cs) 和 [输入准备与重放](../run.py)。每个版本、模型、轮次和任务单独启动进程，使用四个独立会话、四个 CPU 计算名额、八路逻辑在途请求。每次加载后先运行两次预热。计时包括正式输入的分词、推理、归一化、结果构造以及首次走到的新代码路径，加载和预热另记。禁止向量缓存。短问共 100 条、1,270 个有效词元。建库共 32 段、7,654 个有效词元。种子按 1226 加轮号改变顺序，版本间输入顺序一致。P95 取逐条完成时间减提交时间后升序第 95 项，包含排队。
 
 | 每段有效词元 | 段数 | 有效词元总数 |
 | --- | ---: | ---: |
@@ -77,7 +77,7 @@ reuse 另通过 packed 模式的 10 项真实文档回归与 6 项 1024 词元�
 
 ## 复现
 
-以包含 [第三轮源码与数据](../round3/README.md) 的完整快照为起点。工作区的 R3 源码包含未提交内容，只有本目录的提交无法独立构建。运行前准备 .NET 11、Python 3.11+、psutil、numpy 和 tokenizers。默认 EMBED_LAB 为 G:/embed-lab，含 models、query-en.json、doc-en.json、warm-en.json 及 documents 参考输入。EMBED_R3 默认为 G:/embed-r3，需保留 R3 large 组的 old/new 逐条 CSV 与二进制向量。回归所用的 GGUF 参考根目录为 G:/models/maomi-bench。下面在仓库根目录启动，结果仅写入 artifacts/r4。复测可替换独立的标签名，避免已有结果被覆盖。
+以包含 第三轮源码与数据（见 R3 快照的 `benchmarks/Embedding.Cpu/round3/README.md`） 的完整快照为起点。工作区的 R3 源码包含未提交内容，只有本目录的提交无法独立构建。运行前准备 .NET 11、Python 3.11+、psutil、numpy 和 tokenizers。默认 EMBED_LAB 为 G:/embed-lab，含 models、query-en.json、doc-en.json、warm-en.json 及 documents 参考输入。EMBED_R3 默认为 G:/embed-r3，需保留 R3 large 组的 old/new 逐条 CSV 与二进制向量。回归所用的 GGUF 参考根目录为 G:/models/maomi-bench。下面在仓库根目录启动，结果仅写入 artifacts/r4。复测可替换独立的标签名，避免已有结果被覆盖。
 
 投影探针使用独立的测试进程访问包内接口。公开入口回放仅使用 Embedding.Cpu.dll。候选构建在 artifacts/r4/tree-* 的副本中应用补丁，部署到相应测试目录时只替换 JevEmbed 程序集，公共依赖和可执行程序都复用基线字节。
 
