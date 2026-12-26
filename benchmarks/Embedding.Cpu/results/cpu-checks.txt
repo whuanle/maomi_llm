@@ -1,0 +1,3 @@
+PASS 6 AVX2 MiniLM Q8 projections and scalar fallback.
+PASS 36 FFN activation cases including tails, cancellation, NaN and overflow.
+PASS 165 projection cases and 65536 half encodings.

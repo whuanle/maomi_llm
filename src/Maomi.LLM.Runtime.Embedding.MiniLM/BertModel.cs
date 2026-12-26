@@ -10,9 +10,13 @@ internal readonly ref struct BertModel
 {
     private readonly InferenceContext context;
     private readonly CpuKernelDispatch kernels;
+    private readonly BertPackedWeights? packed;
     private readonly MiniLmParallelProjection? parallel;
-    internal BertModel(InferenceContext context, CpuKernelDispatch kernels, MiniLmParallelProjection? parallel = null)
-    { this.context = context; this.kernels = kernels; this.parallel = parallel; }
+    internal BertModel(InferenceContext context, CpuKernelDispatch kernels, BertPackedWeights? packed, MiniLmParallelProjection? parallel = null)
+    {
+        this.context = context; this.kernels = kernels; this.parallel = parallel;
+        this.packed = packed is not null && kernels.UsesFp32Fma ? packed : null;
+    }
     internal void Forward(Span<byte> arena, ReadOnlySpan<int> ids, IEmbeddingTrace? trace, ExecutionPlan plan, CancellationToken ct,
         ReadOnlySpan<int> lengths = default, ReadOnlySpan<bool> truncated = default, Span<EmbeddingResult> results = default)
     {
@@ -50,19 +54,25 @@ internal readonly ref struct BertModel
                 int length = lengths.IsEmpty ? n : lengths[i];
                 var segment = new Range(start * 384, (start + length) * 384);
                 Heads(q[segment], qh[segment], length, false, ct);
-                Heads(k[segment], kh[segment], length, false, ct);
-                Heads(v[segment], vh[segment], length, false, ct);
-                BertAttention.Run(kernels, parallel?.Attention, qh[segment], kh[segment], vh[segment], ah[segment],
-                    scores[..length], 12, length, length, 32, ct);
+                if (packed is not null)
+                    BertPackedAttention.Run(parallel?.PackedAttention, qh[segment], k[segment], v[segment],
+                        kh[segment], vh[segment], ah[segment], 12, length, length, 32, ct);
+                else
+                {
+                    Heads(k[segment], kh[segment], length, false, ct);
+                    Heads(v[segment], vh[segment], length, false, ct);
+                    BertAttention.Run(kernels, parallel?.Attention, qh[segment], kh[segment], vh[segment], ah[segment],
+                        scores[..length], 12, length, length, 32, ct);
+                }
                 Heads(ah[segment], merged[segment], length, true, ct);
                 start += length;
             }
             Affine(tile, b + 3, b + 2, merged, projection, tmp, n, 384, 384, ct);
-            TensorOps.AddResidual(hidden, tmp, residual, ct);
+            BertWorkspace.Residual(hidden, tmp, residual, ct, packed is not null);
             Norm(b + 1, b, residual, hidden, n, ct);
             Affine(tile, b + 11, b + 10, hidden, ff, default, n, 384, 1536, ct, activate: true);
             Affine(tile, b + 15, b + 14, ff, projection, tmp, n, 1536, 384, ct);
-            TensorOps.AddResidual(hidden, tmp, residual, ct);
+            BertWorkspace.Residual(hidden, tmp, residual, ct, packed is not null);
             Norm(b + 13, b + 12, residual, hidden, n, ct);
             trace?.Hidden(layer, hidden);
         }
@@ -119,9 +129,16 @@ internal readonly ref struct BertModel
     private void Affine(Span<float> tile, int weight, int bias, ReadOnlySpan<float> input, Span<float> scratch, Span<float> output, int rows, int inputWidth, int outputWidth, CancellationToken ct, bool activate = false)
     {
         var profile = ((BertProfile)context.Profile);
-        TensorState state = new() { Model = this, Input = input, Output = scratch, Tile = tile, Rows = rows, InputWidth = inputWidth, OutputWidth = outputWidth, Ct = ct, Encoding = profile.SlotEncoding(weight), RowBytes = profile.RowBytes(weight) };
+        TensorState state = new() { Model = this, Input = input, Output = scratch, Tile = tile, Kind = weight, Rows = rows, InputWidth = inputWidth, OutputWidth = outputWidth, Ct = ct, Encoding = profile.SlotEncoding(weight), RowBytes = profile.RowBytes(weight) };
         context.WithTensorBytes(weight, 0, checked(state.RowBytes * outputWidth), static (bytes, s) =>
         {
+            if (s.Model.packed is { } panels)
+            {
+                var weights = panels.Get(s.Kind, bytes, s.Encoding, s.InputWidth, s.OutputWidth, s.Model.Kernels, s.Ct);
+                if (s.Model.parallel?.Packed.TryProject(weights, s.Input, s.Output, s.Rows, s.InputWidth, s.Ct) != true)
+                    PackedProjection.Project(weights, s.Input, s.Output, s.Rows, s.InputWidth, s.OutputWidth, s.Ct);
+                return;
+            }
             if (s.Model.parallel?.TryProject(s.Encoding, bytes, s.Input, s.Output, s.Rows, s.RowBytes, s.Ct) == true) return;
             if (s.Encoding == WeightEncoding.Q8_0 && MiniLmQ8.TryProject(s.Model.Kernels, bytes,
                 s.Input, s.Output, s.Tile, s.Rows, s.InputWidth, s.OutputWidth, s.Ct)) return;
@@ -132,8 +149,8 @@ internal readonly ref struct BertModel
         context.WithTensorBytes(bias, 0, checked(outputWidth * 4), static (bytes, s) =>
         {
             var bias = MemoryMarshal.Cast<byte, float>(bytes);
-            if (s.Activate && s.Model.parallel?.Activation.TryRun(s.Output, bias, s.Rows, s.Ct) == true) return;
-            if (s.Activate) BertWorkspace.Activate(s.Model.Kernels, s.Output, bias, s.Tile, s.Rows, s.Ct);
+            if (s.Activate && s.Model.parallel?.Activation.TryRun(s.Output, bias, s.Rows, s.Ct, s.Model.packed is not null) == true) return;
+            if (s.Activate) BertWorkspace.Activate(s.Model.Kernels, s.Output, bias, s.Tile, s.Rows, s.Ct, s.Model.packed is not null);
             else BertWorkspace.AddBias(s.Model.Kernels, s.Input, bias, s.Output, s.Rows, s.Ct);
         }, state);
     }
@@ -147,7 +164,7 @@ internal readonly ref struct BertModel
             s.Model.WithBeta(s);
         }, state);
     }
-    private void WithBeta(TensorState s) => context.WithTensorBytes(s.Kind, 0, 384 * 4, static (bytes, state) => TransformerKernels.LayerNorm(state.Input, state.Gamma, MemoryMarshal.Cast<byte, float>(bytes), state.Output, state.Rows, 384, 1e-12f, state.Ct), s);
+    private void WithBeta(TensorState s) => context.WithTensorBytes(s.Kind, 0, 384 * 4, static (bytes, state) => BertWorkspace.LayerNorm(state.Model.packed is not null, state.Input, state.Gamma, MemoryMarshal.Cast<byte, float>(bytes), state.Output, state.Rows, 384, 1e-12f, state.Ct), s);
     private static void Heads(ReadOnlySpan<float> input, Span<float> output, int n, bool merge, CancellationToken ct)
     {
         for (int h = 0; h < 12; h++) for (int row = 0; row < n; row++)

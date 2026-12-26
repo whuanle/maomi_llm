@@ -1,0 +1,1 @@
+PASS compared=26936 maxAbsGelu=4.768372E-007 maxAbsExp=5.960464E-008

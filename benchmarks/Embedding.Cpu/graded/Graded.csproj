@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Embedding.Cpu</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <DefineConstants Condition="'$(BuildFlavor)'=='fast'">$(DefineConstants);CANDIDATE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Program.cs" Link="Program.cs" />
+    <Reference Include="$(Lab)/$(BuildFlavor)/Maomi.LLM.Runtime*.dll" />
+  </ItemGroup>
+</Project>

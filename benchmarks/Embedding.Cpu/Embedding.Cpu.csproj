@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Tree Condition="'$(Tree)'==''">../..</Tree>
+    <DefineConstants Condition="'$(Candidate)'=='true'">$(DefineConstants);CANDIDATE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <ProjectReference Include="$(Tree)/src/Maomi.LLM.Runtime.Embedding.Bert/Maomi.LLM.Runtime.Embedding.Bert.csproj" />
+    <ProjectReference Include="$(Tree)/src/Maomi.LLM.Runtime.Embedding.MiniLM/Maomi.LLM.Runtime.Embedding.MiniLM.csproj" />
+    <ProjectReference Include="$(Tree)/src/Maomi.LLM.Runtime.Embedding.JevEmbed/Maomi.LLM.Runtime.Embedding.JevEmbed.csproj" />
+    <ProjectReference Include="$(Tree)/src/Maomi.LLM.Runtime.Embedding.Encoders/Maomi.LLM.Runtime.Embedding.Encoders.csproj" />
+  </ItemGroup>
+</Project>

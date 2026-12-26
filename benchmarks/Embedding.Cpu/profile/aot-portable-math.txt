@@ -1,0 +1,1 @@
+Skipped AVX2/FMA fixtures on unsupported machine.

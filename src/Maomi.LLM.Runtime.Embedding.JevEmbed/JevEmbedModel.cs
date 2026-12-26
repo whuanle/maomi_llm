@@ -32,10 +32,29 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
         {
             ct.ThrowIfCancellationRequested(); int b = 2 + layer*s.LayerSlots;
             Norm(b,hidden,norm,n,h,ct);
-            Linear(b+2,norm,q,n,h,s.QueryWidth,ct); Linear(b+3,norm,k,n,h,s.KvWidth,ct); Linear(b+4,norm,v,n,h,s.KvWidth,ct);
+            // Qwen3 only pools the final token. In its last layer the query
+            // position is n-1; the attention keys must still cover [0,n).
+            bool last = s.Causal && layer == s.Layers - 1 && trace is null;
+            int queryRows = last ? 1 : n;
+            if (last)
+            {
+                q = q[..s.QueryWidth];
+                qh = qh[..s.QueryWidth];
+                attention = attention[..s.QueryWidth];
+                merged = merged[..s.QueryWidth];
+            }
+            Linear(b+2,norm[^(queryRows * h)..],q,queryRows,h,s.QueryWidth,ct);
+            Linear(b+3,norm,k,n,h,s.KvWidth,ct);
+            Linear(b+4,norm,v,n,h,s.KvWidth,ct);
             if (!s.IsQwen3) { Bias(b+9,q,n,s.QueryWidth,ct); Bias(b+10,k,n,s.KvWidth,ct); Bias(b+11,v,n,s.KvWidth,ct); }
             // Qwen3 norms are per 128-wide head, shared across all heads and positions.
-            if (s.IsQwen3) { Norm(b+9,q,qh,n*s.QueryHeads,s.HeadWidth,ct); Norm(b+10,k,kh,n*s.KvHeads,s.HeadWidth,ct); JevEmbedMath.Heads(qh,q,n,s.QueryHeads,s.HeadWidth,false,ct); JevEmbedMath.Heads(kh,k,n,s.KvHeads,s.HeadWidth,false,ct); }
+            if (s.IsQwen3)
+            {
+                Norm(b+9,q,qh,queryRows*s.QueryHeads,s.HeadWidth,ct);
+                Norm(b+10,k,kh,n*s.KvHeads,s.HeadWidth,ct);
+                JevEmbedMath.Heads(qh,q,queryRows,s.QueryHeads,s.HeadWidth,false,ct);
+                JevEmbedMath.Heads(kh,k,n,s.KvHeads,s.HeadWidth,false,ct);
+            }
             else { JevEmbedMath.Heads(q,qh,n,s.QueryHeads,s.HeadWidth,false,ct); JevEmbedMath.Heads(k,kh,n,s.KvHeads,s.HeadWidth,false,ct); }
             JevEmbedMath.Heads(v,vh,n,s.KvHeads,s.HeadWidth,false,ct);
             // Per-head normalization writes qh/kh first on Qwen3, so its transpose
@@ -44,7 +63,8 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
             var keys = s.IsQwen3 ? k : kh;
             if (constants.Cos is { } cos && constants.Sin is { } sin)
             {
-                JevEmbedMath.Rope(queries, cos, sin, n, s.QueryHeads, s.HeadWidth, ct);
+                int offset = (n - queryRows) * s.HeadWidth;
+                JevEmbedMath.Rope(queries, cos.AsSpan(offset), sin.AsSpan(offset), queryRows, s.QueryHeads, s.HeadWidth, ct);
                 JevEmbedMath.Rope(keys, cos, sin, n, s.KvHeads, s.HeadWidth, ct);
             }
             else Rotate(queries,keys,n,ct);
@@ -56,17 +76,16 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
                 DenseHeadAttention.RequireFinite(vh, ct);
                 JevHeadAttention.Pack(keys, n, ct, s.HeadWidth);
             }
-            if (!packed || !_attention.TryAttention(queries, keys, vh, attention, n, n, ct))
+            if (!packed || !_attention.TryAttention(queries, keys, vh, attention, queryRows, n, ct))
                 JevHeadWork.Attention(model.Kernels, Shape(s), queries, keys, vh, attention, scores,
-                    n, n, 0, s.QueryHeads, packed, ct);
-            JevEmbedMath.Heads(attention,merged,n,s.QueryHeads,s.HeadWidth,true,ct);
+                    queryRows, n, 0, s.QueryHeads, packed, ct);
+            JevEmbedMath.Heads(attention,merged,queryRows,s.QueryHeads,s.HeadWidth,true,ct);
             // Only the last position feeds Qwen3 pooling. All K/V and the
             // complete hidden state for diagnostic requests are still computed.
-            if (s.Causal && layer == s.Layers - 1 && trace is null)
+            if (last)
             {
                 n = 1;
                 hidden = hidden[^h..];
-                merged = merged[^s.QueryWidth..];
                 norm = norm[..h];
                 projection = projection[..h];
                 gate = gate[..s.Intermediate];
@@ -97,7 +116,10 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
     private void WithSin(TensorState state) => lease.WithTensorBytes(Spec.SinSlot,0,checked(state.Rows*state.Width*4),static (bytes,s) =>
     {
         var spec=s.Model!.Spec; var sin=MemoryMarshal.Cast<byte,float>(bytes);
-        JevEmbedMath.Rope(s.Output,s.Cos,sin,s.Rows,spec.QueryHeads,s.Width,s.Ct); JevEmbedMath.Rope(s.Other,s.Cos,sin,s.Rows,spec.KvHeads,s.Width,s.Ct);
+        int queryRows = s.Output.Length / spec.QueryWidth;
+        int offset = (s.Rows - queryRows) * s.Width;
+        JevEmbedMath.Rope(s.Output,s.Cos[offset..],sin[offset..],queryRows,spec.QueryHeads,s.Width,s.Ct);
+        JevEmbedMath.Rope(s.Other,s.Cos,sin,s.Rows,spec.KvHeads,s.Width,s.Ct);
     },state);
     internal ref struct TensorState
     {

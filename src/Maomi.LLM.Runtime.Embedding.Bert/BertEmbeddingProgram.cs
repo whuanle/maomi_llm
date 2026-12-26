@@ -31,6 +31,20 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
         _prefix = prefix; _observer = observer; _kernels = model.Kernels; _modelId = model.InstanceId;
         Definition = profile.Definition; WorkspaceBytes = profile.Plan.PeakWorkspaceBytes;
     }
+    internal ModelInstanceId ModelId => _modelId;
+    internal CpuKernelDispatch Kernels => _kernels;
+    internal bool RejectTruncation => _options.RejectTruncation;
+    internal string Render(string input, CancellationToken ct)
+    {
+        // Check the original bound before allocating any role instruction.
+        if (_prefix.Length == 0) return input;
+        BertWordPieceTokenizer.ValidateInput(input, ct);
+        return string.Concat(_prefix, input);
+    }
+    internal BertParallelProjection? Parallel(int count) =>
+        _threads > 1 && count >= 8 && _scheduler.ActiveCompute < _scheduler.MaxConcurrency
+            ? new BertParallelProjection(_scheduler, _kernels, _threads, Definition) : null;
+
     public override int WorkspaceBytes { get; }
     public override long OperationStateBytes => 16 * 1024 * 1024;
     public override long GetInputBytes(string input)
@@ -44,11 +58,7 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
             cancellationToken.ThrowIfCancellationRequested();
             if (context.ModelInstanceId != program._modelId || context.HasCache || context.Profile is not BertEmbeddingProfile)
                 throw new EngineException(EngineError.UnsupportedProfile, "Program requires its model instance and no KV cache.", "inference");
-            // Instruction rendering is admitted task state and runs inside Core CPU admission.
-            // Reject oversized original input before creating a prefixed copy, including when
-            // a host raises Core's retained-input limit above this family's UTF8 bound.
-            if (program._prefix.Length != 0) BertWordPieceTokenizer.ValidateInput(input, cancellationToken);
-            string text = program._prefix.Length == 0 ? input : string.Concat(program._prefix, input);
+            string text = program.Render(input, cancellationToken);
             EmbeddingResult? output = null;
             var state = new RunState(context, program, text, cancellationToken, ref output);
             context.WithConstants(static (BertEmbeddingConstants constants, RunState s) =>
@@ -59,10 +69,7 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
                     int count = constants.Tokenizer.Encode(run.Input, ids, run.Program._options.RejectTruncation, out bool truncated, run.Ct);
                     run.Program._observer?.Tokens(ids[..count], truncated);
                     var program = run.Program;
-                    var parallel = program._threads > 1 && count >= 8 &&
-                        program._scheduler.ActiveCompute < program._scheduler.MaxConcurrency
-                        ? new BertParallelProjection(program._scheduler, program._kernels, program._threads, program.Definition) : null;
-                    BertModel math = new(run.Context, program._kernels, parallel);
+                    BertModel math = new(run.Context, program._kernels, constants.Packed, program.Parallel(count));
                     math.Forward(bytes, ids[..count], run.Program._observer, constants.Plan, run.Ct);
                     var snapshot = new EmbeddingResult(math.Buffer(bytes, constants.Plan, 16, run.Program.Definition.HiddenSize), count, truncated);
                     run.Ct.ThrowIfCancellationRequested(); run.Output = snapshot;

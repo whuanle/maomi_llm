@@ -23,15 +23,43 @@ public static class BgeEmbeddingRuntime
     });
     private static readonly BertEmbeddingAdapter Instance = new("maomibge", Definitions.ToArray());
     public static ModelAdapter Adapter => Instance;
+
+    /// <summary>Reserves FP32 panels. Set CpuKernels.AllowFp32Accumulation to enable AVX2/FMA acceleration.</summary>
+    public static ModelAdapter PackedAdapter { get; } = new BertEmbeddingAdapter("maomibge", Definitions.ToArray()) { Packed = true };
+    internal static ModelAdapter For(LoadedModel model) =>
+        model?.Descriptor.ValidatedProfile is BertEmbeddingProfile { Packed: true } ? PackedAdapter : Adapter;
+
+    /// <summary>Opt into shared FP32 projection panels.</summary>
+    public static EmbeddingModel LoadPacked(string path, BertEmbeddingOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        var handle = ModelHandle<IEmbeddingSession>.Load(path, new()
+        {
+            MaxControlledBytes = 512L << 20,
+            CpuKernels = new() { AllowFp32Accumulation = true }
+        }, new(PackedAdapter), model => model.CreateBgeEmbeddingSession(options), cancellationToken);
+        return new(handle.Session, handle);
+    }
+
+    /// <summary>Compact 2..8 independent texts in order, without padding or cross-sentence attention.</summary>
+    public static InferenceSession<BertBatch, IReadOnlyList<EmbeddingResult>> CreateBgeBatchSession(
+        this InferenceRuntime runtime, LoadedModel model, BertEmbeddingOptions? options = null,
+        InferenceSessionOptions? sessionOptions = null)
+    {
+        ArgumentNullException.ThrowIfNull(runtime);
+        if (sessionOptions?.KvCacheLayout is not null)
+            throw new ArgumentException("This embedding family has no cross-request KV.", nameof(sessionOptions));
+        return runtime.CreateSession(model, For(model), new BertBatchProgram(new BgeEmbeddingProgram(model, options)), sessionOptions);
+    }
+
     public static InferenceSession<string, EmbeddingResult> CreateBgeEmbeddingSession(this InferenceRuntime runtime, LoadedModel model,
         BertEmbeddingOptions? options = null, InferenceSessionOptions? sessionOptions = null)
     {
         ArgumentNullException.ThrowIfNull(runtime);
         if (sessionOptions?.KvCacheLayout is not null) throw new ArgumentException("This embedding family has no cross-request KV.", nameof(sessionOptions));
-        return runtime.CreateSession(model, Adapter, new BgeEmbeddingProgram(model, options), sessionOptions);
+        return runtime.CreateSession(model, For(model), new BgeEmbeddingProgram(model, options), sessionOptions);
     }
     public static BertEmbeddingSession CreateBgeEmbeddingSession(this LoadedModel model, BertEmbeddingOptions? options = null)
-        => BertEmbeddingSession.Create(model, Adapter, new BgeEmbeddingProgram(model, options));
+        => BertEmbeddingSession.Create(model, For(model), new BgeEmbeddingProgram(model, options));
 }
 
 public sealed class BgeEmbeddingProgram : BertEmbeddingProgram

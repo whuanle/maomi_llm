@@ -2,10 +2,20 @@
 
 This is the canonical NuGet package for Granite, MPNet, Multilingual E5, Multilingual MiniLM and Nomic. Existing family namespaces and public type names remain unchanged inside this assembly.
 
-Granite expands four mapped BF16 rows at a time. Once both input projections finish, the gated feed-forward layer borrows the same buffer for GELU. See the native CPU measurements（本地资料）.
+The default AVX2 path borrows spare CPU permits from the model scheduler for large projections and attention. Set `EngineOptions.MaxCpuConcurrency` to size the shared budget. Up to four permits can cooperate on one request. Granite expands four mapped BF16 rows at a time. Its last layer evaluates only the CLS query when no hidden-state observer is present. MPNet uses a table of signed distance biases. Both Unigram tokenizers use direct root and metaspace lookups.
+
+To trade cold-start time and memory for warm throughput, load the same adapter through `ModelLoader` with `CpuKernels = new() { AllowFp32Accumulation = true }`. AVX2 with FMA enables FP32 projection panels, vectorized GELU, residual addition and layer normalization. Global attention without relative bias uses packed keys and values from 32 tokens. Local attention, MPNet and the final Granite CLS query retain their specialized handling. The result can differ in the last digits. Unsupported CPUs and disabled FMA use the original accumulation policy. No text or vector is cached.
+
+| Model | Additional FP32 panel payload per loaded model |
+| --- | ---: |
+| Multilingual MiniLM, Multilingual E5 | 81 MiB each |
+| Granite | 108 MiB |
+| MPNet, Nomic | 216 MiB each |
+
+The panels fit within the existing 384 MiB constant allowance of these frozen profiles. They are created lazily under a live tensor lease, shared by all sessions on the same model, and released with the constants. MPNet and Nomic leave their down projections mapped. Nomic also leaves the separate gate mapped.
 
 Shared series-side native encoder math and bounded tokenization for explicitly registered checkpoints. Core owns CPU admission, task IDs, cancellation, sessions, model leases and scratch cleanup. This package is not a general computation graph executor.
 
-Supports the frozen profiles exported for MultilingualMiniLM, MpNet, MultilingualE5, Nomic and Granite. No ONNX/Python/remote model code runs in production. BF16 matrix tiles use declared Core scratch before F32 GEMM; learned weights remain mapped.
+Supports the frozen profiles exported for MultilingualMiniLM, MpNet, MultilingualE5, Nomic and Granite. No ONNX/Python/remote model code runs in production. Learned weights remain mapped. Serial BF16 tiles use the declared workspace and a parallel worker uses a private tile of at most 24 KiB.
 
 Tokenizer constants and construction are conservatively admitted (384 MiB); each operation declares 32 MiB of bounded temporary state in addition to its numerical workspace. Hosts must size `EngineOptions.MaxControlledBytes` accordingly. These upper bounds are controlled-resource accounting, not measured resident-memory claims.

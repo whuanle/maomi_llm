@@ -36,6 +36,7 @@
     <ProjectReference Include="../Maomi.LLM.Runtime.Translation.QingYi/Maomi.LLM.Runtime.Translation.QingYi.csproj" />
     <ProjectReference Include="../Maomi.LLM.Runtime.Vision.Yolo.Media/Maomi.LLM.Runtime.Vision.Yolo.Media.csproj" />
     <InternalsVisibleTo Include="Maomi.LLM.Web.Video.Tests" />
+    <InternalsVisibleTo Include="Maomi.LLM.Embedding.Web.Tests" />
   </ItemGroup>
   <!-- Project references do not import the NuGet buildTransitive assets.
        Use the same allowlist and directory layout as the packaged consumer. -->

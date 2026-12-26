@@ -1,0 +1,110 @@
+{
+  "Suite": "long",
+  "RequestedMode": "fma",
+  "Runtime": ".NET 11.0.0",
+  "Os": "Microsoft Windows 10.0.26300",
+  "Architecture": "X64",
+  "CoreHash": "dll:9ccc9bfee2b89aee80722d7971b1b4d32f17380de49af4218b563de70a671ff9",
+  "PackageHash": "dll:f714bbeb5cedc1cdfee7dbf000fc1a4fd2b5207b8e45cd71f778dc602db7470a",
+  "ConcurrentEnvironment": "Shared workstation; no isolated performance or latency claim. This is correctness validation, not timing.",
+  "Passed": 4,
+  "Failed": 0,
+  "Results": [
+    {
+      "Name": "jevembed-kalm-mini/quality/boundary1024",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-kalm-mini/final-budget-session-zero",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/quality/boundary1024",
+      "Passed": true,
+      "Error": null
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/final-budget-session-zero",
+      "Passed": true,
+      "Error": null
+    }
+  ],
+  "Models": [
+    {
+      "Profile": "maomi.jevembed-kalm-mini.f32.v1",
+      "ModelHash": "1b6e35a33b87f39e3748312456bf3674f01b0c19a6afa5221074d985fab729b9",
+      "ReferenceHash": "7eaa1a6f8a12cf7bd4fd49894c7f580b56f4b19918e3ec258a745c9f3f1b9f30",
+      "ActualGemm": "Avx2; FMA=True",
+      "Arithmetic": "Core GEMM/FMA disabled; Core scalar double-reduction attention; package RMS of F32 squares/double sum/F32 mean\u002Brsqrt, mapped F32 RoPE, F32 SiLU, double pool sum, twice L2",
+      "SchedulerConcurrency": 1
+    },
+    {
+      "Profile": "maomi.jevembed-qwen3-0.6b.f32.v1",
+      "ModelHash": "1948bb187efb3b4dd0b973966e90ff28220b311b7e9c1e1fcc11c2589f850308",
+      "ReferenceHash": "bb171aa718ab8bba8aa6937b2290d6b29041824c55a63aa487c3672d27951bbe",
+      "ActualGemm": "Avx2; FMA=True",
+      "Arithmetic": "Core GEMM/FMA disabled; Core scalar double-reduction attention; package RMS of F32 squares/double sum/F32 mean\u002Brsqrt, mapped F32 RoPE, F32 SiLU, double pool sum, twice L2",
+      "SchedulerConcurrency": 1
+    }
+  ],
+  "Metrics": [
+    {
+      "Name": "jevembed-kalm-mini/boundary1024/final_hidden",
+      "MaxAbs": 3.0994415283203125E-05,
+      "Rms": 6.327527232383103E-07,
+      "Cosine": 0.9999999999987459,
+      "Norm": 404.2199746292547
+    },
+    {
+      "Name": "jevembed-kalm-mini/boundary1024/official_sdpa_hidden",
+      "MaxAbs": 2.300739288330078E-05,
+      "Rms": 6.492442770424043E-07,
+      "Cosine": 0.9999999999986596,
+      "Norm": 404.2199746292547
+    },
+    {
+      "Name": "jevembed-kalm-mini/boundary1024/vector_f32",
+      "MaxAbs": 2.2351741790771484E-08,
+      "Rms": 6.025486081982979E-09,
+      "Cosine": 0.9999999999999865,
+      "Norm": 1.0000000235861681
+    },
+    {
+      "Name": "jevembed-kalm-mini/boundary1024/official_sdpa_vector_f32",
+      "MaxAbs": 7.450580596923828E-08,
+      "Rms": 1.4485172553133934E-08,
+      "Cosine": 0.999999999999909,
+      "Norm": 1.0000000235861681
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/boundary1024/final_hidden",
+      "MaxAbs": 0.00069427490234375,
+      "Rms": 4.400796849782158E-05,
+      "Cosine": 0.9999999999169246,
+      "Norm": 3501.1952940641722
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/boundary1024/official_sdpa_hidden",
+      "MaxAbs": 0.00028133392333984375,
+      "Rms": 2.5150628964918178E-05,
+      "Cosine": 0.9999999999727556,
+      "Norm": 3501.1952940641722
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/boundary1024/vector_f32",
+      "MaxAbs": 1.2740492820739746E-06,
+      "Rms": 3.304545134085196E-07,
+      "Cosine": 0.9999999999440923,
+      "Norm": 1.0000000068495045
+    },
+    {
+      "Name": "jevembed-qwen3-0.6b/boundary1024/official_sdpa_vector_f32",
+      "MaxAbs": 5.587935447692871E-07,
+      "Rms": 1.810101999927784E-07,
+      "Cosine": 0.9999999999832259,
+      "Norm": 1.0000000068495045
+    }
+  ]
+}

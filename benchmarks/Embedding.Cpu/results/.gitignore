@@ -1,0 +1,5 @@
+# Captured in requests.zip. Keep individual files locally for analysis.
+/*-r[0-9]*.csv
+/*-r[0-9]*.time
+/*-r[0-9]*.json
+!/requests.zip

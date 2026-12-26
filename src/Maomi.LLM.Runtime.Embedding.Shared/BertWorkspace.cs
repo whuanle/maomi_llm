@@ -34,7 +34,7 @@ internal static class BertWorkspace
     // After the projection releases the decode panel, borrow it for bias
     // addition and put the activated values back into the same FFN rows.
     internal static void Activate(CpuKernelDispatch cpu, Span<float> ff, ReadOnlySpan<float> bias,
-        Span<float> panel, int rows, CancellationToken ct)
+        Span<float> panel, int rows, CancellationToken ct, bool fastGelu = false)
     {
         int width = bias.Length;
         if (width == 0 || rows < 1 || ff.Length != (long)rows * width ||
@@ -47,7 +47,8 @@ internal static class BertWorkspace
             var values = ff.Slice(r * width, count * width);
             var tmp = panel[..values.Length];
             AddBias(cpu, values, bias, tmp, count, ct);
-            TransformerKernels.GeluErf(tmp, values, ct);
+            if (fastGelu) BertFloatMath.Gelu(tmp, values, ct);
+            else TransformerKernels.GeluErf(tmp, values, ct);
         }
     }
 
@@ -79,6 +80,66 @@ internal static class BertWorkspace
             }
         }
         ct.ThrowIfCancellationRequested();
+    }
+
+    internal static void Residual(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> output,
+        CancellationToken ct, bool fast)
+    {
+        if (fast)
+        {
+            for (int i = 0; i < output.Length; i += 8)
+            {
+                if ((i & 1023) == 0) ct.ThrowIfCancellationRequested();
+                var sum = Vector256.Create(left.Slice(i, 8)) + Vector256.Create(right.Slice(i, 8));
+                if (!Vector256.LessThanOrEqualAll(Vector256.Abs(sum), Vector256.Create(float.MaxValue)))
+                {
+                    TensorOps.AddResidual(left, right, output, ct);
+                    return;
+                }
+                sum.CopyTo(output[i..]);
+            }
+        }
+        else TensorOps.AddResidual(left, right, output, ct);
+    }
+
+    // Preserve double reductions even in fast mode. Every approved hidden
+    // size is a multiple of 32 and gamma/beta are read-only for the call.
+    internal static void LayerNorm(bool fast, ReadOnlySpan<float> input, ReadOnlySpan<float> gamma,
+        ReadOnlySpan<float> beta, Span<float> output, int rows, int width, float epsilon, CancellationToken ct)
+    {
+        if (!fast)
+        {
+            TransformerKernels.LayerNorm(input, gamma, beta, output, rows, width, epsilon, ct);
+            return;
+        }
+        for (int r = 0; r < rows; r++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var row = input.Slice(r * width, width);
+            Vector256<double> sum = default, variance = default;
+            for (int d = 0; d < width; d += 4)
+                sum += Avx.ConvertToVector256Double(Vector128.Create(row.Slice(d, 4)));
+            var mean = Vector256.Create(Vector256.Sum(sum) / width);
+            for (int d = 0; d < width; d += 4)
+            {
+                var delta = Avx.ConvertToVector256Double(Vector128.Create(row.Slice(d, 4))) - mean;
+                variance = Fma.MultiplyAdd(delta, delta, variance);
+            }
+            var inverse = Vector256.Create(1 / Math.Sqrt(Vector256.Sum(variance) / width + epsilon));
+            for (int d = 0; d < width; d += 4)
+            {
+                var delta = Avx.ConvertToVector256Double(Vector128.Create(row.Slice(d, 4))) - mean;
+                var g = Avx.ConvertToVector256Double(Vector128.Create(gamma.Slice(d, 4)));
+                var b = Avx.ConvertToVector256Double(Vector128.Create(beta.Slice(d, 4)));
+                var result = Avx.ConvertToVector128Single(Fma.MultiplyAdd(delta * inverse, g, b));
+                if (!Vector128.LessThanOrEqualAll(Vector128.Abs(result), Vector128.Create(float.MaxValue)))
+                {
+                    TransformerKernels.LayerNorm(input, gamma, beta, output, rows, width, epsilon, ct);
+                    return;
+                }
+                result.CopyTo(output[(r * width + d)..]);
+            }
+        }
     }
 
     internal static void Project(CpuKernelDispatch cpu, ReadOnlySpan<byte> bytes, WeightEncoding encoding,

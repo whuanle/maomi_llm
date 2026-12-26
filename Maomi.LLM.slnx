@@ -49,6 +49,8 @@
     <Project Path="tests/Maomi.LLM.Ocr.Web.Tests/Maomi.LLM.Ocr.Web.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Ocr.PpOcrV4.Fp32.Consumer/Maomi.LLM.Ocr.PpOcrV4.Fp32.Consumer.csproj" />
     <Project Path="tests/Maomi.LLM.Ocr.PpOcrV6.Tiny.Det.Fp32.Consumer/Maomi.LLM.Ocr.PpOcrV6.Tiny.Det.Fp32.Consumer.csproj" />
+    <Project Path="tests/Maomi.LLM.Embedding.Web.Tests/Maomi.LLM.Embedding.Web.Tests.csproj" />
+    <Project Path="tests/Maomi.LLM.Embedding.Packed.Tests/Maomi.LLM.Embedding.Packed.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Embedding.Cpu.Tests/Maomi.LLM.Embedding.Cpu.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.WattFlash.Cpu.Tests/Maomi.LLM.WattFlash.Cpu.Tests.csproj" />
     <Project Path="tests/Maomi.LLM.Hunyuan.PublicConsumer/Maomi.LLM.Hunyuan.PublicConsumer.csproj" />
@@ -105,6 +107,7 @@
     <Project Path="benchmarks/Maomi.LLM.CommunityDecision.Benchmarks/Maomi.LLM.CommunityDecision.Benchmarks.csproj" />
     <Project Path="benchmarks/Maomi.LLM.Core.Benchmarks/Maomi.LLM.Core.Benchmarks.csproj" />
     <Project Path="benchmarks/Maomi.LLM.Benchmarks/Maomi.LLM.Benchmarks.csproj" />
+    <Project Path="benchmarks/Embedding.Cpu/Embedding.Cpu.csproj" />
     <Project Path="benchmarks/Maomi.LLM.Embedding.Benchmarks/Maomi.LLM.Embedding.Benchmarks.csproj" />
     <Project Path="benchmarks/Maomi.LLM.Embedding.Families.Benchmarks/Maomi.LLM.Embedding.Families.Benchmarks.csproj" />
     <Project Path="benchmarks/Maomi.LLM.Embedding.Community.Benchmarks/Maomi.LLM.Embedding.Community.Benchmarks.csproj" />

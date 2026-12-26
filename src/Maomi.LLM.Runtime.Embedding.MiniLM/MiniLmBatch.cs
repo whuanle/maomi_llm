@@ -80,7 +80,7 @@ internal sealed class MiniLmBatchProgram : InferenceProgram<MiniLmBatch, IReadOn
             Span<int> lengths = stackalloc int[MiniLmBatch.Limit];
             Span<bool> truncated = stackalloc bool[MiniLmBatch.Limit];
             int first = 0, used = 0;
-            var math = new BertModel(context, program._cpu, _parallel);
+            var math = new BertModel(context, program._cpu, constants.Packed, _parallel);
             for (int i = 0; i < input.Texts.Length; i++)
             {
                 int n = constants.Tokenizer.Encode(input.Texts[i], next, program._rejectTruncation, out truncated[i], ct);

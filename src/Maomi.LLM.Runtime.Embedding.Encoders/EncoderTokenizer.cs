@@ -13,12 +13,17 @@ internal sealed partial class EncoderTokenizer : IDisposable
     private readonly EncoderDefinition _definition;
     private readonly Dictionary<string,int> _vocab=new(StringComparer.Ordinal);
     private readonly Added[] _added;
+    private readonly SearchValues<char> _specialStarts;
     private readonly string _kind;
     private readonly int _cls, _sep, _unk;
     private readonly uint[] _units=[];
     private readonly byte[] _outputs=[];
     private readonly int[] _first=[], _next=[], _target=[], _terminal=[];
     private readonly char[] _labels=[];
+    // Unigram starts a trie walk at every possible character. The root and
+    // the SentencePiece metaspace node have thousands of outgoing edges.
+    private readonly int[] _root=[], _metaspace=[];
+    private readonly int _metaspaceNode;
     private readonly double[] _scores=[];
     private readonly double _unknownScore;
     private readonly Dictionary<long,(int Rank,int Output)> _merges=[];
@@ -57,6 +62,16 @@ internal sealed partial class EncoderTokenizer : IDisposable
                 }
                 terminal[node]=index;
             }
+            _root = DirectChildren(0);
+            _metaspaceNode = _root['▁'];
+            _metaspace = DirectChildren(_metaspaceNode);
+            int[] DirectChildren(int parent)
+            {
+                int[] children = new int[char.MaxValue + 1];
+                for (int e = first[parent]; e >= 0; e = next[e])
+                    children[labels[e]] = target[e];
+                return children; // zero is the root, never a child
+            }
             _first=first.ToArray();_next=next.ToArray();_target=target.ToArray();_terminal=terminal.ToArray();_labels=labels.ToArray();
         }
         else
@@ -83,6 +98,7 @@ internal sealed partial class EncoderTokenizer : IDisposable
             }
         }
         _added=root.GetProperty("added_tokens").EnumerateArray().Select(a=>new Added(a.GetProperty("content").GetString()!,a.GetProperty("id").GetInt32(),a.GetProperty("lstrip").GetBoolean(),a.GetProperty("rstrip").GetBoolean(),a.GetProperty("normalized").GetBoolean())).OrderByDescending(a=>a.Text.Length).ToArray();
+        _specialStarts = SearchValues.Create(_added.Select(a => a.Text[0]).Distinct().ToArray());
         ct.ThrowIfCancellationRequested();
     }
     internal int Encode(string input,Span<int> ids,bool reject,out bool truncated,CancellationToken ct)
@@ -99,7 +115,11 @@ internal sealed partial class EncoderTokenizer : IDisposable
         int segment=0,index=0;
         while(index<text.Length)
         {
-            ct.ThrowIfCancellationRequested();Added? found=null;
+            ct.ThrowIfCancellationRequested();
+            int delta = text.AsSpan(index).IndexOfAny(_specialStarts);
+            if (delta < 0) break;
+            index += delta;
+            Added? found=null;
             foreach(var a in _added)if(a.Normalized==normalized && text.AsSpan(index).StartsWith(a.Text,StringComparison.Ordinal)){found=a;break;}
             if(found is null){index++;continue;}
             int end=index;if(found.Left)while(end>segment&&char.IsWhiteSpace(text[end-1]))end--;
@@ -201,7 +221,20 @@ internal sealed partial class EncoderTokenizer : IDisposable
             int singleEnd=start+(char.IsHighSurrogate(text[start])?2:1),node=0;bool single=false;
             for(int end=start+1;end<=n;end++)
             {
-                int edge=_first[node];while(edge>=0&&_labels[edge]!=text[end-1])edge=_next[edge];if(edge<0)break;node=_target[edge];int id=_terminal[node];
+                char c = text[end - 1];
+                if (node == 0 || node == _metaspaceNode)
+                {
+                    node = (node == 0 ? _root : _metaspace)[c];
+                    if (node == 0) break;
+                }
+                else
+                {
+                    int edge = _first[node];
+                    while (edge >= 0 && _labels[edge] != c) edge = _next[edge];
+                    if (edge < 0) break;
+                    node = _target[edge];
+                }
+                int id = _terminal[node];
                 if(id<0||end<n&&char.IsLowSurrogate(text[end]))continue;
                 double candidate=scores[start]+_scores[id];if(candidate>scores[end]){scores[end]=candidate;previous[end]=start;pieces[end]=id;}if(end==singleEnd)single=true;
             }

@@ -1,0 +1,90 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Models.Embedding.Bge;
+using Maomi.LLM.Runtime.Models.Embedding.Bert;
+
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+using var process = Process.GetCurrentProcess();
+if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows QueryThreadCycleTime required.");
+process.ProcessorAffinity = Convert.ToInt32(args[2], 16);
+string root = args[0];
+bool fast = args[1] == "packed";
+string path = Path.Combine(root, "models", "bge-small-zh-v1.5", "model.safetensors");
+var loader = new ModelLoader(new()
+{
+    MaxControlledBytes = 512L << 20,
+    MaxCpuConcurrency = 1,
+    CpuKernels = new() { AllowFp32Accumulation = fast }
+}, adapters: new(fast ? BgeEmbeddingRuntime.PackedAdapter : BgeEmbeddingRuntime.Adapter));
+using var cpu = loader.CpuScheduler;
+using var model = loader.Load(path);
+if (fast && !model.Kernels.UsesFp32Fma) throw new InvalidOperationException("Packed kernel unavailable.");
+using var output = new StreamWriter(args[3]);
+output.WriteLine("adapter,kind,id,tokens,truncated,stage,r,k,n,calls,wall_us,thread_cycles,managed_B,arena_B,run_us,dispatch_us,json_B");
+foreach (var mode in new[] { "query", "doc" })
+{
+    var options = new BertEmbeddingOptions { Role = mode == "query" ? EmbeddingTextRole.Query : EmbeddingTextRole.Passage };
+    using var session = model.CreateBgeEmbeddingSession(options);
+    int arena = new BgeEmbeddingProgram(model, options).WorkspaceBytes;
+    foreach (var group in new[] { "warm", mode })
+    {
+        using var inputs = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, group + "-zh.json")));
+        int limit = group switch { "warm" => 3, "query" => 16, _ => 8 };
+        foreach (var item in inputs.RootElement.EnumerateObject().Take(limit))
+        {
+            string text = item.Value.GetProperty("text").GetString()!;
+            Probe.Metrics.Clear();
+            for (int i = 0; i < 64; i++) using (Probe.Measure("empty", 1, 0, 0)) { }
+            long start = Stopwatch.GetTimestamp();
+            var result = session.Run(text);
+            double elapsedUs = Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+            double dispatchUs = Stopwatch.GetElapsedTime(start, Probe.Enter).TotalMicroseconds;
+            using var mem = new MemoryStream();
+            using (Probe.Measure("json", 1, result.Vector.Count, 0))
+            using (var json = new Utf8JsonWriter(mem))
+            {
+                json.WriteStartArray();
+                foreach (var value in result.Vector) json.WriteNumberValue(value);
+                json.WriteEndArray();
+            }
+            if (group == "warm") continue;
+            foreach (var ((name, r, k, n), m) in Probe.Metrics)
+                output.WriteLine($"{args[1]},{mode},{item.Name},{result.TokenCount},{result.Truncated},{name},{r},{k},{n},{m.Calls},{m.Ticks * 1e6 / Stopwatch.Frequency:F3},{m.Cycles},{m.Bytes},{arena},{elapsedUs:F3},{dispatchUs:F3},{mem.Length}");
+        }
+    }
+}
+
+// One submitter, one active inference operation. No cross-thread scope.
+internal static partial class Probe
+{
+    internal static long Enter;
+    internal static readonly Dictionary<(string, int, int, int), Sample> Metrics = new(128);
+    internal struct Sample { internal long Calls, Ticks, Bytes; internal ulong Cycles; }
+    [LibraryImport("kernel32.dll")] private static partial int QueryThreadCycleTime(nint thread, out ulong cycles);
+    private static ulong Cycles()
+    {
+        if (QueryThreadCycleTime(-2, out var value) == 0) throw new InvalidOperationException();
+        return value;
+    }
+    internal static Scope Measure(string name, int r, int k, int n) => new((name, r, k, n));
+    internal readonly ref struct Scope((string, int, int, int) key)
+    {
+        private readonly long _alloc = GC.GetAllocatedBytesForCurrentThread();
+        private readonly ulong _cycles = Cycles();
+        private readonly long _start = Stopwatch.GetTimestamp();
+        public void Dispose()
+        {
+            long end = Stopwatch.GetTimestamp();
+            ulong cycles = Cycles();
+            long alloc = GC.GetAllocatedBytesForCurrentThread();
+            ref var m = ref CollectionsMarshal.GetValueRefOrAddDefault(Metrics, key, out _);
+            m.Ticks += end - _start;
+            m.Cycles += cycles - _cycles;
+            m.Bytes += alloc - _alloc;
+            m.Calls++;
+        }
+    }
+}

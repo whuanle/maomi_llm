@@ -1,0 +1,17 @@
+id,abort,blocked,owner_cancelled,waiter_cancelled,retry_bit_exact,remaining_bytes
+bge-small-zh-v1.5,owner,True,True,False,True,0
+bge-small-zh-v1.5,waiter,True,False,True,True,0
+bge-small-en-v1.5,owner,True,True,False,True,0
+bge-small-en-v1.5,waiter,True,False,True,True,0
+e5-small-v2,owner,True,True,False,True,0
+e5-small-v2,waiter,True,False,True,True,0
+gte-small,owner,True,True,False,True,0
+gte-small,waiter,True,False,True,True,0
+minilm-l6-v2,owner,True,True,False,True,0
+minilm-l6-v2,waiter,True,False,True,True,0
+minilm-l6-v2-f16,owner,True,True,False,True,0
+minilm-l6-v2-f16,waiter,True,False,True,True,0
+minilm-l6-v2-f32,owner,True,True,False,True,0
+minilm-l6-v2-f32,waiter,True,False,True,True,0
+minilm-l6-v2-q8_0,owner,True,True,False,True,0
+minilm-l6-v2-q8_0,waiter,True,False,True,True,0

@@ -1,0 +1,68 @@
+using System.Runtime.InteropServices;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Embedding;
+using Maomi.LLM.Runtime.Models.Embedding.Encoders;
+using Maomi.LLM.Runtime.Models.Embedding.MultilingualMiniLM;
+using Maomi.LLM.Runtime.Models.Embedding.MultilingualE5;
+using Maomi.LLM.Runtime.Models.Embedding.MpNet;
+using Maomi.LLM.Runtime.Models.Embedding.Nomic;
+using Maomi.LLM.Runtime.Models.Embedding.Granite;
+using Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
+
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+void Check(string id, string source, EmbeddingResult result, float[] reference, int count)
+{
+    if (result.Truncated || result.TokenCount != count || result.Vector.Count != reference.Length)
+        throw new InvalidDataException($"Mismatched {id} result shape or token count.");
+    double max = 0, dot = 0, a = 0, b = 0;
+    for (int i = 0; i < reference.Length; i++)
+    {
+        double x = result.Vector[i], y = reference[i];
+        max = Math.Max(max, Math.Abs(x-y)); dot += x*y; a += x*x; b += y*y;
+    }
+    double cos = dot / Math.Sqrt(a*b);
+    if (!(max <= 1e-4 && cos >= .99999 && Math.Abs(Math.Sqrt(a)-1) <= 1e-5))
+        throw new InvalidDataException($"Mismatched {id} output.");
+    Console.WriteLine($"{Environment.Version},{id},{source},{count},{reference.Length},{max:R},{cos:R},{Math.Sqrt(a):R}");
+}
+
+foreach (var item in new (string Id, ModelAdapter Adapter, Func<LoadedModel,EncoderOptions,EncoderSession> Create)[] {
+    ("multilingual-e5-small", MultilingualE5EmbeddingRuntime.Adapter, (m,o)=>m.CreateMultilingualE5EmbeddingSession(o)),
+    ("paraphrase-multilingual-MiniLM-L12-v2", MultilingualMiniLMEmbeddingRuntime.Adapter, (m,o)=>m.CreateMultilingualMiniLMEmbeddingSession(o)),
+    ("all-mpnet-base-v2", MpNetEmbeddingRuntime.Adapter, (m,o)=>m.CreateMpNetEmbeddingSession(o)),
+    ("nomic-embed-text-v1.5", NomicEmbeddingRuntime.Adapter, (m,o)=>m.CreateNomicEmbeddingSession(o)),
+    ("granite-embedding-small-english-r2", GraniteEmbeddingRuntime.Adapter, (m,o)=>m.CreateGraniteEmbeddingSession(o))
+})
+{
+    using var data = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(args[1], item.Id + ".json")));
+    var record = data.RootElement.GetProperty("records").EnumerateArray().Single(x=>x.GetProperty("key").GetString()=="query-mode");
+    var loader = new ModelLoader(new() { MaxControlledBytes = 2L << 30, MaxCpuConcurrency = 1,
+        CpuKernels = new() { AllowFp32Accumulation = true } }, adapters: new ModelAdapterRegistry(item.Adapter));
+    using var scheduler = loader.CpuScheduler;
+    using (var model = loader.Load(Path.Combine(args[0], item.Id, "model.safetensors")))
+    using (var session = item.Create(model, new() { Role = EncoderTextRole.Query }))
+        Check(item.Id, "safetensors", session.Run(record.GetProperty("text").GetString()!),
+            record.GetProperty("vector").EnumerateArray().Select(x=>x.GetSingle()).ToArray(), record.GetProperty("ids").GetArrayLength());
+    if (loader.Budget.ReservedBytes != 0 || loader.Budget.ActiveSessions != 0) throw new InvalidOperationException("Leaked resources.");
+}
+
+foreach (var id in new[] { "jevembed-kalm-mini", "jevembed-qwen3-0.6b" })
+{
+    string dir = Path.Combine(args[0], id), refDir = Path.Combine(dir, "maomi", "reference");
+    using var data = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(refDir, "references.json")));
+    var record = data.RootElement.GetProperty("cases").EnumerateArray().Single(x=>x.GetProperty("name").GetString()=="hello");
+    var meta = record.GetProperty("vector_f32");
+    byte[] raw = File.ReadAllBytes(Path.Combine(refDir, "hello", "vector.f32"));
+    if (!Convert.ToHexString(SHA256.HashData(raw)).Equals(meta.GetProperty("sha256").GetString(),StringComparison.OrdinalIgnoreCase))
+        throw new InvalidDataException("JevEmbed reference hash mismatch.");
+    foreach (var source in new[] { "model.safetensors", "maomi/jevembed-f32.gguf" })
+    {
+        using var model = JevEmbedRuntime.Load(Path.Combine(dir,source));
+        Check(id, Path.GetExtension(source)[1..], model.Run(record.GetProperty("text").GetString()!),
+            MemoryMarshal.Cast<byte,float>(raw).ToArray(), record.GetProperty("ids").GetArrayLength());
+    }
+}

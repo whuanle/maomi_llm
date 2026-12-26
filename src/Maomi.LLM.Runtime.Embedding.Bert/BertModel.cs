@@ -10,10 +10,12 @@ internal readonly ref struct BertModel
 {
     private readonly InferenceContext context;
     private readonly CpuKernelDispatch kernels;
+    private readonly BertPackedWeights? packed;
     private readonly BertParallelProjection? parallel;
-    internal BertModel(InferenceContext context, CpuKernelDispatch kernels, BertParallelProjection? parallel)
+    internal BertModel(InferenceContext context, CpuKernelDispatch kernels, BertPackedWeights? packed, BertParallelProjection? parallel)
     {
         this.context = context; this.kernels = kernels; this.parallel = parallel;
+        this.packed = packed is not null && kernels.UsesFp32Fma ? packed : null;
         Definition = ((BertEmbeddingProfile)context.Profile).Definition;
     }
     private BertEmbeddingDefinition Definition { get; }
@@ -21,7 +23,8 @@ internal readonly ref struct BertModel
     private int Intermediate => Definition.IntermediateSize;
     private int HeadsCount => Definition.Heads;
     private int HeadWidth => Width / HeadsCount;
-    internal void Forward(Span<byte> arena, ReadOnlySpan<int> ids, IBertEmbeddingObserver? trace, ExecutionPlan plan, CancellationToken ct)
+    internal void Forward(Span<byte> arena, ReadOnlySpan<int> ids, IBertEmbeddingObserver? trace, ExecutionPlan plan, CancellationToken ct,
+        ReadOnlySpan<int> lengths = default, ReadOnlySpan<bool> truncated = default, Span<EmbeddingResult> results = default)
     {
         int n = ids.Length, count = checked(n * Width);
         Span<float> hidden = Buffer(arena, plan, 0, count), tmp = Buffer(arena, plan, 1, count), residual = Buffer(arena, plan, 2, count);
@@ -32,7 +35,14 @@ internal readonly ref struct BertModel
         var decode = plan.Buffers[BertWorkspace.DecodeSlot];
         var tile = MemoryMarshal.Cast<byte, float>(arena.Slice(decode.Offset, decode.Lifetime.ByteLength));
         Embedding(4, ids, default, hidden, 0, ct);
-        Embedding(2, ids, hidden, tmp, 1, ct);
+        int start = 0, sentences = Math.Max(1, lengths.Length);
+        for (int i = 0; i < sentences; i++)
+        {
+            int length = lengths.IsEmpty ? n : lengths[i];
+            var segment = new Range(start * Width, (start + length) * Width);
+            Embedding(2, ids.Slice(start, length), hidden[segment], tmp[segment], 1, ct);
+            start += length;
+        }
         Embedding(3, ids, tmp, residual, 2, ct);
         Norm(1, 0, residual, hidden, n, ct);
         trace?.Hidden(-1, hidden, n, Width);
@@ -41,33 +51,72 @@ internal readonly ref struct BertModel
             ct.ThrowIfCancellationRequested(); int b = 5 + 16 * layer;
             Affine(tile, b + 5, b + 4, hidden, projection, k, n, Width, Width, ct);
             Affine(tile, b + 9, b + 8, hidden, projection, v, n, Width, Width, ct);
+            // Once all K/V have been projected we may compact the final CLS queries.
+            // Preserve full hidden states whenever the caller observes a layer.
+            bool compact = trace is null && layer == Definition.Layers - 1 && Definition.Pooling == BertEmbeddingPooling.Cls;
             int keys = n;
-            Heads(k, kh, keys, false, ct); Heads(v, vh, keys, false, ct);
-            // CLS consumes only the first final-layer query. Retain every
-            // key/value and always compute full hidden states for observers.
-            if (trace is null && layer == Definition.Layers - 1 && Definition.Pooling == BertEmbeddingPooling.Cls)
+            if (compact)
             {
-                n = 1;
-                hidden = hidden[..Width]; tmp = tmp[..Width]; residual = residual[..Width];
-                q = q[..Width]; qh = qh[..Width]; ah = ah[..Width];
-                merged = merged[..Width]; projection = projection[..Width]; ff = ff[..Intermediate];
+                start = 0;
+                for (int i = 0; i < lengths.Length; i++)
+                {
+                    hidden.Slice(start * Width, Width).CopyTo(hidden.Slice(i * Width, Width));
+                    start += lengths[i];
+                }
+                n = sentences;
+                int retained = n * Width;
+                hidden = hidden[..retained]; tmp = tmp[..retained]; residual = residual[..retained];
+                q = q[..retained]; merged = merged[..retained]; projection = projection[..retained]; ff = ff[..(n * Intermediate)];
             }
             Affine(tile, b + 7, b + 6, hidden, projection, q, n, Width, Width, ct);
-            Heads(q, qh, n, false, ct);
-            // Empty key mask means all unpadded content tokens are real, including literal
-            // [PAD] ID0. Never infer a key mask from token IDs.
-            BertAttention.Run(kernels, parallel?.Attention, qh, kh, vh, ah, scores, HeadsCount, n, keys, HeadWidth, ct);
-            Heads(ah, merged, n, true, ct);
+            // Attention ranges cannot cross sentences. Literal [PAD] is ordinary
+            // content and never used to infer segment boundaries.
+            start = 0;
+            for (int i = 0; i < sentences; i++)
+            {
+                int length = lengths.IsEmpty ? keys : lengths[i];
+                int query = compact ? i : start;
+                int queries = compact ? 1 : length;
+                var keyRange = new Range(start * Width, (start + length) * Width);
+                var queryRange = new Range(query * Width, (query + queries) * Width);
+                Heads(q[queryRange], qh[queryRange], queries, false, ct);
+                if (packed is not null && HeadWidth is 32 or 64)
+                    BertPackedAttention.Run(parallel?.PackedAttention, qh[queryRange], k[keyRange], v[keyRange],
+                        kh[keyRange], vh[keyRange], ah[queryRange], HeadsCount, queries, length, HeadWidth, ct);
+                else
+                {
+                    Heads(k[keyRange], kh[keyRange], length, false, ct);
+                    Heads(v[keyRange], vh[keyRange], length, false, ct);
+                    BertAttention.Run(kernels, parallel?.Attention, qh[queryRange], kh[keyRange], vh[keyRange],
+                        ah[queryRange], scores[..length], HeadsCount, queries, length, HeadWidth, ct);
+                }
+                Heads(ah[queryRange], merged[queryRange], queries, true, ct);
+                start += length;
+            }
             Affine(tile, b + 3, b + 2, merged, projection, tmp, n, Width, Width, ct);
-            TensorOps.AddResidual(hidden, tmp, residual, ct);
+            BertWorkspace.Residual(hidden, tmp, residual, ct, packed is not null);
             Norm(b + 1, b, residual, hidden, n, ct);
             Affine(tile, b + 11, b + 10, hidden, ff, default, n, Width, Intermediate, ct, activate: true);
             Affine(tile, b + 15, b + 14, ff, projection, tmp, n, Intermediate, Width, ct);
-            TensorOps.AddResidual(hidden, tmp, residual, ct);
+            BertWorkspace.Residual(hidden, tmp, residual, ct, packed is not null);
             Norm(b + 13, b + 12, residual, hidden, n, ct);
             trace?.Hidden(layer, hidden, n, Width);
         }
-        Span<float> pooled = Buffer(arena, plan, 16, Width); double norm = 0;
+        Span<float> pooled = Buffer(arena, plan, 16, Width);
+        if (lengths.IsEmpty) { Pool(hidden, pooled, n, ct); return; }
+        start = 0;
+        for (int i = 0; i < lengths.Length; i++)
+        {
+            int length = Definition.Pooling == BertEmbeddingPooling.Cls ? 1 : lengths[i];
+            Pool(hidden.Slice(start * Width, length * Width), pooled, length, ct);
+            results[i] = new EmbeddingResult(pooled, lengths[i], truncated[i]);
+            start += length;
+        }
+    }
+
+    private void Pool(ReadOnlySpan<float> hidden, Span<float> pooled, int n, CancellationToken ct)
+    {
+        double norm = 0;
         bool cls = Definition.Pooling == BertEmbeddingPooling.Cls;
         for (int d = 0; d < Width; d++)
         {
@@ -113,9 +162,16 @@ internal readonly ref struct BertModel
     private void Affine(Span<float> tile, int weight, int bias, ReadOnlySpan<float> input, Span<float> scratch, Span<float> output, int rows, int inputWidth, int outputWidth, CancellationToken ct, bool activate = false)
     {
         var profile = ((BertEmbeddingProfile)context.Profile);
-        TensorState state = new() { Model = this, Input = input, Output = scratch, Tile = tile, Rows = rows, InputWidth = inputWidth, OutputWidth = outputWidth, Ct = ct, Encoding = profile.SlotEncoding(weight), RowBytes = profile.RowBytes(weight) };
+        TensorState state = new() { Model = this, Input = input, Output = scratch, Tile = tile, Kind = weight, Rows = rows, InputWidth = inputWidth, OutputWidth = outputWidth, Ct = ct, Encoding = profile.SlotEncoding(weight), RowBytes = profile.RowBytes(weight) };
         context.WithTensorBytes(weight, 0, checked(state.RowBytes * outputWidth), static (bytes, s) =>
         {
+            if (s.Model.packed is { } panels)
+            {
+                var weights = panels.Get(s.Kind, bytes, s.Encoding, s.InputWidth, s.OutputWidth, s.Model.Kernels, s.Ct);
+                if (s.Model.parallel?.Packed.TryProject(weights, s.Input, s.Output, s.Rows, s.InputWidth, s.Ct) != true)
+                    PackedProjection.Project(weights, s.Input, s.Output, s.Rows, s.InputWidth, s.OutputWidth, s.Ct);
+                return;
+            }
             if (s.Model.parallel?.TryProject(s.Encoding, bytes, s.Input, s.Output, s.Rows, s.RowBytes, s.Ct) == true) return;
             BertWorkspace.Project(s.Model.Kernels, bytes, s.Encoding, s.Input, s.Output, s.Tile,
                 s.Rows, s.InputWidth, s.OutputWidth, s.RowBytes, s.Ct);
@@ -128,8 +184,8 @@ internal readonly ref struct BertModel
             if (!decoded.IsEmpty) BertWorkspace.ExpandHalf(MemoryMarshal.Cast<byte, ushort>(bytes), decoded,
                 s.Model.Kernels.Mode == CpuKernelMode.Avx2);
             ReadOnlySpan<float> bias = decoded.IsEmpty ? MemoryMarshal.Cast<byte, float>(bytes) : decoded;
-            if (s.Activate && s.Model.parallel?.Activation.TryRun(s.Output, bias, s.Rows, s.Ct) == true) return;
-            if (s.Activate) BertWorkspace.Activate(s.Model.Kernels, s.Output, bias, s.Tile, s.Rows, s.Ct);
+            if (s.Activate && s.Model.parallel?.Activation.TryRun(s.Output, bias, s.Rows, s.Ct, s.Model.packed is not null) == true) return;
+            if (s.Activate) BertWorkspace.Activate(s.Model.Kernels, s.Output, bias, s.Tile, s.Rows, s.Ct, s.Model.packed is not null);
             else BertWorkspace.AddBias(s.Model.Kernels, s.Input, bias, s.Output, s.Rows, s.Ct);
         }, state);
     }
@@ -151,7 +207,7 @@ internal readonly ref struct BertModel
         context.WithTensorBytes(s.Kind, 0, Width * (s.Encoding == WeightEncoding.F32 ? 4 : 2), static (bytes, state) =>
         {
             Span<float> decoded = stackalloc float[state.Model.Width]; state.Model.DecodeVector(bytes, state.Encoding, decoded);
-            TransformerKernels.LayerNorm(state.Input, state.Gamma, decoded, state.Output, state.Rows, state.Model.Width, state.Model.Definition.LayerNormEpsilon, state.Ct);
+            BertWorkspace.LayerNorm(state.Model.packed is not null, state.Input, state.Gamma, decoded, state.Output, state.Rows, state.Model.Width, state.Model.Definition.LayerNormEpsilon, state.Ct);
         }, s);
     }
     private void DecodeVector(ReadOnlySpan<byte> bytes, WeightEncoding encoding, scoped Span<float> output)

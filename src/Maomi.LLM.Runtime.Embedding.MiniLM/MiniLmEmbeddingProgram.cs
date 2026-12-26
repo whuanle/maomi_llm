@@ -63,7 +63,7 @@ public sealed class MiniLmEmbeddingProgram : InferenceProgram<string, EmbeddingR
                     var cpu = run.Program._scheduler;
                     var parallel = count >= 8 && cpu != null && cpu.ActiveCompute < cpu.MaxConcurrency
                         ? new MiniLmParallelProjection(cpu, run.Program._kernels) : null;
-                    BertModel math = new(run.Context, run.Program._kernels, parallel);
+                    BertModel math = new(run.Context, run.Program._kernels, constants.Packed, parallel);
                     math.Forward(bytes, ids[..count], run.Program._trace, constants.Plan, run.Ct);
                     var snapshot = new EmbeddingResult(math.Buffer(bytes, constants.Plan, 16, 384), count, truncated);
                     run.Program._checkpoint?.Visit(EmbeddingCheckpoint.BeforePublish);

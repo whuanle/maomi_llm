@@ -22,3 +22,5 @@ tests/Maomi.LLM.Video.Tests/fixtures/video/*.manifest.json text eol=lf
 tests/Maomi.LLM.Video.Tests/fixtures/video/*.manifest.json.sha256 text eol=lf
 # Translation adapters verify the embedded configuration byte for byte.
 src/Maomi.LLM.Runtime.Translation.*/closed-config.json text eol=lf
+# JevEmbed validates the embedded Unicode ranges by SHA-256.
+src/Maomi.LLM.Runtime.Embedding.JevEmbed/Resources/unicode-categories.json text eol=lf

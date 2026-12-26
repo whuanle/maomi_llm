@@ -53,6 +53,12 @@ internal static class ModelTests
                         trace.Begin(c); var result=session.Run(c.GetProperty("text").GetString()!); trace.End();
                         Program.Require(result.TokenCount==c.GetProperty("ids").GetArrayLength()&&result.Truncated==c.GetProperty("truncated").GetBoolean(),"Result token metadata differs.");
                         var actual=result.Vector.ToArray();
+                        if (spec.IsQwen3 && (name is "hello" or "multilingual" || oneCase is not null))
+                        {
+                            using var fast = model.CreateJevEmbedSession();
+                            var unobserved = fast.Run(c.GetProperty("text").GetString()!);
+                            Program.Require(unobserved.Vector.SequenceEqual(actual), "Qwen3 last query or RoPE differs from full trace.");
+                        }
                         foreach(string vectorProperty in new[] { "vector_f32","official_sdpa_vector_f32" })
                         {
                             var expected=Assets.Floats(referenceFolder,c.GetProperty(vectorProperty),[1,spec.Hidden]);

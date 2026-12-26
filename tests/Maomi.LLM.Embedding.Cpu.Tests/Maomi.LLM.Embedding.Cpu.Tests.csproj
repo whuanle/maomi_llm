@@ -7,6 +7,7 @@
   <ItemGroup>
     <Compile Include="../../src/Maomi.LLM.Runtime.Embedding.MiniLM/MiniLmQ8.cs" Link="MiniLmQ8.cs" />
     <Compile Include="../../src/Maomi.LLM.Runtime.Embedding.Shared/EmbeddingProjection.cs" Link="EmbeddingProjection.cs" />
+    <Compile Include="../../src/Maomi.LLM.Runtime.Embedding.Shared/BertFloatMath.cs" Link="BertFloatMath.cs" />
     <Compile Include="../../src/Maomi.LLM.Runtime.Embedding.Shared/BertWorkspace.cs" Link="BertWorkspace.cs" />
     <Compile Include="../Maomi.LLM.Embedding.Families.Tests/FamilyHost.cs" Link="BertHost.cs" />
     <Compile Include="../Maomi.LLM.Embedding.Community.Tests/FamilyHost.cs" Link="EncoderHost.cs" />

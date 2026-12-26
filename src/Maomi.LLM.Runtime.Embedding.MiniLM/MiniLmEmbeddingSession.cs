@@ -26,7 +26,7 @@ public sealed class MiniLmEmbeddingSession : IEmbeddingSession, IAsyncDisposable
         });
         try
         {
-            var session = runtime.CreateSession(model, MiniLmEmbeddingRuntime.Adapter, program);
+            var session = runtime.CreateSession(model, MiniLmEmbeddingRuntime.For(model), program);
             checkpoint?.Visit(EmbeddingCheckpoint.Constructing); constructionToken.ThrowIfCancellationRequested();
             return new(runtime, session, model.CpuScheduler);
         }

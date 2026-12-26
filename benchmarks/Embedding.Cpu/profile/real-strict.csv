@@ -1,0 +1,3 @@
+id,packedAdapter,reservedB,loadMs,coldCheckMs,direct8Ms,batch8Ms,maxAbs,allowFp32,usesFp32Fma,cancelled
+bge-small-zh-v1.5,False,114014976,62.95,151.72,101.42,59.37,0.00000E+000,False,False,False
+bge-small-zh-v1.5,True,164608768,7.00,43.16,95.32,93.50,0.00000E+000,False,False,False

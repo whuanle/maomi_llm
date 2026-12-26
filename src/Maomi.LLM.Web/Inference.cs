@@ -1,16 +1,5 @@
 using System.Text.Json;
 using Maomi.LLM.Runtime;
-using Maomi.LLM.Runtime.Models.Embedding;
-using Maomi.LLM.Runtime.Models.Embedding.Bge;
-using Maomi.LLM.Runtime.Models.Embedding.E5;
-using Maomi.LLM.Runtime.Models.Embedding.Granite;
-using Maomi.LLM.Runtime.Models.Embedding.Gte;
-using Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
-using Maomi.LLM.Runtime.Models.Embedding.MiniLM;
-using Maomi.LLM.Runtime.Models.Embedding.MpNet;
-using Maomi.LLM.Runtime.Models.Embedding.MultilingualE5;
-using Maomi.LLM.Runtime.Models.Embedding.MultilingualMiniLM;
-using Maomi.LLM.Runtime.Models.Embedding.Nomic;
 using Maomi.LLM.Runtime.Models.Ocr;
 using Maomi.LLM.Runtime.Models.Ocr.Indra;
 using Maomi.LLM.Runtime.Models.Ocr.Pleias;
@@ -30,16 +19,6 @@ internal sealed record Adapter(string Task, Func<string, CancellationToken, obje
 
     public static Adapter? Find(string id) => id switch
     {
-        "bge-small-en-v1.5" or "bge-small-zh-v1.5" => new("embeddings", (p, t) => BgeEmbeddingRuntime.Load(p, null, t)),
-        "all-mpnet-base-v2" => new("embeddings", (p, t) => MpNetEmbeddingRuntime.Load(p, null, t)),
-        "e5-small-v2" => new("embeddings", (p, t) => E5EmbeddingRuntime.Load(p, null, t)),
-        "gte-small" => new("embeddings", (p, t) => GteEmbeddingRuntime.Load(p, null, t)),
-        "minilm-l6-v2" => new("embeddings", (p, t) => MiniLmEmbeddingRuntime.Load(p, null, t)),
-        "granite-embedding-small-english-r2" => new("embeddings", (p, t) => GraniteEmbeddingRuntime.Load(p, null, t)),
-        "jevembed-kalm-mini" or "jevembed-qwen3-0.6b" => new("embeddings", (p, t) => JevEmbedRuntime.Load(p, null, t)),
-        "multilingual-e5-small" => new("embeddings", (p, t) => MultilingualE5EmbeddingRuntime.Load(p, null, t)),
-        "nomic-embed-text-v1.5" => new("embeddings", (p, t) => NomicEmbeddingRuntime.Load(p, null, t)),
-        "paraphrase-multilingual-MiniLM-L12-v2" => new("embeddings", (p, t) => MultilingualMiniLMEmbeddingRuntime.Load(p, null, t)),
         "qingyi-mt-140m" => new("translations", QingYiTranslationRuntime.Load),
         "index-translate-2b" => new("translations", (p, t) => TranslationBatchModel.Load(p, IndexTranslateRuntime.Adapter, t)),
         "hy-mt3-1.8b" => new("translations", (p, t) => TranslationBatchModel.Load(p, HunyuanTranslationRuntime.Adapter, t)),
@@ -78,9 +57,6 @@ internal static class Inference
     private static bool Valid(string? value, int max = 8192) =>
         value is { Length: > 0 } && value.Length <= max && !string.IsNullOrWhiteSpace(value);
 
-    private static string Required(string? value, int max = 8192) =>
-        Valid(value, max) ? value! : throw new ArgumentException();
-
     private static byte[] Encoded(ImageRequest request) =>
         request.Image is { Length: > 0 and <= 4194304 } bytes ? bytes : throw new ArgumentException();
 
@@ -89,10 +65,9 @@ internal static class Inference
 
     public static void MapInference(this RouteGroupBuilder api)
     {
-        api.MapPost("/embeddings", (EmbedRequest request, ModelService models, CancellationToken ct) =>
-            models.Run(request.Model, "embeddings", ct, m =>
-                new Embedding(request.Model, ((EmbeddingModel)m).Embed(Required(request.Input), ct).ToArray())))
-            .Produces<Embedding>().WithSummary("生成文本向量");
+        api.MapPost("/embeddings", (EmbedRequest request, ModelService models, HttpContext context) =>
+            models.Embed(request, context, Valid(request.Input)))
+            .Produces<Embedding>().Produces(409).Produces(429).Produces(504).WithSummary("生成文本向量");
 
         api.MapPost("/translations", (TranslateRequest request, ModelService models, HttpContext context) =>
             models.Translate(request, context)).Produces<TextResult>().Produces(422).Produces(429).Produces(504)

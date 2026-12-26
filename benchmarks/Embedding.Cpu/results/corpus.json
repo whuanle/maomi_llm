@@ -1,0 +1,38 @@
+{
+ "doc-en.json": {
+  "sha256": "fcfb9cf8843bbe08804c784834df50f4cadb2d511a68da9c521c89c89689e3cb",
+  "count": 32
+ },
+ "doc-zh.json": {
+  "sha256": "822ce73da3eb47020813a9a05478a936872d80d4e716442c72098f21452bd98d",
+  "count": 32
+ },
+ "help.json": {
+  "sha256": "abf60a3fa03265bfc0a7dd77f906ef6746ee061dcb7f4ff002be53a9e032636d",
+  "count": 56
+ },
+ "qa-en.json": {
+  "sha256": "fd660cc8075e4e20f0bca960d5ebab92241b37067f49af548c69b412613330cd",
+  "count": 1200
+ },
+ "qa-zh.json": {
+  "sha256": "17e36bf633db1bda32de27c86ab29ad0344b829a4fcfb5ea3151a64d1165613e",
+  "count": 1200
+ },
+ "query-en.json": {
+  "sha256": "a2f9d668523f7da5913ac2126b21f99ca3a7a19fe6c881a760b7c4bb8f9e4677",
+  "count": 100
+ },
+ "query-zh.json": {
+  "sha256": "f9056f0fd9d8d5f4d259ce3945aab959562ad0e36fb42a963a3810d654ece0d5",
+  "count": 100
+ },
+ "warm-en.json": {
+  "sha256": "15cdfa92aba071fe61f0faa3546751a1b0be7b2d65633dcc13b5deabc569a9f6",
+  "count": 10
+ },
+ "warm-zh.json": {
+  "sha256": "93ca75ca25859303e3984076bbebac9312929960dd5468940c66bbc878c9dcc4",
+  "count": 10
+ }
+}

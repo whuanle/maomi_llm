@@ -49,3 +49,9 @@ if (result.Status == InferenceTaskStatus.Completed)
 MiniLM has no cross-request KV. The convenience runtime extension rejects a KV layout. Computation is one cooperative synchronous step using the preserved numerical loop; the general graph executor remains future work. See the production migration, verification and performance record（本地资料）.
 
 [Loading compatibility and public API benchmarks](../../benchmarks/Maomi.LLM.Embedding.Benchmarks/README.md) pin the weight hashes and distinguish supported MiniLM GGUF profiles from unsupported Qwen source checkpoints. [Frozen quality gates](../../docs/models/embedding-reference.md) and prior measured report（本地资料） retain their original scope. This package introduces no additional model architecture or timing claim.
+
+## Optional FP32 acceleration
+
+`MiniLmEmbeddingRuntime.LoadPacked(path)` selects AVX2/FMA projection panels, FP32 attention, SIMD GELU and double-precision SIMD normalization on supported CPUs. For a host-owned runtime, use `MiniLmEmbeddingRuntime.PackedAdapter` together with `CpuKernels = new() { AllowFp32Accumulation = true }`. Keep the existing session and batch calls above. `Adapter` and `Load` preserve the original path.
+
+The packed adapter reserves an additional 40.75 MiB per loaded model. Projection weights expand once on first use, including Q8_0 and F16 matrices, and all sessions share the resulting FP32 panels. The source precision and index metadata remain important. Packed and original arithmetic can differ in the last digits. Compare the same source model, role and precision before reusing stored embeddings. With FMA or FP32 accumulation disabled, the packed adapter retains the reservation but skips panel construction.

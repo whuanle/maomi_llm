@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(MaomiAppFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.Bert/Maomi.LLM.Runtime.Embedding.Bert.csproj" />
+    <ProjectReference Include="../../src/Maomi.LLM.Runtime.Embedding.MiniLM/Maomi.LLM.Runtime.Embedding.MiniLM.csproj" />
+    <Compile Include="../../src/Maomi.LLM.Runtime.Embedding.Shared/PackedProjection.cs" Link="Kernels/PackedProjection.cs" />
+    <Compile Include="../../src/Maomi.LLM.Runtime.Embedding.Shared/BertFloatMath.cs" Link="Kernels/BertFloatMath.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,72 @@
+[
+  {
+    "Id": "multilingual-e5-small",
+    "HiddenSize": 384,
+    "IntermediateSize": 1536,
+    "layers": 12,
+    "tensors": 200,
+    "ConstantBytes": 402653184,
+    "tokenizerJsonBytes": 17082730,
+    "ConstructorBytes": 122637680,
+    "ArrayCount": 72,
+    "PayloadBytes": 84934656,
+    "expectedPayload": 84934656,
+    "remainingAfterEstimate": 177996390
+  },
+  {
+    "Id": "paraphrase-multilingual-MiniLM-L12-v2",
+    "HiddenSize": 384,
+    "IntermediateSize": 1536,
+    "layers": 12,
+    "tensors": 200,
+    "ConstantBytes": 402653184,
+    "tokenizerJsonBytes": 9081518,
+    "ConstructorBytes": 72043480,
+    "ArrayCount": 72,
+    "PayloadBytes": 84934656,
+    "expectedPayload": 84934656,
+    "remainingAfterEstimate": 236591802
+  },
+  {
+    "Id": "all-mpnet-base-v2",
+    "HiddenSize": 768,
+    "IntermediateSize": 3072,
+    "layers": 12,
+    "tensors": 200,
+    "ConstantBytes": 402653184,
+    "tokenizerJsonBytes": 466021,
+    "ConstructorBytes": 3755520,
+    "ArrayCount": 60,
+    "PayloadBytes": 226492416,
+    "expectedPayload": 226492416,
+    "remainingAfterEstimate": 171937787
+  },
+  {
+    "Id": "nomic-embed-text-v1.5",
+    "HiddenSize": 768,
+    "IntermediateSize": 3072,
+    "layers": 12,
+    "tensors": 112,
+    "ConstantBytes": 402653184,
+    "tokenizerJsonBytes": 711396,
+    "ConstructorBytes": 2180160,
+    "ArrayCount": 60,
+    "PayloadBytes": 226492416,
+    "expectedPayload": 226492416,
+    "remainingAfterEstimate": 173267772
+  },
+  {
+    "Id": "granite-embedding-small-english-r2",
+    "HiddenSize": 384,
+    "IntermediateSize": 1536,
+    "layers": 12,
+    "tensors": 74,
+    "ConstantBytes": 402653184,
+    "tokenizerJsonBytes": 3583228,
+    "ConstructorBytes": 18172128,
+    "ArrayCount": 84,
+    "PayloadBytes": 113246208,
+    "expectedPayload": 113246208,
+    "remainingAfterEstimate": 267649604
+  }
+]

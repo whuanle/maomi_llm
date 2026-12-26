@@ -1,0 +1,635 @@
+; Assembly listing for method Maomi.LLM.Runtime.Models.Embedding.JevEmbed.JevEmbedProjection:SingleRow(System.ReadOnlySpan`1[float],System.ReadOnlySpan`1[float],System.Span`1[float],int,int,System.Threading.CancellationToken) (FullOpts)
+; Emitting BLENDED_CODE for x64 + VEX on Windows
+; FullOpts code
+; optimized code
+; rsp based frame
+; fully interruptible
+; No PGO data
+; 2 inlinees with PGO data; 11 single block inlinees; 8 inlinees without PGO data
+
+G_M000_IG01:                ;; offset=0x0000
+       push     rdi
+       push     rsi
+       push     rbp
+       push     rbx
+       sub      rsp, 152
+       vmovaps  xmmword ptr [rsp+0x80], xmm6
+       vmovaps  xmmword ptr [rsp+0x70], xmm7
+       vmovaps  xmmword ptr [rsp+0x60], xmm8
+       vmovaps  xmmword ptr [rsp+0x50], xmm9
+       vxorps   xmm4, xmm4, xmm4
+       vmovdqu  ymmword ptr [rsp+0x20], ymm4
+       mov      eax, dword ptr [rsp+0xE0]
+
+G_M000_IG02:                ;; offset=0x0037
+       mov      r10, bword ptr [r8]
+       mov      r8d, dword ptr [r8+0x08]
+       mov      rdx, bword ptr [rdx]
+       mov      rcx, bword ptr [rcx]
+       xor      r11d, r11d
+       cmp      r11d, eax
+       jge      G_M000_IG23
+
+G_M000_IG03:                ;; offset=0x0050
+       cmp      gword ptr [rsp+0xE8], 0
+       jne      G_M000_IG24
+
+G_M000_IG04:                ;; offset=0x005F
+       vxorps   ymm0, ymm0, ymm0
+       vxorps   ymm1, ymm1, ymm1
+       vxorps   ymm2, ymm2, ymm2
+       vxorps   ymm3, ymm3, ymm3
+       vxorps   ymm4, ymm4, ymm4
+       vxorps   ymm5, ymm5, ymm5
+       vxorps   ymm6, ymm6, ymm6
+       vxorps   ymm7, ymm7, ymm7
+       xor      ebx, ebx
+       cmp      ebx, r9d
+       jge      G_M000_IG06
+       align    [0 bytes for IG05]
+
+G_M000_IG05:                ;; offset=0x008A
+       mov      esi, r11d
+       imul     esi, r9d
+       add      esi, ebx
+       movsxd   rdi, ebx
+       vmovups  ymm8, ymmword ptr [rdx+4*rdi]
+       movsxd   rdi, esi
+       vfmadd231ps ymm0, ymm8, ymmword ptr [rcx+4*rdi]
+       lea      edi, [rsi+r9]
+       movsxd   rdi, edi
+       vfmadd231ps ymm1, ymm8, ymmword ptr [rcx+4*rdi]
+       lea      edi, [rsi+2*r9]
+       movsxd   rdi, edi
+       vfmadd231ps ymm2, ymm8, ymmword ptr [rcx+4*rdi]
+       lea      edi, [r9+2*r9]
+       lea      ebp, [rsi+rdi]
+       movsxd   rbp, ebp
+       vfmadd231ps ymm3, ymm8, ymmword ptr [rcx+4*rbp]
+       lea      ebp, [rsi+4*r9]
+       movsxd   rbp, ebp
+       vfmadd231ps ymm4, ymm8, ymmword ptr [rcx+4*rbp]
+       lea      ebp, [r9+4*r9]
+       add      ebp, esi
+       movsxd   rbp, ebp
+       vfmadd231ps ymm5, ymm8, ymmword ptr [rcx+4*rbp]
+       lea      edi, [rsi+2*rdi]
+       movsxd   rdi, edi
+       vfmadd231ps ymm6, ymm8, ymmword ptr [rcx+4*rdi]
+       lea      edi, [8*r9]
+       sub      edi, r9d
+       add      esi, edi
+       movsxd   rsi, esi
+       vfmadd231ps ymm7, ymm8, ymmword ptr [rcx+4*rsi]
+       add      ebx, 8
+       cmp      ebx, r9d
+       jl       G_M000_IG05
+
+G_M000_IG06:                ;; offset=0x0118
+       cmp      r11d, r8d
+       jae      G_M000_IG26
+       lea      rbx, bword ptr [r10+4*r11]
+       vxorps   xmm8, xmm8, xmm8
+       xor      esi, esi
+       align    [4 bytes for IG07]
+
+G_M000_IG07:                ;; offset=0x0130
+       mov      edi, esi
+       vmovups  ymmword ptr [rsp+0x20], ymm0
+       vmovss   xmm9, dword ptr [rsp+4*rdi+0x20]
+       vaddss   xmm8, xmm9, xmm8
+       inc      esi
+       cmp      esi, 8
+       jl       SHORT G_M000_IG07
+
+G_M000_IG08:                ;; offset=0x014A
+       vmovss   dword ptr [rbx], xmm8
+       lea      ebx, [r11+0x01]
+       cmp      ebx, r8d
+       jae      G_M000_IG26
+       lea      rbx, bword ptr [r10+4*rbx]
+       vmovaps  ymm0, ymm1
+       vxorps   xmm1, xmm1, xmm1
+       xor      esi, esi
+       align    [7 bytes for IG09]
+
+G_M000_IG09:                ;; offset=0x0170
+       mov      edi, esi
+       vmovups  ymmword ptr [rsp+0x20], ymm0
+       vmovss   xmm8, dword ptr [rsp+4*rdi+0x20]
+       vaddss   xmm1, xmm8, xmm1
+       inc      esi
+       cmp      esi, 8
+       jl       SHORT G_M000_IG09
+
+G_M000_IG10:                ;; offset=0x0189
+       vmovss   dword ptr [rbx], xmm1
+       lea      ebx, [r11+0x02]
+       cmp      ebx, r8d
+       jae      G_M000_IG26
+       lea      rbx, bword ptr [r10+4*rbx]
+       vmovaps  ymm0, ymm2
+       vxorps   xmm1, xmm1, xmm1
+       xor      esi, esi
+       align    [8 bytes for IG11]
+
+G_M000_IG11:                ;; offset=0x01B0
+       mov      edi, esi
+       vmovups  ymmword ptr [rsp+0x20], ymm0
+       vmovss   xmm2, dword ptr [rsp+4*rdi+0x20]
+       vaddss   xmm1, xmm2, xmm1
+       inc      esi
+       cmp      esi, 8
+       jl       SHORT G_M000_IG11
+
+G_M000_IG12:                ;; offset=0x01C9
+       vmovss   dword ptr [rbx], xmm1
+       lea      ebx, [r11+0x03]
+       cmp      ebx, r8d
+       jae      G_M000_IG26
+       lea      rbx, bword ptr [r10+4*rbx]
+       vmovaps  ymm0, ymm3
+       vxorps   xmm1, xmm1, xmm1
+       xor      esi, esi
+       align    [8 bytes for IG13]
+
+G_M000_IG13:                ;; offset=0x01F0
+       mov      edi, esi
+       vmovups  ymmword ptr [rsp+0x20], ymm0
+       vmovss   xmm2, dword ptr [rsp+4*rdi+0x20]
+       vaddss   xmm1, xmm2, xmm1
+       inc      esi
+       cmp      esi, 8
+       jl       SHORT G_M000_IG13
+
+G_M000_IG14:                ;; offset=0x0209
+       vmovss   dword ptr [rbx], xmm1
+       lea      ebx, [r11+0x04]
+       cmp      ebx, r8d
+       jae      G_M000_IG26
+       lea      rbx, bword ptr [r10+4*rbx]
+       vmovaps  ymm0, ymm4
+       vxorps   xmm1, xmm1, xmm1
+       xor      esi, esi
+       align    [8 bytes for IG15]
+
+G_M000_IG15:                ;; offset=0x0230
+       mov      edi, esi
+       vmovups  ymmword ptr [rsp+0x20], ymm0
+       vmovss   xmm2, dword ptr [rsp+4*rdi+0x20]
+       vaddss   xmm1, xmm2, xmm1
+       inc      esi
+       cmp      esi, 8
+       jl       SHORT G_M000_IG15
+
+G_M000_IG16:                ;; offset=0x0249
+       vmovss   dword ptr [rbx], xmm1
+       lea      ebx, [r11+0x05]
+       cmp      ebx, r8d
+       jae      G_M000_IG26
+       lea      rbx, bword ptr [r10+4*rbx]
+       vmovaps  ymm0, ymm5
+       vxorps   xmm1, xmm1, xmm1
+       xor      esi, esi
+       align    [8 bytes for IG17]
+
+G_M000_IG17:                ;; offset=0x0270
+       mov      edi, esi
+       vmovups  ymmword ptr [rsp+0x20], ymm0
+       vmovss   xmm2, dword ptr [rsp+4*rdi+0x20]
+       vaddss   xmm1, xmm2, xmm1
+       inc      esi
+       cmp      esi, 8
+       jl       SHORT G_M000_IG17
+
+G_M000_IG18:                ;; offset=0x0289
+       vmovss   dword ptr [rbx], xmm1
+       lea      ebx, [r11+0x06]
+       cmp      ebx, r8d
+       jae      G_M000_IG26
+       lea      rbx, bword ptr [r10+4*rbx]
+       vmovaps  ymm0, ymm6
+       vxorps   xmm1, xmm1, xmm1
+       xor      esi, esi
+       align    [8 bytes for IG19]
+
+G_M000_IG19:                ;; offset=0x02B0
+       mov      edi, esi
+       vmovups  ymmword ptr [rsp+0x20], ymm0
+       vmovss   xmm2, dword ptr [rsp+4*rdi+0x20]
+       vaddss   xmm1, xmm2, xmm1
+       inc      esi
+       cmp      esi, 8
+       jl       SHORT G_M000_IG19
+
+G_M000_IG20:                ;; offset=0x02C9
+       vmovss   dword ptr [rbx], xmm1
+       lea      ebx, [r11+0x07]
+       cmp      ebx, r8d
+       jae      G_M000_IG26
+       lea      rbx, bword ptr [r10+4*rbx]
+       vmovaps  ymm0, ymm7
+       vxorps   xmm1, xmm1, xmm1
+       xor      esi, esi
+       align    [8 bytes for IG21]
+
+G_M000_IG21:                ;; offset=0x02F0
+       mov      edi, esi
+       vmovups  ymmword ptr [rsp+0x20], ymm0
+       vmovss   xmm2, dword ptr [rsp+4*rdi+0x20]
+       vaddss   xmm1, xmm2, xmm1
+       inc      esi
+       cmp      esi, 8
+       jl       SHORT G_M000_IG21
+
+G_M000_IG22:                ;; offset=0x0309
+       vmovss   dword ptr [rbx], xmm1
+       add      r11d, 8
+       cmp      r11d, eax
+       jl       G_M000_IG03
+
+G_M000_IG23:                ;; offset=0x031A
+       vzeroupper
+       vmovaps  xmm6, xmmword ptr [rsp+0x80]
+       vmovaps  xmm7, xmmword ptr [rsp+0x70]
+       vmovaps  xmm8, xmmword ptr [rsp+0x60]
+       vmovaps  xmm9, xmmword ptr [rsp+0x50]
+       add      rsp, 152
+       pop      rbx
+       pop      rbp
+       pop      rsi
+       pop      rdi
+       ret
+
+G_M000_IG24:                ;; offset=0x0344
+       mov      rbx, gword ptr [rsp+0xE8]
+       cmp      dword ptr [rbx+0x20], 0
+       je       G_M000_IG04
+
+G_M000_IG25:                ;; offset=0x0356
+       lea      rcx, [rsp+0xE8]
+       call     [System.Threading.CancellationToken:ThrowOperationCanceledException():this]
+       int3
+
+G_M000_IG26:                ;; offset=0x0365
+       call     CORINFO_HELP_RNGCHKFAIL
+       int3
+
+; Total bytes of code 875
+
+; Assembly listing for method Maomi.LLM.Runtime.Models.JevPanel:Tile[Maomi.LLM.Runtime.Models.JevPanel+Three](byref,byref,byref,int,int) (FullOpts)
+; Emitting BLENDED_CODE for x64 + VEX on Windows
+; FullOpts code
+; optimized code
+; rsp based frame
+; fully interruptible
+; No PGO data
+; 0 inlinees with PGO data; 3 single block inlinees; 0 inlinees without PGO data
+
+G_M000_IG01:                ;; offset=0x0000
+       push     rdi
+       push     rsi
+       push     rbp
+       push     rbx
+       sub      rsp, 168
+       vmovaps  xmmword ptr [rsp+0x90], xmm6
+       vmovaps  xmmword ptr [rsp+0x80], xmm7
+       vmovaps  xmmword ptr [rsp+0x70], xmm8
+       vmovaps  xmmword ptr [rsp+0x60], xmm9
+       vmovaps  xmmword ptr [rsp+0x50], xmm10
+       vmovaps  xmmword ptr [rsp+0x40], xmm11
+       vmovaps  xmmword ptr [rsp+0x30], xmm12
+       vmovaps  xmmword ptr [rsp+0x20], xmm13
+       vmovaps  xmmword ptr [rsp+0x10], xmm14
+       vmovaps  xmmword ptr [rsp], xmm15
+       mov      eax, dword ptr [rsp+0xF0]
+
+G_M000_IG02:                ;; offset=0x0053
+       movsxd   r10, r9d
+       lea      r9, [4*r10]
+       lea      r11, bword ptr [rcx+r9]
+       lea      rbx, bword ptr [r11+r9]
+       lea      rsi, bword ptr [rbx+r9]
+       lea      rdi, bword ptr [rdx+r9]
+       add      r9, rdi
+       vxorps   ymm0, ymm0, ymm0
+       vxorps   ymm1, ymm1, ymm1
+       vxorps   ymm2, ymm2, ymm2
+       vxorps   ymm3, ymm3, ymm3
+       vxorps   ymm4, ymm4, ymm4
+       vxorps   ymm5, ymm5, ymm5
+       vxorps   ymm6, ymm6, ymm6
+       vxorps   ymm7, ymm7, ymm7
+       vxorps   ymm8, ymm8, ymm8
+       vxorps   ymm9, ymm9, ymm9
+       vxorps   ymm10, ymm10, ymm10
+       vxorps   ymm11, ymm11, ymm11
+       xor      ebp, ebp
+       cmp      rbp, r10
+       jae      SHORT G_M000_IG04
+       align    [0 bytes for IG03]
+
+G_M000_IG03:                ;; offset=0x00AC
+       vmovups  ymm12, ymmword ptr [rdx+4*rbp]
+       vmovups  ymm13, ymmword ptr [rdi+4*rbp]
+       vmovups  ymm14, ymmword ptr [r9+4*rbp]
+       vmovups  ymm15, ymmword ptr [rcx+4*rbp]
+       vfmadd231ps ymm0, ymm12, ymm15
+       vfmadd231ps ymm4, ymm13, ymm15
+       vfmadd231ps ymm8, ymm14, ymm15
+       vmovups  ymm15, ymmword ptr [r11+4*rbp]
+       vfmadd231ps ymm1, ymm12, ymm15
+       vfmadd231ps ymm5, ymm13, ymm15
+       vfmadd231ps ymm9, ymm14, ymm15
+       vmovups  ymm15, ymmword ptr [rbx+4*rbp]
+       vfmadd231ps ymm2, ymm12, ymm15
+       vfmadd231ps ymm6, ymm13, ymm15
+       vfmadd231ps ymm10, ymm14, ymm15
+       vmovups  ymm15, ymmword ptr [rsi+4*rbp]
+       vfmadd231ps ymm3, ymm12, ymm15
+       vfmadd231ps ymm7, ymm13, ymm15
+       vfmadd231ps ymm11, ymm14, ymm15
+       add      rbp, 8
+       cmp      rbp, r10
+       jb       SHORT G_M000_IG03
+
+G_M000_IG04:                ;; offset=0x0116
+       vunpckhps ymm12, ymm0, ymm1
+       vunpcklps ymm13, ymm2, ymm3
+       vunpckhps ymm2, ymm2, ymm3
+       vunpcklps ymm0, ymm0, ymm1
+       vshufps  ymm1, ymm0, ymm13, 68
+       vshufps  ymm0, ymm0, ymm13, -18
+       vshufps  ymm3, ymm12, ymm2, 68
+       vshufps  ymm2, ymm12, ymm2, -18
+       vxorps   xmm12, xmm12, xmm12
+       vaddps   xmm12, xmm12, xmm1
+       vaddps   xmm12, xmm12, xmm0
+       vaddps   xmm12, xmm12, xmm3
+       vaddps   xmm12, xmm12, xmm2
+       vextractf128 xmm1, ymm1
+       vaddps   xmm1, xmm12, xmm1
+       vextractf128 xmm0, ymm0
+       vaddps   xmm0, xmm0, xmm1
+       vextractf128 xmm1, ymm3
+       vaddps   xmm0, xmm1, xmm0
+       vextractf128 xmm1, ymm2
+       vaddps   xmm0, xmm1, xmm0
+       vmovups  xmmword ptr [r8], xmm0
+       vunpckhps ymm0, ymm4, ymm5
+       vunpcklps ymm1, ymm6, ymm7
+       vunpckhps ymm2, ymm6, ymm7
+       vunpcklps ymm3, ymm4, ymm5
+       vshufps  ymm4, ymm3, ymm1, 68
+       vshufps  ymm1, ymm3, ymm1, -18
+       vshufps  ymm3, ymm0, ymm2, 68
+       vshufps  ymm0, ymm0, ymm2, -18
+       vxorps   xmm2, xmm2, xmm2
+       vaddps   xmm2, xmm2, xmm4
+       vaddps   xmm2, xmm2, xmm1
+       vaddps   xmm2, xmm2, xmm3
+       vaddps   xmm2, xmm2, xmm0
+       vextractf128 xmm4, ymm4
+       vaddps   xmm2, xmm4, xmm2
+       vextractf128 xmm1, ymm1
+       vaddps   xmm1, xmm1, xmm2
+       vextractf128 xmm2, ymm3
+       vaddps   xmm1, xmm2, xmm1
+       vextractf128 xmm0, ymm0
+       vaddps   xmm0, xmm0, xmm1
+       movsxd   rcx, eax
+       vmovups  xmmword ptr [r8+4*rcx], xmm0
+       vunpckhps ymm0, ymm8, ymm9
+       vunpcklps ymm1, ymm10, ymm11
+       vunpckhps ymm2, ymm10, ymm11
+       vunpcklps ymm3, ymm8, ymm9
+       vshufps  ymm4, ymm3, ymm1, 68
+       vshufps  ymm1, ymm3, ymm1, -18
+       vshufps  ymm3, ymm0, ymm2, 68
+       vshufps  ymm0, ymm0, ymm2, -18
+       vxorps   xmm2, xmm2, xmm2
+       vaddps   xmm2, xmm2, xmm4
+       vaddps   xmm2, xmm2, xmm1
+       vaddps   xmm2, xmm2, xmm3
+       vaddps   xmm2, xmm2, xmm0
+
+G_M000_IG05:                ;; offset=0x0223
+       vextractf128 xmm4, ymm4
+       vaddps   xmm2, xmm4, xmm2
+       vextractf128 xmm1, ymm1
+       vaddps   xmm1, xmm1, xmm2
+       vextractf128 xmm2, ymm3
+       vaddps   xmm1, xmm2, xmm1
+       vextractf128 xmm0, ymm0
+       vaddps   xmm0, xmm0, xmm1
+       add      eax, eax
+       cdqe
+       vmovups  xmmword ptr [r8+4*rax], xmm0
+
+G_M000_IG06:                ;; offset=0x0255
+       vzeroupper
+       vmovaps  xmm6, xmmword ptr [rsp+0x90]
+       vmovaps  xmm7, xmmword ptr [rsp+0x80]
+       vmovaps  xmm8, xmmword ptr [rsp+0x70]
+       vmovaps  xmm9, xmmword ptr [rsp+0x60]
+       vmovaps  xmm10, xmmword ptr [rsp+0x50]
+       vmovaps  xmm11, xmmword ptr [rsp+0x40]
+       vmovaps  xmm12, xmmword ptr [rsp+0x30]
+       vmovaps  xmm13, xmmword ptr [rsp+0x20]
+       vmovaps  xmm14, xmmword ptr [rsp+0x10]
+       vmovaps  xmm15, xmmword ptr [rsp]
+       add      rsp, 168
+       pop      rbx
+       pop      rbp
+       pop      rsi
+       pop      rdi
+       ret
+
+; Total bytes of code 677
+
+; Assembly listing for method Maomi.LLM.Runtime.Models.JevPanel:Tile[Maomi.LLM.Runtime.Models.JevPanel+Two](byref,byref,byref,int,int) (FullOpts)
+; Emitting BLENDED_CODE for x64 + VEX on Windows
+; FullOpts code
+; optimized code
+; rsp based frame
+; fully interruptible
+; No PGO data
+; 0 inlinees with PGO data; 2 single block inlinees; 0 inlinees without PGO data
+
+G_M000_IG01:                ;; offset=0x0000
+       push     rsi
+       push     rbx
+       sub      rsp, 88
+       vmovaps  xmmword ptr [rsp+0x40], xmm6
+       vmovaps  xmmword ptr [rsp+0x30], xmm7
+       vmovaps  xmmword ptr [rsp+0x20], xmm8
+       vmovaps  xmmword ptr [rsp+0x10], xmm9
+       vmovaps  xmmword ptr [rsp], xmm10
+
+G_M000_IG02:                ;; offset=0x0023
+       movsxd   rax, r9d
+       lea      r10, [4*rax]
+       lea      r9, bword ptr [rcx+r10]
+       lea      r11, bword ptr [r9+r10]
+       lea      rbx, bword ptr [r11+r10]
+       add      r10, rdx
+       vxorps   ymm0, ymm0, ymm0
+       vxorps   ymm1, ymm1, ymm1
+       vxorps   ymm2, ymm2, ymm2
+       vxorps   ymm3, ymm3, ymm3
+       vxorps   ymm4, ymm4, ymm4
+       vxorps   ymm5, ymm5, ymm5
+       vxorps   ymm6, ymm6, ymm6
+       vxorps   ymm7, ymm7, ymm7
+       xor      esi, esi
+       test     rax, rax
+       je       SHORT G_M000_IG04
+       align    [0 bytes for IG03]
+
+G_M000_IG03:                ;; offset=0x0064
+       vmovups  ymm8, ymmword ptr [rdx+4*rsi]
+       vmovups  ymm9, ymmword ptr [r10+4*rsi]
+       vmovups  ymm10, ymmword ptr [rcx+4*rsi]
+       vfmadd231ps ymm0, ymm8, ymm10
+       vfmadd231ps ymm4, ymm9, ymm10
+       vmovups  ymm10, ymmword ptr [r9+4*rsi]
+       vfmadd231ps ymm1, ymm8, ymm10
+       vfmadd231ps ymm5, ymm9, ymm10
+       vmovups  ymm10, ymmword ptr [r11+4*rsi]
+       vfmadd231ps ymm2, ymm8, ymm10
+       vfmadd231ps ymm6, ymm9, ymm10
+       vmovups  ymm10, ymmword ptr [rbx+4*rsi]
+       vfmadd231ps ymm3, ymm8, ymm10
+       vfmadd231ps ymm7, ymm9, ymm10
+       add      rsi, 8
+       cmp      rsi, rax
+       jb       SHORT G_M000_IG03
+
+G_M000_IG04:                ;; offset=0x00B6
+       vunpckhps ymm8, ymm0, ymm1
+       vunpcklps ymm9, ymm2, ymm3
+       vunpckhps ymm2, ymm2, ymm3
+       vunpcklps ymm0, ymm0, ymm1
+       vshufps  ymm1, ymm0, ymm9, 68
+       vshufps  ymm0, ymm0, ymm9, -18
+       vshufps  ymm3, ymm8, ymm2, 68
+       vshufps  ymm2, ymm8, ymm2, -18
+       vxorps   xmm8, xmm8, xmm8
+       vaddps   xmm8, xmm8, xmm1
+       vaddps   xmm8, xmm8, xmm0
+       vaddps   xmm8, xmm8, xmm3
+       vaddps   xmm8, xmm8, xmm2
+       vextractf128 xmm1, ymm1
+       vaddps   xmm1, xmm8, xmm1
+       vextractf128 xmm0, ymm0
+       vaddps   xmm0, xmm0, xmm1
+       vextractf128 xmm1, ymm3
+       vaddps   xmm0, xmm1, xmm0
+       vextractf128 xmm1, ymm2
+       vaddps   xmm0, xmm1, xmm0
+       vmovups  xmmword ptr [r8], xmm0
+       vunpckhps ymm0, ymm4, ymm5
+       vunpcklps ymm1, ymm6, ymm7
+       vunpckhps ymm2, ymm6, ymm7
+       vunpcklps ymm3, ymm4, ymm5
+       vshufps  ymm4, ymm3, ymm1, 68
+       vshufps  ymm1, ymm3, ymm1, -18
+       vshufps  ymm3, ymm0, ymm2, 68
+       vshufps  ymm0, ymm0, ymm2, -18
+       vxorps   xmm2, xmm2, xmm2
+       vaddps   xmm2, xmm2, xmm4
+       vaddps   xmm2, xmm2, xmm1
+       vaddps   xmm2, xmm2, xmm3
+       vaddps   xmm2, xmm2, xmm0
+       vextractf128 xmm4, ymm4
+       vaddps   xmm2, xmm4, xmm2
+       vextractf128 xmm1, ymm1
+       vaddps   xmm1, xmm1, xmm2
+       vextractf128 xmm2, ymm3
+       vaddps   xmm1, xmm2, xmm1
+       vextractf128 xmm0, ymm0
+       vaddps   xmm0, xmm0, xmm1
+       movsxd   rax, dword ptr [rsp+0x90]
+       vmovups  xmmword ptr [r8+4*rax], xmm0
+
+G_M000_IG05:                ;; offset=0x018C
+       vzeroupper
+       vmovaps  xmm6, xmmword ptr [rsp+0x40]
+       vmovaps  xmm7, xmmword ptr [rsp+0x30]
+       vmovaps  xmm8, xmmword ptr [rsp+0x20]
+       vmovaps  xmm9, xmmword ptr [rsp+0x10]
+       vmovaps  xmm10, xmmword ptr [rsp]
+       add      rsp, 88
+       pop      rbx
+       pop      rsi
+       ret
+
+; Total bytes of code 435
+
+; Assembly listing for method Maomi.LLM.Runtime.Models.JevPanel:Tile[Maomi.LLM.Runtime.Models.JevPanel+One](byref,byref,byref,int,int) (FullOpts)
+; Emitting BLENDED_CODE for x64 + VEX on Windows
+; FullOpts code
+; optimized code
+; rsp based frame
+; fully interruptible
+; No PGO data
+; 0 inlinees with PGO data; 1 single block inlinees; 0 inlinees without PGO data
+
+G_M000_IG01:                ;; offset=0x0000
+       push     rbx
+
+G_M000_IG02:                ;; offset=0x0001
+       movsxd   rax, r9d
+       lea      r10, [4*rax]
+       lea      r9, bword ptr [rcx+r10]
+       lea      r11, bword ptr [r9+r10]
+       add      r10, r11
+       vxorps   ymm0, ymm0, ymm0
+       vxorps   ymm1, ymm1, ymm1
+       vxorps   ymm2, ymm2, ymm2
+       vxorps   ymm3, ymm3, ymm3
+       xor      ebx, ebx
+       test     rax, rax
+       je       SHORT G_M000_IG04
+       align    [0 bytes for IG03]
+
+G_M000_IG03:                ;; offset=0x002E
+       vmovups  ymm4, ymmword ptr [rdx+4*rbx]
+       vfmadd231ps ymm0, ymm4, ymmword ptr [rcx+4*rbx]
+       vfmadd231ps ymm1, ymm4, ymmword ptr [r9+4*rbx]
+       vfmadd231ps ymm2, ymm4, ymmword ptr [r11+4*rbx]
+       vfmadd231ps ymm3, ymm4, ymmword ptr [r10+4*rbx]
+       add      rbx, 8
+       cmp      rbx, rax
+       jb       SHORT G_M000_IG03
+
+G_M000_IG04:                ;; offset=0x0054
+       vunpckhps ymm4, ymm0, ymm1
+       vunpcklps ymm5, ymm2, ymm3
+       vunpckhps ymm2, ymm2, ymm3
+       vunpcklps ymm0, ymm0, ymm1
+       vshufps  ymm1, ymm0, ymm5, 68
+       vshufps  ymm0, ymm0, ymm5, -18
+       vshufps  ymm3, ymm4, ymm2, 68
+       vshufps  ymm2, ymm4, ymm2, -18
+       vxorps   xmm4, xmm4, xmm4
+       vaddps   xmm4, xmm4, xmm1
+       vaddps   xmm4, xmm4, xmm0
+       vaddps   xmm4, xmm4, xmm3
+       vaddps   xmm4, xmm4, xmm2
+       vextractf128 xmm1, ymm1
+       vaddps   xmm1, xmm1, xmm4
+       vextractf128 xmm0, ymm0
+       vaddps   xmm0, xmm0, xmm1
+       vextractf128 xmm1, ymm3
+       vaddps   xmm0, xmm1, xmm0
+       vextractf128 xmm1, ymm2
+       vaddps   xmm0, xmm1, xmm0
+       vmovups  xmmword ptr [r8], xmm0
+
+G_M000_IG05:                ;; offset=0x00B9
+       vzeroupper
+       pop      rbx
+       ret
+
+; Total bytes of code 190

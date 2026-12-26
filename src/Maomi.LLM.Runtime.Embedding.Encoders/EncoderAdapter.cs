@@ -73,10 +73,15 @@ public sealed class EncoderProfile : ValidatedModelProfile
 public sealed class EncoderConstants : LoadedModelConstants
 {
     internal EncoderConstants(EncoderProfile profile,CancellationToken ct)
-    { Tokenizer=new(profile.TokenizerJson,profile.Definition,ct); Plan=profile.Plan; }
+    {
+        Tokenizer=new(profile.TokenizerJson,profile.Definition,ct);
+        Plan=profile.Plan;
+        Panels = new EncoderPanels(profile);
+    }
+    internal EncoderPanels Panels { get; }
     internal EncoderTokenizer Tokenizer { get; }
     internal ExecutionPlan Plan { get; }
-    public override void Dispose()=>Tokenizer.Dispose();
+    public override void Dispose() { Panels.Clear(); Tokenizer.Dispose(); }
 }
 internal static class EncoderBuffers
 {

@@ -4,6 +4,8 @@ Use `JevEmbedRuntime.Load("models/jevembed-qwen3-0.6b/model.safetensors")` or th
 
 With `EngineOptions.MaxCpuConcurrency = 4`, large AVX2 FP32 projections and packed attention heads can use up to four CPU permits including the caller. The default budget of one keeps serial execution. Each exclusive session reuses its own dispatchers.
 
+The final Qwen3 block projects only the last query when no layer trace is requested. It applies the rotary position of that token and attends to every key and value. A diagnostic trace retains the full sequence. KaLM always computes all positions for mean pooling. On AVX2 with FMA the one-row projection processes eight outputs together in the same accumulation order.
+
 Pure C# CPU implementation of the two pinned F32 JevEmbed profiles, KaLM mini custom Qwen2 (896 dimensions, noncausal mean pooling) and Qwen3 0.6B (1024 dimensions, causal last pooling). Dependencies are Maomi.LLM.Runtime and the BCL-only Maomi.LLM.Runtime.Embedding contracts.
 
 ```csharp

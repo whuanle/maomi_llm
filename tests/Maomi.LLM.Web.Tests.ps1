@@ -152,11 +152,17 @@ function Test-YoloSharedBudget([string]$Image) {
             $null = Test-Endpoint /v1/vision/detect 200 $apiKey POST $body
         }
 
+        # Image inference queues up to 32 requests behind four sessions.
+        # Five IDs alone fit in that queue. Interleave IDs in a larger burst
+        # so that even a per-ID queue of 32 would not fill on its own.
+        $bodies = foreach ($modelId in $sharedBudgetYoloIds) {
+            @{ model = $modelId; image = $Image } | ConvertTo-Json -Compress
+        }
         for ($round = 0; $round -lt 16; $round++) {
             $requests = @()
             $tasks = @()
-            foreach ($modelId in $sharedBudgetYoloIds) {
-                $body = @{ model = $modelId; image = $Image } | ConvertTo-Json -Compress
+            for ($i = 0; $i -lt 20 * $bodies.Count; $i++) {
+                $body = $bodies[$i % $bodies.Count]
                 $request = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post, $url + '/v1/vision/detect')
                 $request.Headers.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $apiKey)
                 $request.Content = [Net.Http.StringContent]::new($body, [Text.Encoding]::UTF8, 'application/json')

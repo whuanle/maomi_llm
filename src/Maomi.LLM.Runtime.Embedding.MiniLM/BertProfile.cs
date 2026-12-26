@@ -19,12 +19,13 @@ internal sealed class BertProfile : ValidatedModelProfile
     internal IReadOnlyList<GgufValue> VocabularyItems { get; }
     internal WeightEncoding SlotEncoding(int slot) => (WeightEncoding)_tensors[slot].Type;
     internal int RowBytes(int slot) => checked((int)(_tensors[slot].ByteLength!.Value / (_tensors[slot].Dimensions.Count == 2 ? _tensors[slot].Dimensions[1] : 1UL)));
-    internal BertProfile(GgufTensorInfo[] tensors, IReadOnlyList<GgufValue> vocabulary, bool native = false) : base(tensors,Vocabulary * 4UL + 32768 + (native ? 8 * 1024 * 1024UL : 0),(ulong)BertBuffers.CapacityBytes + 63 + 256 + 16 * 1024 * 1024)
-    { _tensors = Array.AsReadOnly(tensors); VocabularyItems = vocabulary; ProfileName = native ? "maomi.minilm-l6-v2.safetensors.f32.v1" : null; }
+    internal BertProfile(GgufTensorInfo[] tensors, IReadOnlyList<GgufValue> vocabulary, bool native = false, bool packed = false) : base(tensors,Vocabulary * 4UL + 32768 + (native ? 8 * 1024 * 1024UL : 0) + (packed ? BertPackedWeights.Reservation(6, Hidden) : 0UL),(ulong)BertBuffers.CapacityBytes + 63 + 256 + 16 * 1024 * 1024)
+    { _tensors = Array.AsReadOnly(tensors); Packed = packed; VocabularyItems = vocabulary; ProfileName = native ? "maomi.minilm-l6-v2.safetensors.f32.v1" : null; }
+    internal bool Packed { get; }
     public override string? ProfileName { get; }
     internal BertConstants BuildConstants(CancellationToken ct)
     { ct.ThrowIfCancellationRequested(); BertConstants constants=new(this,ct); try { ct.ThrowIfCancellationRequested(); return constants; } catch { constants.Dispose(); throw; } }
-    internal static BertProfile? Validate(GgufDocument doc, ModelDiagnostics issues, CancellationToken ct)
+    internal static BertProfile? Validate(GgufDocument doc, ModelDiagnostics issues, CancellationToken ct, bool packed = false)
     {
         int before = issues.Count;
         string? profile = Text(doc, "maomi.profile");
@@ -109,7 +110,7 @@ internal sealed class BertProfile : ValidatedModelProfile
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException) { Invalid("maomi.tensor_map/integer_constants"); }
         if (doc.Tensors.Count != 103 || !doc.HasCompleteTensorRanges) Invalid("tensors");
-        return issues.Count == before && vocab is not null ? new(bindings, vocab) : null;
+        return issues.Count == before && vocab is not null ? new(bindings, vocab, packed: packed) : null;
     }
     private static string? Text(GgufDocument doc, string key) => doc.Metadata.TryGetValue(key, out var v) && v.Type == GgufValueType.String ? (string)v.Value : null;
     internal static List<(string Name, int[] Shape)> Specs()
@@ -128,6 +129,7 @@ internal sealed class BertConstants : LoadedModelConstants
 {
     internal BertConstants(BertProfile profile, CancellationToken ct)
     {
+        if (profile.Packed) Packed = new(6);
         Tokenizer = new(profile.VocabularyItems, ct);
         try { Plan = BertBuffers.Plan; ct.ThrowIfCancellationRequested(); }
         catch { Tokenizer.Dispose(); throw; }
@@ -135,7 +137,8 @@ internal sealed class BertConstants : LoadedModelConstants
     internal BertWordPieceTokenizer Tokenizer { get; }
     private ExecutionPlan? _plan;
     internal ExecutionPlan Plan { get => _plan ?? throw new ObjectDisposedException(nameof(BertConstants)); private set => _plan = value; }
-    public override void Dispose() { Tokenizer.Dispose(); _plan = null; }
+    internal BertPackedWeights? Packed { get; }
+    public override void Dispose() { Packed?.Clear(); Tokenizer.Dispose(); _plan = null; }
 }
 
 internal static class BertBuffers

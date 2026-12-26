@@ -17,7 +17,7 @@ internal static class Program
             if (args.Length % 2 != 0) throw new ArgumentException("Expected --root, --reference, --json and optional --suite values.");
             Dictionary<string, string> flags = new(StringComparer.Ordinal);
             for (int i = 0; i < args.Length; i += 2)
-                if (args[i] is not ("--root" or "--reference" or "--json" or "--suite" or "--mode" or "--fma") || !flags.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Unknown or duplicate flag.");
+                if (args[i] is not ("--root" or "--reference" or "--json" or "--suite" or "--mode" or "--fma" or "--packed") || !flags.TryAdd(args[i], args[i + 1])) throw new ArgumentException("Unknown or duplicate flag.");
             string root = Path.GetFullPath(flags["--root"]), reference = Path.GetFullPath(flags["--reference"]), json = Path.GetFullPath(flags["--json"]);
             string suite = flags.GetValueOrDefault("--suite", "all");
             if (suite is not ("all" or "quality" or "lifecycle" or "tokenizer")) throw new ArgumentException("Unknown suite.");
@@ -25,6 +25,7 @@ internal static class Program
             { "both" => [CpuKernelMode.Scalar, CpuKernelMode.Auto], "scalar" => [CpuKernelMode.Scalar], "auto" => [CpuKernelMode.Auto], _ => throw new ArgumentException("Unknown mode.") };
             FmaMode fma = flags.GetValueOrDefault("--fma", "disabled") switch
             { "disabled" => FmaMode.Disabled, "auto" => FmaMode.Auto, "required" => FmaMode.Required, _ => throw new ArgumentException("Unknown FMA policy.") };
+            bool packed = bool.Parse(flags.GetValueOrDefault("--packed", "false"));
             List<QualityReport> reports = [];
             if(suite is "all" or "tokenizer") TokenizerTests.Run(root,Path.Combine(Path.GetDirectoryName(reference)!,"tokenizers"));
             if (suite is "all" or "quality")
@@ -35,11 +36,11 @@ internal static class Program
                     var data = JsonSerializer.Deserialize(File.ReadAllText(file), ReferenceJson.Default.ReferenceData) ?? throw new InvalidDataException("Empty reference.");
                     Require(data.Model.Id == id && data.Records.Length == 29 && data.FixedQualityFloor == .75, "Reference model/count/quality contract.");
                     VerifySources(root, data);
-                    foreach (var mode in modes) reports.Add(Quality(root, id, data, mode, fma));
+                    foreach (var mode in modes) reports.Add(Quality(root, id, data, mode, fma, packed));
                 }
             if (suite is "all" or "lifecycle")
             {
-                foreach (string id in Models) LifecycleTests.Run(root, id);
+                foreach (string id in Models) LifecycleTests.Run(root, id, packed);
                 LifecycleTests.Mixed(root);
                 NegativeTests.Run(root);
             }
@@ -61,9 +62,9 @@ internal static class Program
             Require(Convert.ToHexStringLower(SHA256.HashData(stream)) == asset.Sha256, "Source SHA256: " + path);
         }
     }
-    private static QualityReport Quality(string root, string id, ReferenceData data, CpuKernelMode mode, FmaMode fma)
+    private static QualityReport Quality(string root, string id, ReferenceData data, CpuKernelMode mode, FmaMode fma, bool packed)
     {
-        var loader = Loader(id, Options(mode) with { CpuKernels = new() { Mode = mode, Fma = fma } });
+        var loader = Loader(id, Options(mode) with { CpuKernels = new() { Mode = mode, Fma = fma, AllowFp32Accumulation = packed } });
         double maxError = 0, minCos = 1;
         var observer = new OracleObserver();
         Dictionary<string, EmbeddingResult> results = new(StringComparer.Ordinal);
@@ -100,6 +101,17 @@ internal static class Program
                 }
             }
             finally { Join(runtime.DisposeAsync()); }
+            if (Family(id) == "granite")
+            {
+                // A diagnostic observer asks for all rows. The regular CLS path
+                // should publish the same vector even for a clipped local window.
+                foreach (var item in data.Records.OrderByDescending(x => x.Ids.Length).Take(2))
+                {
+                    using var session = Sync(model, id, new() { Role = Enum.Parse<EncoderTextRole>(item.Role) });
+                    var actual = session.Run(item.Text);
+                    Require(actual.Vector.SequenceEqual(results[item.Key].Vector), "Granite CLS shortcut changed the result.");
+                }
+            }
         }
         int hits = 0;
         for (int i = 0; i < 8; i++)
@@ -112,8 +124,8 @@ internal static class Program
         Require(hits / 8.0 == data.RetrievalRecallAt1 && hits / 8.0 >= .75, "Fixed retrieval smoke-test quality gate.");
         Require(loader.Budget.ReservedBytes == 0 && loader.Budget.ActiveSessions == 0 && loader.CpuScheduler.ActiveCompute == 0, "Quality final ledger.");
         loader.CpuScheduler.Dispose();
-        Console.WriteLine($"PASS quality {id} requested={mode} actual={loader.Kernels.Mode}/FMA={loader.Kernels.UsesFma} records={results.Count} dims={data.Dimensions} max_abs={maxError:R} min_cos={minCos:R} hidden_sample_max={observer.Maximum:R} Recall@1={hits}/8 resources=0");
-        return new() { Model = id, RequestedMode = mode.ToString(), ActualMode = loader.Kernels.Mode.ToString(), Fma = loader.Kernels.UsesFma,
+        Console.WriteLine($"PASS quality {id} requested={mode} actual={loader.Kernels.Mode}/FMA={loader.Kernels.UsesFma} packed={loader.Kernels.UsesFp32Fma} records={results.Count} dims={data.Dimensions} max_abs={maxError:R} min_cos={minCos:R} hidden_sample_max={observer.Maximum:R} Recall@1={hits}/8 resources=0");
+        return new() { Model = id, RequestedMode = mode.ToString(), ActualMode = loader.Kernels.Mode.ToString(), Fma = loader.Kernels.UsesFma, Packed = loader.Kernels.UsesFp32Fma,
             Records = results.Count, Dimensions = data.Dimensions, MaximumComponentError = maxError, MinimumCosine = minCos,
             MaximumHiddenSampleError = observer.Maximum, RecallAt1 = hits / 8.0, FinalReservedBytes = loader.Budget.ReservedBytes,
             FinalSessions = loader.Budget.ActiveSessions, DynamicCode = System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported };
