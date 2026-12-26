@@ -1,0 +1,12 @@
+Qwen3 boundary1024, extra tiled projections: Q/K/V, output, gate
+HIDDEN jevembed-qwen3-0.6b/boundary1024/final_hidden abs=0.00170052052 rms=0.000115901322
+FAIL jevembed-qwen3-0.6b/quality/boundary1024: Frozen final hidden gate failed: 0.00170052052
+Qwen3 boundary1024, extra tiled projections: Output only
+HIDDEN jevembed-qwen3-0.6b/boundary1024/final_hidden abs=0.00103569031 rms=8.19107704E-05
+FAIL jevembed-qwen3-0.6b/quality/boundary1024: Frozen final hidden gate failed: 0.00103569031
+Qwen3 boundary1024, extra tiled projections: Output and gate
+HIDDEN jevembed-qwen3-0.6b/boundary1024/final_hidden abs=0.000764369965 rms=6.33988411E-05
+HIDDEN jevembed-qwen3-0.6b/boundary1024/official_sdpa_hidden abs=0.000849366188 rms=7.80430477E-05
+VECTOR jevembed-qwen3-0.6b/boundary1024/vector_f32 abs=1.86357647E-06 cos=0.999999999896 norm=1.00000000281
+VECTOR jevembed-qwen3-0.6b/boundary1024/official_sdpa_vector_f32 abs=2.43354589E-06 cos=0.999999999829 norm=1.00000000281
+PASS jevembed-qwen3-0.6b/quality/boundary1024

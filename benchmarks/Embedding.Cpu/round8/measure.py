@@ -24,6 +24,7 @@ OUT = ROOT / "artifacts/r8"
 PKG = lab.pkg
 SHARED = Path("src/Maomi.LLM.Runtime.Embedding.Shared")
 BASE = "6c01625"
+CANDIDATE = "c263354"
 OPTIONS = ["-c", "Release", "-m:4", "-p:NuGetAudit=false", "-p:UseSharedCompilation=false"]
 VERSIONS = ("base", "full", "r3", "gqa", "wide", "gate")
 DLL = PKG.name + ".dll"
@@ -38,13 +39,17 @@ def build(version, snapshot):
     archive = subprocess.check_output(["git", "archive", "--format=zip", BASE, *paths], cwd=ROOT)
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
         z.extractall(tree)
-    if version != "base":
-        origin = snapshot if version == "r3" else ROOT
-        for name in ("JevEmbedModel.cs", "JevEmbedProjection.cs", PKG.name + ".csproj",
-                     "JevGqaAttention.cs", "JevWideProjection.cs"):
-            shutil.copyfile(origin / PKG / name, tree / PKG / name)
-        if version == "r3":
-            shutil.copyfile(origin / SHARED / "PackedProjection.cs", tree / SHARED / "PackedProjection.cs")
+    units = [PKG / name for name in ("JevEmbedModel.cs", "JevEmbedProjection.cs", PKG.name + ".csproj",
+                                   "JevGqaAttention.cs", "JevWideProjection.cs")]
+    if version == "r3":
+        for unit in [*units, SHARED / "PackedProjection.cs"]:
+            shutil.copyfile(snapshot / unit, tree / unit)
+    elif version != "base":
+        # Later rounds change both the dispatch and the strings used by the ablation edits.
+        archive = subprocess.check_output(["git", "archive", "--format=zip", CANDIDATE,
+                                           *(unit.as_posix() for unit in units)], cwd=ROOT)
+        with zipfile.ZipFile(io.BytesIO(archive)) as z:
+            z.extractall(tree)
     if version in ("gqa", "wide", "gate"):
         def edit(name, old, new):
             file = tree / PKG / name

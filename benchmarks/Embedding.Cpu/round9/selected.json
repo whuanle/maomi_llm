@@ -1,0 +1,34 @@
+{
+  "package": "f39bff81cc8931ae91c05429cb7700936109fb1e6c6631b343d5d6b67ca834a1",
+  "assembly": "02dbe55dbfef2eaa00e10cc76c8e527959ac1902a6ccba3e8ac5f0b5e0354e2e",
+  "outputs": [
+    {
+      "model": "jevembed-kalm-mini",
+      "mode": "doc",
+      "reference": "base",
+      "count": 32,
+      "sha256": "b5e246e3e3bfa3949094cc8452d89ad0ee366bdf7ee08b2137b1843aaec2af34"
+    },
+    {
+      "model": "jevembed-kalm-mini",
+      "mode": "query",
+      "reference": "base",
+      "count": 100,
+      "sha256": "b02909f2d6b1357544e7a81c0e575500997a18f6261a9cd7a5837f3cbd1c81c5"
+    },
+    {
+      "model": "jevembed-qwen3-0.6b",
+      "mode": "doc",
+      "reference": "full",
+      "count": 32,
+      "sha256": "6313880b4362b230b6b04077d793be5eea997808a3f01533e9d5a4482ff035ae"
+    },
+    {
+      "model": "jevembed-qwen3-0.6b",
+      "mode": "query",
+      "reference": "full",
+      "count": 100,
+      "sha256": "84f741983e9e67001f27ab5e20f13b744b8a1b2e1db6d517d9910c359138c757"
+    }
+  ]
+}

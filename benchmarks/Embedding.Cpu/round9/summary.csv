@@ -1,0 +1,9 @@
+tag,model,mode,version,runs,seconds,timePct,tokensPerSec,p95ms,p95Pct,cpuSeconds,peakMiB
+compare,jevembed-kalm-mini,doc,base,3,11.2146,0.0,682.5,4157.423,0.0,43.016,1543.41
+compare,jevembed-kalm-mini,doc,full,3,11.1277,-0.78,687.83,3923.105,-5.64,42.734,1541.65
+compare,jevembed-kalm-mini,query,base,3,2.9132,0.0,435.95,280.859,0.0,11.359,1460.85
+compare,jevembed-kalm-mini,query,full,3,2.9833,2.41,425.71,296.064,5.41,11.547,1460.87
+compare,jevembed-qwen3-0.6b,doc,base,3,14.098,0.0,542.91,5197.224,0.0,53.953,1900.77
+compare,jevembed-qwen3-0.6b,doc,full,3,13.4671,-4.48,568.35,4977.098,-4.24,52.062,1899.84
+compare,jevembed-qwen3-0.6b,query,base,3,3.6423,0.0,348.68,356.807,0.0,14.078,1781.91
+compare,jevembed-qwen3-0.6b,query,full,3,3.6339,-0.23,349.48,346.514,-2.88,14.234,1781.98

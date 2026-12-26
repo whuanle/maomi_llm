@@ -41,10 +41,10 @@ def prepare(folder):
         (folder / "enabled" / model).write_text(item["revision"])
 
 
-def cases(packed):
+def cases(packed, default_version="base", packed_versions=None):
     for model in MODELS:
         for part in ("doc", "query"):
-            version, tag = ("full", "compare") if packed else ("base", "default")
+            version, tag = ((packed_versions or {}).get(model, "full"), "compare") if packed else (default_version, "default")
             name = f"{version}-{model}-{part}-w4c8-r0-{tag}"
             log = list(csv.DictReader((DATA / (name + ".csv")).read_text().splitlines()))
             inputs = (DATA / (name + ".tsv")).read_bytes().splitlines()[2:]
@@ -58,7 +58,7 @@ def cases(packed):
                 yield (model, base64.b64decode(text).decode(), row, vectors[i*size:(i+1)*size])
 
 
-def run(folder, packed):
+def run(folder, packed, default_version="base", packed_versions=None):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -108,7 +108,7 @@ def run(folder, packed):
         else:
             raise RuntimeError("Web startup failed")
         with ThreadPoolExecutor(8) as pool:
-            outputs = list(pool.map(embed, list(cases(packed))))
+            outputs = list(pool.map(embed, list(cases(packed, default_version, packed_versions))))
         cap = request("/admin/embeddings/capacity")[1]
         if cap["rejected"] or cap["expired"] or cap["submittedVectors"] != len(outputs) or cap["peakCompute"] > 4:
             raise RuntimeError(cap)

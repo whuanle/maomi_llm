@@ -1,0 +1,53 @@
+diff --git a/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs b/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
+index 4bca81e..8862898 100644
+--- a/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
++++ b/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
+@@ -24 +24 @@ internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispat
+-        _wide = !fold && !finalCausal && rows >= 128 && width >= 3072 && cpu.UsesFp32Fma;
++        _wide = !finalCausal && rows >= 128 && cpu.UsesFp32Fma;
+@@ -36 +36,4 @@ internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispat
+-            JevWideProjection.Project(weights, input, output, rows, width, stride, count, ct);
++            if (_fold)
++                FoldWide(weights, input, output, rows, width, stride, count, ct);
++            else
++                JevWideProjection.Project(weights, input, output, rows, width, stride, count, ct);
+@@ -62,5 +65,34 @@ internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispat
+-                    var x = Vector256.Create<float>(gate[i..]);
+-                    var exp = BertFloatMath.ExpNegative(-Vector256.Abs(x));
+-                    var numerator = Avx.BlendVariable(Vector256<float>.One, exp, x);
+-                    var silu = x * (numerator / (Vector256<float>.One + exp));
+-                    (silu * Vector256.Create<float>(up[(r * chunk + i)..])).CopyTo(gate[i..]);
++                    Fold(gate[i..], up[(r * chunk + i)..]);
++                }
++            }
++        }
++    }
++
++    private static void Fold(Span<float> gate, ReadOnlySpan<float> up)
++    {
++        var x = Vector256.Create<float>(gate);
++        var exp = BertFloatMath.ExpNegative(-Vector256.Abs(x));
++        var numerator = Avx.BlendVariable(Vector256<float>.One, exp, x);
++        var silu = x * (numerator / (Vector256<float>.One + exp));
++        (silu * Vector256.Create<float>(up)).CopyTo(gate);
++    }
++
++    // Preserve the gate until all K strips of the up projection are complete.
++    // 192 is a multiple of six and bounds the additional scratch to 12 KiB.
++    private static void FoldWide(ReadOnlySpan<float> weights, ReadOnlySpan<float> input, Span<float> output,
++        int rows, int width, int stride, int count, CancellationToken ct)
++    {
++        const int block = 192;
++        Span<float> up = stackalloc float[block * 16];
++        for (int start = 0; start < rows; start += block)
++        {
++            int n = Math.Min(block, rows - start);
++            var x = input.Slice(start * width, n * width);
++            for (int c = 0; c < count; c += 16)
++            {
++                JevWideProjection.Project(weights.Slice(c * width, 16 * width), x, up, n, width, 16, 16, ct);
++                for (int r = 0; r < n; r++)
++                {
++                    var gate = output.Slice((start + r) * stride + c, 16);
++                    Fold(gate, up[(r * 16)..]);
++                    Fold(gate[8..], up[(r * 16 + 8)..]);

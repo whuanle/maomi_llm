@@ -1,0 +1,26 @@
+[
+  {
+    "model": "jevembed-kalm-mini",
+    "mode": "doc",
+    "count": 32,
+    "sha256": "29cae15e7e097ed0036c7605847066843414d84f11c818287c1dbecaac389b24"
+  },
+  {
+    "model": "jevembed-kalm-mini",
+    "mode": "query",
+    "count": 100,
+    "sha256": "38f806df136113523d70ae91103b2c824103f277dbb5b86a2b8b4fb07fdcb4e2"
+  },
+  {
+    "model": "jevembed-qwen3-0.6b",
+    "mode": "doc",
+    "count": 32,
+    "sha256": "2c558352bff603d960827d73dc2ba0b1de6e21efa2d24ebedb09095ee4db9591"
+  },
+  {
+    "model": "jevembed-qwen3-0.6b",
+    "mode": "query",
+    "count": 100,
+    "sha256": "5c09f3f0cec1f597fd7af0ffab696e436a48cd9afd49348a986f5cf5ca457058"
+  }
+]

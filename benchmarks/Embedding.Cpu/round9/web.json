@@ -1,0 +1,240 @@
+[
+  {
+    "packed": false,
+    "capacity": {
+      "cpuLimit": 4,
+      "activeCompute": 0,
+      "peakCompute": 4,
+      "workers": 4,
+      "running": 0,
+      "queueLimit": 32,
+      "queued": 0,
+      "queueTimeoutMs": 5000,
+      "batchLimit": 8,
+      "batches": 16,
+      "submittedVectors": 16,
+      "rejected": 0,
+      "expired": 0,
+      "controlledBytes": 5308070073,
+      "peakControlledBytes": 5308087521,
+      "byteLimit": 6442450944
+    },
+    "results": [
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "08a45fa20003f03e3254de5bca7579bad4a97aba3f2b5d78084321fdeeb22fa5",
+        "tokens": 74,
+        "sha256": "1b9cef37abd80f0439f238dae54bff8e8eabde70d5ebdce1bb469e1b8ccad245"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "085f3a59b51e408a8e3c5b546a16565ccead2028f4f4287d8a34174669c9b4a2",
+        "tokens": 393,
+        "sha256": "8c33d65e6c68b9477c832aeed55e4a4461f30974f48e8afcc58eccaad20c2f5c"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "0783dc20ec6bba40ac90509e4ee7a84bfc8aa21b6a407ef2daf9a8fd8d082f9e",
+        "tokens": 177,
+        "sha256": "013ffc0863f4bb5383b941bff2cfa653538ebbb9d08e9220bec89afc6ea8ffec"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "0584a5613498c47c4c562b13d4406b88895ea54923fa93702ba1bdb329addb70",
+        "tokens": 100,
+        "sha256": "28a3dd52d1f9a804f3e32bb81930bfa8b7e124310d3b2077a894d6c57aef1b5f"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "0859543bd53f2679e4cb78c348dd823ab5ffe7f38cf267026694f3b2a0e0fc3e",
+        "tokens": 12,
+        "sha256": "c264b782502c3b98f1fee6cffbf09d79e036d5beaa37031066357ae2c218ca91"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "0fa0ce034a1eee8b99794db586ca338f629bda7f4bb92e13ad0af88f9eb45db9",
+        "tokens": 10,
+        "sha256": "2bbce20bc578e2f26c55f1b951a11d0b9989bd7c1046ae78f5ae5ba3046fb4ac"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "06bbf23dfa37baa1a7f20488b133cb1f489d28e862a3500a85902bae8e4af3d1",
+        "tokens": 9,
+        "sha256": "91d594baa90d32d103e7e045271fefb5a4e3d772f68a5ab031f6b9ca2878d155"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "1272d9a6892b8126db0ad40bf39ec1ce30c89ba04114173202e6526ad0f89964",
+        "tokens": 9,
+        "sha256": "c8afd990684d92e7066174772ff17473089602d2f07aa7c67e9a9d140560d51b"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "08a45fa20003f03e3254de5bca7579bad4a97aba3f2b5d78084321fdeeb22fa5",
+        "tokens": 74,
+        "sha256": "06d844637172dfabf1ab0b9962e0755becd4a4b4c0db106d131a6e36b630753b"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "085f3a59b51e408a8e3c5b546a16565ccead2028f4f4287d8a34174669c9b4a2",
+        "tokens": 393,
+        "sha256": "10cd49106fb6a5b584d726321a74cbb7f08dd264bf1b4b36190dd2423e891f4c"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "0783dc20ec6bba40ac90509e4ee7a84bfc8aa21b6a407ef2daf9a8fd8d082f9e",
+        "tokens": 177,
+        "sha256": "5f738888b6fcae144a6e02a87f8e002141b6e03acb8fcb804897de4ea97e10d0"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "0584a5613498c47c4c562b13d4406b88895ea54923fa93702ba1bdb329addb70",
+        "tokens": 100,
+        "sha256": "4d629b4351ab74a705d7d991304f94ea9aee0b09b4d2f7d6c35d684ad348f565"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "0859543bd53f2679e4cb78c348dd823ab5ffe7f38cf267026694f3b2a0e0fc3e",
+        "tokens": 12,
+        "sha256": "cbe1d1028db1ac0c708f50c0d4150c8caa0491c3975da754cd7f17aad06da901"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "0fa0ce034a1eee8b99794db586ca338f629bda7f4bb92e13ad0af88f9eb45db9",
+        "tokens": 10,
+        "sha256": "c67b58c4bcb7a56f93af78efc33e9af05ebabdddd4c4fd8c6ec24c98f7ed6891"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "06bbf23dfa37baa1a7f20488b133cb1f489d28e862a3500a85902bae8e4af3d1",
+        "tokens": 9,
+        "sha256": "ff0952076aac0ce12acaaa0b082744525b7179125da49ccef960bc7c0e86813e"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "1272d9a6892b8126db0ad40bf39ec1ce30c89ba04114173202e6526ad0f89964",
+        "tokens": 9,
+        "sha256": "3718d24e54816151f51bad4491ca9f35b0e690e31a028879c624b65b975fb8c0"
+      }
+    ]
+  },
+  {
+    "packed": true,
+    "capacity": {
+      "cpuLimit": 4,
+      "activeCompute": 0,
+      "peakCompute": 4,
+      "workers": 4,
+      "running": 0,
+      "queueLimit": 32,
+      "queued": 0,
+      "queueTimeoutMs": 5000,
+      "batchLimit": 8,
+      "batches": 16,
+      "submittedVectors": 16,
+      "rejected": 0,
+      "expired": 0,
+      "controlledBytes": 5308070073,
+      "peakControlledBytes": 5308087521,
+      "byteLimit": 6442450944
+    },
+    "results": [
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "08a45fa20003f03e3254de5bca7579bad4a97aba3f2b5d78084321fdeeb22fa5",
+        "tokens": 74,
+        "sha256": "3e08981128e28c9e76bad62b93d6ca121f74275cb70453984e90d98eaca96068"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "085f3a59b51e408a8e3c5b546a16565ccead2028f4f4287d8a34174669c9b4a2",
+        "tokens": 393,
+        "sha256": "6410ec696f4f737c88c9de6a5d9cdf9522e38147e80e1901e5b2a6f32d9299e0"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "0783dc20ec6bba40ac90509e4ee7a84bfc8aa21b6a407ef2daf9a8fd8d082f9e",
+        "tokens": 177,
+        "sha256": "7b33597ec882b505022b890a27d55da82df6386e4709439203d667baf1943595"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "0584a5613498c47c4c562b13d4406b88895ea54923fa93702ba1bdb329addb70",
+        "tokens": 100,
+        "sha256": "add1b034cf4ab7e77aeadba1001355a1a17539461eb97a7cca6c2db0df46ab86"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "0859543bd53f2679e4cb78c348dd823ab5ffe7f38cf267026694f3b2a0e0fc3e",
+        "tokens": 12,
+        "sha256": "73db3826dbbf8c7191e6124fd2bcac83d323a2cd8663e6d6b1a0b3fdecca1098"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "0fa0ce034a1eee8b99794db586ca338f629bda7f4bb92e13ad0af88f9eb45db9",
+        "tokens": 10,
+        "sha256": "501f879c9e528dbb4031b4a8c3a87c1f88c8404e92b6231f5782b4ac53b560ee"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "06bbf23dfa37baa1a7f20488b133cb1f489d28e862a3500a85902bae8e4af3d1",
+        "tokens": 9,
+        "sha256": "acb7673e2854cb0a9efb7b9eddf3c25ef86e55b7375204564e336ae11d86c770"
+      },
+      {
+        "model": "jevembed-kalm-mini",
+        "key": "1272d9a6892b8126db0ad40bf39ec1ce30c89ba04114173202e6526ad0f89964",
+        "tokens": 9,
+        "sha256": "78e1075cb57df493076cf46eec706c76023aa4b19c097019fcd27071ac7fad81"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "08a45fa20003f03e3254de5bca7579bad4a97aba3f2b5d78084321fdeeb22fa5",
+        "tokens": 74,
+        "sha256": "ed1f4689cbbdb5ecaef1d75f892b4b2e2f9484ae341334694eca5bbdd247da5b"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "085f3a59b51e408a8e3c5b546a16565ccead2028f4f4287d8a34174669c9b4a2",
+        "tokens": 393,
+        "sha256": "d5074b6ae8ae0e0af4b856a44be37b550ac2960c98caff9e988442793f65f880"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "0783dc20ec6bba40ac90509e4ee7a84bfc8aa21b6a407ef2daf9a8fd8d082f9e",
+        "tokens": 177,
+        "sha256": "d3a78926278cb0d84352d5f520a26c67a7b2b7a5c8bcabba190d27e124fc4d1c"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "0584a5613498c47c4c562b13d4406b88895ea54923fa93702ba1bdb329addb70",
+        "tokens": 100,
+        "sha256": "7d5025092fe73a019eff7c73b9ba6dd927e6cda7ec43343eda516975ad706136"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "0859543bd53f2679e4cb78c348dd823ab5ffe7f38cf267026694f3b2a0e0fc3e",
+        "tokens": 12,
+        "sha256": "689ad13d94d62c69798e2a2f178c3d391a90761ec7a11967d605fbd05c7bf5f5"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "0fa0ce034a1eee8b99794db586ca338f629bda7f4bb92e13ad0af88f9eb45db9",
+        "tokens": 10,
+        "sha256": "8c60612c6acefe9cf14802d1faedfa134d73b4bdf68d60ea1f6612eb6d07a0b8"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "06bbf23dfa37baa1a7f20488b133cb1f489d28e862a3500a85902bae8e4af3d1",
+        "tokens": 9,
+        "sha256": "404df73f5e3e4699552fc883c2aac42004b1ce91267366dc776167dccbcfd18f"
+      },
+      {
+        "model": "jevembed-qwen3-0.6b",
+        "key": "1272d9a6892b8126db0ad40bf39ec1ce30c89ba04114173202e6526ad0f89964",
+        "tokens": 9,
+        "sha256": "a249df138c69116ab142823ab2d4d391ed681fad8ee4816ced1655d2030579ab"
+      }
+    ]
+  }
+]
