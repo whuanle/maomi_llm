@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Maomi.LLM.Runtime.Translation.IndexTranslate'">
+    <Compile Include="$(MSBuildThisFileDirectory)Rolling.cs" />
+  </ItemGroup>
+</Project>

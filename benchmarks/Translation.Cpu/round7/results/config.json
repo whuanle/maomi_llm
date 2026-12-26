@@ -1,0 +1,60 @@
+{
+  "rounds": 3,
+  "seed": 20261224,
+  "clients": 8,
+  "perBand": 3,
+  "cpus": [
+    16,
+    17,
+    18,
+    19
+  ],
+  "reference": "fc9a72da75c60eebbca01649d69db55b4ba8adf1c1a113aa67790796dc9014a5",
+  "weight": "2f499211fe352913464be69365e2e5724f913051efb3ae2b6fd0fa617a4c0b60",
+  "driver": "a1913da551cb2376325291f331651577301f9b5c75ede788a7ec855f496dc686",
+  "assembly": "d7ac710cf8bb1949dd7e65ed347c14d6244a1016603d16f9e8287e2f3d36eebb",
+  "runs": [
+    {
+      "file": "20261224.fifo.json",
+      "seed": 20261224,
+      "policy": "fifo",
+      "manifest": "a39c87521bde5446649cabfcc7c47697fa12100b6c32fb45da915fc18505ccfe",
+      "sha256": "67f515e37630915bcf3e7eaaf7426e06d31544ff09ea3ee7c1858f8430773996"
+    },
+    {
+      "file": "20261224.rolling.json",
+      "seed": 20261224,
+      "policy": "rolling",
+      "manifest": "a39c87521bde5446649cabfcc7c47697fa12100b6c32fb45da915fc18505ccfe",
+      "sha256": "0e77880fb60ca99a8c5a5a1d40935a47d234f979219cfaa0d89b19e596b5544b"
+    },
+    {
+      "file": "20261225.rolling.json",
+      "seed": 20261225,
+      "policy": "rolling",
+      "manifest": "e72ada2460f8b5a74b9cd62ef98cc2f0bf59f86170b1f079f962e2d25554da72",
+      "sha256": "6d82ed885d50a4fd1cbb4591fccaac14a383b91c31ff84a13196139918a09e3a"
+    },
+    {
+      "file": "20261225.fifo.json",
+      "seed": 20261225,
+      "policy": "fifo",
+      "manifest": "e72ada2460f8b5a74b9cd62ef98cc2f0bf59f86170b1f079f962e2d25554da72",
+      "sha256": "70c385803158bca1b223ad90ba1fbcecea8b81d4ba7f7026bc287e6bee6f7865"
+    },
+    {
+      "file": "20261226.fifo.json",
+      "seed": 20261226,
+      "policy": "fifo",
+      "manifest": "7bd628e7562bb760cef1e49a2f6df1d585ee29609b1f38f2ad411eedecf46f52",
+      "sha256": "9d983ad904886e7dbffc3c35260c663b853ed7280af8947594aa9606ec8308e7"
+    },
+    {
+      "file": "20261226.rolling.json",
+      "seed": 20261226,
+      "policy": "rolling",
+      "manifest": "7bd628e7562bb760cef1e49a2f6df1d585ee29609b1f38f2ad411eedecf46f52",
+      "sha256": "0012bfb3cddfed9d5b3485cf2d3a2a876a511c19302b471d8c57710423b34fd9"
+    }
+  ]
+}
