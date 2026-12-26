@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Execution;
+using Maomi.LLM.Runtime.Models;
 using Maomi.LLM.Runtime.Models.Embedding;
 using Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 
@@ -36,11 +37,25 @@ internal static class WideProjectionTests
                     EmbeddingProjection.Project(baseline, w, x, expected, rows, width, columns, 0, columns, default);
                 scheduler.Execute(ct => projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, y,
                     rows, width, columns, false, ct));
-                Program.Require(y.AsSpan().SequenceEqual(expected), $"Tiled projection order differs at {rows}x{width}.");
+                Program.Require(SameBits(y, expected), $"Tiled projection order differs at {rows}x{width}.");
                 // Without a scheduler lease there are no helper permits.
                 Array.Fill(y, float.NaN);
                 projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, y, rows, width, columns, false, default);
-                Program.Require(y.AsSpan().SequenceEqual(expected), $"Serial projection differs at {rows}x{width}.");
+                Program.Require(SameBits(y, expected), $"Serial projection differs at {rows}x{width}.");
+                if (width == 896 && rows is >= 127 and <= 130)
+                {
+                    const int col = 7, stride = 13;
+                    var dst = new float[rows * stride];
+                    Array.Fill(dst, -987f);
+                    var reference = dst.ToArray();
+                    for (int r = 0; r < rows; r++)
+                        expected.AsSpan(r * columns + col, 4).CopyTo(reference.AsSpan(r * stride + col));
+                    bool Project(CancellationToken token) => JevPanel.TryProject(cpu, w.AsSpan(col * width, 4 * width),
+                        x, dst.AsSpan(col, (rows - 1) * stride + 4), rows, stride, token);
+                    Program.Throws<OperationCanceledException>(() => Project(new CancellationToken(true)));
+                    Program.Require(dst.All(v => v == -987f), "Cancelled projection wrote output.");
+                    Program.Require(Project(default) && SameBits(dst, reference), $"Incorrect KaLM panel at {rows} rows.");
+                }
                 if (rows == 393)
                 {
                     EmbeddingProjection.Project(baseline, w, x, expected, rows, width, columns, 0, columns, default);
@@ -55,6 +70,21 @@ internal static class WideProjectionTests
                 Program.Require(scheduler.ActiveCompute == 0, "A projection worker is still active.");
                 Program.Throws<OperationCanceledException>(() =>
                     JevWideProjection.Project(w, x, y, rows, width, columns, columns, new CancellationToken(true)));
+                // 128..131 leave 2..5 rows after six-row tiles. Exercise both exact
+                // 512-wide input blocks and a final 256-wide block with a padded stride.
+                if (rows is >= 128 and <= 131 && width is 2048 or 4864)
+                {
+                    const int start = 32, count = 32, stride = columns + 3;
+                    var padded = new float[rows * stride];
+                    Array.Fill(padded, -987f);
+                    var reference = padded.ToArray();
+                    for (int r = 0; r < rows; r++)
+                        expected.AsSpan(r * columns + start, count).CopyTo(reference.AsSpan(r * stride + start));
+                    JevWideProjection.Project(w.AsSpan(start * width, count * width), x,
+                        padded.AsSpan(start, (rows - 1) * stride + count), rows, width, stride, count, default);
+                    Program.Require(SameBits(padded, reference),
+                        $"Padded worker projection changed values or adjacent columns at {rows}x{width}.");
+                }
                 if (rows == 133)
                 {
                     // A worker updates only its own 16-column slice, including the last row.
@@ -90,7 +120,26 @@ internal static class WideProjectionTests
                 EmbeddingProjection.Project(baseline, w, x, expected, rows, width, outputs, 0, outputs, default);
             scheduler.Execute(ct => projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, actual,
                 rows, width, outputs, false, ct));
-            Program.Require(actual.AsSpan().SequenceEqual(expected), $"Qwen3 reduction changed at 1024x{outputs}.");
+            Program.Require(SameBits(actual, expected), $"Qwen3 reduction changed at 1024x{outputs}.");
+        }
+        // SiLU(128) rounds to exactly 128. Check the last panel of each real
+        // folded up projection, including one- and two-row tails of the dot loop.
+        foreach (var (width, outputs, rows) in new[] { (896, 4864, 128), (1024, 3072, 130) })
+        {
+            const int panel = 16;
+            var x = Fill(rows * width);
+            var w = Fill(outputs * width);
+            var up = new float[rows * panel];
+            var actual = new float[rows * outputs];
+            EmbeddingProjection.Project(baseline, w.AsSpan((outputs - panel) * width), x, up,
+                rows, width, panel, 0, panel, default);
+            for (int i = 0; i < up.Length; i++) up[i] *= 128f;
+            Array.Fill(actual, 128f);
+            scheduler.Execute(ct => projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, actual,
+                rows, width, outputs, true, ct));
+            for (int r = 0; r < rows; r++)
+                Program.Require(SameBits(actual.AsSpan((r + 1) * outputs - panel, panel), up.AsSpan(r * panel, panel)),
+                    $"Folded {width}x{outputs} up projection changed reduction order at row {r}.");
         }
         foreach (int width in new[] { 896, 1024 })
         foreach (int rows in new[] { 1, 15, 127, 128, 191, 192, 193, 256, 257, 384, 385, 1024 })
@@ -130,4 +179,7 @@ internal static class WideProjectionTests
             Program.Require(scheduler.ActiveCompute == 0, "Gated projection leaked CPU permits.");
         }
     }
+
+    private static bool SameBits(ReadOnlySpan<float> actual, ReadOnlySpan<float> expected) =>
+        MemoryMarshal.AsBytes(actual).SequenceEqual(MemoryMarshal.AsBytes(expected));
 }
