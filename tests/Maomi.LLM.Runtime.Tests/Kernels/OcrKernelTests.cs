@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Models.Ocr.PaddleCtc;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels;
@@ -10,6 +11,10 @@ internal static class OcrKernelTests
     internal static IReadOnlyList<TestCase> All { get; } =
     [
         new("row-mean-ordered-sums-and-tails", OrderedMeans),
+        new("recognition-spatial-mean-preserves-double-order", SpatialMean),
+        new("recognition-wide-pointwise-fma-exact", MediumPointwise),
+        new("recognition-stride-two-ordered-stem", TinyStem),
+        new("recognition-affine-swish-trace-prefix", AffineGraph),
         new("v4-compact-pointwise-exact-tail-cancel", CompactPointwiseTests.Exact),
         new("v4-squeeze-packed-exact-tail-cancel", CompactPointwiseTests.Gates),
         new("clipped-swish-graph-fusion-trace-prefix", ClippedSwishTests.Graph),
@@ -38,6 +43,128 @@ internal static class OcrKernelTests
     ];
     private static void Eq(float[] expected, float[] actual, float tolerance = 0)
     { AssertEx.Equal(expected.Length, actual.Length); for (int i = 0; i < expected.Length; i++) AssertEx.True(float.IsFinite(actual[i]) && Math.Abs(expected[i] - actual[i]) <= tolerance, $"element {i}: expected {expected[i]}, actual {actual[i]}"); }
+    private static bool SameBits(ReadOnlySpan<float> a, ReadOnlySpan<float> b) =>
+        MemoryMarshal.AsBytes(a).SequenceEqual(MemoryMarshal.AsBytes(b));
+
+    private sealed class Trace : IFixedGraphTrace
+    {
+        public int Count;
+        public void Node(string name, ReadOnlySpan<float> values) => Count++;
+    }
+
+    private static void AffineGraph(TestContext _)
+    {
+        const int size = 267;
+        FixedValue[] values = [new("input", [size], -1, null), new("offset", [1], 0, null),
+            new("scale", [1], 1, null), new("shift", [1], 2, null), new("x", [size], -1, null),
+            new("biased", [size], -1, null), new("gate", [size], -1, null), new("product", [size], -1, null),
+            new("scaled", [size], -1, null), new("output", [size], -1, null)];
+        FixedNode[] nodes = [
+            new() { Name = "x", Op = FixedOp.Relu, Inputs = [0], Output = 4 },
+            new() { Name = "biased", Op = FixedOp.Add, Inputs = [4, 1], Output = 5 },
+            new() { Name = "gate", Op = FixedOp.HardSigmoid, Inputs = [5], Output = 6, Alpha = 1f/6, Beta = .5f },
+            new() { Name = "product", Op = FixedOp.Mul, Inputs = [6, 5], Output = 7 },
+            new() { Name = "scaled", Op = FixedOp.Mul, Inputs = [2, 7], Output = 8 },
+            new() { Name = "output", Op = FixedOp.Add, Inputs = [8, 3], Output = 9 }];
+        var tensors = values.Select((v, i) => new GraphTensor(v.Name, v.Shape,
+            i == 0 ? TensorSource.Input : v.Constant ? TensorSource.Constant : TensorSource.Intermediate)).ToArray();
+        var steps = nodes.Select(n => new GraphStep(n.Name, n.Op.ToString(), n.Inputs, n.Output)).ToArray();
+        var g = new FixedGraph
+        {
+            Values = values, Nodes = nodes, Graph = TensorGraph.Compile(tensors, steps, 9),
+            Folded = [[-3.1f], [.1703f], [-.003f]], FuseHardSwish = [false, false, true, false, false, false]
+        };
+        var arena = new byte[g.Plan.PeakWorkspaceBytes];
+        var exec = new FixedGraphExecutor(g, CpuKernelDispatch.Prepare());
+        var input = Enumerable.Range(0, size).Select(i => i / 32f).ToArray();
+        input.CopyTo(exec.Input(arena));
+        var trace = new Trace();
+        exec.Execute(arena, default, trace);
+        AssertEx.Equal(6, trace.Count);
+        var expected = exec.Output(arena).ToArray();
+        input.CopyTo(exec.Input(arena));
+        exec.Execute(arena, default);
+        AssertEx.True(SameBits(exec.Output(arena), expected));
+        input.CopyTo(exec.Input(arena));
+        exec.ExecutePrefix(arena, default, default, null, 2, arena.Length);
+        for (int i = 0; i < size; i++) AssertEx.Equal(input[i] - 3.1f, exec.Buffer(arena, 5)[i]);
+    }
+
+    private static void MediumPointwise(TestContext _)
+    {
+        var cpu = CpuKernelDispatch.Prepare(new() { AllowFp32Accumulation = true });
+        if (!cpu.UsesFp32Fma) return;
+        var rng = new Random(37);
+        foreach (int inputs in new[] { 256, 512, 1536 })
+        {
+            const int outputs = 16, height = 3, width = 80, plane = height * width;
+            float[] x = new float[inputs * plane], w = new float[inputs * outputs];
+            float[] actual = new float[outputs * plane], expected = new float[outputs * plane];
+            foreach (ref float value in x.AsSpan()) value = rng.NextSingle() - .5f;
+            foreach (ref float value in w.AsSpan()) value = rng.NextSingle() - .5f;
+            foreach (int count in new[] { 0, 9, 24, 43, 79 })
+            {
+                for (int pos = 0; pos < x.Length; pos += width)
+                    x.AsSpan(pos + width - count, count).Fill(x[pos + width - count - 1]);
+                cpu.Conv2D(x, [1, inputs, height, width], w, [outputs, inputs, 1, 1], [], expected,
+                    [1, outputs, height, width], [1, 1], [0, 0, 0, 0], [1, 1], 1);
+                WideProjection.Run(x, w, actual, height, default);
+                AssertEx.True(SameBits(actual, expected));
+            }
+            AssertEx.Throws<OperationCanceledException>(() => WideProjection.Run(x, w, actual, height, new(true)));
+        }
+    }
+
+    private static void TinyStem(TestContext _)
+    {
+        var cpu = CpuKernelDispatch.Prepare();
+        if (!cpu.UsesFma) return;
+        var rng = new Random(37);
+        float[] x = new float[24 * 24 * 160], w = new float[48 * 24 * 9], bias = new float[48];
+        float[] actual = new float[48 * 12 * 80], expected = new float[48 * 12 * 80];
+        foreach (ref float value in x.AsSpan()) value = rng.NextSingle() - .5f;
+        foreach (ref float value in w.AsSpan()) value = rng.NextSingle() - .5f;
+        foreach (ref float value in bias.AsSpan()) value = rng.NextSingle() - .5f;
+        var scratch = new byte[StrideTwoStem.Bytes];
+        foreach (int count in new[] { 0, 21, 86, 159 })
+        {
+            for (int pos = 0; pos < x.Length; pos += 160)
+                x.AsSpan(pos + 160 - count, count).Fill(x[pos + 159 - count]);
+            cpu.Conv2D(x, [1, 24, 24, 160], w, [48, 24, 3, 3], bias, expected,
+                [1, 48, 12, 80], [2, 2], [1, 1, 1, 1], [1, 1], 1);
+            StrideTwoStem.Run(x, w, bias, actual, scratch, default);
+            AssertEx.True(SameBits(actual, expected));
+        }
+        AssertEx.Throws<OperationCanceledException>(() => StrideTwoStem.Run(x, w, bias, actual, scratch, new(true)));
+    }
+
+    private static void SpatialMean(TestContext _)
+    {
+        foreach (int width in new[] { 3, 80, 81 })
+        {
+            int[] shape = [1, 7, 3, width];
+            FixedValue[] values = [new("input", shape, -1, null), new("mean", [1, 7, 1, 1], -1, null)];
+            GraphTensor[] tensors = [new("input", shape, TensorSource.Input),
+                new("mean", values[1].Shape, TensorSource.Intermediate)];
+            var g = new FixedGraph
+            {
+                Values = values, Graph = TensorGraph.Compile(tensors, [new("mean", "ReduceMean", [0], 1)], 1),
+                Nodes = [new() { Name = "mean", Op = FixedOp.ReduceMean, Inputs = [0], Output = 1, Axes = [2, 3] }],
+                FuseHardSwish = [false]
+            };
+            var arena = new byte[g.Plan.PeakWorkspaceBytes];
+            var exec = new FixedGraphExecutor(g, CpuKernelDispatch.Prepare());
+            var x = exec.Input(arena);
+            for (int i = 0; i < x.Length; i++)
+                x[i] = (i % 5) switch { 0 => 1e8f, 2 => -1e8f, _ => i % 71 / 9f };
+            var expected = new float[7];
+            Runtime.Kernels.Scalar.TensorTransformKernels.ReduceMean(x, shape, expected, values[1].Shape, [2, 3], true);
+            exec.Execute(arena, default);
+            AssertEx.True(SameBits(exec.Output(arena), expected));
+            AssertEx.Throws<OperationCanceledException>(() => exec.Execute(arena, new CancellationToken(true)));
+        }
+    }
+
     private static void OrderedMeans(TestContext _)
     {
         var cpu = CpuKernelDispatch.Prepare();
@@ -169,8 +296,8 @@ internal static class OcrKernelTests
                     [1,1], [0,0,0,0], [1,1], 2, mode: mode);
             Run(expected, CpuKernelMode.Scalar);
             Run(actual, CpuKernelMode.Avx2);
-            AssertEx.True(System.Runtime.InteropServices.MemoryMarshal.AsBytes(expected.AsSpan())
-                .SequenceEqual(System.Runtime.InteropServices.MemoryMarshal.AsBytes(actual.AsSpan())));
+            AssertEx.True(MemoryMarshal.AsBytes(expected.AsSpan())
+                .SequenceEqual(MemoryMarshal.AsBytes(actual.AsSpan())));
         }
     }
     private static void WidePointwise(TestContext _)
@@ -195,8 +322,8 @@ internal static class OcrKernelTests
                     result, [1,outputs,3,80], [1,1], [0,0,0,0], [1,1], 1);
             Run(scalar, expected);
             Run(auto, actual);
-            AssertEx.True(System.Runtime.InteropServices.MemoryMarshal.AsBytes(expected.AsSpan())
-                .SequenceEqual(System.Runtime.InteropServices.MemoryMarshal.AsBytes(actual.AsSpan())));
+            AssertEx.True(MemoryMarshal.AsBytes(expected.AsSpan())
+                .SequenceEqual(MemoryMarshal.AsBytes(actual.AsSpan())));
         }
     }
 
@@ -227,7 +354,7 @@ internal static class OcrKernelTests
                 AssertEx.Throws<OperationCanceledException>(() => Run(bytes, new(true)));
                 if (inputs == 480)
                     AssertEx.Throws<ArgumentException>(() => Avx2Convolution.TryPackedPointwise(
-                        x, w, bias, result, plane, System.Runtime.InteropServices.MemoryMarshal.AsBytes(x.AsSpan()), wide, default));
+                        x, w, bias, result, plane, MemoryMarshal.AsBytes(x.AsSpan()), wide, default));
                 AssertEx.True(result.All(v => v == -19));
                 AssertEx.True(Run(bytes));
                 long before = GC.GetAllocatedBytesForCurrentThread();
@@ -235,8 +362,8 @@ internal static class OcrKernelTests
                 long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
                 AssertEx.True(ran && allocated == 0);
                 AssertEx.True(scratch[0] == 99 && scratch[^1] == 99);
-                AssertEx.True(System.Runtime.InteropServices.MemoryMarshal.AsBytes(expected.AsSpan())
-                    .SequenceEqual(System.Runtime.InteropServices.MemoryMarshal.AsBytes(result.AsSpan())));
+                AssertEx.True(MemoryMarshal.AsBytes(expected.AsSpan())
+                    .SequenceEqual(MemoryMarshal.AsBytes(result.AsSpan())));
             }
         }
     }
@@ -282,8 +409,8 @@ internal static class OcrKernelTests
                     AssertEx.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
                     AssertEx.True(ok && scratch[0] == 99 && scratch[^1] == 99);
                     AssertEx.True(buffer[0] == -19 && buffer[^1] == -19);
-                    AssertEx.True(System.Runtime.InteropServices.MemoryMarshal.AsBytes(expected.AsSpan())
-                        .SequenceEqual(System.Runtime.InteropServices.MemoryMarshal.AsBytes(buffer.AsSpan(1, expected.Length))));
+                    AssertEx.True(MemoryMarshal.AsBytes(expected.AsSpan())
+                        .SequenceEqual(MemoryMarshal.AsBytes(buffer.AsSpan(1, expected.Length))));
                 }
                 Check();
                 AssertEx.Throws<OperationCanceledException>(() => Run(new(true)));
@@ -375,8 +502,8 @@ internal static class OcrKernelTests
                 result.Fill(float.NaN);
                 Run(result, CpuKernelMode.Avx2, useFma);
                 AssertEx.True(actual[0] == -19 && actual[^1] == -19);
-                AssertEx.True(System.Runtime.InteropServices.MemoryMarshal.AsBytes(expected.AsSpan())
-                    .SequenceEqual(System.Runtime.InteropServices.MemoryMarshal.AsBytes(result)),
+                AssertEx.True(MemoryMarshal.AsBytes(expected.AsSpan())
+                    .SequenceEqual(MemoryMarshal.AsBytes(result)),
                     $"groups={groups}, kernel={kh}x{kw}, width={width}, strides={sh}x{stride}, useFma={useFma}");
             }
         }
@@ -440,8 +567,8 @@ internal static class OcrKernelTests
                 Run(dst, CpuKernelMode.Avx2);
                 AssertEx.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
                 AssertEx.True(result[0] == -13 && result[^1] == -13);
-                AssertEx.True(System.Runtime.InteropServices.MemoryMarshal.AsBytes(expected.AsSpan())
-                    .SequenceEqual(System.Runtime.InteropServices.MemoryMarshal.AsBytes(dst)),
+                AssertEx.True(MemoryMarshal.AsBytes(expected.AsSpan())
+                    .SequenceEqual(MemoryMarshal.AsBytes(dst)),
                     $"height={h} stride={stride} first={first} duplicates={count}");
             }
             Check();

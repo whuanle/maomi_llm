@@ -67,6 +67,18 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
                 activation.Run(Buffer(arena, node.Inputs[0]), Buffer(arena, g.Nodes[i].Output), ct);
                 continue;
             }
+            else if (trace is null && region is null && node.Op == FixedOp.Add && g.Folded is { } weights &&
+                cpu.Mode == CpuKernelMode.Avx2 && i > 0 && i + 4 < length && ChannelsLastPlan.CanFuse(g, i - 1))
+            {
+                var gate = g.Nodes[i + 1];
+                var affine = new ChannelsLastPlan.Affine(weights[g.Values[node.Inputs[1]].TensorSlot][0],
+                    weights[g.Values[g.Nodes[i + 3].Inputs[0]].TensorSlot][0],
+                    weights[g.Values[g.Nodes[i + 4].Inputs[1]].TensorSlot][0]);
+                i += 4;
+                ChannelsLastPlan.AffineSwish(Buffer(arena, node.Inputs[0]), Buffer(arena, g.Nodes[i].Output),
+                    gate.Alpha, gate.Beta, affine, ct);
+                continue;
+            }
             else if (trace is null && g.FuseHardSwish[i] && i + 1 < length)
             {
                 cpu.HardSwish(Buffer(arena, node.Inputs[0]), Buffer(arena, g.Nodes[++i].Output), node.Alpha, node.Beta, ct);
@@ -137,6 +149,12 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
                     n.Convolution(s.A, s.B, s.C, y, ct);
                     break;
                 }
+                if (n.StemScratchOffset >= 0 && n.StemScratchOffset <= s.Arena.Length - StrideTwoStem.Bytes &&
+                    cpu.Mode == CpuKernelMode.Avx2 && cpu.UsesFma && !cpu.AllowFp32Accumulation)
+                {
+                    StrideTwoStem.Run(s.A, s.B, s.C, y, s.Arena[n.StemScratchOffset..], ct);
+                    break;
+                }
                 if (s.SwishIndex != 0)
                 {
                     int result = g.Nodes[s.SwishIndex + ClippedSwish.Length - 1].Output;
@@ -182,6 +200,11 @@ internal sealed class FixedGraphExecutor(FixedGraph graph, CpuKernelDispatch cpu
                     TensorTransformKernels.Transpose(s.A, sa, y, sy, n.Axes, ct);
                 break;
             case FixedOp.ReduceMean:
+                // Spatial axes are contiguous in CHW. Flatten each plane to one row,
+                // preserving the original double accumulation order (unlike GlobalAveragePool).
+                if (sa.Length == 4 && n.Axes is [2, 3] && sy is [_, _, 1, 1] &&
+                    sa[0] == sy[0] && sa[1] == sy[1] &&
+                    RowMean.TryReduce(cpu, s.A, [y.Length, sa[2] * sa[3]], y, [1], ct)) break;
                 if (!RowMean.TryReduce(cpu, s.A, sa, y, n.Axes, ct))
                     TensorTransformKernels.ReduceMean(s.A, sa, y, sy, n.Axes, true, ct);
                 break;

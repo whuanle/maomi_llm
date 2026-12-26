@@ -28,6 +28,8 @@ internal sealed class SvtrRecognitionSession : IOcrRecognitionSession
             _model = SvtrWeights.Load(_loader, path, profile, ct);
             if (_model.Output.Shape is not [1, 40, 18710] || _labels.Length != 18710)
                 throw new InvalidDataException("Unexpected CTC output.");
+            if (profile.Size == "medium" && _loader.Kernels.UsesFp32Fma)
+                _model.Specialize(16 << 10, BindProjections);
             _session = _model.CreateTop1Session(ct);
         }
         catch
@@ -35,6 +37,22 @@ internal sealed class SvtrRecognitionSession : IOcrRecognitionSession
             _model?.Dispose();
             _loader.CpuScheduler.Dispose();
             throw;
+        }
+    }
+
+    // All four pinned Medium graphs include MaxPool before AveragePool,
+    // keeping the backbone in NCHW. The ranges borrow constants from the
+    // compiled graph and leave the following bias Add at its original position.
+    private static void BindProjections(CompiledGraph graph)
+    {
+        for (int i = 0; i < graph.Graph.Steps.Count; i++)
+        {
+            var node = graph.At(i);
+            if (node is not { Op: Op.Conv, Groups: 1, Kernel: [1, 1], Inputs.Length: 2,
+                Strides: [1, 1], Pads: [0, 0, 0, 0], Shape: [1, >= 256, 3 or 6 or 12, 80] } ||
+                node.Inputs[0].Shape[1] < 256 || graph.Constant(node.Inputs[1]).IsEmpty) continue;
+            graph.BindRange(i, i, 1, (x, y, _, _, token) =>
+                WideProjection.Run(x, graph.Constant(node.Inputs[1]), y, node.Shape[2], token));
         }
     }
 

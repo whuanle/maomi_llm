@@ -34,7 +34,7 @@ internal sealed class ChannelsLastPlan
 
     internal delegate void PoolKernel(ReadOnlySpan<float> x, Span<float> y, CancellationToken ct);
     private readonly PoolKernel? _pool;
-    private readonly record struct Affine(float Offset, float Scale, float Shift);
+    internal readonly record struct Affine(float Offset, float Scale, float Shift);
     private readonly record struct ErfGate(float Divisor, float Offset);
     private readonly ErfGate?[] _erfGates;
     private readonly Layer?[] _layers;
@@ -244,7 +244,7 @@ internal sealed class ChannelsLastPlan
             g.Graph.Consumers[add.Output] == 1;
     }
 
-    private static bool CanFuse(FixedGraph g, int i)
+    internal static bool CanFuse(FixedGraph g, int i)
     {
         var nodes = g.Nodes;
         var x = nodes[i];
@@ -424,7 +424,7 @@ internal sealed class ChannelsLastPlan
         return true;
     }
 
-    private static void AffineSwish(ReadOnlySpan<float> x, Span<float> y, float alpha, float beta, Affine a, CancellationToken ct)
+    internal static void AffineSwish(ReadOnlySpan<float> x, Span<float> y, float alpha, float beta, Affine a, CancellationToken ct)
     {
         int j = 0;
         for (; j <= x.Length - Vector<float>.Count; j += Vector<float>.Count)
