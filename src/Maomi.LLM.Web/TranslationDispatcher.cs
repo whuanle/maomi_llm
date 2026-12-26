@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
 using Maomi.LLM.Runtime.Models.Translation.QingYi;
 
 namespace Maomi.LLM.Web;
@@ -123,6 +124,22 @@ internal sealed partial class ModelService
             }
             first.Generation.ThrowIfCancellationRequested();
             first.Client.ThrowIfCancellationRequested();
+            if (slot.Handle is TranslationBatchModel { Continuous: { } continuous })
+            {
+                // Only the initial job has left the FIFO before the runtime asks
+                // for work. Until that first pull, the outer catch still owns it.
+                await continuous.DrainAsync(() =>
+                {
+                    var next = jobs.Count > 0 ? first : TakeNext(first);
+                    if (next is null) return null;
+                    var request = next.Request;
+                    var item = new IndexTranslateTranslationItem(new(request.Input, request.Source, request.Target), next.Client);
+                    _ = ReplyAsync(next, item);
+                    jobs.Clear();
+                    return item;
+                }, first.Generation);
+                return;
+            }
             if (slot.Handle is TranslationBatchModel or QingYiTranslator)
             {
                 if (_translationBatchSize > 1) CollectPeers(jobs);
@@ -186,6 +203,41 @@ internal sealed partial class ModelService
                 if (--_inUse == 0) _runningTranslation = null;
                 Dispatch();
             }
+        }
+    }
+
+    private Translation? TakeNext(Translation first)
+    {
+        lock (_pending)
+        {
+            while (_pending.First is { Value: var next })
+            {
+                if (next.Model != first.Model || next.Generation != first.Generation) return null;
+                _pending.RemoveFirst();
+                next.QueueMs = next.Elapsed;
+                if (!next.Client.IsCancellationRequested && !next.Generation.IsCancellationRequested &&
+                    next.QueueMs < _translationTimeout) return next;
+                Expire(next);
+            }
+            return null;
+        }
+    }
+
+    // Every accepted item has its own terminal task, including on runtime abort.
+    // Do not retain completed requests until the model lease is released.
+    private static async Task ReplyAsync(Translation job, IndexTranslateTranslationItem item)
+    {
+        try
+        {
+            var result = await item.Completion;
+            job.BatchSize = item.PeakBatchSize;
+            job.Completion.TrySetResult(TranslationBatchModel.Response(result.Text, result.ReachedTokenLimit));
+        }
+        catch (OperationCanceledException) { Expire(job); }
+        catch (Exception error)
+        {
+            if (InvalidTranslation(error)) job.Completion.TrySetResult(BadInput());
+            else job.Completion.TrySetException(error);
         }
     }
 

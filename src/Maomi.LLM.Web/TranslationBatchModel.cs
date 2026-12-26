@@ -7,18 +7,19 @@ using Maomi.LLM.Runtime.Models.Translation.Plamo;
 
 namespace Maomi.LLM.Web;
 
-// A model lease covers both sessions. Only the dispatcher may issue work on them.
+// A model lease covers all sessions. Only the dispatcher may issue work on them.
 internal sealed class TranslationBatchModel : IAsyncDisposable
 {
     private readonly LoadedModel _model;
     private readonly InferenceRuntime _runtime;
-    private readonly IAsyncDisposable _single;
-    private readonly IAsyncDisposable _batch;
+    private readonly IAsyncDisposable _session;
+    private readonly IAsyncDisposable? _batch;
+    internal IndexTranslateContinuousSession? Continuous => _session as IndexTranslateContinuousSession;
 
-    private TranslationBatchModel(LoadedModel model, InferenceRuntime runtime, IAsyncDisposable single, IAsyncDisposable batch)
-        => (_model, _runtime, _single, _batch) = (model, runtime, single, batch);
+    private TranslationBatchModel(LoadedModel model, InferenceRuntime runtime, IAsyncDisposable session, IAsyncDisposable? batch)
+        => (_model, _runtime, _session, _batch) = (model, runtime, session, batch);
 
-    internal static TranslationBatchModel Load(string path, ModelAdapter adapter, CancellationToken ct)
+    internal static TranslationBatchModel Load(string path, ModelAdapter adapter, CancellationToken ct, int continuousSize = 0)
     {
         var loader = new ModelLoader(new() { MaxControlledBytes = 8L << 30, MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount) },
             adapters: new(adapter));
@@ -35,6 +36,8 @@ internal sealed class TranslationBatchModel : IAsyncDisposable
                 return new(model, runtime, runtime.CreatePlamoTranslationSession(model), runtime.CreatePlamoTranslationBatchSession(model));
             if (adapter == HunyuanTranslationRuntime.Adapter)
                 return new(model, runtime, runtime.CreateHunyuanTranslationSession(model), runtime.CreateHunyuanTranslationBatchSession(model));
+            if (continuousSize > 1)
+                return new(model, runtime, runtime.CreateIndexTranslateContinuousSession(model, continuousSize), null);
             return new(model, runtime, runtime.CreateIndexTranslateTranslationSession(model), runtime.CreateIndexTranslateTranslationBatchSession(model));
         }
         catch
@@ -49,7 +52,7 @@ internal sealed class TranslationBatchModel : IAsyncDisposable
         }
     }
 
-    internal int Count(TranslateRequest r, CancellationToken ct) => _single switch
+    internal int Count(TranslateRequest r, CancellationToken ct) => _session switch
     {
         PlamoTranslationInferenceSession => _model.CountPlamoInputTokens(new(r.Input, r.Source, r.Target), ct),
         HunyuanTranslationInferenceSession => _model.CountHunyuanInputTokens(new(r.Input, r.Source, r.Target), ct),
@@ -62,7 +65,7 @@ internal sealed class TranslationBatchModel : IAsyncDisposable
         var first = rows[0];
         if (rows.Length == 1)
         {
-            object result = _single switch
+            object result = _session switch
             {
                 PlamoTranslationInferenceSession s => await Complete(s.Submit(new(first.Input, first.Source, first.Target), cancellationToken: ct), ct),
                 HunyuanTranslationInferenceSession s => await Complete(s.Submit(new(first.Input, first.Source, first.Target), cancellationToken: ct), ct),
@@ -107,7 +110,7 @@ internal sealed class TranslationBatchModel : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        // The runtime drains and closes both sessions, including outstanding operations.
+        // The runtime drains and closes all sessions, including outstanding operations.
         try { await _runtime.DisposeAsync(); }
         finally
         {

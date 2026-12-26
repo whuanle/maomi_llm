@@ -70,12 +70,14 @@ internal sealed partial class ModelService : BackgroundService
         _translationCapacity = ReadLimit(config, "MAOMI_TRANSLATION_QUEUE", 32, 0, 256);
         _translationTimeout = ReadLimit(config, "MAOMI_TRANSLATION_QUEUE_MS", 30000, 1, 600000);
         _translationBatchSize = ReadLimit(config, "MAOMI_TRANSLATION_BATCH", 3, 1, 3);
+        int continuousSize = ReadLimit(config, "MAOMI_INDEX_TRANSLATE_CONTINUOUS", 0, 0, 1) == 1
+            ? _translationBatchSize : 0;
         var root = Path.GetFullPath(config["MAOMI_DATA"] ?? Path.Combine(AppContext.BaseDirectory, "data"));
         Directory.CreateDirectory(Path.Combine(root, "enabled"));
         _models = Path.Combine(root, "models");
         foreach (var info in ModelCatalog.All.OrderBy(m => m.TotalBytes))
         {
-            if (info.Kind != ModelKind.Ready || (decisions.Find(info.Id) ?? embeddings.Find(info.Id) ?? Adapter.Find(info.Id)) is not { } adapter) continue;
+            if (info.Kind != ModelKind.Ready || (decisions.Find(info.Id) ?? embeddings.Find(info.Id) ?? Adapter.Find(info.Id, continuousSize)) is not { } adapter) continue;
             var parallelism = info.Id switch
             {
                 "pp-ocrv6-tiny-det-onnx" => _ocr.TinySessions,

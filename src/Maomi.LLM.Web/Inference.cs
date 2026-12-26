@@ -17,10 +17,10 @@ internal sealed record Adapter(string Task, Func<string, CancellationToken, obje
 {
     public bool Supports(string task) => Task == task || AdditionalTasks.Contains(task);
 
-    public static Adapter? Find(string id) => id switch
+    public static Adapter? Find(string id, int continuousSize) => id switch
     {
         "qingyi-mt-140m" => new("translations", QingYiTranslationRuntime.Load),
-        "index-translate-2b" => new("translations", (p, t) => TranslationBatchModel.Load(p, IndexTranslateRuntime.Adapter, t)),
+        "index-translate-2b" => new("translations", (p, t) => TranslationBatchModel.Load(p, IndexTranslateRuntime.Adapter, t, continuousSize)),
         "hy-mt3-1.8b" => new("translations", (p, t) => TranslationBatchModel.Load(p, HunyuanTranslationRuntime.Adapter, t)),
         "plamo-3-translate-0.8b" => new("translations", (p, t) => TranslationBatchModel.Load(p, PlamoTranslationRuntime.Adapter, t)),
         "small100" => new("translations", SmallTranslationModel.Load),
