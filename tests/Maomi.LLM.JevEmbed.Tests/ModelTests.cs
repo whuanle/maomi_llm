@@ -23,7 +23,7 @@ internal static class ModelTests
         Program.Require(modelHash==(spec.IsQwen3?"1948bb187efb3b4dd0b973966e90ff28220b311b7e9c1e1fcc11c2589f850308":"1b6e35a33b87f39e3748312456bf3674f01b0c19a6afa5221074d985fab729b9"),"Frozen model hash differs.");
         var loader=Program.Loader(mode);
         using var scheduler=loader.CpuScheduler;
-        report.Models.Add(new() { Profile=spec.Profile,ModelHash=modelHash,ReferenceHash=referenceHash,ActualGemm=loader.Kernels.Mode+"; FMA="+loader.Kernels.UsesFma });
+        report.Models.Add(new() { Profile=spec.Profile,ModelHash=modelHash,ReferenceHash=referenceHash,Arithmetic=Program.Arithmetic(loader),SchedulerConcurrency=scheduler.MaxConcurrency,ActualGemm=loader.Kernels.Mode+"; FMA="+loader.Kernels.UsesFma });
         if(suite is "smoke" or "models" or "all")
         {
             Program.Check(report,id+"/default-budget-rejects",()=>

@@ -18,24 +18,32 @@ internal static class Program
         {
             var options=Parse(args);
             string root=Path.GetFullPath(options.GetValueOrDefault("--model-root","G:/models/maomi-bench"));
+            string data=Path.GetFullPath(options.GetValueOrDefault("--data","G:/embed-lab"));
             string audit=Path.GetFullPath(options.GetValueOrDefault("--audit","artifacts/embedding-family-split/jevembed-tokenizer-audit-goldens.json"));
             // Assign the writer only after rejecting immutable-input destinations, including on errors.
             if(options.TryGetValue("--json",out string? requestedOutput))
             {
                 string candidate=Path.GetFullPath(requestedOutput),prefix=root.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar;
+                if(options.GetValueOrDefault("--suite") == "documents" && (Path.GetExtension(candidate).ToLowerInvariant() is ".tsv" or ".bin")) throw new ArgumentException("Document inputs cannot be used as report paths.");
                 if(candidate.Equals(root,StringComparison.OrdinalIgnoreCase)||candidate.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)||candidate.Equals(audit,StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("--json must be outside the immutable model root and must not overwrite the tokenizer audit.");
                 output=candidate;
             }
             string suite=options.GetValueOrDefault("--suite","smoke"), mode=options.GetValueOrDefault("--mode","auto"), profile=options.GetValueOrDefault("--profile","both");
-            if (suite is not ("tokenizer" or "models" or "smoke" or "long" or "all") || mode is not ("auto" or "scalar" or "parallel" or "fma") || profile is not ("both" or "qwen2" or "qwen3")) throw new ArgumentException("Unsupported suite/mode/profile.");
+            if (suite is not ("tokenizer" or "models" or "smoke" or "long" or "all" or "documents" or "kernels") || mode is not ("auto" or "scalar" or "parallel" or "fma" or "packed") || profile is not ("both" or "qwen2" or "qwen3")) throw new ArgumentException("Unsupported suite/mode/profile.");
             report.Suite=suite; report.RequestedMode=mode; report.Runtime=RuntimeInformation.FrameworkDescription; report.Os=RuntimeInformation.OSDescription; report.Architecture=RuntimeInformation.ProcessArchitecture.ToString();
             report.CoreHash=HashAssembly(typeof(ModelLoader)); report.PackageHash=HashAssembly(typeof(JevEmbedRuntime));
             report.ConcurrentEnvironment="Shared workstation; no isolated performance or latency claim. This is correctness validation, not timing.";
-            if (suite is "smoke" or "models" or "all") Check(report, "folded-projection", ProjectionTests.Run);
+            if (suite is "smoke" or "models" or "all" or "kernels") Check(report, "folded-projection", ProjectionTests.Run);
+            if (mode == "packed" && suite is "smoke" or "models" or "all" or "kernels")
+            {
+                Check(report, "packed-gqa", GqaTests.Run);
+                Check(report, "wide-projection", WideProjectionTests.Run);
+            }
             foreach(var (id,spec) in new[] { ("jevembed-kalm-mini",JevEmbedSpec.Qwen2),("jevembed-qwen3-0.6b",JevEmbedSpec.Qwen3) })
             {
                 if ((profile=="qwen2" && spec.IsQwen3) || (profile=="qwen3" && !spec.IsQwen3)) continue;
                 string folder=Assets.Child(root,id);
+                if (suite == "documents") DocumentTests.Run(folder,spec,mode,data,report);
                 if (suite is "tokenizer" or "all") TokenTests.Run(folder,spec,audit,report);
                 if (suite is "models" or "smoke" or "long" or "all") ModelTests.Run(folder,spec,mode,suite,options.GetValueOrDefault("--case"),report);
             }
@@ -49,7 +57,7 @@ internal static class Program
     {
         Dictionary<string,string> result=new(StringComparer.Ordinal);
         for(int i=0;i<args.Length;i+=2)
-        { if (args[i] is not ("--model-root" or "--audit" or "--suite" or "--mode" or "--json" or "--profile" or "--case") || i+1>=args.Length || !result.TryAdd(args[i],args[i+1])) throw new ArgumentException("Invalid, missing or duplicate argument."); }
+        { if (args[i] is not ("--model-root" or "--audit" or "--suite" or "--mode" or "--json" or "--profile" or "--case" or "--data") || i+1>=args.Length || !result.TryAdd(args[i],args[i+1])) throw new ArgumentException("Invalid, missing or duplicate argument."); }
         return result;
     }
     private static string HashAssembly(Type t)
@@ -66,7 +74,20 @@ internal static class Program
     internal static void Require(bool condition,string message) { if(!condition) throw new InvalidOperationException(message); }
     internal static void Throws<T>(Action action) where T:Exception { try { action(); } catch(T) { return; } throw new InvalidOperationException("Expected "+typeof(T).Name); }
     internal static void Engine(EngineError error,Action action) { try { action(); } catch(EngineException ex) when(ex.Code==error) { return; } throw new InvalidOperationException("Expected engine error "+error); }
-    internal static EngineOptions Options(string mode) => new() { MaxControlledBytes=4L*1024*1024*1024,MaxSessions=4,MaxCpuConcurrency=mode=="parallel"?4:1,CpuKernels=new() { Mode=mode=="scalar"?CpuKernelMode.Scalar:CpuKernelMode.Auto,Fma=mode=="fma"?FmaMode.Required:FmaMode.Disabled } };
+    internal static string Arithmetic(ModelLoader loader) =>
+        (loader.Kernels.UsesFp32Fma ? "FP32 GQA at 32+ tokens, otherwise FP64 attention, tiled down projection at 128+ except Qwen3 final layer, SIMD SiLU" : "FP64 attention") +
+        "; RMS of FP32 squares with FP64 sum, FP32 RoPE/SiLU, twice L2.";
+    internal static EngineOptions Options(string mode) => new()
+    {
+        MaxControlledBytes = 4L * 1024 * 1024 * 1024, MaxSessions = 4,
+        MaxCpuConcurrency = mode is "parallel" or "packed" ? 4 : 1,
+        CpuKernels = new()
+        {
+            Mode = mode == "scalar" ? CpuKernelMode.Scalar : CpuKernelMode.Auto,
+            AllowFp32Accumulation = mode == "packed",
+            Fma = mode is "fma" or "packed" ? FmaMode.Required : FmaMode.Disabled
+        }
+    };
     internal static ModelLoader Loader(string mode) => new(Options(mode),adapters:new ModelAdapterRegistry(JevEmbedRuntime.Qwen2Adapter,JevEmbedRuntime.Qwen3Adapter));
 }
 
@@ -87,7 +108,7 @@ internal sealed class TestReport
     public List<Metric> Metrics { get; set; }=[];
 }
 internal sealed class TestResult { public string Name { get; set; }=""; public bool Passed { get; set; } public string? Error { get; set; } }
-internal sealed class ModelRun { public string Profile { get; set; }=""; public string ModelHash { get; set; }=""; public string ReferenceHash { get; set; }=""; public string ActualGemm { get; set; }=""; public string Arithmetic { get; set; }="Core GEMM/FMA disabled; Core scalar double-reduction attention; package RMS of F32 squares/double sum/F32 mean+rsqrt, mapped F32 RoPE, F32 SiLU, double pool sum, twice L2"; public int SchedulerConcurrency { get; set; }=1; }
+internal sealed class ModelRun { public string Profile { get; set; }=""; public string ModelHash { get; set; }=""; public string ReferenceHash { get; set; }=""; public string ActualGemm { get; set; }=""; public string Arithmetic { get; set; }=""; public int SchedulerConcurrency { get; set; }=1; }
 internal sealed class Metric { public string Name { get; set; }=""; public double MaxAbs { get; set; } public double Rms { get; set; } public double Cosine { get; set; }=1; public double Norm { get; set; } }
 [JsonSourceGenerationOptions(WriteIndented=true)]
 [JsonSerializable(typeof(TestReport))]
