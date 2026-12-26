@@ -1,0 +1,17 @@
+model,sessions,run,build,digest,page,boxes,totalMs,detMs
+pp-ocrv6-medium-rec-safetensors,1,1,A,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,agenda,15,1361.6373,36.7862
+pp-ocrv6-medium-rec-safetensors,1,1,A,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,order,30,4064.4754,43.596
+pp-ocrv6-medium-rec-safetensors,1,1,A,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,page-0,4,914.4745,27.2535
+pp-ocrv6-medium-rec-safetensors,1,1,A,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,page-1,4,572.7686,35.7292
+pp-ocrv6-medium-rec-safetensors,1,1,B,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,agenda,15,1672.6438,34.7159
+pp-ocrv6-medium-rec-safetensors,1,1,B,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,order,30,2750.9154,27.8573
+pp-ocrv6-medium-rec-safetensors,1,1,B,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,page-0,4,458.9442,25.042
+pp-ocrv6-medium-rec-safetensors,1,1,B,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,page-1,4,418.0717,24.5845
+pp-ocrv6-small-rec-safetensors,1,1,A,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,agenda,15,426.9952,36.9072
+pp-ocrv6-small-rec-safetensors,1,1,A,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,order,30,677.8749,42.1748
+pp-ocrv6-small-rec-safetensors,1,1,A,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,page-0,4,109.2984,23.9382
+pp-ocrv6-small-rec-safetensors,1,1,A,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,page-1,4,133.2365,27.986
+pp-ocrv6-small-rec-safetensors,1,1,B,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,agenda,15,314.0839,33.2548
+pp-ocrv6-small-rec-safetensors,1,1,B,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,order,30,659.6977,44.7604
+pp-ocrv6-small-rec-safetensors,1,1,B,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,page-0,4,121.5815,33.3514
+pp-ocrv6-small-rec-safetensors,1,1,B,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,page-1,4,126.1546,23.4962

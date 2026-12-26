@@ -10,7 +10,7 @@ for key in ("models", "corpus", "baseline", "candidate", "out"):
     parser.add_argument(key, type=Path)
 parser.add_argument("ids", nargs="+")
 parser.add_argument("--rounds", type=int, default=3)
-parser.add_argument("--mode", choices=("lines", "check", "pages"), default="lines")
+parser.add_argument("--mode", choices=("lines", "check", "pages", "steady"), default="lines")
 parser.add_argument("--affinity", default="55")
 parser.add_argument("--sessions", nargs="+", type=int, default=[1, 4])
 args = parser.parse_args()
