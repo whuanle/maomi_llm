@@ -1,0 +1,68 @@
+--- a/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedModel.cs
++++ b/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedModel.cs
+@@ -44,9 +44,14 @@
+                 attention = attention[..s.QueryWidth];
+                 merged = merged[..s.QueryWidth];
+             }
+-            Linear(b+2,norm[^(queryRows * h)..],q,queryRows,h,s.QueryWidth,ct);
+-            Linear(b+3,norm,k,n,h,s.KvWidth,ct);
+-            Linear(b+4,norm,v,n,h,s.KvWidth,ct);
++            if (layer == 0 && n >= 64 && model.Kernels.UsesFp32Fma)
++                FirstQkv(ids, norm, q, k, v, ct);
++            else
++            {
++                Linear(b+2,norm[^(queryRows * h)..],q,queryRows,h,s.QueryWidth,ct);
++                Linear(b+3,norm,k,n,h,s.KvWidth,ct);
++                Linear(b+4,norm,v,n,h,s.KvWidth,ct);
++            }
+             if (!s.IsQwen3) { Bias(b+9,q,n,s.QueryWidth,ct); Bias(b+10,k,n,s.KvWidth,ct); Bias(b+11,v,n,s.KvWidth,ct); }
+             // Qwen3 norms are per 128-wide head, shared across all heads and positions.
+             if (s.IsQwen3)
+@@ -112,6 +117,47 @@
+         Norm(1,hidden,norm,n,h,ct); trace?.Hidden(s.Layers,norm);
+         JevEmbedMath.Pool(norm,plan.Float(arena,Slot.Pooled,h),n,h,s.Causal,ct); ct.ThrowIfCancellationRequested();
+     }
++    // At layer zero no position information has been added. Equal IDs
++    // have equal normalized rows. Keep the residual at its original extent.
++    private void FirstQkv(ReadOnlySpan<int> ids, Span<float> norm, Span<float> q, Span<float> k,
++        Span<float> v, CancellationToken ct)
++    {
++        var s = Spec;
++        int width = s.Hidden;
++        const int capacity = JevEmbedSpec.MaxTokens * 2;
++        Span<int> slots = stackalloc int[capacity];
++        Span<int> index = stackalloc int[ids.Length];
++        slots.Clear();
++        int used = 0;
++        for (int i = 0; i < ids.Length; i++)
++        {
++            ct.ThrowIfCancellationRequested();
++            int slot = ids[i] & (capacity - 1);
++            while (slots[slot] != 0 && ids[slots[slot] - 1] != ids[i])
++                slot = (slot + 1) & (capacity - 1);
++            if (slots[slot] == 0)
++            {
++                slots[slot] = i + 1;
++                if (used != i)
++                    norm.Slice(i * width, width).CopyTo(norm[(used * width)..]);
++                index[i] = used++;
++            }
++            else index[i] = index[slots[slot] - 1];
++        }
++        var compact = norm[..(used * width)];
++        Linear(4, compact, q[..(used * s.QueryWidth)], used, width, s.QueryWidth, ct);
++        Linear(5, compact, k[..(used * s.KvWidth)], used, width, s.KvWidth, ct);
++        Linear(6, compact, v[..(used * s.KvWidth)], used, width, s.KvWidth, ct);
++        // index[i] <= i. Reverse expansion preserves every unread source.
++        for (int i = ids.Length - 1; i >= 0 && index[i] != i; i--)
++        {
++            ct.ThrowIfCancellationRequested();
++            q.Slice(index[i] * s.QueryWidth, s.QueryWidth).CopyTo(q[(i * s.QueryWidth)..]);
++            k.Slice(index[i] * s.KvWidth, s.KvWidth).CopyTo(k[(i * s.KvWidth)..]);
++            v.Slice(index[i] * s.KvWidth, s.KvWidth).CopyTo(v[(i * s.KvWidth)..]);
++        }
++    }
++
+     private void Norm(int slot, ReadOnlySpan<float> input, Span<float> output, int rows, int width, CancellationToken ct) =>
+         lease.WithTensorBytes(slot,0,checked(width*4),static (bytes,s) => JevEmbedMath.RmsNorm(s.Input,MemoryMarshal.Cast<byte,float>(bytes),s.Output,s.Rows,s.Width,s.Ct), new TensorState { Input=input,Output=output,Rows=rows,Width=width,Ct=ct });
+     private void Linear(int slot, ReadOnlySpan<float> input, Span<float> output, int rows, int inputWidth,
