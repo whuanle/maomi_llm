@@ -454,3 +454,24 @@ index f07b81c..01e2b87 100644
      private static void EmptyCorpus(TestContext _)
      {
          var index = new Bm25Index(); index.AddText("empty", ""); index.AddText("punctuation", "  ! 。 ");
+diff --git a/src/Maomi.LLM.Runtime.BM25/BM25/Bm25SearchSnapshot.cs b/src/Maomi.LLM.Runtime.BM25/BM25/Bm25SearchSnapshot.cs
+--- a/src/Maomi.LLM.Runtime.BM25/BM25/Bm25SearchSnapshot.cs
++++ b/src/Maomi.LLM.Runtime.BM25/BM25/Bm25SearchSnapshot.cs
+@@ -29,7 +29,7 @@
+             Entry[] entries;
+             int count;
+             long tokens;
+-            lock (source._gate)
++            using (new IndexLock(source._gate, cancellationToken: ct))
+             {
+                 ct.ThrowIfCancellationRequested();
+                 // Replacement and removal never edit an existing entry's terms or source.
+@@ -47,7 +47,7 @@
+                 ct.ThrowIfCancellationRequested();
+                 foreach (var chunk in entry.Chunks)
+                 {
+-                    foreach (string term in chunk.Terms.Keys)
++                    foreach (var (term, _) in chunk.Terms)
+                     {
+                         ct.ThrowIfCancellationRequested();
+                         if (!_postings.TryGetValue(term, out var posting))
