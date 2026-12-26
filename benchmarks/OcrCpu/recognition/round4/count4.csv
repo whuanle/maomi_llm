@@ -1,0 +1,3 @@
+model,calls,moreSkipped,lessSkipped,originalFmas,newFmas
+pp-ocrv6-small-rec-safetensors,4576,2,0,121633947648,121591480320
+pp-ocrv6-medium-rec-safetensors,4400,755,0,768205651968,719868395520

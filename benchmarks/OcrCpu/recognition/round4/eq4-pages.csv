@@ -1,0 +1,17 @@
+model,sessions,run,build,digest,page,boxes,totalMs,detMs
+pp-ocrv6-medium-rec-safetensors,1,1,A,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,agenda,15,1628.2028,52.7221
+pp-ocrv6-medium-rec-safetensors,1,1,A,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,order,30,2844.667,37.005
+pp-ocrv6-medium-rec-safetensors,1,1,A,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,page-0,4,449.7806,26.6211
+pp-ocrv6-medium-rec-safetensors,1,1,A,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,page-1,4,438.4335,26.6162
+pp-ocrv6-medium-rec-safetensors,1,1,B,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,agenda,15,1307.8444,38.3943
+pp-ocrv6-medium-rec-safetensors,1,1,B,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,order,30,2821.6053,35.844
+pp-ocrv6-medium-rec-safetensors,1,1,B,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,page-0,4,433.9585,24.9994
+pp-ocrv6-medium-rec-safetensors,1,1,B,c756737d9a66cda85f0584de608c2388d221bb55ec8ab4fde2820d165cb3fc02,page-1,4,529.4216,43.3142
+pp-ocrv6-small-rec-safetensors,1,1,A,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,agenda,15,363.0459,36.7173
+pp-ocrv6-small-rec-safetensors,1,1,A,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,order,30,834.7978,47.453
+pp-ocrv6-small-rec-safetensors,1,1,A,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,page-0,4,127.5787,33.1279
+pp-ocrv6-small-rec-safetensors,1,1,A,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,page-1,4,141.9747,42.7269
+pp-ocrv6-small-rec-safetensors,1,1,B,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,agenda,15,339.3586,35.0257
+pp-ocrv6-small-rec-safetensors,1,1,B,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,order,30,725.2526,47.2591
+pp-ocrv6-small-rec-safetensors,1,1,B,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,page-0,4,157.8363,40.5748
+pp-ocrv6-small-rec-safetensors,1,1,B,d2344cba3f8c690d6f7c6bef764dcddc5f64b8cda3c0ce8b0790cfb10cafb03b,page-1,4,151.0341,41.1708

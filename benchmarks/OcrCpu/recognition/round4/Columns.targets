@@ -1,0 +1,7 @@
+<Project>
+  <!-- Only for the offline projection count. Never time this build. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Maomi.LLM.Runtime.Ocr.PaddleCtc'">
+    <Compile Remove="WideProjection.cs" />
+    <Compile Include="$(CountSource)" />
+  </ItemGroup>
+</Project>
