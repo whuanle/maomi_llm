@@ -1,0 +1,7 @@
+{"file":"test-context-zh-question-zh.json","digest":"C65C9FD509D62273822244A28C9E487990AA08AA366E3DD6CB7DAE2CC0D5072F","DocumentCount":4546,"ChunkCount":4602,"clients":8,"rounds":3,"questions":5137,"hits":3793,"liveBytes":134386360,"bothBytes":153316736,"snapshotMs":74.1923}
+{"round":0,"frozen":false,"qps":6739.457707836572,"p95ms":2.1394,"cpuMsPerQuery":0.15512458633443643,"bytesPerQuery":5593.954448121472}
+{"round":0,"frozen":true,"qps":63381.176641871054,"p95ms":0.0502,"cpuMsPerQuery":0.027374927000194667,"bytesPerQuery":6054.093829083123}
+{"round":1,"frozen":true,"qps":64049.41417914635,"p95ms":0.0512,"cpuMsPerQuery":0.03041658555577185,"bytesPerQuery":6054.082927778859}
+{"round":1,"frozen":false,"qps":6719.096635311319,"p95ms":2.3229,"cpuMsPerQuery":0.17033287911232237,"bytesPerQuery":5593.885925637532}
+{"round":2,"frozen":false,"qps":6808.337158080523,"p95ms":2.4804,"cpuMsPerQuery":0.164249562001168,"bytesPerQuery":5593.861008370644}
+{"round":2,"frozen":true,"qps":59992.05867239688,"p95ms":0.0535,"cpuMsPerQuery":0.03649990266692622,"bytesPerQuery":6054.093829083123}
