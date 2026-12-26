@@ -42,6 +42,22 @@ internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispat
         }
         if (!_fold)
         {
+            // Reuse up to 192 rows of a long Q/K/V or KaLM output projection
+            // across all columns in this partition. Keep triples intact and
+            // include a single trailing row in the last block.
+            if (rows >= 512 && width <= 1024 && cpu.UsesFp32Fma)
+            {
+                const int block = 192;
+                for (int start = 0; start < rows;)
+                {
+                    int left = rows - start;
+                    int n = left == block + 1 ? left : Math.Min(block, left);
+                    Columns(weights, input.Slice(start * width, n * width), output[(start * stride)..],
+                        n, width, stride, count, ct);
+                    start += n;
+                }
+                return;
+            }
             Columns(weights, input, output, rows, width, stride, count, ct);
             return;
         }

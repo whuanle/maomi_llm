@@ -157,9 +157,17 @@ internal sealed class JevInt8Projection(CpuScheduler scheduler) : ParallelProjec
         if (groups < 1 || groups > 4864 / Group || count < 16 || count % 16 != 0 || stride < count ||
             weights.Length != groups * (long)Column * count || input.Length * 4L != rows * groups * Activation ||
             output.Length < (rows - 1L) * stride + count) throw new ArgumentException("Bad INT8 slice");
-        for (int c = 0; c < count; c += 16)
-            Multiply(weights[(c * groups * Column)..], MemoryMarshal.AsBytes(input), output[c..],
-                rows, stride, groups, _fold, ct);
+        // Keep a long down-projection input block within 606 KiB. The other
+        // projections have much smaller inputs and can reuse the whole panel.
+        int tile = rows >= 512 && groups >= 24 ? 120 : rows;
+        for (int start = 0; start < rows; start += tile)
+        {
+            int n = Math.Min(tile, rows - start);
+            var data = MemoryMarshal.AsBytes(input).Slice(start * groups * Activation, n * groups * Activation);
+            for (int c = 0; c < count; c += 16)
+                Multiply(weights[(c * groups * Column)..], data, output[(start * stride + c)..],
+                    n, stride, groups, _fold, ct);
+        }
     }
 
     // VPDPBUSD multiplies unsigned weights by signed inputs. The group bias cancels
@@ -171,7 +179,7 @@ internal sealed class JevInt8Projection(CpuScheduler scheduler) : ParallelProjec
         int pitch = groups * Activation;
         fixed (byte* matrix = weights, data = inputs)
         fixed (float* dst = output)
-        for (int r = 0; r < rows; r += 5)
+        for (int r = 0; r < rows; r += 6)
         {
             ct.ThrowIfCancellationRequested();
             byte* a = data + r * pitch;
@@ -179,9 +187,11 @@ internal sealed class JevInt8Projection(CpuScheduler scheduler) : ParallelProjec
             byte* c = r + 2 < rows ? b + pitch : a;
             byte* d = r + 3 < rows ? a + 3 * pitch : a;
             byte* e = r + 4 < rows ? a + 4 * pitch : a;
+            byte* f = r + 5 < rows ? a + 5 * pitch : a;
             Vector256<float> lo0 = default, hi0 = default, lo1 = default, hi1 = default, lo2 = default, hi2 = default;
             Vector256<float> lo3 = default, hi3 = default;
             Vector256<float> lo4 = default, hi4 = default;
+            Vector256<float> lo5 = default, hi5 = default;
             for (int g = 0; g < groups; g++)
             {
                 byte* panel = matrix + g * Column * 16;
@@ -190,11 +200,13 @@ internal sealed class JevInt8Projection(CpuScheduler scheduler) : ParallelProjec
                 var x2 = Vector256.Create(*(int*)(c + Group + 4));
                 var x3 = Vector256.Create(*(int*)(d + Group + 4));
                 var x4 = Vector256.Create(*(int*)(e + Group + 4));
+                var x5 = Vector256.Create(*(int*)(f + Group + 4));
                 var y0 = x0;
                 var y1 = x1;
                 var y2 = x2;
                 var y3 = x3;
                 var y4 = x4;
+                var y5 = x5;
                 for (int j = 0; j < Group; j += 4)
                 {
                     var low = Avx.LoadVector256(panel + j * 16);
@@ -204,6 +216,7 @@ internal sealed class JevInt8Projection(CpuScheduler scheduler) : ParallelProjec
                     Dot(c + j, low, high, ref x2, ref y2);
                     Dot(d + j, low, high, ref x3, ref y3);
                     Dot(e + j, low, high, ref x4, ref y4);
+                    Dot(f + j, low, high, ref x5, ref y5);
                 }
                 var s = Avx.LoadVector256((float*)(panel + Group * 16));
                 var t = Avx.LoadVector256((float*)(panel + Group * 16 + 32));
@@ -212,11 +225,13 @@ internal sealed class JevInt8Projection(CpuScheduler scheduler) : ParallelProjec
                 Add(c, s, t, x2, y2, ref lo2, ref hi2);
                 Add(d, s, t, x3, y3, ref lo3, ref hi3);
                 Add(e, s, t, x4, y4, ref lo4, ref hi4);
+                Add(f, s, t, x5, y5, ref lo5, ref hi5);
                 a += Activation;
                 b += Activation;
                 c += Activation;
                 d += Activation;
                 e += Activation;
+                f += Activation;
             }
             float* target = dst + r * stride;
             Write(target, lo0, hi0, fold);
@@ -224,6 +239,7 @@ internal sealed class JevInt8Projection(CpuScheduler scheduler) : ParallelProjec
             if (r + 2 < rows) Write(target + stride * 2, lo2, hi2, fold);
             if (r + 3 < rows) Write(target + stride * 3, lo3, hi3, fold);
             if (r + 4 < rows) Write(target + stride * 4, lo4, hi4, fold);
+            if (r + 5 < rows) Write(target + stride * 5, lo5, hi5, fold);
         }
     }
 

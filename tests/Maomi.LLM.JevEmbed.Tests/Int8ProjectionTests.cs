@@ -96,7 +96,8 @@ internal static class Int8ProjectionTests
         // exceed TryRun's threshold even after compressing each input group to 34 floats.
         const int columns = 80;
         foreach (var (width, rows) in new[] { (896, 1), (1024, 2), (3072, 3), (896, 4), (1024, 5),
-            (896, 6), (1024, 11), (4864, 43), (896, 224) })
+            (896, 6), (896, 7), (1024, 8), (896, 9), (1024, 10), (1024, 11), (896, 12),
+            (4864, 43), (896, 224) })
         {
             var weights = Data(width * columns);
             var input = Data(rows * width);
@@ -114,7 +115,7 @@ internal static class Int8ProjectionTests
             kernel.Project(up, input, split, scratch, rows, width, columns, true, default);
             var paired = new float[split.Length];
             scheduler.Execute(ct => kernel.Project(packed, input, paired, scratch, rows, width, columns, false, ct, up));
-            Program.Require(MemoryMarshal.AsBytes(split.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(paired.AsSpan())),
+            Program.Require(SameBits(split, paired),
                 "Reusing the quantized input changed gate or up projection.");
             foreach (bool fold in new[] { false, true })
             {
@@ -133,16 +134,66 @@ internal static class Int8ProjectionTests
                 kernel.Project(packed, input, serial, scratch, rows, width, columns, fold, default);
                 Program.Require(actual[0] == -987 && actual[^1] == -987 && scheduler.ActiveCompute == 0,
                     "INT8 projection wrote past the output or leaked a CPU permit.");
-                Program.Require(actual.AsSpan(1, gate.Length).SequenceEqual(serial), "INT8 worker results differ.");
+                Program.Require(SameBits(actual.AsSpan(1, gate.Length), serial), "INT8 worker results differ.");
+                if (!fold)
+                {
+                    Program.Require(SameBits(serial, expected), $"INT8 reference differs at {rows}x{width}.");
+                    continue;
+                }
                 for (int i = 0; i < expected.Length; i++)
                 {
-                    double value = expected[i];
-                    if (fold) value *= gate[i] / (1 + Math.Exp(-gate[i]));
-                    double tolerance = fold ? 2e-6 * Math.Max(1, Math.Abs(value)) : 0;
+                    double value = expected[i] * (gate[i] / (1 + Math.Exp(-gate[i])));
+                    double tolerance = 2e-6 * Math.Max(1, Math.Abs(value));
                     if (!(Math.Abs(actual[i + 1] - value) <= tolerance))
                         throw new InvalidOperationException($"INT8 {rows}x{width}, fold={fold}, index {i}: {actual[i + 1]} vs {value}.");
                 }
             }
+        }
+        foreach (int width in new[] { 3072, 4864 })
+            CheckDownBlocks(kernel, scheduler, width, Data);
+    }
+
+    private static bool SameBits(ReadOnlySpan<float> actual, ReadOnlySpan<float> expected) =>
+        MemoryMarshal.AsBytes(actual).SequenceEqual(MemoryMarshal.AsBytes(expected));
+
+    private static void CheckDownBlocks(JevInt8Projection kernel, CpuScheduler scheduler, int width, Func<int, float[]> data)
+    {
+        const int maxRows = 601;
+        int columns = width == 3072 ? 80 : 16, guard = 5 * columns;
+        var input = data(maxRows * width);
+        var packed = new byte[columns * width / Group * PackedBytes];
+        JevInt8Projection.Pack(data(columns * width), packed, width, default);
+        var scratch = new byte[maxRows * width / Group * JevInt8Projection.Activation];
+        var reference = new float[maxRows * columns + guard];
+        var actual = new float[maxRows * columns + 2 * guard];
+        void Project(int start, int rows, Span<float> output) => kernel.Project(packed,
+            input.AsSpan(start * width, rows * width), output[..(rows * columns)], scratch,
+            rows, width, columns, false, default);
+
+        // Two calls below the blocking threshold provide a reference for every prefix.
+        Project(0, 300, reference);
+        Project(300, maxRows - 300, reference.AsSpan(300 * columns));
+        foreach (int rows in new[] { 511, 512, 599, 600, 601 })
+        {
+            // Five 120-row blocks end at 600. Guard all five unused rows of a six-row tile.
+            Array.Fill(actual, -987f);
+            Project(0, rows, actual.AsSpan(guard));
+            int length = rows * columns;
+            Program.Require(SameBits(actual.AsSpan(guard, length), reference.AsSpan(0, length)) &&
+                !actual.AsSpan(0, guard).ContainsAnyExcept(-987f) &&
+                !actual.AsSpan(guard + length).ContainsAnyExcept(-987f),
+                $"INT8 down projection or guard changed at {rows}x{width}.");
+        }
+        if (columns == 80)
+        {
+            Array.Fill(actual, -987f);
+            int length = maxRows * columns;
+            scheduler.Execute(ct => kernel.Project(packed, input, actual.AsSpan(guard, length), scratch,
+                maxRows, width, columns, false, ct));
+            Program.Require(SameBits(actual.AsSpan(guard, length), reference.AsSpan(0, length)) &&
+                !actual.AsSpan(0, guard).ContainsAnyExcept(-987f) &&
+                !actual.AsSpan(guard + length).ContainsAnyExcept(-987f) && scheduler.ActiveCompute == 0,
+                "Partitioned INT8 down projection changed its output or guard.");
         }
     }
 

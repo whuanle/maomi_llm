@@ -28,7 +28,12 @@ internal static class WideProjectionTests
         {
             float[] w = Fill(columns * width), packed = new float[w.Length];
             PackedProjection.Pack(w, packed, width, default);
-            foreach (int rows in new[] { 127, 128, 129, 130, 131, 132, 133, 393 })
+            int[] rowCounts = [127, 128, 129, 130, 131, 132, 133, 393];
+            // Narrow projections switch at 512 rows. Three 192-row blocks
+            // leave zero, one or two rows at 576..578, including strided workers.
+            if (width is 896 or 1024)
+                rowCounts = [.. rowCounts, 511, 512, 575, 576, 577, 578, 1024];
+            foreach (int rows in rowCounts)
             {
                 float[] x = Fill(rows * width), y = new float[rows * columns], expected = new float[y.Length];
                 if (rows >= 128 && width >= 2048)
