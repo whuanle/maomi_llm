@@ -52,6 +52,7 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
     {
         var plan = constants.Buffers;
         var s = Spec; int n = ids.Length, h = s.Hidden;
+        if (_int8 is not null && n >= JevEmbedProjection.WideMinRows) constants.EnsurePacked(lease, ct);
         Span<float> hidden = plan.Float(arena,Slot.Hidden,n*h), norm = plan.Float(arena,Slot.Norm,n*h), projection = plan.Float(arena,Slot.Projected,n*h);
         Span<float> q = plan.Float(arena,Slot.Q,n*s.QueryWidth), k = plan.Float(arena,Slot.K,n*s.KvWidth), v = plan.Float(arena,Slot.V,n*s.KvWidth);
         Span<float> qh = plan.Float(arena,Slot.QHeads,n*s.QueryWidth), kh = plan.Float(arena,Slot.KHeads,n*s.KvWidth), vh = plan.Float(arena,Slot.VHeads,n*s.KvWidth);
@@ -143,8 +144,7 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
             {
                 var panels = constants.Packed!;
                 Span<byte> scratch = arena[plan.Int8Offset..];
-                _int8.Project(panels[b+6]!, norm, gate, scratch, n, h, s.Intermediate, false, ct);
-                _int8.Project(panels[b+7]!, norm, gate, scratch, n, h, s.Intermediate, true, ct);
+                _int8.Project(panels[b+6]!, norm, gate, scratch, n, h, s.Intermediate, false, ct, panels[b+7]!);
                 _int8.Project(panels[b+8]!, gate, projection, scratch, n, s.Intermediate, h, false, ct);
             }
             else

@@ -52,8 +52,8 @@ internal static class BatchTests
                         "Missing INT8 reservation.");
                     using (var lease = model.AcquireSessionLease(spec.IsQwen3 ? JevEmbedRuntime.Qwen3Int8 : JevEmbedRuntime.Qwen2Int8))
                         lease.WithConstants((c, _) => panels = c.Packed, 0);
-                    Program.Require(panels?.Count(x => x != null) == (spec.Layers - (spec.Causal ? 1 : 0)) * 3,
-                        "Incorrect packed panel count.");
+                    Program.Require(panels is { } slots && slots.Length == profile.Tensors.Count && slots.All(x => x == null),
+                        "Expected empty INT8 slots after load and session creation.");
                     Program.Engine(EngineError.UnsupportedProfile, () =>
                         model.AcquireSessionLease(spec.IsQwen3 ? JevEmbedRuntime.Qwen3 : JevEmbedRuntime.Qwen2).Dispose());
                     Program.Require(loader.Budget.ReservedBytes == reserved, "Cross-adapter lease leaked.");
@@ -63,7 +63,7 @@ internal static class BatchTests
             var texts = lengths.Select((n, i) => new string((char)('0' + i), n - 1)).ToArray();
             string overflow = new('9', 1024);
             var singles = new Dictionary<string, EmbeddingResult>();
-            foreach (var text in texts)
+            void RecordSingle(string text)
             {
                 var result = session.Run(text);
                 Program.Require(result.TokenCount == text.Length + 1 && !result.Truncated, "Unexpected boundary input.");
@@ -83,6 +83,90 @@ internal static class BatchTests
                         $"Batch result {i} differs from single inference at {expected.TokenCount} tokens.");
                 }
             }
+
+            const int firstWide = 6;
+            foreach (string text in texts[..firstWide]) RecordSingle(text);
+            byte[]?[]? prepared = null;
+            if (int8)
+            {
+                int expected = (spec.Layers - (spec.Causal ? 1 : 0)) * 3;
+                int panelBytes = spec.Hidden * spec.Intermediate / JevInt8Projection.Group * JevInt8Projection.Column;
+                Program.Check(report, prefix + "int8-short-stays-empty", () =>
+                {
+                    Program.Require(panels!.All(x => x == null), "Short single inference packed INT8 weights.");
+                    // More than 128 tokens in total, but every document is below the threshold.
+                    string[] shortBatch = [texts[5], texts[1]];
+                    Compare(shortBatch, session.RunBatch(shortBatch));
+                    Program.Require(panels!.All(x => x == null), "Short batch packed INT8 weights.");
+                });
+                Program.Check(report, prefix + "int8-cancel-first-pack", () =>
+                {
+                    var slots = panels!;
+                    using var stop = new CancellationTokenSource();
+                    var running = Task.Factory.StartNew(() => session.Run(texts[firstWide], stop.Token),
+                        CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                    // Observe publication directly. Scheduler admission alone can precede tokenization.
+                    bool started = SpinWait.SpinUntil(() =>
+                    {
+                        for (int i = 0; i < slots.Length; i++)
+                            if (Volatile.Read(ref slots[i]) != null) return true;
+                        return running.IsCompleted;
+                    }, TimeSpan.FromSeconds(30));
+                    stop.Cancel();
+                    Program.Throws<OperationCanceledException>(() =>
+                        running.WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult());
+                    int published = slots.Count(x => x != null);
+                    Program.Require(started && published > 0 && published < expected &&
+                        slots.All(x => x == null || x.Length == panelBytes), "Did not interrupt partial INT8 preparation.");
+                    Program.Require(loader.Budget.ReservedBytes == reserved && loader.Budget.ActiveSessions == 1 &&
+                        scheduler.ActiveCompute == 0 && scheduler.QueuedOperations == 0, "Cancelled preparation leaked resources.");
+                    var retained = slots.ToArray();
+                    Compare([texts[1]], [session.Run(texts[1])]);
+                    Program.Require(retained.SequenceEqual(slots), "Short recovery changed the partially packed model.");
+                });
+                Program.Check(report, prefix + "int8-concurrent-first-pack", () =>
+                {
+                    using var other = model.CreateJevEmbedSession();
+                    var slots = panels!;
+                    var retained = slots.ToArray();
+                    using var interrupted = model.CreateJevEmbedSession();
+                    using var stop = new CancellationTokenSource();
+                    using var start = new Barrier(3);
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                    string input = texts[firstWide];
+                    Task<EmbeddingResult> Launch(Func<EmbeddingResult> run) => Task.Factory.StartNew(() =>
+                    {
+                        start.SignalAndWait(timeout.Token);
+                        return run();
+                    }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                    var single = Launch(() => session.Run(input, timeout.Token));
+                    var batch = Launch(() => other.RunBatch([input], timeout.Token)[0]);
+                    var cancelled = Launch(() => interrupted.Run(input, stop.Token));
+                    // Interrupt one participant after publication resumes. The other
+                    // two must finish even if the cancelled session owned a matrix.
+                    bool resumed = SpinWait.SpinUntil(() =>
+                    {
+                        for (int i = 0; i < slots.Length; i++)
+                            if (retained[i] == null && Volatile.Read(ref slots[i]) != null) return true;
+                        return false;
+                    }, TimeSpan.FromSeconds(30));
+                    stop.Cancel();
+                    var pair = Task.WhenAll(single, batch).WaitAsync(TimeSpan.FromSeconds(75)).GetAwaiter().GetResult();
+                    Program.Throws<OperationCanceledException>(() =>
+                        cancelled.WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult());
+                    Program.Require(resumed, "No more INT8 matrices published during concurrent recovery.");
+                    for (int i = 0; i < slots.Length; i++)
+                        Program.Require(retained[i] == null || ReferenceEquals(retained[i], slots[i]),
+                            $"Retry replaced previously published panel {i}.");
+                    prepared = slots.ToArray();
+                    Program.Require(slots.Count(x => x != null) == expected &&
+                        slots.All(x => x == null || x.Length == panelBytes), "Incorrect packed panel count or size.");
+                    RecordSingle(input);
+                    Compare([input, input], pair);
+                });
+            }
+            foreach (string text in texts[firstWide..])
+                if (!singles.ContainsKey(text)) RecordSingle(text);
 
             Program.Check(report, prefix + "mixed-lengths-order-and-ownership", () =>
             {
@@ -147,6 +231,14 @@ internal static class BatchTests
                 if (int8) { a = [texts[6], texts[7]]; b = [texts[7], texts[6]]; }
                 Parallel.Invoke(() => Compare(a, session.RunBatch(a)), () => Compare(b, other.RunBatch(b)));
             });
+            if (int8)
+                Program.Check(report, prefix + "int8-panel-reuse", () =>
+                {
+                    // Compare each array by identity, including after the independent session was disposed.
+                    Program.Require(prepared != null && prepared.SequenceEqual(panels!),
+                        "A published INT8 panel was replaced or dropped.");
+                    prepared = null;
+                });
             Program.Check(report, prefix + "admission", () =>
                 Program.Require(loader.Budget.ReservedBytes == reserved && loader.Budget.ActiveSessions == 1 &&
                     scheduler.HighWaterCompute <= scheduler.MaxConcurrency && scheduler.ActiveCompute == 0 &&

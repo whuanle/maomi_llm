@@ -63,7 +63,9 @@ using var session = model.CreateJevEmbedSession();
 var embedding = session.Run(File.ReadAllText("passage.txt"));
 ```
 
-Both original F32 formats work. Loading keeps the F32 weights and packs an additional copy of the feed-forward weights in 128-element groups. Budget about 309 MiB more for KaLM and 251 MiB for Qwen3 per model, plus 5.05 MiB and 3.19 MiB respectively per session. Reuse the loaded model to amortize this cost.
+Both original F32 formats work. Loading reserves the full budget but defers packing until the first input of at least 128 tokens. Short-only workloads avoid allocating the packed matrices. The first qualifying request pays the packing cost. Concurrent sessions can prepare different matrices, and cancelled requests leave completed matrices available for reuse. For predictable latency, warm up with a representative long passage on the same loaded model before serving requests.
+
+The original F32 weights remain available. Budget about 309 MiB more for KaLM and 251 MiB for Qwen3 per model, plus 5.05 MiB and 3.19 MiB respectively per session. Once prepared, the matrices remain shared until the model and all leases are released. See the [first-document and memory measurements](../../benchmarks/Embedding.Cpu/round15/README.md).
 
 At 128 tokens including EOS, gate, up and down projections start using groupwise INT8 weights and activations with FP32 scales. Attention and the final Qwen3 layer keep their FP32 path. Short queries keep the same output as the corresponding FP32 adapter with the same kernel settings. Batch grouping preserves the per-input threshold.
 

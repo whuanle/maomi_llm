@@ -1,0 +1,230 @@
+[
+  {
+    "model": "jevembed-kalm-mini",
+    "tag": "base",
+    "run": 0,
+    "digest": "efeee7f971f03abcb592581a5ba334776e4af159f4ad98f7195caa4113f868ba",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "f62814c96f719a8bc3f6a60d3eec8d6edcc8fb86af757ecf1e74f24b39433bc2"
+    },
+    "ms": [
+      230.3318,
+      217.1992,
+      213.1526,
+      211.9947
+    ],
+    "loadMs": 1731.0441,
+    "warmMs": 207.7669
+  },
+  {
+    "model": "jevembed-kalm-mini",
+    "tag": "new",
+    "run": 0,
+    "digest": "efeee7f971f03abcb592581a5ba334776e4af159f4ad98f7195caa4113f868ba",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "6907f7b2deab43f9c3f37370e420b57e35f57960f191f046b0cbeb996bbf319f"
+    },
+    "ms": [
+      350.4705,
+      195.3814,
+      210.2779,
+      195.9984
+    ],
+    "loadMs": 1284.0352,
+    "warmMs": 344.1992
+  },
+  {
+    "model": "jevembed-qwen3-0.6b",
+    "tag": "new",
+    "run": 0,
+    "digest": "ad9768b89814adc52a7bc5e8b39079ef745ec45a567dd72e90cedee12bb6f7ae",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "6907f7b2deab43f9c3f37370e420b57e35f57960f191f046b0cbeb996bbf319f"
+    },
+    "ms": [
+      501.5147,
+      348.1898,
+      349.8286,
+      349.7398
+    ],
+    "loadMs": 1548.0032,
+    "warmMs": 428.9707
+  },
+  {
+    "model": "jevembed-qwen3-0.6b",
+    "tag": "base",
+    "run": 0,
+    "digest": "ad9768b89814adc52a7bc5e8b39079ef745ec45a567dd72e90cedee12bb6f7ae",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "f62814c96f719a8bc3f6a60d3eec8d6edcc8fb86af757ecf1e74f24b39433bc2"
+    },
+    "ms": [
+      518.6286,
+      381.7703,
+      377.8374,
+      418.433
+    ],
+    "loadMs": 1935.7011,
+    "warmMs": 324.7621
+  },
+  {
+    "model": "jevembed-kalm-mini",
+    "tag": "new",
+    "run": 1,
+    "digest": "efeee7f971f03abcb592581a5ba334776e4af159f4ad98f7195caa4113f868ba",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "6907f7b2deab43f9c3f37370e420b57e35f57960f191f046b0cbeb996bbf319f"
+    },
+    "ms": [
+      427.0101,
+      260.8425,
+      211.3152,
+      201.1647
+    ],
+    "loadMs": 1325.443,
+    "warmMs": 379.055
+  },
+  {
+    "model": "jevembed-kalm-mini",
+    "tag": "base",
+    "run": 1,
+    "digest": "efeee7f971f03abcb592581a5ba334776e4af159f4ad98f7195caa4113f868ba",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "f62814c96f719a8bc3f6a60d3eec8d6edcc8fb86af757ecf1e74f24b39433bc2"
+    },
+    "ms": [
+      232.9582,
+      218.6947,
+      220.064,
+      213.6509
+    ],
+    "loadMs": 1763.2511,
+    "warmMs": 215.1307
+  },
+  {
+    "model": "jevembed-qwen3-0.6b",
+    "tag": "base",
+    "run": 1,
+    "digest": "ad9768b89814adc52a7bc5e8b39079ef745ec45a567dd72e90cedee12bb6f7ae",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "f62814c96f719a8bc3f6a60d3eec8d6edcc8fb86af757ecf1e74f24b39433bc2"
+    },
+    "ms": [
+      394.3052,
+      360.7195,
+      360.3584,
+      365.2737
+    ],
+    "loadMs": 1926.8961,
+    "warmMs": 305.6044
+  },
+  {
+    "model": "jevembed-qwen3-0.6b",
+    "tag": "new",
+    "run": 1,
+    "digest": "ad9768b89814adc52a7bc5e8b39079ef745ec45a567dd72e90cedee12bb6f7ae",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "6907f7b2deab43f9c3f37370e420b57e35f57960f191f046b0cbeb996bbf319f"
+    },
+    "ms": [
+      483.1554,
+      355.4225,
+      352.3032,
+      354.641
+    ],
+    "loadMs": 1532.6591,
+    "warmMs": 438.2932
+  },
+  {
+    "model": "jevembed-kalm-mini",
+    "tag": "base",
+    "run": 2,
+    "digest": "efeee7f971f03abcb592581a5ba334776e4af159f4ad98f7195caa4113f868ba",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "f62814c96f719a8bc3f6a60d3eec8d6edcc8fb86af757ecf1e74f24b39433bc2"
+    },
+    "ms": [
+      243.4519,
+      219.0576,
+      223.4201,
+      216.7637
+    ],
+    "loadMs": 1739.2698,
+    "warmMs": 207.4958
+  },
+  {
+    "model": "jevembed-kalm-mini",
+    "tag": "new",
+    "run": 2,
+    "digest": "efeee7f971f03abcb592581a5ba334776e4af159f4ad98f7195caa4113f868ba",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "6907f7b2deab43f9c3f37370e420b57e35f57960f191f046b0cbeb996bbf319f"
+    },
+    "ms": [
+      352.4307,
+      195.6169,
+      201.1064,
+      200.823
+    ],
+    "loadMs": 1299.8309,
+    "warmMs": 356.4725
+  },
+  {
+    "model": "jevembed-qwen3-0.6b",
+    "tag": "new",
+    "run": 2,
+    "digest": "ad9768b89814adc52a7bc5e8b39079ef745ec45a567dd72e90cedee12bb6f7ae",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "6907f7b2deab43f9c3f37370e420b57e35f57960f191f046b0cbeb996bbf319f"
+    },
+    "ms": [
+      492.4954,
+      346.6785,
+      354.0811,
+      352.423
+    ],
+    "loadMs": 1517.9599,
+    "warmMs": 436.597
+  },
+  {
+    "model": "jevembed-qwen3-0.6b",
+    "tag": "base",
+    "run": 2,
+    "digest": "ad9768b89814adc52a7bc5e8b39079ef745ec45a567dd72e90cedee12bb6f7ae",
+    "key": "06b4e01fb57f1cbbc4a88978eb07381e0c382efa0d41588e5c8134ac95e3f51f",
+    "app": {
+      "Driver.dll": "bf9f854234ded3c566959717fc3b75e29d599f7b1396722be7e44925e5fa8dba",
+      "Maomi.LLM.Runtime.Embedding.JevEmbed.dll": "f62814c96f719a8bc3f6a60d3eec8d6edcc8fb86af757ecf1e74f24b39433bc2"
+    },
+    "ms": [
+      386.9289,
+      370.2441,
+      374.6478,
+      366.1593
+    ],
+    "loadMs": 1930.8534,
+    "warmMs": 311.2979
+  }
+]

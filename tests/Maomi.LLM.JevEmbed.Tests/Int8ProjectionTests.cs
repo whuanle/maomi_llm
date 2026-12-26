@@ -41,7 +41,8 @@ internal static class Int8ProjectionTests
                 float result = JevInt8Projection.Quantize(source, actual, activation, out int bias);
                 Program.Require(result == scale && bias == (activation ? correction : 0),
                     $"Wrong INT8 scale or shift correction for {fill}, activation={activation}.");
-                Program.Require(actual[^1] == 0xCC && actual.AsSpan(0, Group).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())),
+                var encoded = expected.Select(x => unchecked((byte)(x + (activation ? 0 : 128)))).ToArray();
+                Program.Require(actual[^1] == 0xCC && actual.AsSpan(0, Group).SequenceEqual(encoded),
                     $"Wrong INT8 bytes for {fill}, activation={activation}.");
             }
         }
@@ -94,7 +95,8 @@ internal static class Int8ProjectionTests
         // Five panels split unevenly across four workers. The last two cases
         // exceed TryRun's threshold even after compressing each input group to 34 floats.
         const int columns = 80;
-        foreach (var (width, rows) in new[] { (896, 1), (1024, 2), (3072, 3), (4864, 43), (896, 224) })
+        foreach (var (width, rows) in new[] { (896, 1), (1024, 2), (3072, 3), (896, 4), (1024, 5),
+            (896, 6), (1024, 11), (4864, 43), (896, 224) })
         {
             var weights = Data(width * columns);
             var input = Data(rows * width);
@@ -103,8 +105,17 @@ internal static class Int8ProjectionTests
             Program.Throws<OperationCanceledException>(() => JevInt8Projection.Pack(weights, packed, width, cancelled));
             Program.Require(packed.All(b => b == 0), "Cancelled INT8 pack wrote a panel.");
             JevInt8Projection.Pack(weights, packed, width, default);
+            CheckPackedBytes(weights, packed, width);
             var expected = Reference(weights, input, rows, width, columns);
             var scratch = new byte[rows * width / Group * JevInt8Projection.Activation];
+            var up = new byte[packed.Length];
+            JevInt8Projection.Pack(Data(weights.Length), up, width, default);
+            var split = expected.ToArray();
+            kernel.Project(up, input, split, scratch, rows, width, columns, true, default);
+            var paired = new float[split.Length];
+            scheduler.Execute(ct => kernel.Project(packed, input, paired, scratch, rows, width, columns, false, ct, up));
+            Program.Require(MemoryMarshal.AsBytes(split.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(paired.AsSpan())),
+                "Reusing the quantized input changed gate or up projection.");
             foreach (bool fold in new[] { false, true })
             {
                 var gate = new float[expected.Length];
@@ -135,6 +146,22 @@ internal static class Int8ProjectionTests
         }
     }
 
+    private static void CheckPackedBytes(float[] weights, byte[] packed, int width)
+    {
+        // Reference the original lane-major scatter, independent of AVX transpose.
+        Span<sbyte> group = stackalloc sbyte[Group];
+        for (int col = 0; col < weights.Length / width; col++)
+        for (int k = 0; k < width; k += Group)
+        {
+            float scale = QuantizeScalar(weights.AsSpan(col * width + k, Group), group);
+            int panel = ((col & ~15) * width + k * 16) / Group * PackedBytes;
+            int lane = col % 16 * 4;
+            Program.Require(BitConverter.ToSingle(packed, panel + Group * 16 + lane) == scale, "Wrong packed scale.");
+            for (int i = 0; i < Group; i++)
+                Program.Require(packed[panel + i / 4 * 64 + lane + i % 4] == group[i] + 128, "Wrong packed byte.");
+        }
+    }
+
     internal static void Validation()
     {
         using var scheduler = new CpuScheduler(4, 0);
@@ -160,6 +187,12 @@ internal static class Int8ProjectionTests
             Program.Throws<ArgumentException>(() => kernel.Project(new byte[size / Group * count * PackedBytes],
                 new float[rows * size], new float[rows * count], new byte[rows * size / Group * JevInt8Projection.Activation], rows, size, count, false, default));
         Program.Throws<ArgumentException>(() => kernel.Project(packed.AsSpan(1), input, output, scratch, 1, width, columns, false, default));
+        Program.Throws<ArgumentException>(() => kernel.Project(packed, input, output, scratch, 1, width, columns, false, default, packed.AsSpan(1)));
+        Program.Throws<ArgumentException>(() => kernel.Project(packed, input, output, scratch, 1, width, columns, true, default, packed));
+        var up = new byte[packed.Length];
+        Program.Throws<ArgumentException>(() => kernel.Project(packed, input, output, up, 1, width, columns, false, default, up));
+        Program.Throws<ArgumentException>(() => kernel.Project(packed, input,
+            MemoryMarshal.Cast<byte, float>(up.AsSpan())[..columns], scratch, 1, width, columns, false, default, up));
         Program.Throws<ArgumentException>(() => kernel.Project(packed, input.AsSpan(1), output, scratch, 1, width, columns, false, default));
         Program.Throws<ArgumentException>(() => kernel.Project(packed, input, output.AsSpan(1), scratch, 1, width, columns, false, default));
         Program.Throws<ArgumentException>(() => kernel.Project(packed, input, input.AsSpan(0, columns), scratch, 1, width, columns, false, default));
