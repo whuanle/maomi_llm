@@ -120,7 +120,8 @@ static void Concurrent(string scenario, int count)
     var build = Stopwatch.StartNew();
     for (int i = 0; i < count; i++)
     {
-        string text = i < clients ? "revision first" : i % 1000 == 999 ? "稀有 quasar" :
+        // Reserve identical document IDs for writes at every concurrency level.
+        string text = i < 128 ? "revision first" : i % 1000 == 999 ? "稀有 quasar" :
             i % 10 == 9 ? "条例 zebra" : rng.Next(4) switch
             {
                 0 => "请假 审批 reset password",
@@ -149,7 +150,6 @@ static void Concurrent(string scenario, int count)
         var reads = new List<long>();
         var updates = new List<long>();
         int next = id, op = id;
-        long allocated = 0;
         void Execute(bool measure)
         {
             bool update = writes != 0 && op++ % 20 == 0;
@@ -175,10 +175,11 @@ static void Concurrent(string scenario, int count)
             do Execute(false); while (Stopwatch.GetTimestamp() < warmup);
         }
         finally { ready.Signal(); }
+        next = op = id; // measured request sequence is independent of warm-up throughput
         start.Wait();
         long before = GC.GetAllocatedBytesForCurrentThread();
         do Execute(true); while (Stopwatch.GetTimestamp() < deadline);
-        allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         return (reads, updates, allocated);
     }, TaskCreationOptions.LongRunning)).ToArray();
 

@@ -28,6 +28,8 @@ internal static class Bm25Tests
         new("concurrent-search-identical-scores-ties-and-offsets", ConcurrentScores),
         new("concurrent-update-save-and-writer-progress", ConcurrentSnapshot),
         new("tokenizer-callbacks-read-index-and-cancel", TokenizerCallbacks),
+        new("sparse-scores-and-slot-reuse", SparseScores),
+        new("snapshot-stream-can-reenter-index", ReentrantStream),
         new("empty-and-punctuation-only-corpora", EmptyCorpus),
     ];
 
@@ -421,6 +423,46 @@ internal static class Bm25Tests
             OnTokenize = null;
             callback?.Invoke();
             return [text];
+        }
+    }
+
+    private static void SparseScores(TestContext _)
+    {
+        var index = new Bm25Index(tokenizer: new Bm25RuleTokenizer());
+        for (int i = 0; i < 4096; i++) index.AddText(i.ToString("D4"), "common");
+        index.AddText("0010", "rare blue");
+        index.AddText("0200", "rare");
+        var sparse = index.Search("blue rare");
+        AssertEx.Equal(2, sparse.Count);
+        AssertEx.Equal("0010", sparse[0].DocumentId);
+        AssertEx.True(index.Remove("0010"));
+        index.AddText("4096", "common");
+        AssertEx.Equal("0200", index.Search("blue rare").Single().DocumentId);
+        index.Remove("4096");
+        index.AddText("0010", "rare blue");
+        AssertEx.True(sparse.SequenceEqual(index.Search("rare blue")));
+        index.Clear();
+        index.AddText("new", "blue");
+        AssertEx.Equal("new", index.Search("rare blue").Single().DocumentId);
+    }
+
+    private static void ReentrantStream(TestContext _)
+    {
+        var index = new Bm25Index();
+        index.AddText("item", "original");
+        using var stream = new UpdatingStream(() => index.AddText("item", "changed"));
+        index.Save(stream);
+        stream.Position = 0;
+        AssertEx.Equal("original", Bm25Index.Load(stream).Search("original").Single().Text);
+        AssertEx.Equal("changed", index.Search("changed").Single().Text);
+    }
+
+    private sealed class UpdatingStream(Action update) : MemoryStream
+    {
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            if (Position == 0) update();
+            base.Write(buffer, offset, count);
         }
     }
 

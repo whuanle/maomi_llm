@@ -9,10 +9,13 @@ namespace Maomi.LLM.Runtime.BM25;
 /// </summary>
 public sealed partial class Bm25Index
 {
-    // Serialize staging allocations, but take the write lock only to publish a finished update.
+    // Custom tokenizer callbacks can inspect the index. Stage them outside the index lock.
     // The reader/writer lock blocks new readers once a writer has queued. No callbacks run under it.
-    private readonly object _writerGate = new();
+    private readonly object _customStagingGate = new();
     private readonly ReaderWriterLockSlim _gate = new();
+    // Bound concurrent scoring (and dense scratch) before acquiring read locks.
+    // Leaving CPU time for writers and tokenization reduces mixed-load tail latency.
+    private readonly SemaphoreSlim _searchSlots = new((Environment.ProcessorCount + 1) / 2);
     private readonly List<Chunk?> _slots = new();
     private readonly Stack<int> _freeSlots = new();
     private readonly Dictionary<string, Entry> _documents = new(StringComparer.Ordinal);
@@ -49,34 +52,53 @@ public sealed partial class Bm25Index
         Limit(document.Text.Length > Options.MaxDocumentChars || document.Text.Length > Options.MaxTotalChars, "Document text exceeds the character limit.");
         ValidateUnicode(document.Text);
         cancellationToken.ThrowIfCancellationRequested();
-        // Serialize preparation too: concurrent writers cannot multiply large staging allocations.
-        lock (_writerGate)
+        // Built-in tokenizers are sealed and have no callbacks. Queue writers directly on
+        // the index lock so a burst of updates only has to drain the active readers once.
+        if (_tokenizer is Bm25RuleTokenizer or Bm25ChineseTokenizer or Bm25MultilingualTokenizer)
+        {
+            using var write = new IndexLock(_gate, write: true, cancellationToken);
+            int available = CheckCapacity(document, out Entry? old);
+            var chunks = MakeChunks(document, available, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            Publish(document, old, chunks);
+            return;
+        }
+
+        // Serialize large staging allocations. A callback may re-enter the index or
+        // another thread may remove a document, so recheck limits before publishing.
+        lock (_customStagingGate)
         {
             RequireTokenizerConfiguration();
-            int available = CheckCapacity(document, out _);
-            List<Chunk> chunks = MakeChunks(document, available, cancellationToken);
+            int available;
+            using (new IndexLock(_gate, cancellationToken: cancellationToken))
+                available = CheckCapacity(document, out _);
+            var chunks = MakeChunks(document, available, cancellationToken);
             using var write = new IndexLock(_gate, write: true, cancellationToken);
-            // A user tokenizer can re-enter the index, so refresh capacity and document identity.
             Limit(chunks.Count > CheckCapacity(document, out Entry? old), "Chunk count limit exceeded.");
             cancellationToken.ThrowIfCancellationRequested();
-            if (old is not null) RemoveCore(old);
-            _documents.Add(document.Id, new(document, chunks));
-            _totalChars += document.Text.Length;
-            foreach (Chunk chunk in chunks)
+            Publish(document, old, chunks);
+        }
+    }
+
+    private void Publish(Bm25Document document, Entry? old, List<Chunk> chunks)
+    {
+        if (old is not null) RemoveCore(old);
+        _documents.Add(document.Id, new(document, chunks));
+        _totalChars += document.Text.Length;
+        foreach (Chunk chunk in chunks)
+        {
+            _chunkCount++; _tokenCount += chunk.TokenCount;
+            if (!_freeSlots.TryPop(out int slot))
             {
-                _chunkCount++; _tokenCount += chunk.TokenCount;
-                if (!_freeSlots.TryPop(out int slot))
-                {
-                    slot = _slots.Count;
-                    _slots.Add(chunk);
-                }
-                else _slots[slot] = chunk;
-                chunk.Slot = slot;
-                foreach (var (term, tf) in chunk.Terms)
-                {
-                    if (!_postings.TryGetValue(term, out var posting)) _postings.Add(term, posting = new());
-                    posting.Add(slot, new(tf, chunk.TokenCount));
-                }
+                slot = _slots.Count;
+                _slots.Add(chunk);
+            }
+            else _slots[slot] = chunk;
+            chunk.Slot = slot;
+            foreach (var (term, tf) in chunk.Terms)
+            {
+                if (!_postings.TryGetValue(term, out var posting)) _postings.Add(term, posting = new());
+                posting.Add(slot, new(tf, chunk.TokenCount));
             }
         }
     }
@@ -144,23 +166,17 @@ public sealed partial class Bm25Index
     public bool Remove(string id)
     {
         ArgumentNullException.ThrowIfNull(id);
-        lock (_writerGate)
-        {
-            using var write = new IndexLock(_gate, write: true);
-            if (!_documents.TryGetValue(id, out Entry? entry)) return false;
-            RemoveCore(entry);
-            return true;
-        }
+        using var write = new IndexLock(_gate, write: true);
+        if (!_documents.TryGetValue(id, out Entry? entry)) return false;
+        RemoveCore(entry);
+        return true;
     }
 
     public void Clear()
     {
-        lock (_writerGate)
-        {
-            using var write = new IndexLock(_gate, write: true);
-            _documents.Clear(); _postings.Clear(); _slots.Clear(); _freeSlots.Clear();
-            _tokenCount = 0; _chunkCount = 0; _totalChars = 0;
-        }
+        using var write = new IndexLock(_gate, write: true);
+        _documents.Clear(); _postings.Clear(); _slots.Clear(); _freeSlots.Clear();
+        _tokenCount = 0; _chunkCount = 0; _totalChars = 0;
     }
 
     /// <summary>OR over distinct query terms. Scores use chunk-level statistics; ties use ordinal ID then offset.</summary>
@@ -172,6 +188,13 @@ public sealed partial class Bm25Index
         ValidateUnicode(query);
         cancellationToken.ThrowIfCancellationRequested();
         var terms = TokenFrequencies(query, cancellationToken);
+        _searchSlots.Wait(cancellationToken);
+        try { return SearchCore(terms, topK, cancellationToken); }
+        finally { _searchSlots.Release(); }
+    }
+
+    private IReadOnlyList<Bm25SearchResult> SearchCore(Dictionary<string, int> terms, int topK, CancellationToken cancellationToken)
+    {
         using var read = new IndexLock(_gate, cancellationToken: cancellationToken);
         if (_chunkCount == 0 || terms.Count == 0) return Array.Empty<Bm25SearchResult>();
 
@@ -190,7 +213,7 @@ public sealed partial class Bm25Index
         var best = new PriorityQueue<byte, Candidate>(WorstFirst);
         double averageLength = (double)_tokenCount / _chunkCount;
         double k1 = Options.K1, b = Options.B;
-        Dictionary<int, double>? sparse = matches > 1 && visits < _slots.Count / 64 ? new() : null;
+        Dictionary<int, double>? sparse = matches > 1 && visits < _slots.Count / 1024 ? new((int)visits) : null;
         double[]? scores = matches > 1 && sparse is null ? ArrayPool<double>.Shared.Rent(_slots.Count) : null;
         try
         {
@@ -251,7 +274,8 @@ public sealed partial class Bm25Index
         void Offer(int slot, double score)
         {
             if (best.Count < topK) best.Enqueue(0, new(_slots[slot]!, score));
-            else best.EnqueueDequeue(0, new(_slots[slot]!, score));
+            else if (best.TryPeek(out _, out var worst) && score >= worst.Score)
+                best.EnqueueDequeue(0, new(_slots[slot]!, score));
         }
     }
 
@@ -310,7 +334,7 @@ public sealed partial class Bm25Index
     {
         foreach (Chunk chunk in entry.Chunks)
         {
-            foreach (string term in chunk.Terms.Keys)
+            foreach (var (term, _) in chunk.Terms)
             {
                 var posting = _postings[term];
                 posting.Remove(chunk.Slot);
@@ -381,7 +405,8 @@ public sealed partial class Bm25Index
         internal int Ordinal { get; } = ordinal;
         internal int Start { get; } = start;
         internal int Length { get; } = length;
-        internal Dictionary<string, int> Terms { get; } = terms;
+        // Only sequential add/remove passes need the terms after tokenization.
+        internal KeyValuePair<string, int>[] Terms { get; } = terms.ToArray();
         internal int TokenCount { get; } = terms.Values.Sum();
         internal int Slot { get; set; }
     }
