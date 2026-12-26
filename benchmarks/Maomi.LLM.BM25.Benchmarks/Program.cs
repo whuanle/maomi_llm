@@ -4,6 +4,11 @@ using System.Text.Json;
 using Maomi.LLM.Runtime.BM25;
 
 // Create input strings before timing. Run one scenario per fresh process.
+if (args is ["--mlqa", var file, var clients, var rounds])
+{
+    MlqaBenchmark.Run(file, int.Parse(clients), int.Parse(rounds));
+    return;
+}
 var scenario = Environment.GetEnvironmentVariable("BM25_CASE") ?? "zh-demo";
 if (scenario is "mixed-10000" or "mixed-100000" or "mixed-1000000")
 {
