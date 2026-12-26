@@ -2,6 +2,7 @@
 import argparse
 import csv
 import io
+import json
 import math
 from pathlib import Path
 from statistics import median
@@ -89,10 +90,47 @@ def collect(folder, output, history):
             z.write(folder / (v + ".json"), f"build/{v}.json")
 
 
+def verify_extras(z, folder):
+    tokens = rows((folder / "tokenizer.csv").read_bytes())
+    versions = RUNS["compare"][1]
+    pairs = {(m, v) for m in MODELS for v in versions}
+    if len(tokens) != len(pairs) or {(x["model"], x["version"]) for x in tokens} != pairs:
+        raise ValueError("Missing tokenizer checks")
+    for x in tokens:
+        build = json.loads(z.read(f"build/{x['version']}.json"))
+        if (x["dll"] != build["binary"] or x["inputs"] != "132" or x["ids"] != "8924"
+                or any((x["tokens"], x["tokenizer"]) != (y["tokens"], y["tokenizer"])
+                       for y in tokens if y["model"] == x["model"])):
+            raise ValueError("Tokenizer or assembly drift")
+    runs = json.loads((folder / "web.json").read_bytes())
+    if [run["packed"] for run in runs] != [False, True]:
+        raise ValueError("Missing Web mode")
+    for run in runs:
+        tag, version = ("compare", "full") if run["packed"] else ("default", "base")
+        cap = run["capacity"]
+        if cap["rejected"] or cap["expired"] or cap["submittedVectors"] != 16 or not 0 < cap["peakCompute"] <= 4:
+            raise ValueError("Unexpected Web capacity")
+        vectors = {(x["model"], x["key"]): x for x in rows(z.read(f"{tag}/quality-vectors.csv"))
+                   if x["round"] == "0" and x["version"] == "full" and x["reference"] == "base"}
+        expected = []
+        for model in MODELS:
+            for mode in ("doc", "query"):
+                path = f"{tag}/{version}-{model}-{mode}-w4c8-r0-{tag}.csv"
+                for row in rows(z.read(path))[:4]:
+                    value = vectors[model, row["key"]]
+                    expected.append(dict(model=model, key=row["key"], tokens=int(row["tokens"]),
+                                         sha256=value["sha256" if run["packed"] else "refSha256"]))
+        if expected != run["results"]:
+            raise ValueError(f"Web output drift: {tag}")
+    print("PASS tokenizer and HTTP records")
+
+
 def verify(folder, write):
     with ZipFile(folder / "records.zip") as z:
         if z.testzip() is not None:
             raise ValueError("Corrupt archive")
+        if folder == HERE and not write:
+            verify_extras(z, folder)
         for name, data in timings(z).items():
             path = folder / name
             if write:
