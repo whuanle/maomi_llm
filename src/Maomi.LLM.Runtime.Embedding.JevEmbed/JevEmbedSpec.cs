@@ -13,6 +13,9 @@ internal sealed record JevEmbedSpec(string Architecture, string Profile, int Hid
     internal int KvWidth => KvHeads * HeadWidth;
     internal bool IsQwen3 => Causal;
     internal int LayerSlots => IsQwen3 ? 11 : 12;
+    internal int Int8MatrixCount => (Layers - (Causal ? 1 : 0)) * 3;
+    internal int Int8MatrixBytes => checked(Hidden * Intermediate / JevInt8Projection.Group * JevInt8Projection.Column);
+    internal int Int8Slot(int index) => 2 + index / 3 * LayerSlots + 6 + index % 3;
     internal int LearnedCount => Layers * LayerSlots + 2;
     internal int TokenizerSlot => LearnedCount;
     internal int CosSlot => LearnedCount + 1;

@@ -52,7 +52,9 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
     {
         var plan = constants.Buffers;
         var s = Spec; int n = ids.Length, h = s.Hidden;
-        if (_int8 is not null && n >= JevEmbedProjection.WideMinRows) constants.EnsurePacked(lease, ct);
+        bool useInt8 = _int8 is not null && n >= JevEmbedProjection.WideMinRows;
+        if (useInt8 && constants.Mapped is null) constants.EnsurePacked(lease, ct);
+        using var mapped = new JevInt8File.ReadScope(useInt8 ? constants.Mapped : null);
         Span<float> hidden = plan.Float(arena,Slot.Hidden,n*h), norm = plan.Float(arena,Slot.Norm,n*h), projection = plan.Float(arena,Slot.Projected,n*h);
         Span<float> q = plan.Float(arena,Slot.Q,n*s.QueryWidth), k = plan.Float(arena,Slot.K,n*s.KvWidth), v = plan.Float(arena,Slot.V,n*s.KvWidth);
         Span<float> qh = plan.Float(arena,Slot.QHeads,n*s.QueryWidth), kh = plan.Float(arena,Slot.KHeads,n*s.KvWidth), vh = plan.Float(arena,Slot.VHeads,n*s.KvWidth);
@@ -142,10 +144,15 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
             // The final causal layer also stays F32 when a trace retains all its positions.
             if (_int8 is not null && n >= JevEmbedProjection.WideMinRows && !(s.Causal && layer == s.Layers - 1))
             {
-                var panels = constants.Packed!;
+                int bytes = s.Int8MatrixBytes;
+                int offset = layer * 3 * bytes;
+                var panels = constants.Packed;
+                ReadOnlySpan<byte> gateWeights = panels is null ? mapped.Bytes.Slice(offset, bytes) : panels[b+6]!;
+                ReadOnlySpan<byte> upWeights = panels is null ? mapped.Bytes.Slice(offset + bytes, bytes) : panels[b+7]!;
+                ReadOnlySpan<byte> downWeights = panels is null ? mapped.Bytes.Slice(offset + 2 * bytes, bytes) : panels[b+8]!;
                 Span<byte> scratch = arena[plan.Int8Offset..];
-                _int8.Project(panels[b+6]!, norm, gate, scratch, n, h, s.Intermediate, false, ct, panels[b+7]!);
-                _int8.Project(panels[b+8]!, gate, projection, scratch, n, s.Intermediate, h, false, ct);
+                _int8.Project(gateWeights, norm, gate, scratch, n, h, s.Intermediate, false, ct, upWeights);
+                _int8.Project(downWeights, gate, projection, scratch, n, s.Intermediate, h, false, ct);
             }
             else
             {

@@ -8,6 +8,13 @@ using Maomi.LLM.Runtime.Models.Embedding;
 using Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+#if JEV_BENCH_MAPPED
+if (args is ["export", var models, var directory])
+{
+    Export.Run(models, directory);
+    return;
+}
+#endif
 if (args.Length is not (7 or 8))
     throw new ArgumentException("Driver <modelId> <model.safetensors> <input.tsv> <workers> <batchSize> <dest> <hexMask> [cpuLimit]");
 const int clients = 8;
@@ -27,9 +34,19 @@ double Rss() { proc.Refresh(); return proc.WorkingSet64 / 1048576d; }
 #if JEV_BENCH_INT8
 bool int8 = Environment.GetEnvironmentVariable("MAOMI_BENCH_JEV_INT8") == "1";
 #endif
+#if JEV_BENCH_MAPPED
+bool mapped = Environment.GetEnvironmentVariable("MAOMI_BENCH_JEV_MAP") == "1";
+string path = Path.Combine(Environment.GetEnvironmentVariable("MAOMI_BENCH_JEV_DIR") ?? ".", args[0] + ".int8");
+double PrivateMiB() { proc.Refresh(); return proc.PrivateMemorySize64 / 1048576d; }
+double privateHot, privateSteady;
+#endif
 var adapter = args[0] switch
 {
 #if JEV_BENCH_INT8
+#if JEV_BENCH_MAPPED
+    "jevembed-kalm-mini" when int8 && mapped => JevEmbedRuntime.CreateQwen2Int8Adapter(path),
+    "jevembed-qwen3-0.6b" when int8 && mapped => JevEmbedRuntime.CreateQwen3Int8Adapter(path),
+#endif
     "jevembed-kalm-mini" when int8 => JevEmbedRuntime.Qwen2Int8Adapter,
     "jevembed-qwen3-0.6b" when int8 => JevEmbedRuntime.Qwen3Int8Adapter,
 #endif
@@ -49,6 +66,9 @@ double before = Rss();
 var sw = Stopwatch.StartNew();
 using var model = loader.Load(args[1]);
 double load = sw.Elapsed.TotalMilliseconds, loaded = Rss();
+#if JEV_BENCH_MAPPED
+double privateLoaded = PrivateMiB();
+#endif
 var sessions = new JevEmbedSession[workers];
 var lines = File.ReadAllLines(args[2]).Select(line => line.Split('\t'))
     .Select(x => (key: x[0], text: Encoding.UTF8.GetString(Convert.FromBase64String(x[1])))).ToArray();
@@ -77,6 +97,9 @@ try
         sessions[0].RunBatch(Enumerable.Range(0, batchSize).Select(i => warm[i % 2].text).ToArray());
     warmMs = sw.Elapsed.TotalMilliseconds;
     hot = Rss();
+#if JEV_BENCH_MAPPED
+    privateHot = PrivateMiB();
+#endif
 
     object gate = new();
     int next = 0, admitted = Math.Min(clients, rows.Length);
@@ -127,6 +150,9 @@ try
     alloc = GC.GetTotalAllocatedBytes(true) - alloc;
     high = loader.Budget.HighWaterBytes;
     steady = Rss();
+#if JEV_BENCH_MAPPED
+    privateSteady = PrivateMiB();
+#endif
     peak = proc.PeakWorkingSet64 / 1048576d;
 }
 finally
@@ -138,6 +164,9 @@ GC.Collect();
 GC.WaitForPendingFinalizers();
 GC.Collect();
 double unloaded = Rss();
+#if JEV_BENCH_MAPPED
+double privateUnloaded = PrivateMiB();
+#endif
 if (loader.Budget.ReservedBytes != 0 || loader.Budget.ActiveSessions != 0 || cpu.ActiveCompute != 0)
     throw new InvalidDataException("Resource leak.");
 using var file = new BinaryWriter(File.Create(dest + ".bin"));
@@ -150,5 +179,10 @@ for (int i = 0; i < rows.Length; i++)
     log.WriteLine($"{rows[i].key},{r.TokenCount},{r.Truncated},{submit[i]:F5},{start[i]:F5},{end[i]:F5},{r.Vector.Count},{i / batchSize}");
     foreach (var value in r.Vector) file.Write(value);
 }
+#if JEV_BENCH_MAPPED
+Console.WriteLine("ms,cpu,allocated,before,loadMs,loaded,sessions,warmMs,hot,steady,peak,unloaded,first,firstRss,high,privateLoadedMiB,privateHotMiB,privateSteadyMiB,privateUnloadedMiB");
+Console.WriteLine($"{elapsed},{core},{alloc},{before},{load},{loaded},{session},{warmMs},{hot},{steady},{peak},{unloaded},{first},{firstRss},{high},{privateLoaded},{privateHot},{privateSteady},{privateUnloaded}");
+#else
 Console.WriteLine("ms,cpu,allocated,before,loadMs,loaded,sessions,warmMs,hot,steady,peak,unloaded,first,firstRss,high");
 Console.WriteLine($"{elapsed},{core},{alloc},{before},{load},{loaded},{session},{warmMs},{hot},{steady},{peak},{unloaded},{first},{firstRss},{high}");
+#endif

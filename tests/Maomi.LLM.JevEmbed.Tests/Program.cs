@@ -30,7 +30,8 @@ internal static class Program
             }
             string suite=options.GetValueOrDefault("--suite","smoke"), mode=options.GetValueOrDefault("--mode","auto"), profile=options.GetValueOrDefault("--profile","both");
             bool batch = suite is "batch" or "batch-gguf" or "batch-int8" or "batch-int8-gguf";
-            if ((!batch && suite is not ("tokenizer" or "models" or "smoke" or "long" or "all" or "documents" or "kernels")) ||
+            bool mapped = suite is "mapped" or "mapped-gguf";
+            if ((!batch && !mapped && suite is not ("tokenizer" or "models" or "smoke" or "long" or "all" or "documents" or "kernels")) ||
                 mode is not ("auto" or "scalar" or "parallel" or "fma" or "packed") ||
                 profile is not ("both" or "qwen2" or "qwen3")) throw new ArgumentException("Unsupported suite/mode/profile.");
             report.Suite=suite; report.RequestedMode=mode; report.Runtime=RuntimeInformation.FrameworkDescription; report.Os=RuntimeInformation.OSDescription; report.Architecture=RuntimeInformation.ProcessArchitecture.ToString();
@@ -55,6 +56,7 @@ internal static class Program
                 if ((profile=="qwen2" && spec.IsQwen3) || (profile=="qwen3" && !spec.IsQwen3)) continue;
                 string folder=Assets.Child(root,id);
                 if (batch) BatchTests.Run(folder,spec,mode,report);
+                if (mapped) MappedTests.Run(folder,spec,mode,report);
                 if (suite == "documents") DocumentTests.Run(folder,spec,mode,data,report);
                 if (suite is "tokenizer" or "all") TokenTests.Run(folder,spec,audit,report);
                 if (suite is "models" or "smoke" or "long" or "all") ModelTests.Run(folder,spec,mode,suite,options.GetValueOrDefault("--case"),report);

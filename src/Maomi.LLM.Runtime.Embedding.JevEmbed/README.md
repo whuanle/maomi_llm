@@ -71,6 +71,39 @@ At 128 tokens including EOS, gate, up and down projections start using groupwise
 
 Keep separate indexes and include the validated profile name (suffix `.ffn-int8-128.v1`), model identity and kernel settings in the index key. GGUF metadata can make `Descriptor.Profile` identical for both modes. Re-embed documents and check ranking quality before switching. See the [paired measurements and retrieval evaluation](../../benchmarks/Embedding.Cpu/round14/README.md).
 
+### Share prepacked INT8 weights between workers
+
+For a long-running document service, export once during deployment. The model in the preceding example must be open with its ordinary INT8 adapter. Run the export before creating sessions if the session budget is tight.
+
+```csharp
+Directory.CreateDirectory("weights");
+JevEmbedRuntime.ExportInt8Weights(model, "weights/kalm.int8");
+```
+
+Each worker can then open the same read-only file. Use the same namespaces as above.
+
+```csharp
+var adapter = JevEmbedRuntime.CreateQwen2Int8Adapter("weights/kalm.int8");
+var loader = new ModelLoader(new EngineOptions
+{
+    MaxControlledBytes = 4L << 30,
+    MaxCpuConcurrency = 4,
+    CpuKernels = new() { AllowFp32Accumulation = true }
+}, adapters: new ModelAdapterRegistry(adapter));
+using var scheduler = loader.CpuScheduler;
+using var model = loader.Load("models/jevembed-kalm-mini/model.safetensors");
+using var session = model.CreateJevEmbedSession();
+var embedding = session.Run(File.ReadAllText("passage.txt"));
+```
+
+For Qwen3 export with `Qwen3Int8Adapter`, then register `CreateQwen3Int8Adapter` with its own file. The same hardware, memory budget, token threshold and INT8 profile apply. With identical source weights and kernel settings, a switch between on-demand and mapped INT8 preserves the INT8 index.
+
+Export reserves one session and a CPU permit, reuses one matrix, verifies the packed digest and publishes a new file in the destination directory. It never overwrites an existing file. Allow 308.6 MiB for KaLM or 250.6 MiB for Qwen3. Keep the original F32 model and its companions. Use the pinned Safetensors or byte-identical frozen GGUF export. A successful FFN export alone does not validate all GGUF tensors.
+
+Loading checks the entire model and the packed file against pinned SHA-256 digests. Missing, corrupt or mismatched files fail the load. No cache is created automatically. Keep both files immutable until every worker and session has closed them, especially on systems with advisory file locks. Deploy updates under new paths.
+
+Mapping reduces private memory and avoids packing on the first long request. Full validation adds load time even for short queries, and mapped pages still count toward the working set. Prefer on-demand packing for short-only or short-lived workers. See the [four-core and two-process measurements](../../benchmarks/Embedding.Cpu/round16/README.md).
+
 ## Validation
 
 Measured family migration and validation（本地资料） records independent short/1024-token gates, Windows JIT/native and ordinary NuGet consumers. [Dedicated public API benchmark](../../benchmarks/Maomi.LLM.JevEmbed.Benchmarks/README.md) provides finite workloads and raw timing/allocation reports. Model data/export instructions are in [JEVEMBED-OFFLINE.md](../../tools/model-export/JEVEMBED-OFFLINE.md).

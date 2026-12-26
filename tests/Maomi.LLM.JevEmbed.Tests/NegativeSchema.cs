@@ -8,7 +8,7 @@ namespace Maomi.LLM.JevEmbed.Tests;
 
 internal static class NegativeSchema
 {
-    internal static void Run(string original,JevEmbedSpec spec,ModelLoader loader)
+    internal static void Run(string original,JevEmbedSpec spec,ModelLoader loader,bool learnedOnly=false)
     {
         var descriptor=loader.Inspect(original); var document=descriptor.Document!;
         string directory=Path.Combine(Path.GetTempPath(),"maomi-jevembed-negative-"+Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
@@ -28,6 +28,12 @@ internal static class NegativeSchema
                     long remaining=checked((long)tensor.ByteLength!.Value);
                     while(remaining>0) { int n=(int)Math.Min(copy.Length,remaining); source.ReadExactly(copy.AsSpan(0,n)); target.Write(copy,0,n); remaining-=n; }
                 }
+            }
+            if (learnedOnly)
+            {
+                // The header and constants still match, but all learned tensors are zero.
+                Rejected(loader, scratch, EngineError.InvalidModelSchema);
+                return;
             }
             byte[] profile=Encoding.UTF8.GetBytes(spec.Profile); long profileOffset=FindInHeader(scratch,(int)document.DataOffset,profile);
             byte originalByte=ReadByte(scratch,profileOffset); WriteByte(scratch,profileOffset,(byte)'x');

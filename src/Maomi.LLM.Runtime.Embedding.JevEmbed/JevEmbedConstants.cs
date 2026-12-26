@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Memory;
 
@@ -10,6 +9,7 @@ internal sealed class JevEmbedConstants : LoadedModelConstants
     internal float[]? Cos { get; }
     internal float[]? Sin { get; }
     internal JevEmbedBuffers Buffers { get; }
+    internal JevInt8File? Mapped { get; }
     internal byte[]?[]? Packed { get; }
     private readonly object[]? _packingLocks;
     private bool _ready;
@@ -30,15 +30,27 @@ internal sealed class JevEmbedConstants : LoadedModelConstants
             bytes = new byte[profile.Spec.TokenizerBytes];
             context.WithTensorBytes(profile.Spec.TokenizerSlot, 0, bytes.Length, static (span, destination) => span.CopyTo(destination), bytes);
         }
-        if (profile.Int8)
+        if (profile.Int8 && profile.Adapter.PackedPath is null)
         {
             var spec = profile.Spec;
             Packed = new byte[profile.Tensors.Count][];
-            _packingLocks = new object[(spec.Layers - (spec.Causal ? 1 : 0)) * 3];
+            _packingLocks = new object[spec.Int8MatrixCount];
             for (int i = 0; i < _packingLocks.Length; i++) _packingLocks[i] = new();
         }
         Tokenizer = new(bytes, ct);
-        try { Buffers = profile.Buffers; ct.ThrowIfCancellationRequested(); }
+        try
+        {
+            Buffers = profile.Buffers;
+            ct.ThrowIfCancellationRequested();
+            if (profile.Adapter.PackedPath is { } path)
+            {
+                try { Mapped = new(profile.Spec, path, ct); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    throw new EngineException(EngineError.IoError, "Cannot open or map JevEmbed INT8 weights.", path, innerException: ex);
+                }
+            }
+        }
         catch { Tokenizer.Dispose(); throw; }
     }
 
@@ -55,7 +67,7 @@ internal sealed class JevEmbedConstants : LoadedModelConstants
         for (int i = 0; i < locks.Length; i++)
         {
             ct.ThrowIfCancellationRequested();
-            int slot = 2 + i / 3 * spec.LayerSlots + 6 + i % 3;
+            int slot = spec.Int8Slot(i);
             if (Volatile.Read(ref panels[slot]) is not null) continue;
             object gate = locks[i];
             if (!Monitor.TryEnter(gate))
@@ -67,12 +79,8 @@ internal sealed class JevEmbedConstants : LoadedModelConstants
             {
                 if (panels[slot] is not null) continue;
                 ct.ThrowIfCancellationRequested();
-                int width = i % 3 == 2 ? spec.Intermediate : spec.Hidden;
-                int count = checked(spec.Hidden * spec.Intermediate);
-                var packed = GC.AllocateUninitializedArray<byte>(count / JevInt8Projection.Group * JevInt8Projection.Column);
-                lease.WithTensorBytes(slot, 0, checked(count * sizeof(float)),
-                    static (bytes, p) => JevInt8Projection.Pack(MemoryMarshal.Cast<byte, float>(bytes), p.packed, p.width, p.ct),
-                    (packed, width, ct));
+                var packed = GC.AllocateUninitializedArray<byte>(spec.Int8MatrixBytes);
+                JevInt8File.PackMatrix(lease, i, packed, ct);
                 // Cancellation or failure leaves the unfinished slot available for retry.
                 Volatile.Write(ref panels[slot], packed);
             }
@@ -85,6 +93,7 @@ internal sealed class JevEmbedConstants : LoadedModelConstants
     {
         // A disposed model or lease can still hold this constants object.
         if (Packed is { } panels) Array.Clear(panels);
-        Tokenizer.Dispose();
+        try { Mapped?.Dispose(); }
+        finally { Tokenizer.Dispose(); }
     }
 }

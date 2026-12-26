@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <DefineConstants>$(DefineConstants);JEV_BENCH_INT8;JEV_BENCH_MAPPED</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../round10/driver/Program.cs" Link="Program.cs" />
+    <ProjectReference Include="../../../../src/Maomi.LLM.Runtime.Embedding.JevEmbed/Maomi.LLM.Runtime.Embedding.JevEmbed.csproj" />
+  </ItemGroup>
+</Project>

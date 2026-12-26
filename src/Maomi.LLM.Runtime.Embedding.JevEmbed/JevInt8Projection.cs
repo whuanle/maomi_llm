@@ -15,8 +15,7 @@ internal sealed class JevInt8Projection(CpuScheduler scheduler) : ParallelProjec
 
     // Allow for matrix headers, slot references and alignment in addition to the payload.
     internal static ulong ResidentBytes(JevEmbedSpec spec) =>
-        checked((ulong)(spec.Layers - (spec.Causal ? 1 : 0)) * 3 * (ulong)spec.Hidden *
-            (ulong)spec.Intermediate / Group * Column + 16 * 1024);
+        checked((ulong)spec.Int8MatrixCount * (ulong)spec.Int8MatrixBytes + 16 * 1024);
 
     internal static bool Supported(CpuKernelDispatch cpu)
     {

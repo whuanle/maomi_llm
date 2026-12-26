@@ -19,14 +19,9 @@ public sealed class JevEmbedSession : ModelSession, IEmbeddingSession
     internal static JevEmbedSession Create(LoadedModel model,EmbeddingSessionOptions? options=null,IJevEmbedTrace? trace=null,CancellationToken constructionToken=default)
     {
         ArgumentNullException.ThrowIfNull(model);
-        bool int8 = model.Descriptor.ValidatedProfile is JevEmbedProfile { Int8: true };
-        var adapter = model.Descriptor.Architecture switch
-        {
-            "maomijevqwen2" => int8 ? JevEmbedRuntime.Qwen2Int8 : JevEmbedRuntime.Qwen2,
-            "maomijevqwen3" => int8 ? JevEmbedRuntime.Qwen3Int8 : JevEmbedRuntime.Qwen3,
-            _ => throw new EngineException(EngineError.UnsupportedProfile, "The loaded model is not a supported JevEmbed profile.", "maomi.profile")
-        };
-        var lease=model.AcquireSessionLease(adapter);
+        if (model.Descriptor.ValidatedProfile is not JevEmbedProfile profile)
+            throw new EngineException(EngineError.UnsupportedProfile, "The loaded model is not a supported JevEmbed profile.", "maomi.profile");
+        var lease = model.AcquireSessionLease(profile.Adapter);
         try { return new(model,lease,options ?? new(),trace,constructionToken); } catch { lease.Dispose(); throw; }
     }
     public EmbeddingResult Run(string input,CancellationToken cancellationToken=default)
