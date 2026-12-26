@@ -18,6 +18,7 @@ try
     }
     if (args is ["--quant-file", var quantized]) { Suite.CheckQuantizedFile(quantized, "maomiindextranslate"); return 0; }
     if (args is ["--batch", var batchRoot]) { Suite.CheckBatch(batchRoot).GetAwaiter().GetResult(); return 0; }
+    if (args is ["--continuous", var continuousRoot]) { await Suite.CheckContinuous(continuousRoot); return 0; }
     if (args is ["--heads"]) { Suite.CheckHeads(); return 0; }
     if (args is ["--cross-chunk", var modelRoot, var hashes]) { Suite.CrossChunk(modelRoot, hashes); return 0; }
     if (args is ["--state-contracts", var modelDir, var outputDir]) { Suite.StateContracts(modelDir, outputDir); return 0; }
