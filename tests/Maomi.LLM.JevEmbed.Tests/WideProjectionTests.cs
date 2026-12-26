@@ -30,7 +30,7 @@ internal static class WideProjectionTests
             foreach (int rows in new[] { 127, 128, 129, 130, 131, 132, 133, 393 })
             {
                 float[] x = Fill(rows * width), y = new float[rows * columns], expected = new float[y.Length];
-                if (rows >= 128 && width != 1024)
+                if (rows >= 128 && width >= 2048)
                     PackedProjection.Project(packed, x, expected, rows, width, columns, default);
                 else
                     EmbeddingProjection.Project(baseline, w, x, expected, rows, width, columns, 0, columns, default);
