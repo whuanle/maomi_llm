@@ -122,6 +122,10 @@ internal static class OcrKernelTests
     private static void SharedColumnRuns(TestContext _)
     {
         const int width = 80, inputs = 96, outputs = 4;
+        var untouched = Enumerable.Range(0, outputs * 3 * width).Select(i => (float)i).ToArray();
+        AssertEx.Throws<ArgumentException>(() => WideProjection.Run([], [], untouched, 3, default));
+        AssertEx.Throws<ArgumentException>(() => WideProjection.Run(untouched, [], [], 3, default));
+        for (int i = 0; i < untouched.Length; i++) AssertEx.Equal((float)i, untouched[i]);
         var cpu = CpuKernelDispatch.Prepare(new() { AllowFp32Accumulation = true });
         foreach (int height in new[] { 3, 6, 12 })
         {
@@ -148,6 +152,9 @@ internal static class OcrKernelTests
                 cpu.Conv2D(x, [1, inputs, height, width], weights, [outputs, inputs, 1, 1], [],
                     expected, [1, outputs, height, width], [1, 1], [0, 0, 0, 0], [1, 1], 1);
                 WideProjection.Run(x, weights, actual, height, default);
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                WideProjection.Run(x, weights, actual, height, default);
+                AssertEx.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
                 AssertEx.True(SameBits(actual, expected));
             }
             // Both zeros compare equal as floats. Their bit patterns must split the run.

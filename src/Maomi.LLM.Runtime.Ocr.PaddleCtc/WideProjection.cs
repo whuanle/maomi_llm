@@ -44,7 +44,8 @@ internal static class WideProjection
     {
         const int width = 80, tile = 24, block = 256;
         int plane = width * height;
-        if (height is not (3 or 6 or 12) || x.Length % plane != 0 || y.Length % (plane * 4) != 0 ||
+        if (height is not (3 or 6 or 12) || x.IsEmpty || y.IsEmpty ||
+            x.Length % plane != 0 || y.Length % (plane * 4) != 0 ||
             x.Length / plane * (long)(y.Length / plane) != weights.Length || x.Overlaps(y) || weights.Overlaps(y))
             throw new ArgumentException("Invalid projection geometry.");
         ct.ThrowIfCancellationRequested();
