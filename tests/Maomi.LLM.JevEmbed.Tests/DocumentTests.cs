@@ -19,12 +19,15 @@ internal static class DocumentTests
         int[] lengths = [74, 393, 177, 100];
         byte[] blob = Assets.Read(Assets.Child(data, $"torch-{id}-doc-t4b1-r0.bin"),
             lengths.Length * spec.Hidden * sizeof(float), referenceHash);
+        string file = Assets.Child(folder, "model.safetensors");
+        string modelHash = Assets.HashFile(file);
+        Program.Require(modelHash == spec.SourceHash, "Frozen Safetensors hash differs.");
         var loader = Program.Loader(mode);
         using var scheduler = loader.CpuScheduler;
-        report.Models.Add(new() { Profile = spec.Profile, ModelHash = spec.SourceHash, ReferenceHash = referenceHash,
+        report.Models.Add(new() { Profile = spec.Profile, ModelHash = modelHash, ReferenceHash = referenceHash,
             ActualGemm = loader.Kernels.Mode + "; FMA=" + loader.Kernels.UsesFma,
             Arithmetic = Program.Arithmetic(loader), SchedulerConcurrency = scheduler.MaxConcurrency });
-        using (var model = loader.Load(Assets.Child(folder, "model.safetensors")))
+        using (var model = loader.Load(file))
         using (var session = model.CreateJevEmbedSession())
         {
             for (int i = 0; i < lengths.Length; i++)
@@ -37,14 +40,20 @@ internal static class DocumentTests
                     var result = session.Run(input);
                     Program.Require(!result.Truncated && result.TokenCount == lengths[i], "Token metadata drift.");
                     var vector = result.Vector.ToArray();
-                    if (spec.IsQwen3 && lengths[i] == 393)
+                    if (lengths[i] == 393 && (spec.IsQwen3 || mode == "packed"))
                     {
-                        // Exercise the final layer both ways above the wide projection threshold.
+                        // Cancel after an actual layer, then reuse the same session and its arena.
                         var trace = new FullTrace(spec, lengths[i]);
                         using var traced = JevEmbedSession.Create(model, trace: trace);
+                        using var stop = new CancellationTokenSource();
+                        trace.CancelAfterFirstLayer = stop;
+                        Program.Throws<OperationCanceledException>(() => traced.Run(input, stop.Token));
+                        Program.Require(stop.IsCancellationRequested && !trace.SawFinal &&
+                            scheduler.ActiveCompute == 0 && scheduler.QueuedOperations == 0, "Cancellation did not drain.");
+                        trace.CancelAfterFirstLayer = null;
                         var full = traced.Run(input);
                         Program.Require(trace.SawFinal && full.Vector.SequenceEqual(vector),
-                            "Qwen3 last query differs from the full document trace.");
+                            "Recovered full trace differs from the unobserved document.");
                     }
                     var expected = MemoryMarshal.Cast<byte, float>(blob).Slice(i * spec.Hidden, spec.Hidden);
                     var metric = Assets.Compare(vector, expected, key);
@@ -55,6 +64,8 @@ internal static class DocumentTests
                 });
             }
         }
+        if (mode == "packed")
+            Program.Require(scheduler.HighWaterCompute is > 1 and <= 4, "Unexpected packed CPU usage.");
         Program.Require(loader.Budget.ActiveSessions == 0 && loader.Budget.ReservedBytes == 0 &&
             scheduler.ActiveCompute == 0 && scheduler.QueuedOperations == 0, "Leaked document session or worker.");
     }
@@ -62,9 +73,11 @@ internal static class DocumentTests
     private sealed class FullTrace(JevEmbedSpec spec, int rows) : IJevEmbedTrace
     {
         internal bool SawFinal { get; private set; }
+        internal CancellationTokenSource? CancelAfterFirstLayer { get; set; }
         public void Tokens(ReadOnlySpan<int> ids, bool truncated, int originalTotal) { }
         public void Hidden(int index, ReadOnlySpan<float> hidden)
         {
+            if (index == 1) CancelAfterFirstLayer?.Cancel();
             if (index == spec.Layers) SawFinal = hidden.Length == rows * spec.Hidden;
         }
     }

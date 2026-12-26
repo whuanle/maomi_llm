@@ -35,6 +35,9 @@ internal static class GqaTests
             scheduler.Execute(ct => op.Run(q, k, v, packedK, packedV, actual, n, n, ct));
             for (int i = 0; i < actual.Length; i++)
                 Program.Require(MathF.Abs(actual[i] - expected[i]) <= 2e-6f, "GQA value mismatch.");
+            // Outside a scheduler lease the same operation has no helper permits.
+            op.Run(q, k, v, packedK, packedV, expected, n, n, default);
+            Program.Require(expected.AsSpan().SequenceEqual(actual), "GQA changed with worker count.");
             Program.Require(scheduler.ActiveCompute == 0, "GQA leaked CPU permits.");
             if (!shape.Causal) continue;
             float[] last = new float[d * shape.Count], single = new float[last.Length];

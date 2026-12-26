@@ -109,7 +109,7 @@ internal static class ModelTests
                 });
             }
         }
-        if (mode == "parallel" && loader.Kernels.Mode == Maomi.LLM.Runtime.Execution.CpuKernelMode.Avx2 && oneCase is null)
+        if (mode is "parallel" or "packed" && loader.Kernels.Mode == Maomi.LLM.Runtime.Execution.CpuKernelMode.Avx2 && oneCase is null)
             Program.Check(report,id+"/parallel",()=>Program.Require(scheduler.HighWaterCompute is > 1 and <= 4 &&
                 scheduler.ActiveCompute == 0 && scheduler.QueuedOperations == 0, "Unexpected CPU usage."));
         Program.Check(report,id+"/final-budget-session-zero",()=>Program.Require(loader.Budget.ActiveSessions==0&&loader.Budget.ReservedBytes==0,"Final budget/session counters nonzero."));
