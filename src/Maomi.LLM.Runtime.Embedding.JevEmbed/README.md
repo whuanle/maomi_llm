@@ -41,4 +41,34 @@ For FFN down projections with at least 640 rows and at least 32 output columns a
 
 The up projection folds into the gate in bounded worker-local tiles. Qwen3 computes only the pooled position after the final attention merge unless a full diagnostic trace is requested. RMS reduction accumulates F32 squares in double and rounds the mean to F32; split-half RoPE uses generated tables for upstream models and the embedded tables for GGUF, and gating/pooling use model-local helpers. No full time-by-time attention matrix is retained. Arithmetic and numerical gates must be recorded for the actual binaries and host ISA. See THIRD-PARTY-NOTICES.md for upstream model/implementation attribution.
 
+## Optional INT8 feed-forward projections for document indexing
+
+Use .NET 10 or later with AVX2, FMA, AVX-VNNI and FP32 accumulation enabled. The explicit adapters reject unsupported configurations with `UnsupportedInstructionSet`. Register one adapter per architecture. `JevEmbedRuntime.Load`, `Adapters` and the ordinary Qwen adapters retain their existing arithmetic.
+
+```csharp
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
+
+var loader = new ModelLoader(new EngineOptions
+{
+    MaxControlledBytes = 4L << 30,
+    MaxCpuConcurrency = 4,
+    CpuKernels = new() { AllowFp32Accumulation = true }
+}, adapters: new ModelAdapterRegistry(JevEmbedRuntime.Qwen2Int8Adapter, JevEmbedRuntime.Qwen3Int8Adapter));
+using var scheduler = loader.CpuScheduler;
+using var model = loader.Load("models/jevembed-kalm-mini/model.safetensors");
+string profile = model.Descriptor.ValidatedProfile!.ProfileName!;
+using var session = model.CreateJevEmbedSession();
+var embedding = session.Run(File.ReadAllText("passage.txt"));
+```
+
+Both original F32 formats work. Loading keeps the F32 weights and packs an additional copy of the feed-forward weights in 128-element groups. Budget about 309 MiB more for KaLM and 251 MiB for Qwen3 per model, plus 5.05 MiB and 3.19 MiB respectively per session. Reuse the loaded model to amortize this cost.
+
+At 128 tokens including EOS, gate, up and down projections start using groupwise INT8 weights and activations with FP32 scales. Attention and the final Qwen3 layer keep their FP32 path. Short queries keep the same output as the corresponding FP32 adapter with the same kernel settings. Batch grouping preserves the per-input threshold.
+
+Keep separate indexes and include the validated profile name (suffix `.ffn-int8-128.v1`), model identity and kernel settings in the index key. GGUF metadata can make `Descriptor.Profile` identical for both modes. Re-embed documents and check ranking quality before switching. See the [paired measurements and retrieval evaluation](../../benchmarks/Embedding.Cpu/round14/README.md).
+
+## Validation
+
 Measured family migration and validation（本地资料） records independent short/1024-token gates, Windows JIT/native and ordinary NuGet consumers. [Dedicated public API benchmark](../../benchmarks/Maomi.LLM.JevEmbed.Benchmarks/README.md) provides finite workloads and raw timing/allocation reports. Model data/export instructions are in [JEVEMBED-OFFLINE.md](../../tools/model-export/JEVEMBED-OFFLINE.md).

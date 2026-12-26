@@ -9,6 +9,7 @@ namespace Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfile,JevEmbedConstants> lease)
 {
     private readonly JevEmbedProjection _projection = new(model.CpuScheduler, model.Kernels);
+    private readonly JevInt8Projection? _int8 = lease.Profile.Int8 ? new(model.CpuScheduler) : null;
     private static JevHeads Shape(JevEmbedSpec spec) => new(spec.QueryHeads, spec.KvHeads, spec.HeadWidth, spec.Causal);
     private readonly JevHeadWork _attention = new(model.CpuScheduler, model.Kernels, Shape(lease.Profile.Spec));
     private readonly JevGqaAttention? _gqa = model.Kernels.UsesFp32Fma
@@ -137,9 +138,21 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
             }
             Linear(b+5,merged,projection,n,s.QueryWidth,h,ct); JevEmbedMath.AddInPlace(hidden,projection,ct);
             Norm(b+1,hidden,norm,n,h,ct);
-            Linear(b+6,norm,gate,n,h,s.Intermediate,ct);
-            Linear(b+7,norm,gate,n,h,s.Intermediate,ct,fold:true);
-            Linear(b+8,gate,projection,n,s.Intermediate,h,ct);
+            // The final causal layer also stays F32 when a trace retains all its positions.
+            if (_int8 is not null && n >= JevEmbedProjection.WideMinRows && !(s.Causal && layer == s.Layers - 1))
+            {
+                var panels = constants.Packed!;
+                Span<byte> scratch = arena[plan.Int8Offset..];
+                _int8.Project(panels[b+6]!, norm, gate, scratch, n, h, s.Intermediate, false, ct);
+                _int8.Project(panels[b+7]!, norm, gate, scratch, n, h, s.Intermediate, true, ct);
+                _int8.Project(panels[b+8]!, gate, projection, scratch, n, s.Intermediate, h, false, ct);
+            }
+            else
+            {
+                Linear(b+6,norm,gate,n,h,s.Intermediate,ct);
+                Linear(b+7,norm,gate,n,h,s.Intermediate,ct,fold:true);
+                Linear(b+8,gate,projection,n,s.Intermediate,h,ct);
+            }
             JevEmbedMath.AddInPlace(hidden,projection,ct);
             if (layer < s.Layers-1) trace?.Hidden(layer+1,hidden);
         }

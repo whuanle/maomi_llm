@@ -24,8 +24,15 @@ if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
     proc.ProcessorAffinity = (nint)mask;
 double Rss() { proc.Refresh(); return proc.WorkingSet64 / 1048576d; }
 
+#if JEV_BENCH_INT8
+bool int8 = Environment.GetEnvironmentVariable("MAOMI_BENCH_JEV_INT8") == "1";
+#endif
 var adapter = args[0] switch
 {
+#if JEV_BENCH_INT8
+    "jevembed-kalm-mini" when int8 => JevEmbedRuntime.Qwen2Int8Adapter,
+    "jevembed-qwen3-0.6b" when int8 => JevEmbedRuntime.Qwen3Int8Adapter,
+#endif
     "jevembed-kalm-mini" => JevEmbedRuntime.Qwen2Adapter,
     "jevembed-qwen3-0.6b" => JevEmbedRuntime.Qwen3Adapter,
     _ => throw new ArgumentException("Unknown JevEmbed model.")

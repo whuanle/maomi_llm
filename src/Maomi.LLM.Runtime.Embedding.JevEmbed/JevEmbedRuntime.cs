@@ -15,17 +15,23 @@ public static class JevEmbedRuntime
 
     internal static readonly JevEmbedAdapter Qwen2 = new(JevEmbedSpec.Qwen2);
     internal static readonly JevEmbedAdapter Qwen3 = new(JevEmbedSpec.Qwen3);
+    internal static readonly JevEmbedAdapter Qwen2Int8 = new(JevEmbedSpec.Qwen2, int8: true);
+    internal static readonly JevEmbedAdapter Qwen3Int8 = new(JevEmbedSpec.Qwen3, int8: true);
     public static ModelAdapter Qwen2Adapter => Qwen2;
     public static ModelAdapter Qwen3Adapter => Qwen3;
+    /// <summary>Opt-in KaLM FFN quantization for 128+ tokens. Requires .NET 10+, AVX-VNNI, AVX2, FMA and FP32 accumulation. Use a separate index.</summary>
+    public static ModelAdapter Qwen2Int8Adapter => Qwen2Int8;
+    /// <summary>Opt-in Qwen3 FFN quantization for 128+ tokens except the final layer. Same requirements as Qwen2Int8Adapter.</summary>
+    public static ModelAdapter Qwen3Int8Adapter => Qwen3Int8;
     public static IReadOnlyList<ModelAdapter> Adapters { get; } = Array.AsReadOnly<ModelAdapter>([Qwen2, Qwen3]);
 
     /// <summary>No prompt is added. Input follows stripped SentenceTransformer-compatible single-string preprocessing.</summary>
     public static JevEmbedSession CreateJevEmbedSession(this LoadedModel model, EmbeddingSessionOptions? options = null) => JevEmbedSession.Create(model, options);
 }
 
-internal sealed class JevEmbedAdapter(JevEmbedSpec spec) : ModelAdapter<JevEmbedProfile, JevEmbedConstants>(spec.Architecture, 1024 * 1024, 512)
+internal sealed class JevEmbedAdapter(JevEmbedSpec spec, bool int8 = false) : ModelAdapter<JevEmbedProfile, JevEmbedConstants>(spec.Architecture, 1024 * 1024, 512)
 {
     public override string SafetensorsModelType => spec.IsQwen3 ? "qwen3" : "qwen2";
-    protected override JevEmbedProfile? Validate(ModelValidationContext context, CancellationToken ct) => JevEmbedProfile.Validate(context, spec, ct);
+    protected override JevEmbedProfile? Validate(ModelValidationContext context, CancellationToken ct) => JevEmbedProfile.Validate(context, spec, ct, int8);
     protected override JevEmbedConstants BuildConstants(JevEmbedProfile profile, ModelLoadContext context, CancellationToken ct) => new(profile, context, ct);
 }

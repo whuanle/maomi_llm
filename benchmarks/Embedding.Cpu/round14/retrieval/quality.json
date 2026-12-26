@@ -1,0 +1,60 @@
+{
+  "jevembed-kalm-mini": {
+    "doc": {
+      "n": 32,
+      "byteExact": 8,
+      "minCos": 0.9987354476844446,
+      "minCosKey": "00e3d30b643f1ca0fdf566091c2b689034e1084d23b6c5e23002732e436720d5",
+      "maxAbs": 0.00945236999541521,
+      "maxNormError": 6.761153792389507e-08,
+      "maxTokens": 645,
+      "sha256": {
+        "base": "b5e246e3e3bfa3949094cc8452d89ad0ee366bdf7ee08b2137b1843aaec2af34",
+        "new": "21f5a237435b73f2a4a50176d2325b68583030f3bd118d883319287f6691103e"
+      }
+    },
+    "query": {
+      "n": 39,
+      "byteExact": 39,
+      "minCos": 0.9999999999999998,
+      "minCosKey": "db2cbbb047df5ee8c53aefca96857068300acd833e7b47d99b515a07cb71b36b",
+      "maxAbs": 0.0,
+      "maxNormError": 7.076573882436321e-08,
+      "maxTokens": 23,
+      "sha256": {
+        "base": "5b601f0a4846fee6db9761677ea438040b711122c89880363de50cbdccd0c9fd",
+        "new": "5b601f0a4846fee6db9761677ea438040b711122c89880363de50cbdccd0c9fd"
+      }
+    },
+    "top1Changes": []
+  },
+  "jevembed-qwen3-0.6b": {
+    "doc": {
+      "n": 32,
+      "byteExact": 8,
+      "minCos": 0.9976158823285162,
+      "minCosKey": "068307909eceef19a577fa27bacd8af5a93168a3642b4b210760543ec5ff5a67",
+      "maxAbs": 0.01166860293596983,
+      "maxNormError": 7.079160546652474e-08,
+      "maxTokens": 645,
+      "sha256": {
+        "base": "6313880b4362b230b6b04077d793be5eea997808a3f01533e9d5a4482ff035ae",
+        "new": "95e9d7b27af4050c0d21c05622d32c3e5f7dba5fe5648686846ad962aca3aa96"
+      }
+    },
+    "query": {
+      "n": 39,
+      "byteExact": 39,
+      "minCos": 0.9999999999999997,
+      "minCosKey": "531ab610cb3471f2568b2c7e8c4b68248f78af9e5c37065e192a94591582b6f2",
+      "maxAbs": 0.0,
+      "maxNormError": 7.044423022684043e-08,
+      "maxTokens": 23,
+      "sha256": {
+        "base": "6423c69af2ade05bffa9d61442acc787d766617fd69e518de379b81aff338f21",
+        "new": "6423c69af2ade05bffa9d61442acc787d766617fd69e518de379b81aff338f21"
+      }
+    },
+    "top1Changes": []
+  }
+}

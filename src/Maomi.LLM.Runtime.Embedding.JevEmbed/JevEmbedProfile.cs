@@ -5,16 +5,24 @@ using Maomi.LLM.Runtime.Formats.Gguf;
 
 namespace Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 
-internal sealed class JevEmbedProfile(JevEmbedSpec spec, GgufTensorInfo[] bindings, JevEmbedBuffers buffers) : ValidatedModelProfile(bindings,
-    256UL * 1024 * 1024, (ulong)buffers.CapacityBytes + 63 + 256 + 16UL * 1024 * 1024)
+internal sealed class JevEmbedProfile(JevEmbedSpec spec, GgufTensorInfo[] bindings, JevEmbedBuffers buffers, bool int8) : ValidatedModelProfile(bindings,
+    256UL * 1024 * 1024 + (int8 ? JevInt8Projection.ResidentBytes(spec) : 0),
+    (ulong)buffers.CapacityBytes + 63 + 256 + 16UL * 1024 * 1024)
 {
+    internal bool Int8 { get; } = int8;
     internal bool IsOriginal => Tensors.Count == Spec.LearnedCount;
     internal JevEmbedBuffers Buffers { get; } = buffers;
     internal JevEmbedSpec Spec { get; } = spec;
-    public override string ProfileName => Spec.Profile;
-    internal static JevEmbedProfile? Validate(ModelValidationContext context, JevEmbedSpec spec, CancellationToken ct)
+    public override string ProfileName => Int8 ? Spec.Profile + ".ffn-int8-128.v1" : Spec.Profile;
+    internal static JevEmbedProfile? Validate(ModelValidationContext context, JevEmbedSpec spec, CancellationToken ct, bool int8)
     {
         var doc = context.Document; var issues = context.Diagnostics; int before = issues.Count;
+        if (int8 && !JevInt8Projection.Supported(context.Kernels))
+        {
+            issues.Add(EngineError.UnsupportedInstructionSet, "cpu", null,
+                "JevEmbed INT8 requires .NET 10+, AVX2, FMA, AVX-VNNI and AllowFp32Accumulation.");
+            return null;
+        }
         void Invalid(string key) => issues.Add(EngineError.InvalidModelSchema, key, null, "JevEmbed metadata/tensor differs from the frozen F32 profile.");
         if (doc.FileFormat == ModelFileFormat.Safetensors)
         {
@@ -36,7 +44,7 @@ internal sealed class JevEmbedProfile(JevEmbedSpec spec, GgufTensorInfo[] bindin
             }
             context.VerifyCompanion(spec.TokenizerFile, ct);
             context.VerifyFileSha256(spec.SourceHash, ct);
-            return new(spec, original, new(spec));
+            return new(spec, original, new(spec, int8), int8);
         }
         if (Text(doc, "maomi.profile") != spec.Profile)
         { issues.Add(EngineError.UnsupportedProfile, "maomi.profile", null, "Only the exact JevEmbed derived GGUF F32 profile is supported."); return null; }
@@ -77,7 +85,7 @@ internal sealed class JevEmbedProfile(JevEmbedSpec spec, GgufTensorInfo[] bindin
             }
             if (Convert.ToHexStringLower(hash.GetHashAndReset()) != expected) Invalid(tensor.Name + ".sha256");
         }
-        return issues.Count == before ? new(spec, bindings, new(spec)) : null;
+        return issues.Count == before ? new(spec, bindings, new(spec, int8), int8) : null;
     }
     private static string? Text(GgufDocument doc, string key) => doc.Metadata.TryGetValue(key, out var v) && v.Type == GgufValueType.String ? (string)v.Value : null;
 }
