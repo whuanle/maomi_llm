@@ -73,6 +73,8 @@ try:
         except BaseException as exc:
             print(json.dumps({"type": "result", "id": request.get("id") if "request" in locals() else None,
                               "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False), flush=True)
+        finally:
+            pixels = remaining = image = result = None
 except BaseException as exc:
     print(json.dumps({"type": "error", "message": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False), flush=True)
     sys.exit(3)
@@ -170,9 +172,22 @@ except BaseException as exc:
             // raw payload under the same gate so concurrent requests cannot interleave.
             var pipe = _process.StandardInput.BaseStream;
             stream.WriteByte((byte)'\n');
-            stream.WriteTo(pipe);
-            pipe.Write(pixels);
-            pipe.Flush();
+            // Anonymous pipes can block synchronously when the child stops reading.
+            // Close the reader on cancellation to release a pending OS write.
+            using (timeout.Token.UnsafeRegister(static state => ((PleiasPythonWorker)state!).KillBrokenWorker(), this))
+            {
+                try
+                {
+                    stream.WriteTo(pipe);
+                    pipe.Write(pixels);
+                    pipe.Flush();
+                }
+                catch (IOException ex) when (timeout.IsCancellationRequested)
+                {
+                    throw new OperationCanceledException("Pleias frame transfer was cancelled.", ex, timeout.Token);
+                }
+            }
+            timeout.Token.ThrowIfCancellationRequested();
             using JsonDocument response = ReadResponse(_options.RequestTimeout, timeout.Token);
             JsonElement root = response.RootElement;
             if (root.TryGetProperty("id", out JsonElement responseId) && responseId.GetInt64() != id)
@@ -269,6 +284,7 @@ except BaseException as exc:
             if (!_process.HasExited) _process.Kill(entireProcessTree: true);
         }
         catch (InvalidOperationException) { }
+        catch (System.ComponentModel.Win32Exception) { }
     }
 
     private static void WriteAutoBoolean(Utf8JsonWriter writer, string name, bool? value)

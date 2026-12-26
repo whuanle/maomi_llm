@@ -56,6 +56,15 @@ try
 class PleiasOCR:
     def __init__(self, bundle, threads=4, device="cpu", no_arena=False, **overrides):
         self.manifest = {"name": "fake-pleias"}
+        # Simulate a child that reads the header but stops consuming the pipe.
+        import numpy as np
+        original_empty = np.empty
+        def allocate(size, *args, **kwargs):
+            if size == 1024 * 1023:
+                import time
+                time.sleep(15)
+            return original_empty(size, *args, **kwargs)
+        np.empty = allocate
 
     def predict_image(self, image, page_id="page", **options):
         h, w = image.shape[:2]
@@ -129,6 +138,19 @@ class PleiasOCR:
         PythonExecutable = FindPython(), PythonModulePath = module,
         RequestTimeout = TimeSpan.FromSeconds(1)
     });
+    using (var blocked = OpenWorker())
+    {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            blocked.Recognize(new ImageView(padded, 1024, 1023, 1025, ImagePixelFormat.Gray8));
+            throw new InvalidOperationException("A blocked pipe write completed.");
+        }
+        catch (OperationCanceledException) { }
+        catch (TimeoutException) { }
+        if (timer.Elapsed > TimeSpan.FromSeconds(10))
+            throw new InvalidOperationException("The write outlived the request deadline.");
+    }
     using (var hung = OpenWorker())
     {
         try
