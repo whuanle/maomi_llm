@@ -140,6 +140,14 @@ static void Concurrent(string scenario, int count)
         expected.Skip(6).Any(hits => hits.Any(h => h.Score != hits[0].Score)))
         throw new InvalidDataException("Unexpected index, missing hits or non-tied hits.");
 
+    bool snapshot = Environment.GetEnvironmentVariable("BM25_SNAPSHOT") == "1";
+    // Use the same post-build collection on both paths. Report live managed memory
+    // separately from the process peak (which includes construction and warm-up).
+    long sourceBytes = GC.GetTotalMemory(forceFullCollection: true);
+    var freeze = Stopwatch.StartNew();
+    var view = snapshot ? index.CreateSearchSnapshot() : null;
+    freeze.Stop();
+    long liveBytes = GC.GetTotalMemory(forceFullCollection: true);
     using var process = Process.GetCurrentProcess();
     using var ready = new CountdownEvent(clients);
     using var start = new ManualResetEventSlim(false);
@@ -147,8 +155,8 @@ static void Concurrent(string scenario, int count)
     var workers = Enumerable.Range(0, clients).Select(id => Task.Factory.StartNew(() =>
     {
         string key = id.ToString("D7");
-        var reads = new List<long>();
-        var updates = new List<long>();
+        var reads = new Histogram();
+        var updates = new Histogram();
         int next = id, op = id;
         void Execute(bool measure)
         {
@@ -162,7 +170,7 @@ static void Concurrent(string scenario, int count)
             else
             {
                 int i = next++ % queries.Length;
-                var hits = index.Search(queries[i], topK);
+                var hits = view?.Search(queries[i], topK) ?? index.Search(queries[i], topK);
                 long elapsed = Stopwatch.GetTimestamp() - tick;
                 if (!hits.SequenceEqual(expected[i])) throw new InvalidDataException($"Changed result for {queries[i]}.");
                 if (measure) reads.Add(elapsed);
@@ -198,27 +206,70 @@ static void Concurrent(string scenario, int count)
     double peakMiB = PeakMiB(process);
     GC.KeepAlive(index);
 
-    var reads = workers.SelectMany(w => w.Result.reads).ToArray();
-    var updates = workers.SelectMany(w => w.Result.updates).ToArray();
+    var reads = new Histogram();
+    var updates = new Histogram();
+    foreach (var worker in workers)
+    {
+        reads.Merge(worker.Result.reads);
+        updates.Merge(worker.Result.updates);
+    }
     if (workers.Any(w => w.Result.reads.Count == 0 || writes > 0 && w.Result.updates.Count == 0))
         throw new InvalidDataException("A client made no progress. Increase the measurement window.");
-    int n = reads.Length + updates.Length;
+    var combined = new Histogram();
+    combined.Merge(reads);
+    combined.Merge(updates);
+    long n = combined.Count;
     Console.WriteLine(JsonSerializer.Serialize(new
     {
-        scenario, count, clients, writes, seconds, seed, topK, queries,
+        scenario, count, clients, writes, seconds, seed, topK, queries, snapshot, snapshotMs = freeze.Elapsed.TotalMilliseconds,
         runtime = Environment.Version.ToString(), vcpu = Environment.ProcessorCount,
         os = Environment.OSVersion.ToString(), buildMs = build.Elapsed.TotalMilliseconds,
         wall, cpuMs, peakMiB, n, ops = n / wall, cpuUsPerOp = cpuMs * 1000 / n,
         bytesPerOp = workers.Sum(w => w.Result.allocated) / (double)n,
-        read = Stats(reads), write = Stats(updates), all = Stats([.. reads, .. updates]),
+        sourceMiB = sourceBytes / 1048576d, liveMiB = liveBytes / 1048576d,
+        read = reads.Stats(), write = updates.Stats(), all = combined.Stats(),
         firstHits = expected.Select(hits => hits.Select(h => new { h.DocumentId, h.Score }))
     }));
 
-    static object? Stats(long[] values)
+}
+
+// Keep measurement memory independent of throughput. Below 256 ticks the bins are
+// exact, then each doubling has 128 bins. Report the lower endpoint (< 0.8% error).
+sealed class Histogram
+{
+    private readonly long[] _bins = new long[64 * 128];
+    private long _max;
+    internal long Count { get; private set; }
+
+    internal void Add(long ticks)
     {
-        if (values.Length == 0) return null;
-        Array.Sort(values);
-        double Us(double p) => values[(int)Math.Ceiling(values.Length * p) - 1] * 1e6 / Stopwatch.Frequency;
-        return new { n = values.Length, p50Us = Us(.50), p95Us = Us(.95), p99Us = Us(.99), maxUs = Us(1) };
+        int shift = Math.Max(0, System.Numerics.BitOperations.Log2((ulong)ticks) - 7);
+        _bins[(shift << 7) + (int)(ticks >> shift)]++;
+        Count++;
+        _max = Math.Max(_max, ticks);
+    }
+
+    internal void Merge(Histogram source)
+    {
+        for (int i = 0; i < _bins.Length; i++) _bins[i] += source._bins[i];
+        Count += source.Count;
+        _max = Math.Max(_max, source._max);
+    }
+
+    internal object? Stats()
+    {
+        if (Count == 0) return null;
+        double Us(double percentile)
+        {
+            long remaining = (long)Math.Ceiling(Count * percentile);
+            for (int i = 0; i < _bins.Length; i++)
+            {
+                if ((remaining -= _bins[i]) > 0) continue;
+                int shift = Math.Max(0, (i >> 7) - 1);
+                return ((long)(i - (shift << 7)) << shift) * 1e6 / Stopwatch.Frequency;
+            }
+            throw new InvalidOperationException("Latency histogram is incomplete.");
+        }
+        return new { n = Count, p50Us = Us(.50), p95Us = Us(.95), p99Us = Us(.99), maxUs = _max * 1e6 / Stopwatch.Frequency };
     }
 }
