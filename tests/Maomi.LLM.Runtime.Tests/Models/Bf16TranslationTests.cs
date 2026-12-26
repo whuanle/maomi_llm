@@ -12,16 +12,20 @@ internal static class Bf16TranslationTests
     {
         var rng = new Random(841);
         var cpu = CpuKernelDispatch.Prepare();
+        // Reuse the largest case instead of allocating large arrays between
+        // zero-allocation measurements. Each slice is filled from the same RNG.
+        const int columns = 8;
+        var weightBuffer = new byte[6144 * columns * sizeof(ushort)];
+        var inputBuffer = new float[6144 * 513];
         foreach (int rows in new[] { 1, 2, 3, 4, 5, 26, 27, 28, 29, 30, 37, 59, 60, 61, 64, 65,
             89, 90, 91, 92, 103, 150, 151, 512, 513 })
         foreach (int width in new[] { 1536, 2048, 6144 })
         {
-            const int columns = 8;
-            var weights = new byte[width * columns * 2];
-            var bits = MemoryMarshal.Cast<byte, ushort>(weights.AsSpan());
+            var weights = weightBuffer.AsSpan(0, width * columns * sizeof(ushort));
+            var bits = MemoryMarshal.Cast<byte, ushort>(weights);
             for (int i = 0; i < bits.Length; i++)
                 bits[i] = (ushort)(BitConverter.SingleToUInt32Bits(rng.NextSingle() - .5f) >> 16);
-            var input = new float[width * rows];
+            var input = inputBuffer.AsSpan(0, width * rows);
             for (int i = 0; i < input.Length; i++) input[i] = rng.NextSingle() - .5f;
             var expected = new float[columns * rows];
             var actual = new float[columns * rows];

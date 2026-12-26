@@ -556,7 +556,9 @@ internal static class TensorTransformTests
         ];
         foreach(var operation in operations) { AssertEx.Throws<OperationCanceledException>(operation); Eq([99,99,99,99],y); }
 
-        const int axis = 2_000_000;
+        // A single-CPU worker can finish a two-million-element write pass
+        // in one time slice, before the cancelling thread gets scheduled.
+        const int axis = 8_000_000;
         float[] largeInput = new float[axis], largeOutput = Enumerable.Repeat(77f, axis).ToArray();
         using var cancellation = new CancellationTokenSource();
         using var started = new ManualResetEventSlim();
