@@ -1,0 +1,3 @@
+results/*.json text eol=lf
+results/*.jsonl text eol=lf
+*.csv text eol=lf
