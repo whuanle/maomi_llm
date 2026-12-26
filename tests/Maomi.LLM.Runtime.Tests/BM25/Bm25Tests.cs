@@ -25,6 +25,10 @@ internal static class Bm25Tests
         new("snapshot-corruption-truncation-and-resource-limits", CorruptSnapshots),
         new("snapshot-multibyte-decoder-block-boundary", DecoderBoundary),
         new("concurrent-read-and-mutation", Concurrent),
+        new("concurrent-search-identical-scores-ties-and-offsets", ConcurrentScores),
+        new("concurrent-update-save-and-writer-progress", ConcurrentSnapshot),
+        new("tokenizer-callbacks-read-index-and-cancel", TokenizerCallbacks),
+        new("sparse-scores-and-slot-reuse", SparseScores),
         new("empty-and-punctuation-only-corpora", EmptyCorpus),
     ];
 
@@ -321,6 +325,124 @@ internal static class Bm25Tests
             if (i % 2 == 0) index.Remove(id);
         });
         AssertEx.Equal(51, index.DocumentCount); AssertEx.Equal(51, index.ChunkCount);
+    }
+
+    private static void ConcurrentScores(TestContext _)
+    {
+        var index = new Bm25Index(new() { ChunkSize = 12, ChunkOverlap = 2 });
+        for (int i = 256; i >= 0; i--)
+            index.AddText(i.ToString("D3"), i % 4 == 0 ? "alpha alpha beta 中文" : "alpha gamma beta 中文");
+        string[] queries = ["alpha", "alpha beta 中文", "gamma", "gamma 中文", "missing", "beta alpha alpha"];
+        var expected = queries.Select(query => index.Search(query, 23)).ToArray();
+        Parallel.For(0, 512, i =>
+        {
+            int j = i % queries.Length;
+            AssertEx.True(expected[j].SequenceEqual(index.Search(queries[j], 23)));
+        });
+    }
+
+    private static void ConcurrentSnapshot(TestContext _)
+    {
+        var index = new Bm25Index(new() { ChunkSize = 8, ChunkOverlap = 0 });
+        const string query = "base red blue";
+        index.AddText("base", "base");
+        index.AddText("item", "red red red red", "A");
+        var red = index.Search(query);
+        index.AddText("item", "blue", "B");
+        var blue = index.Search(query);
+        void Check(Bm25Index target)
+        {
+            var hits = target.Search(query);
+            AssertEx.True(red.SequenceEqual(hits) || blue.SequenceEqual(hits));
+        }
+
+        using var stop = new CancellationTokenSource();
+        using var ready = new CountdownEvent(4);
+        var readers = Enumerable.Range(0, 4).Select(i => Task.Factory.StartNew(() =>
+        {
+            Check(index);
+            ready.Signal();
+            while (!stop.IsCancellationRequested)
+            {
+                if (i != 0) { Check(index); continue; }
+                using var stream = new MemoryStream();
+                index.Save(stream);
+                stream.Position = 0;
+                Check(Bm25Index.Load(stream));
+            }
+        }, TaskCreationOptions.LongRunning)).ToArray();
+        try
+        {
+            AssertEx.True(ready.Wait(TimeSpan.FromSeconds(10)));
+            var writer = Task.Factory.StartNew(() =>
+            {
+                for (int i = 0; i < 100; i++)
+                {
+                    index.AddText("item", "red red red red", "A");
+                    index.AddText("item", "blue", "B");
+                }
+            }, TaskCreationOptions.LongRunning);
+            AssertEx.True(writer.Wait(TimeSpan.FromSeconds(10)), "Writer stalled under continuous reads.");
+        }
+        finally
+        {
+            stop.Cancel();
+            AssertEx.True(Task.WaitAll(readers, TimeSpan.FromSeconds(10)));
+        }
+        AssertEx.True(blue.SequenceEqual(index.Search(query)));
+    }
+
+    private static void TokenizerCallbacks(TestContext _)
+    {
+        var tokenizer = new CallbackTokenizer();
+        var index = new Bm25Index(tokenizer: tokenizer);
+        index.AddText("item", "old");
+        using var cancel = new CancellationTokenSource();
+        tokenizer.OnTokenize = () =>
+        {
+            AssertEx.Equal(1, index.DocumentCount);
+            AssertEx.Equal("old", index.Search("old").Single().Text);
+            cancel.Cancel();
+        };
+        AssertEx.Throws<OperationCanceledException>(() => index.AddText("item", "new", cancellationToken: cancel.Token));
+        AssertEx.Equal("old", index.Search("old").Single().Text);
+        using var query = new CancellationTokenSource();
+        tokenizer.OnTokenize = query.Cancel;
+        AssertEx.Throws<OperationCanceledException>(() => index.Search("old", cancellationToken: query.Token));
+        AssertEx.Equal("old", index.Search("old").Single().Text);
+    }
+
+    private sealed class CallbackTokenizer : IBm25Tokenizer
+    {
+        public string ConfigurationId => "callback-test";
+        internal Action? OnTokenize { get; set; }
+        public IReadOnlyList<string> Tokenize(string text, CancellationToken cancellationToken = default)
+        {
+            var callback = OnTokenize;
+            OnTokenize = null;
+            callback?.Invoke();
+            return [text];
+        }
+    }
+
+    private static void SparseScores(TestContext _)
+    {
+        var index = new Bm25Index(tokenizer: new Bm25RuleTokenizer());
+        for (int i = 0; i < 4096; i++) index.AddText(i.ToString("D4"), "common");
+        index.AddText("0010", "rare blue");
+        index.AddText("0200", "rare");
+        var sparse = index.Search("blue rare");
+        AssertEx.Equal(2, sparse.Count);
+        AssertEx.Equal("0010", sparse[0].DocumentId);
+        AssertEx.True(index.Remove("0010"));
+        index.AddText("4096", "common");
+        AssertEx.Equal("0200", index.Search("blue rare").Single().DocumentId);
+        index.Remove("4096");
+        index.AddText("0010", "rare blue");
+        AssertEx.True(sparse.SequenceEqual(index.Search("rare blue")));
+        index.Clear();
+        index.AddText("new", "blue");
+        AssertEx.Equal("new", index.Search("rare blue").Single().DocumentId);
     }
 
     private static void EmptyCorpus(TestContext _)

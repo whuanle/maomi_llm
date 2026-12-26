@@ -3,8 +3,14 @@ using System.Runtime.Intrinsics.X86;
 using System.Text.Json;
 using Maomi.LLM.Runtime.BM25;
 
-// Create input strings before timing. Run one scenario per fresh Linux process.
+// Create input strings before timing. Run one scenario per fresh process.
 var scenario = Environment.GetEnvironmentVariable("BM25_CASE") ?? "zh-demo";
+if (scenario is "mixed-10000" or "mixed-100000" or "mixed-1000000")
+{
+    Concurrent(scenario, int.Parse(scenario.AsSpan("mixed-".Length)));
+    return;
+}
+
 var (zh, count) = scenario switch
 {
     "en-demo" => (false, 3),
@@ -47,9 +53,7 @@ do
 } while (samples.Count < 3 || Stopwatch.GetElapsedTime(window).TotalSeconds < 1);
 double wallMs = Stopwatch.GetElapsedTime(window).TotalMilliseconds;
 double cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds;
-double peakMiB = long.Parse(File.ReadLines("/proc/self/status")
-    .First(line => line.StartsWith("VmHWM:", StringComparison.Ordinal))
-    .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)[1]) / 1024d;
+double peakMiB = PeakMiB(process);
 GC.KeepAlive(index);
 samples.Sort();
 int n = samples.Count;
@@ -91,4 +95,126 @@ static Bm25Document[] Corpus(bool zh, int count)
            "Invite additional team members in the admin console.", "Export your data as an archive in privacy settings."];
     return Enumerable.Range(0, count).Select(i =>
         new Bm25Document($"{i:D5}", $"{texts[i % texts.Length]} {i:D5}")).ToArray();
+}
+
+static double PeakMiB(Process process)
+{
+    process.Refresh();
+    return process.PeakWorkingSet64 / 1048576d;
+}
+
+static void Concurrent(string scenario, int count)
+{
+    const int seed = 1226, topK = 5;
+    int clients = int.Parse(Environment.GetEnvironmentVariable("BM25_CLIENTS") ?? "8");
+    int seconds = int.Parse(Environment.GetEnvironmentVariable("BM25_SECONDS") ?? "60");
+    int writes = int.Parse(Environment.GetEnvironmentVariable("BM25_WRITE_PERCENT") ?? "0");
+    if (clients is < 1 or > 128 || seconds is < 1 or > 3600 || writes is not (0 or 5))
+        throw new ArgumentException("Expected 1..128 clients, 1..3600 seconds and 0 or 5 percent writes.");
+
+    var rng = new Random(seed);
+    var index = new Bm25Index(new()
+    {
+        MaxDocuments = count, MaxChunks = count, MaxTotalChars = checked(64 * count)
+    });
+    var build = Stopwatch.StartNew();
+    for (int i = 0; i < count; i++)
+    {
+        // Reserve identical document IDs for writes at every concurrency level.
+        string text = i < 128 ? "revision first" : i % 1000 == 999 ? "稀有 quasar" :
+            i % 10 == 9 ? "条例 zebra" : rng.Next(4) switch
+            {
+                0 => "请假 审批 reset password",
+                1 => "请假 审批 请假",
+                2 => "reset password password",
+                _ => "财务 invoice"
+            };
+        index.AddText(i.ToString("D7"), text);
+    }
+    build.Stop();
+    // Replacements only change an unqueried document; its token count stays constant.
+    string[] queries = ["请假 审批", "reset password", "稀有", "quasar", "火星", "unmatched", "条例", "zebra"];
+    var expected = queries.Select(q => index.Search(q, topK)).ToArray();
+    if (index.DocumentCount != count || index.ChunkCount != count ||
+        expected.Where((hits, i) => hits.Count != (i is 4 or 5 ? 0 : topK)).Any() ||
+        expected.Skip(6).Any(hits => hits.Any(h => h.Score != hits[0].Score)))
+        throw new InvalidDataException("Unexpected index, missing hits or non-tied hits.");
+
+    using var process = Process.GetCurrentProcess();
+    using var ready = new CountdownEvent(clients);
+    using var start = new ManualResetEventSlim(false);
+    long deadline = 0;
+    var workers = Enumerable.Range(0, clients).Select(id => Task.Factory.StartNew(() =>
+    {
+        string key = id.ToString("D7");
+        var reads = new List<long>();
+        var updates = new List<long>();
+        int next = id, op = id;
+        void Execute(bool measure)
+        {
+            bool update = writes != 0 && op++ % 20 == 0;
+            long tick = Stopwatch.GetTimestamp();
+            if (update)
+            {
+                index.AddText(key, (op / 20 & 1) == 0 ? "revision other" : "revision first");
+                if (measure) updates.Add(Stopwatch.GetTimestamp() - tick);
+            }
+            else
+            {
+                int i = next++ % queries.Length;
+                var hits = index.Search(queries[i], topK);
+                long elapsed = Stopwatch.GetTimestamp() - tick;
+                if (!hits.SequenceEqual(expected[i])) throw new InvalidDataException($"Changed result for {queries[i]}.");
+                if (measure) reads.Add(elapsed);
+            }
+        }
+
+        try
+        {
+            long warmup = Stopwatch.GetTimestamp() + 2 * Stopwatch.Frequency;
+            do Execute(false); while (Stopwatch.GetTimestamp() < warmup);
+        }
+        finally { ready.Signal(); }
+        next = op = id; // measured request sequence is independent of warm-up throughput
+        start.Wait();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        do Execute(true); while (Stopwatch.GetTimestamp() < deadline);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        return (reads, updates, allocated);
+    }, TaskCreationOptions.LongRunning)).ToArray();
+
+    ready.Wait();
+    var cpu = process.TotalProcessorTime;
+    long window = Stopwatch.GetTimestamp();
+    deadline = window + seconds * Stopwatch.Frequency;
+    start.Set();
+    Task.WaitAll(workers);
+    double wall = Stopwatch.GetElapsedTime(window).TotalSeconds;
+    double cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds;
+    double peakMiB = PeakMiB(process);
+    GC.KeepAlive(index);
+
+    var reads = workers.SelectMany(w => w.Result.reads).ToArray();
+    var updates = workers.SelectMany(w => w.Result.updates).ToArray();
+    if (workers.Any(w => w.Result.reads.Count == 0 || writes > 0 && w.Result.updates.Count == 0))
+        throw new InvalidDataException("A client made no progress. Increase the measurement window.");
+    int n = reads.Length + updates.Length;
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        scenario, count, clients, writes, seconds, seed, topK, queries,
+        runtime = Environment.Version.ToString(), vcpu = Environment.ProcessorCount,
+        os = Environment.OSVersion.ToString(), buildMs = build.Elapsed.TotalMilliseconds,
+        wall, cpuMs, peakMiB, n, ops = n / wall, cpuUsPerOp = cpuMs * 1000 / n,
+        bytesPerOp = workers.Sum(w => w.Result.allocated) / (double)n,
+        read = Stats(reads), write = Stats(updates), all = Stats([.. reads, .. updates]),
+        firstHits = expected.Select(hits => hits.Select(h => new { h.DocumentId, h.Score }))
+    }));
+
+    static object? Stats(long[] values)
+    {
+        if (values.Length == 0) return null;
+        Array.Sort(values);
+        double Us(double p) => values[(int)Math.Ceiling(values.Length * p) - 1] * 1e6 / Stopwatch.Frequency;
+        return new { n = values.Length, p50Us = Us(.50), p95Us = Us(.95), p99Us = Us(.99), maxUs = Us(1) };
+    }
 }
