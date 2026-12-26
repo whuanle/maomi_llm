@@ -49,8 +49,11 @@ def report(root):
             lines = item["rows"]
             distances = [edits(line["Expected"], line["result"]["Text"]) for line in lines]
             chars = sum(len(line["Expected"]) for line in lines)
-            if len(lines) != 176 or chars != 1035:
+            repeats = 10 if mode == "steady" else 1
+            if len(lines) != 176 * repeats or chars != 1035 * repeats or len(item["times"]) != len(lines):
                 raise ValueError(path)
+            if lines != lines[:176] * repeats:
+                raise ValueError("Predictions changed within the run: " + str(path))
             groups[model, sessions].append(dict(row, correct=distances.count(0), edits=sum(distances),
                 cerPct=round(100 * sum(distances) / chars, 4), totalMs=item["elapsed"],
                 linesPerSecond=round(len(lines) * 1000 / item["elapsed"], 3),

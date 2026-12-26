@@ -87,6 +87,7 @@ try
             first, rows[2], first];
     }
     if (mode == "profile") rows = rows[..20];
+    if (mode == "steady") rows = Enumerable.Repeat(rows, 10).SelectMany(batch => batch).ToArray();
     var outputs = new OcrRecResult[rows.Length];
     var times = new double[rows.Length];
     using var gate = new Barrier(concurrency + 1);
