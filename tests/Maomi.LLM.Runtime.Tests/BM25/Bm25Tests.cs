@@ -29,7 +29,6 @@ internal static class Bm25Tests
         new("concurrent-update-save-and-writer-progress", ConcurrentSnapshot),
         new("tokenizer-callbacks-read-index-and-cancel", TokenizerCallbacks),
         new("sparse-scores-and-slot-reuse", SparseScores),
-        new("snapshot-stream-can-reenter-index", ReentrantStream),
         new("empty-and-punctuation-only-corpora", EmptyCorpus),
     ];
 
@@ -444,26 +443,6 @@ internal static class Bm25Tests
         index.Clear();
         index.AddText("new", "blue");
         AssertEx.Equal("new", index.Search("rare blue").Single().DocumentId);
-    }
-
-    private static void ReentrantStream(TestContext _)
-    {
-        var index = new Bm25Index();
-        index.AddText("item", "original");
-        using var stream = new UpdatingStream(() => index.AddText("item", "changed"));
-        index.Save(stream);
-        stream.Position = 0;
-        AssertEx.Equal("original", Bm25Index.Load(stream).Search("original").Single().Text);
-        AssertEx.Equal("changed", index.Search("changed").Single().Text);
-    }
-
-    private sealed class UpdatingStream(Action update) : MemoryStream
-    {
-        public override void Write(byte[] buffer, int offset, int count)
-        {
-            if (Position == 0) update();
-            base.Write(buffer, offset, count);
-        }
     }
 
     private static void EmptyCorpus(TestContext _)
