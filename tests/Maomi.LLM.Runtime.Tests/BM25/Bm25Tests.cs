@@ -7,6 +7,10 @@ internal static class Bm25Tests
 {
     internal static IReadOnlyList<TestCase> All { get; } =
     [
+        new("search-snapshot-exact-scores-and-query-limits", SnapshotScores),
+        new("search-snapshot-version-isolation", SnapshotIsolation),
+        new("search-snapshot-concurrent-capture", SnapshotCapture),
+        new("search-snapshot-reentry-and-cancellation", SnapshotCallbacks),
         new("hand-computed-bm25-score", Score),
         new("query-deduplication-empty-and-ties", Query),
         new("bounded-top-k-ties-and-score-reuse", TopK),
@@ -35,6 +39,99 @@ internal static class Bm25Tests
     private static void Near(double expected, double actual) =>
         AssertEx.True(double.IsFinite(actual) && Math.Abs(expected - actual) < 1e-12,
             $"Expected {expected:R}, actual {actual:R}");
+
+    private static void SnapshotScores(TestContext _)
+    {
+        var index = new Bm25Index(new()
+        {
+            ChunkSize = 15, ChunkOverlap = 3, MaxResults = int.MaxValue, MaxQueryChars = 80, K1 = 2.1, B = .45
+        });
+        AssertEx.Equal(0, index.CreateSearchSnapshot().Search("empty").Count);
+        index.AddText("empty", "");
+        index.AddText("blank", "!!");
+        AssertEx.Equal(0, index.CreateSearchSnapshot().Search("anything").Count);
+
+        var random = new Random(1226);
+        string[] texts = ["alpha beta", "beta gamma", "alpha gamma delta", "gamma gamma", "请假 审批 API", "alpha beta alpha beta"];
+        for (int i = 211; i >= 0; i--)
+            index.AddText(i.ToString("D4"), texts[random.Next(texts.Length)], $"source-{i}");
+        index.Remove("0017");
+        index.AddText("0099", "alpha beta gamma alpha beta gamma");
+        var view = index.CreateSearchSnapshot();
+        AssertEx.Equal(index.ChunkCount, view.ChunkCount);
+        AssertEx.Equal(index.DocumentCount, view.DocumentCount);
+        string[] queries = ["miss", "  ! ", "alpha", "beta gamma", "delta alpha", "alpha alpha beta", "请假 API",
+            "alpha beta gamma delta", "gamma alpha beta delta alpha", "delta 请假 审批 gamma"];
+        foreach (string query in queries)
+        {
+            foreach (int k in new[] { 1, 2, 5, 23, 100, int.MaxValue })
+                AssertEx.True(index.Search(query, k).SequenceEqual(view.Search(query, k)), $"{query}: top {k}");
+        }
+        AssertEx.Throws<ArgumentException>(() => view.Search("\ud800"));
+        AssertEx.Throws<ArgumentOutOfRangeException>(() => view.Search("alpha", 0));
+        ExpectLimit(() => view.Search(new string('a', 81)));
+    }
+
+    private static void SnapshotIsolation(TestContext _)
+    {
+        var index = new Bm25Index();
+        index.AddText("a", "red green blue", "first");
+        index.AddText("b", "green green");
+        var expected = index.Search("blue green red");
+        var view = index.CreateSearchSnapshot();
+        index.Remove("b");
+        index.AddText("a", "yellow", "second");
+        using var stream = new MemoryStream();
+        index.Save(stream);
+        stream.Position = 0;
+        var newer = Bm25Index.Load(stream).CreateSearchSnapshot();
+        index.Clear();
+        AssertEx.Equal("second", newer.Search("yellow").Single().Source);
+        AssertEx.Equal(0, view.Search("yellow").Count);
+        AssertEx.Equal(0, newer.Search("red").Count);
+        AssertEx.Throws<NotSupportedException>(() => ((IList<Bm25SearchResult>)view.Search("blue")).Clear());
+        Parallel.For(0, 512, i =>
+        {
+            if (i % 8 == 0) index.AddText("a", "replacement");
+            AssertEx.True(expected.SequenceEqual(view.Search("red green blue")));
+        });
+    }
+
+    private static void SnapshotCapture(TestContext _)
+    {
+        var index = new Bm25Index(new() { ChunkSize = 8, ChunkOverlap = 0 });
+        const string query = "red blue";
+        index.AddText("item", "red red red red", "red");
+        var red = index.Search(query);
+        index.AddText("item", "blue", "blue");
+        var blue = index.Search(query);
+        Parallel.For(0, 256, i =>
+        {
+            if (i % 3 == 0) index.AddText("item", "red red red red", "red");
+            else if (i % 3 == 1) index.AddText("item", "blue", "blue");
+            var hits = index.CreateSearchSnapshot().Search(query);
+            AssertEx.True(red.SequenceEqual(hits) || blue.SequenceEqual(hits));
+        });
+    }
+
+    private static void SnapshotCallbacks(TestContext _)
+    {
+        var tokenizer = new CallbackTokenizer();
+        var index = new Bm25Index(tokenizer: tokenizer);
+        index.AddText("a", "before");
+        using var cancel = new CancellationTokenSource();
+        var view = index.CreateSearchSnapshot();
+        tokenizer.OnTokenize = () =>
+        {
+            index.AddText("a", "after");
+            AssertEx.Equal("before", view.Search("before").Single().Text);
+            cancel.Cancel();
+        };
+        AssertEx.Throws<OperationCanceledException>(() => view.Search("before", cancellationToken: cancel.Token));
+        AssertEx.Throws<OperationCanceledException>(() => index.CreateSearchSnapshot(cancel.Token));
+        AssertEx.Equal("before", view.Search("before").Single().Text);
+        AssertEx.Equal("after", index.Search("after").Single().Text);
+    }
 
     private static void Score(TestContext _)
     {
