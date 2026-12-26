@@ -1,0 +1,62 @@
+diff --git a/src/Maomi.LLM.Runtime.Jev.JevOS.Q4/JevOsInt8Projection.cs b/src/Maomi.LLM.Runtime.Jev.JevOS.Q4/JevOsInt8Projection.cs
+index 877fbf5..5afb92c 100644
+--- a/src/Maomi.LLM.Runtime.Jev.JevOS.Q4/JevOsInt8Projection.cs
++++ b/src/Maomi.LLM.Runtime.Jev.JevOS.Q4/JevOsInt8Projection.cs
+@@ -117,16 +117,21 @@ internal sealed class JevOsInt8Projection(CpuScheduler scheduler, CpuKernelDispa
+                 Dot4(w, v, a, b, c, 20, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+                 Dot4(w, v, a, b, c, 24, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+                 Dot4(w, v, a, b, c, 28, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+-                var lowScale = Avx.LoadVector256((float*)(w + 256));
++                // Correct all accumulators before loading scales. This preserves
++                // per-lane FMA order while keeping only two factor vectors live.
+                 var lowMinimum = Avx.LoadVector256((float*)(w + 288));
+-                var highScale = Avx.LoadVector256((float*)(v + 256));
+                 var highMinimum = Avx.LoadVector256((float*)(v + 288));
+-                y0 = Accumulate(y0, s0, lowScale, lowMinimum, a);
+-                z0 = Accumulate(z0, t0, highScale, highMinimum, a);
+-                y1 = Accumulate(y1, s1, lowScale, lowMinimum, b);
+-                z1 = Accumulate(z1, t1, highScale, highMinimum, b);
+-                y2 = Accumulate(y2, s2, lowScale, lowMinimum, c);
+-                z2 = Accumulate(z2, t2, highScale, highMinimum, c);
++                Correct(ref y0, ref z0, lowMinimum, highMinimum, a);
++                Correct(ref y1, ref z1, lowMinimum, highMinimum, b);
++                Correct(ref y2, ref z2, lowMinimum, highMinimum, c);
++                var lowScale = Avx.LoadVector256((float*)(w + 256));
++                var highScale = Avx.LoadVector256((float*)(v + 256));
++                y0 = Accumulate(y0, s0, lowScale, a);
++                z0 = Accumulate(z0, t0, highScale, a);
++                y1 = Accumulate(y1, s1, lowScale, b);
++                z1 = Accumulate(z1, t1, highScale, b);
++                y2 = Accumulate(y2, s2, lowScale, c);
++                z2 = Accumulate(z2, t2, highScale, c);
+                 w += PanelBytes;
+                 v += PanelBytes;
+                 a += JevOsActivations.GroupBytes;
+@@ -167,15 +172,22 @@ internal sealed class JevOsInt8Projection(CpuScheduler scheduler, CpuKernelDispa
+         t2 = AvxVnni.MultiplyWideningAndAdd(t2, hi, x);
+     }
+
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
++    private static unsafe void Correct(ref Vector256<float> y, ref Vector256<float> z,
++        Vector256<float> lowMinimum, Vector256<float> highMinimum, byte* x)
++    {
++        // The sum comes from the reconstructed quantized inputs, just like the dot.
++        var sum = Vector256.Create(*(float*)(x + 36));
++        y = Fma.MultiplyAddNegated(lowMinimum, sum, y);
++        z = Fma.MultiplyAddNegated(highMinimum, sum, z);
++    }
++
+     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+     private static unsafe Vector256<float> Accumulate(Vector256<float> output, Vector256<int> dot,
+-        Vector256<float> scale, Vector256<float> minimum, byte* x)
++        Vector256<float> scale, byte* x)
+     {
+-        // Apply both the scale and the minimum to the same reconstructed inputs.
+-        // Mixing the original sum with an INT8 dot introduces a bias per group.
+         var values = Avx.ConvertToVector256Single(dot) * Vector256.Create(*(float*)(x + 32));
+-        var corrected = Fma.MultiplyAddNegated(minimum, Vector256.Create(*(float*)(x + 36)), output);
+-        return Fma.MultiplyAdd(scale, values, corrected);
++        return Fma.MultiplyAdd(scale, values, output);
+     }
+ #endif
+ }

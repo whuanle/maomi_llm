@@ -143,21 +143,33 @@ def exercise(call, pool, model):
         input="Refund this payment.",
         labels=["billing", "product"],
     )
-    second = pool.submit(call, "/v1/classifications", classify)
+    # A long older request keeps the two admission windows distinguishable,
+    # even when the capacity probe itself is delayed by the busy worker.
+    second = pool.submit(call, DECIDE, question(6, 150))
     wait_for(call, queued=2)
+    second_queued = time.monotonic()
     check_busy(call(DECIDE, question(4)))
     assert call(DECIDE, dict(question(5), evidence=""))[0] == 400
     pending.close()
     wait_for(call, queued=1)
-    third = pool.submit(call, DECIDE, question(6))
+    third_sent = time.monotonic()
+    third = pool.submit(call, "/v1/classifications", classify)
     wait_for(call, queued=2)
     assert first.result()[0] == 200
     status, answer, headers = second.result()
-    assert status == 200 and answer["label"] in classify["labels"]
-    status, answer, later = third.result()
     assert status == 200 and "yesProbability" in answer
-    assert (
-        float(headers["X-Maomi-Queue-Ms"]) > 0 and float(later["X-Maomi-Queue-Ms"]) > 0
+    status, answer, later = third.result()
+    assert status == 200 and answer["label"] in classify["labels"]
+    second_wait = float(headers["X-Maomi-Queue-Ms"])
+    third_wait = float(later["X-Maomi-Queue-Ms"])
+    assert second_wait > 0 and third_wait > 0
+    # The decision was already queued at the capacity observation.
+    # The replacement classifier could not have queued before submission.
+    # Bound admission times instead of assuming HTTP responses arrive in order.
+    assert second_queued + second_wait / 1000 < third_sent + third_wait / 1000, (
+        "Replacement classifier bypassed the older decision or FIFO is inconclusive",
+        second_wait,
+        third_wait,
     )
     wait_for(call, running=0, queued=0, rejected=1, expired=0)
 
@@ -183,7 +195,7 @@ def exercise(call, pool, model):
     status, reloaded, _ = call(DECIDE, question(1))
     assert status == 200 and reloaded == original
     print(
-        "PASS shared queue, overload, disconnect, cancellation, reuse, unload and reload",
+        "PASS shared FIFO queue, overload, disconnect, cancellation, reuse, unload and reload",
         wait_for(call, running=0, queued=0, activeCompute=0),
     )
 

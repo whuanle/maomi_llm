@@ -23,7 +23,7 @@ MATRIX = (
 )
 
 
-def inspect(path, digest, cases, models, level, mode, references):
+def inspect(path, digest, cases, models, level, mode, references, *, cpus=(0, 2, 4, 6)):
     report = json.loads(path.read_bytes())
     stats = report["capacity"]
     if (
@@ -31,7 +31,7 @@ def inspect(path, digest, cases, models, level, mode, references):
         or report["planSha256"] != digest
         or report["clients"] != level
         or report["mode"] != mode
-        or report["cpus"] != [0, 2, 4, 6]
+        or report["cpus"] != list(cpus)
         or stats["cpuLimit"] != 4
         or stats["workers"] != 4
         or stats["queueLimit"] != 32
