@@ -21,9 +21,9 @@ internal sealed class GatedProjection
     {
         if (!Avx2.IsSupported || !Fma.IsSupported)
             throw new PlatformNotSupportedException("The Tiny FP32 gated pair requires AVX2 and FMA.");
-        // These bounds also cap the per-call stack workspace at 45 KiB.
-        if (inputChannels is < 1 or > 160 || hiddenChannels is < 4 or > 320 ||
-            outputChannels is < 4 or > 160 || (hiddenChannels | outputChannels) % 4 != 0 ||
+        // Bound stack buffers to 54 KiB for Small, 45 KiB for Tiny.
+        if (inputChannels is < 1 or > 192 || hiddenChannels is < 4 or > 384 ||
+            outputChannels is < 4 or > 192 || (hiddenChannels | outputChannels) % 4 != 0 ||
             plane < 1 || plane > int.MaxValue / Math.Max(inputChannels, outputChannels))
             throw new ArgumentException("Invalid Tiny gated projection dimensions.");
         if (divisor == 0 || !float.IsFinite(divisor) || !float.IsFinite(shift) || !float.IsFinite(scale))

@@ -7,6 +7,11 @@ internal static class V6PageTests
 {
     internal static void Run(string root)
     {
+        if (System.Runtime.Intrinsics.X86.Avx2.IsSupported && System.Runtime.Intrinsics.X86.Fma.IsSupported)
+        {
+            CheckDepthwise(80);
+            CheckDepthwise(160);
+        }
         var page = OcrImage.Load(Path.Combine(root, "images", "agenda.png"));
         var sample = OcrImage.Load(Path.Combine(root, "images", "line-0.png"));
         var cancelled = new CancellationToken(true);
@@ -45,6 +50,15 @@ internal static class V6PageTests
                 _ = page.Crop(box.X, box.Y, box.Width, box.Height);
             if (size == "tiny")
                 CheckShared(path, page, lines.Select(x => x.Box).ToArray());
+            else
+            {
+                Expect<OperationCanceledException>(() => detector.DetectSingleThread(page.AsView(), cancelled));
+                if (!detector.DetectSingleThread(page.AsView()).SequenceEqual(lines.Select(x => x.Box)))
+                    throw new InvalidDataException("Small detector mismatch after cancellation.");
+                using var reduced = PpOcrV6Runtime.LoadDetector(path, 320);
+                if (!reduced.Detect(page.AsView()).SequenceEqual(reduced.DetectSingleThread(page.AsView())))
+                    throw new InvalidDataException("Small 320px fallback mismatch.");
+            }
             var blank = new byte[128 * 96];
             if (detector.Detect(new ImageView(blank, 128, 96, 128, ImagePixelFormat.Gray8)).Count != 0)
                 throw new InvalidDataException("Unexpected regions in a blank image.");
@@ -52,6 +66,37 @@ internal static class V6PageTests
             Expect<EngineException>(() => detector.Detect(page.AsView()));
         }
         Console.WriteLine("PASS PP-OCRv6 Small / Medium recognition and Tiny / Small detection.");
+    }
+
+    private static void CheckDepthwise(int side)
+    {
+        var rng = new Random(43);
+        float[] Values(int n) => Enumerable.Range(0, n).Select(_ => rng.NextSingle() - .5f).ToArray();
+        int plane = side * side;
+        var weights = Values(96 * 49);
+        var bias = Values(96);
+        var kernel = new SmallDepthwise(side, weights, bias);
+        var x = new float[96 * plane];
+        Values(2 * plane).CopyTo(x, 94 * plane);
+        var y = new float[x.Length];
+        Array.Fill(y, float.NaN);
+        Expect<OperationCanceledException>(() => kernel.Run(x, y, 94, 96, new(true)));
+        kernel.Run(x, y, 94, 96, default);
+        if (!float.IsNaN(y[94 * plane - 1])) throw new InvalidDataException("Unexpected write before channel.");
+        for (int c = 94; c < 96; c++)
+        for (int row = 0; row < side; row++)
+        for (int col = 0; col < side; col++)
+        {
+            float sum = bias[c];
+            for (int k = 0; k < 49; k++)
+            {
+                int r = row + k / 7 - 3, t = col + k % 7 - 3;
+                float pixel = (uint)r < side && (uint)t < side ? x[c * plane + r * side + t] : 0f;
+                sum = MathF.FusedMultiplyAdd(pixel, weights[c * 49 + k], sum);
+            }
+            if (y[c * plane + row * side + col] != sum)
+                throw new InvalidDataException($"Small depthwise mismatch at {side}/{c}/{row}/{col}.");
+        }
     }
 
     private static void CheckShared(string path, OcrImage page, PpOcrV6Box[] expected)
