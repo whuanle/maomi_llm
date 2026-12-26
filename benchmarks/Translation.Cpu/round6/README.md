@@ -94,3 +94,21 @@ foreach ($name in "index","hunyuan","plamo") {
     python -B "$r/audit.py" "$out/$name.8.single.json" "$out/$name.8.fifo.json" "$out/$name.8.bounded.json"
 }
 ```
+
+## GGUF 分组回归
+
+三款翻译模型各测 Q8_0、Q4_K、Q4_K_M，使用八条独立业务短句、八客户端、FIFO 与限等待分组各一次。[九组对照](results/gguf.csv) 共 144 次全部成功。同一权重下按原请求顺序核对来源、状态、所有输出字段与错误，完全一致。每组摘要取 Python 的 `json.dumps([(r["id"], r["source"], r["output"]) for r in report["results"]], sort_keys=True).encode()` 的 SHA-256。不同量化之间的译文可能不同。短测含不同机器负载，适合核查输出与调度顺序，无法据此判断吞吐优势。
+
+在仓库根目录使用前文的 Timeline 构建。先在 `benchmarks/Translation.Cpu/run.py` 确认 WEIGHTS 指向本机量化文件。每次运行使用新的输出目录。
+
+```powershell
+$r = 'benchmarks/Translation.Cpu/round6'
+$dest = Join-Path 'artifacts' ('gguf-' + [guid]::NewGuid())
+foreach ($model in (Import-Csv "$r/results/gguf.csv").model) {
+    $folder = Join-Path $dest $model
+    python -B -X utf8 "$r/timeline.py" artifacts/time-out/Timeline.dll $folder --model $model --split business --smoke --mask 768 --policy fifo bounded
+    if ($LASTEXITCODE) { throw $model }
+    python -B "$r/audit.py" "$folder/$model.8.fifo.json" "$folder/$model.8.bounded.json"
+    if ($LASTEXITCODE) { throw $model }
+}
+```
