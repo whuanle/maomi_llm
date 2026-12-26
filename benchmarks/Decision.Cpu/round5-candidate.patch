@@ -1,0 +1,155 @@
+diff --git a/src/Maomi.LLM.Runtime.Jev.JevOS.Q4/JevOsInt8Projection.cs b/src/Maomi.LLM.Runtime.Jev.JevOS.Q4/JevOsInt8Projection.cs
+index 877fbf5..bb754fc 100644
+--- a/src/Maomi.LLM.Runtime.Jev.JevOS.Q4/JevOsInt8Projection.cs
++++ b/src/Maomi.LLM.Runtime.Jev.JevOS.Q4/JevOsInt8Projection.cs
+@@ -119,13 +119,15 @@ internal sealed class JevOsInt8Projection(CpuScheduler scheduler, CpuKernelDispa
+                 Dot4(w, v, a, b, c, 28, ref s0, ref s1, ref s2, ref t0, ref t1, ref t2);
+                 var lowScale = Avx.LoadVector256((float*)(w + 256));
+                 var lowMinimum = Avx.LoadVector256((float*)(w + 288));
++                // Consume a panel before loading the next pair of factors. Keeping
++                // all four factors live spills two accumulators on AVX2.
++                y0 = Accumulate(y0, s0, lowScale, lowMinimum, a);
++                y1 = Accumulate(y1, s1, lowScale, lowMinimum, b);
++                y2 = Accumulate(y2, s2, lowScale, lowMinimum, c);
+                 var highScale = Avx.LoadVector256((float*)(v + 256));
+                 var highMinimum = Avx.LoadVector256((float*)(v + 288));
+-                y0 = Accumulate(y0, s0, lowScale, lowMinimum, a);
+                 z0 = Accumulate(z0, t0, highScale, highMinimum, a);
+-                y1 = Accumulate(y1, s1, lowScale, lowMinimum, b);
+                 z1 = Accumulate(z1, t1, highScale, highMinimum, b);
+-                y2 = Accumulate(y2, s2, lowScale, lowMinimum, c);
+                 z2 = Accumulate(z2, t2, highScale, highMinimum, c);
+                 w += PanelBytes;
+                 v += PanelBytes;
+diff --git a/src/Maomi.LLM.Runtime.Jev.JevOS.V5/JevOsInt8Projection.cs b/src/Maomi.LLM.Runtime.Jev.JevOS.V5/JevOsInt8Projection.cs
+index 56ef5a9..6f372de 100644
+--- a/src/Maomi.LLM.Runtime.Jev.JevOS.V5/JevOsInt8Projection.cs
++++ b/src/Maomi.LLM.Runtime.Jev.JevOS.V5/JevOsInt8Projection.cs
+@@ -18,7 +18,7 @@ internal static class JevOsInt8Projection
+     }
+
+     [SkipLocalsInit]
+-    internal static void Run(CpuKernelDispatch cpu, ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,
++    internal static unsafe void Run(CpuKernelDispatch cpu, ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,
+         Span<float> output, int rows, int stride, int count, bool foldGate, bool packed, CancellationToken ct)
+     {
+ #if NET10_0_OR_GREATER
+@@ -33,7 +33,11 @@ internal static class JevOsInt8Projection
+             weights.Length != count / 16 * sourceBytes)
+             throw new ArgumentException("Invalid INT8 projection buffers.");
+
+-        Span<byte> scratch = stackalloc byte[packed ? 0 : panelBytes];
++        // Every group occupies nine whole cache lines. Align the first load
++        // so no 32-byte read or write of an on-demand panel crosses a line.
++        byte* buffer = stackalloc byte[packed ? 0 : panelBytes + 31];
++        Span<byte> scratch = packed ? default :
++            new Span<byte>((void*)(((nuint)buffer + 31) & ~(nuint)31), panelBytes);
+         Span<float> up = stackalloc float[foldGate ? rows * 16 : 0];
+         for (int col = 0; col < count; col += 16)
+         {
+diff --git a/src/Maomi.LLM.Runtime.Jev.JevOS.V5/JevOsPackedWeights.cs b/src/Maomi.LLM.Runtime.Jev.JevOS.V5/JevOsPackedWeights.cs
+index 78c6f5a..a9395bb 100644
+--- a/src/Maomi.LLM.Runtime.Jev.JevOS.V5/JevOsPackedWeights.cs
++++ b/src/Maomi.LLM.Runtime.Jev.JevOS.V5/JevOsPackedWeights.cs
+@@ -62,18 +62,28 @@ internal sealed class JevOsPackedWeights
+                     byte* input = source + start + 2;
+                     PackCodes(input, stride, output);
+                     PackCodes(input + 8 * stride, stride, output + 256);
+-                    for (int i = 0; i < 16; i++)
+-                    {
+-                        float scale = JevOsQuant.Scale(weights[(start + i * stride)..]);
+-                        if (!float.IsFinite(scale))
+-                            throw new EngineException(EngineError.InvalidModelSchema, "Nonfinite Q8_0 scale.", "weights");
+-                        ((float*)(output + 512))[i] = scale;
+-                    }
++                    PackScales(input - 2, stride, (float*)(output + 512));
++                    PackScales(input - 2 + 8 * stride, stride, (float*)(output + 544));
+                 }
+             }
+         }
+     }
+
++    // The validated column stride includes one Half for every 32 codes.
++    // Check eight converted scales at once, including NaNs and infinities.
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
++    private static unsafe void PackScales(byte* p, int stride, float* destination)
++    {
++        var scales = Vector256.Create(
++            (float)*(Half*)p, (float)*(Half*)(p + stride),
++            (float)*(Half*)(p + 2 * stride), (float)*(Half*)(p + 3 * stride),
++            (float)*(Half*)(p + 4 * stride), (float)*(Half*)(p + 5 * stride),
++            (float)*(Half*)(p + 6 * stride), (float)*(Half*)(p + 7 * stride));
++        if (Vector256.IsFinite(scales).AsInt32() != Vector256<int>.AllBitsSet)
++            throw new EngineException(EngineError.InvalidModelSchema, "Nonfinite Q8_0 scale.", "weights");
++        Avx.Store(destination, scales);
++    }
++
+     // Transpose 8 x 8 words. VNNI consumes unsigned bytes on the weight side.
+     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+     private static unsafe void PackCodes(byte* input, int stride, byte* output)
+diff --git a/src/Maomi.LLM.Runtime.Jev.JevOS/JevOsInt8Projection.cs b/src/Maomi.LLM.Runtime.Jev.JevOS/JevOsInt8Projection.cs
+index afdb8d0..cb82fb3 100644
+--- a/src/Maomi.LLM.Runtime.Jev.JevOS/JevOsInt8Projection.cs
++++ b/src/Maomi.LLM.Runtime.Jev.JevOS/JevOsInt8Projection.cs
+@@ -18,7 +18,7 @@ internal static class JevOsInt8Projection
+     }
+
+     [SkipLocalsInit]
+-    internal static void Run(CpuKernelDispatch cpu, ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,
++    internal static unsafe void Run(CpuKernelDispatch cpu, ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,
+         Span<float> output, int rows, int stride, int count, bool foldGate, bool packed, CancellationToken ct)
+     {
+ #if NET10_0_OR_GREATER
+@@ -33,7 +33,11 @@ internal static class JevOsInt8Projection
+             weights.Length != count / 16 * sourceBytes)
+             throw new ArgumentException("Invalid INT8 projection buffers.");
+
+-        Span<byte> scratch = stackalloc byte[packed ? 0 : panelBytes];
++        // Every group occupies nine whole cache lines. Align the first load
++        // so no 32-byte read or write of an on-demand panel crosses a line.
++        byte* buffer = stackalloc byte[packed ? 0 : panelBytes + 31];
++        Span<byte> scratch = packed ? default :
++            new Span<byte>((void*)(((nuint)buffer + 31) & ~(nuint)31), panelBytes);
+         Span<float> up = stackalloc float[foldGate ? rows * 16 : 0];
+         for (int col = 0; col < count; col += 16)
+         {
+diff --git a/src/Maomi.LLM.Runtime.Jev.JevOS/JevOsPackedWeights.cs b/src/Maomi.LLM.Runtime.Jev.JevOS/JevOsPackedWeights.cs
+index 3b7ecd5..28cc00e 100644
+--- a/src/Maomi.LLM.Runtime.Jev.JevOS/JevOsPackedWeights.cs
++++ b/src/Maomi.LLM.Runtime.Jev.JevOS/JevOsPackedWeights.cs
+@@ -62,18 +62,28 @@ internal sealed class JevOsPackedWeights
+                     byte* input = source + start + 2;
+                     PackCodes(input, stride, output);
+                     PackCodes(input + 8 * stride, stride, output + 256);
+-                    for (int i = 0; i < 16; i++)
+-                    {
+-                        float scale = JevOsQuant.Scale(weights[(start + i * stride)..]);
+-                        if (!float.IsFinite(scale))
+-                            throw new EngineException(EngineError.InvalidModelSchema, "Nonfinite Q8_0 scale.", "weights");
+-                        ((float*)(output + 512))[i] = scale;
+-                    }
++                    PackScales(input - 2, stride, (float*)(output + 512));
++                    PackScales(input - 2 + 8 * stride, stride, (float*)(output + 544));
+                 }
+             }
+         }
+     }
+
++    // The validated column stride includes one Half for every 32 codes.
++    // Check eight converted scales at once, including NaNs and infinities.
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
++    private static unsafe void PackScales(byte* p, int stride, float* destination)
++    {
++        var scales = Vector256.Create(
++            (float)*(Half*)p, (float)*(Half*)(p + stride),
++            (float)*(Half*)(p + 2 * stride), (float)*(Half*)(p + 3 * stride),
++            (float)*(Half*)(p + 4 * stride), (float)*(Half*)(p + 5 * stride),
++            (float)*(Half*)(p + 6 * stride), (float)*(Half*)(p + 7 * stride));
++        if (Vector256.IsFinite(scales).AsInt32() != Vector256<int>.AllBitsSet)
++            throw new EngineException(EngineError.InvalidModelSchema, "Nonfinite Q8_0 scale.", "weights");
++        Avx.Store(destination, scales);
++    }
++
+     // Transpose 8 x 8 words. VNNI consumes unsigned bytes on the weight side.
+     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+     private static unsafe void PackCodes(byte* input, int stride, byte* output)
