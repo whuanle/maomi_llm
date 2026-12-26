@@ -44,11 +44,11 @@ Console.WriteLine(model.Embed("猫咪智能助手").Count);
 
 ## 安装 NuGet 稳定版
 
-[Maomi.LLM.Runtime](https://www.nuget.org/packages/Maomi.LLM.Runtime/) 支持 .NET 8、9、10、11。当前稳定版本为 `0.1.4`。安装具体模块时，NuGet 会还原同版本依赖。例如，使用 PP-OCRv6 Tiny 行识别时运行以下命令。
+[Maomi.LLM.Runtime](https://www.nuget.org/packages/Maomi.LLM.Runtime/) 支持 .NET 8、9、10、11。当前稳定版本为 `0.1.6`。安装具体模块时，NuGet 会还原同版本依赖。例如，使用 PP-OCRv6 Tiny 行识别时运行以下命令。
 
 ```powershell
-dotnet add package Maomi.LLM.Runtime.Ocr.PpOcrV6 --version 0.1.4
-dotnet add package Maomi.LLM.Runtime.Ocr.Helper --version 0.1.5
+dotnet add package Maomi.LLM.Runtime.Ocr.PpOcrV6 --version 0.1.6
+dotnet add package Maomi.LLM.Runtime.Ocr.Helper --version 0.1.6
 ```
 
 模型权重需要单独准备。其他模块可在 [NuGet.org](https://www.nuget.org/packages?q=Maomi.LLM.Runtime) 查看。

@@ -6,7 +6,7 @@
 
 `pleias-ocr` 和 `pleias-ocr-extended` 固定 PleIAs 的 MIT FP32 ONNX 模型。前者下载 114.43 MiB，后者下载 218.32 MiB；扩展版额外包含 CJK、RTL、World 手写和古文字模块。把 `EntryPath` 交给 `Maomi.LLM.Runtime.Ocr.Pleias` 的 `PleiasRuntime.Load`。默认清单不下载约 1.5 GiB 的可选 EnGram 字典，官方运行时会回退到纯贪心手写解码。运行前需安装官方 `pleias-ocr` Python 包和 ONNX Runtime CPU；容器镜像已经内置。
 
-从 `0.1.0` 起，中英互译可下载 `qingyi-mt-140m`（143.85 MB）；当前稳定版为 `0.1.4`。将 `model.EntryPath` 交给 `Maomi.LLM.Runtime.Translation.QingYi` 的 `QingYiTranslationRuntime.Load`。离线部署时保留下载目录中的全部四个文件。
+从 `0.1.0` 起，中英互译可下载 `qingyi-mt-140m`（143.85 MB）；当前稳定版为 `0.1.6`。将 `model.EntryPath` 交给 `Maomi.LLM.Runtime.Translation.QingYi` 的 `QingYiTranslationRuntime.Load`。离线部署时保留下载目录中的全部四个文件。
 
 ```csharp
 using Maomi.LLM.Models;
