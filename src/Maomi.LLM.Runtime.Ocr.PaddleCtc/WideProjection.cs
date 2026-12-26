@@ -6,7 +6,7 @@ using Maomi.LLM.Runtime.Kernels.X86;
 
 namespace Maomi.LLM.Runtime.Models.Ocr.PaddleCtc;
 
-// The last three Medium stages use 80-column planar 1x1 projections, with
+// The last three Small and Medium stages use 80-column planar 1x1 projections, with
 // bias in a separate Add. Keep the FP32 FMA order across channel blocks.
 internal static class WideProjection
 {

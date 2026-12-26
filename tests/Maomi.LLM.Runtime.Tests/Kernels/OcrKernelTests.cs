@@ -12,7 +12,7 @@ internal static class OcrKernelTests
     [
         new("row-mean-ordered-sums-and-tails", OrderedMeans),
         new("recognition-spatial-mean-preserves-double-order", SpatialMean),
-        new("recognition-wide-pointwise-fma-exact", MediumPointwise),
+        new("recognition-wide-pointwise-fma-exact", SvtrPointwise),
         new("recognition-stride-two-ordered-stem", TinyStem),
         new("recognition-affine-swish-trace-prefix", AffineGraph),
         new("v4-compact-pointwise-exact-tail-cancel", CompactPointwiseTests.Exact),
@@ -90,22 +90,25 @@ internal static class OcrKernelTests
         for (int i = 0; i < size; i++) AssertEx.Equal(input[i] - 3.1f, exec.Buffer(arena, 5)[i]);
     }
 
-    private static void MediumPointwise(TestContext _)
+    private static void SvtrPointwise(TestContext _)
     {
         var cpu = CpuKernelDispatch.Prepare(new() { AllowFp32Accumulation = true });
         if (!cpu.UsesFp32Fma) return;
         var rng = new Random(37);
-        foreach (int inputs in new[] { 256, 512, 1536 })
+        foreach (var (inputs, height) in new[] { (96, 12), (192, 12), (192, 6), (384, 6),
+            (384, 3), (768, 3), (256, 3), (512, 3), (1536, 3) })
         {
-            const int outputs = 16, height = 3, width = 80, plane = height * width;
+            const int outputs = 16, width = 80;
+            int plane = height * width;
             float[] x = new float[inputs * plane], w = new float[inputs * outputs];
             float[] actual = new float[outputs * plane], expected = new float[outputs * plane];
-            foreach (ref float value in x.AsSpan()) value = rng.NextSingle() - .5f;
             foreach (ref float value in w.AsSpan()) value = rng.NextSingle() - .5f;
-            foreach (int count in new[] { 0, 9, 24, 43, 79 })
+            foreach (var (first, count) in new[] { (80, 0), (71, 9), (56, 24), (37, 43), (1, 79),
+                (1, 24), (17, 24), (26, 43) })
             {
+                foreach (ref float value in x.AsSpan()) value = rng.NextSingle() - .5f;
                 for (int pos = 0; pos < x.Length; pos += width)
-                    x.AsSpan(pos + width - count, count).Fill(x[pos + width - count - 1]);
+                    x.AsSpan(pos + first, count).Fill(x[pos + first - 1]);
                 cpu.Conv2D(x, [1, inputs, height, width], w, [outputs, inputs, 1, 1], [], expected,
                     [1, outputs, height, width], [1, 1], [0, 0, 0, 0], [1, 1], 1);
                 WideProjection.Run(x, w, actual, height, default);
