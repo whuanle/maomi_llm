@@ -41,7 +41,7 @@ static partial class Suite
             Check.True(invalid.Status == InferenceTaskStatus.Failed && invalid.Output is null &&
                 batch.Snapshot.CachedTokenCount == 0, "invalid second prompt rolls back the first");
 
-            foreach (var order in new int[][] { [0, 1, 2], [2, 0], [1, 1] })
+            foreach (var order in new int[][] { [0, 1, 2], [2, 0], [1, 1], [1, 2, 1] })
             {
                 var submitted = order.Select(i => inputs[i]).ToArray();
                 var task = batch.Submit(submitted, new() { Streaming = true, ExpectedRevision = batch.Snapshot.Revision });
