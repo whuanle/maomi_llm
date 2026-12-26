@@ -1,7 +1,6 @@
 """Audit saved JevEmbed w4c8 vectors without loading models or running inference.
 
-python quality.py --measurements artifacts/r8/compare --output artifacts/r8/quality \
-    --versions base gqa wide full --rounds 3
+python quality.py --measurements artifacts/r8/compare --output artifacts/r8/quality
 
 R3 denotes the frozen new-* archive, separate from a measured version called r3.
 Rates are fractions. exactVectors counts whole byte-identical float32 rows.
@@ -15,10 +14,6 @@ from hashlib import sha256
 import os
 from pathlib import Path
 
-import psutil
-
-if __name__ == "__main__":
-    psutil.Process().cpu_affinity([8, 10])
 os.environ.update(OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1", OMP_NUM_THREADS="1")
 import numpy as np  # noqa: E402
 
@@ -139,28 +134,38 @@ def rankings(info, reference, current):
 
 def analyze(args):
     vectors, rounds, ranks = [], [], []
+    history = args.history is not None
+    refs = ["base", "R3"] if history else ["base"]
     for model, dim in MODELS.items():
         for r in range(args.rounds):
-            matrices = {v: {} for v in [*args.versions, "R3"]}
+            matrices = {v: {} for v in [*args.versions, *refs]}
             keys = {}
             for mode in SIZES:
                 stem = f"-{model}-{mode}-w4c8-r{r}"
-                expected, matrices["R3"][mode] = read_vectors(
-                    args.history, "new" + stem, mode, dim
-                )
+                if history:
+                    expected, matrices["R3"][mode] = read_vectors(
+                        args.history, "new" + stem, mode, dim
+                    )
+                else:
+                    expected, _ = read_vectors(args.measurements.parent,
+                        "base" + stem + "-" + args.measurements.name, mode, dim)
                 keys[mode] = expected[0]
                 for v in args.versions:
                     actual, matrices[v][mode] = read_vectors(
                         args.measurements.parent,
-                        v + stem + "-compare",
+                        v + stem + "-" + args.measurements.name,
                         mode,
                         dim,
                         args.measurements,
                     )
                     if actual != expected:
-                        raise ValueError(f"{v}{stem}: inputs or tokens differ from R3")
+                        raise ValueError(f"{v}{stem}: inputs or tokens differ from reference")
+            if "full" in matrices and "r3" in matrices:
+                for mode in SIZES:
+                    if matrices["full"][mode].tobytes() != matrices["r3"][mode].tobytes():
+                        raise ValueError(f"Measured R3 differs from full: {model}/{mode}/{r}")
             for v in args.versions:
-                for ref in ("base", "R3"):
+                for ref in refs:
                     if v == ref:
                         continue
                     info = dict(model=model, round=r, version=v, reference=ref)
@@ -184,6 +189,17 @@ def analyze(args):
             writer.writeheader()
             writer.writerows(rows)
         print(f"{path} ({len(rows)} rows)")
+    for row in rounds:
+        if row["minCos"] < .99999 or row["maxAbs"] > 1e-4:
+            raise ValueError(f"Numerical drift: {row}")
+        exact = ((args.measurements.name == "default" and row["reference"] == "base")
+                 or (args.measurements.name == "compare" and row["reference"] == "R3"
+                     and row["version"] in ("full", "r3")))
+        if exact and row["exactVectors"] != row["requests"]:
+            raise ValueError(f"Expected byte-exact output: {row}")
+    for row in ranks:
+        if row["exact10"] != row["queries"]:
+            raise ValueError(f"Changed top ten: {row}")
 
 
 if __name__ == "__main__":
@@ -193,10 +209,10 @@ if __name__ == "__main__":
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
-        "--history", type=Path, default=os.getenv("EMBED_R3", "G:/embed-r3")
+        "--history", type=Path, default=os.getenv("EMBED_R3"), help="Optional archived R3 vectors"
     )
     parser.add_argument(
-        "--versions", nargs="+", default=["base", "gqa", "wide", "full"]
+        "--versions", nargs="+", default=["base", "full", "r3"]
     )
     parser.add_argument("--rounds", type=int, default=3)
     args = parser.parse_args()
