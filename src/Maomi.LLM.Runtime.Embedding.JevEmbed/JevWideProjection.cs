@@ -4,7 +4,7 @@ using System.Runtime.Intrinsics.X86;
 
 namespace Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 
-// Stream one strip of a wide O or down projection through worker-local
+// Stream one strip of a long-document projection through worker-local
 // storage. K strips update the destination in order, without horizontal sums.
 internal static class JevWideProjection
 {
@@ -13,7 +13,8 @@ internal static class JevWideProjection
     internal static unsafe void Project(ReadOnlySpan<float> weights, ReadOnlySpan<float> input,
         Span<float> output, int rows, int width, int stride, int count, CancellationToken ct)
     {
-        if (width is not (3072 or 4864) || rows is < 1 or > JevEmbedSpec.MaxTokens || count <= 0 || (count & 15) != 0 ||
+        if (width is not (896 or 1024 or 2048 or 3072 or 4864) ||
+            rows is < 1 or > JevEmbedSpec.MaxTokens || count <= 0 || (count & 15) != 0 ||
             stride < count || weights.Length != (long)width * count || input.Length != rows * width ||
             output.Length < (rows - 1L) * stride + count || input.Overlaps(output) || weights.Overlaps(output))
             throw new ArgumentException("Invalid JevEmbed wide projection shape.");

@@ -75,7 +75,7 @@ internal static class Program
     internal static void Throws<T>(Action action) where T:Exception { try { action(); } catch(T) { return; } throw new InvalidOperationException("Expected "+typeof(T).Name); }
     internal static void Engine(EngineError error,Action action) { try { action(); } catch(EngineException ex) when(ex.Code==error) { return; } throw new InvalidOperationException("Expected engine error "+error); }
     internal static string Arithmetic(ModelLoader loader) =>
-        (loader.Kernels.UsesFp32Fma ? "FP32 GQA at 32+ tokens, otherwise FP64 attention, tiled down projection at 128+ except Qwen3 final layer, SIMD SiLU" : "FP64 attention") +
+        (loader.Kernels.UsesFp32Fma ? "FP32 GQA at 32+ tokens, otherwise FP64 attention, tiled projections at 128+ except up and Qwen3 final layer, SIMD SiLU" : "FP64 attention") +
         "; RMS of FP32 squares with FP64 sum, FP32 RoPE/SiLU, twice L2.";
     internal static EngineOptions Options(string mode) => new()
     {

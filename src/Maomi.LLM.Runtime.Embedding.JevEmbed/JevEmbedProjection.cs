@@ -21,7 +21,7 @@ internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispat
             weights.Overlaps(MemoryMarshal.AsBytes(output)))
             throw new ArgumentException("Invalid JevEmbed projection.");
         _fold = fold;
-        _wide = !fold && !finalCausal && rows >= 128 && width >= 3072 && cpu.UsesFp32Fma;
+        _wide = !fold && !finalCausal && rows >= 128 && cpu.UsesFp32Fma;
         if (cpu.Mode != CpuKernelMode.Avx2 || !TryRun(weights, input, output, rows, width * sizeof(float), ct))
             ProjectColumns(weights, input, output, rows, columns, columns, ct);
     }

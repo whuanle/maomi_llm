@@ -23,58 +23,90 @@ internal static class WideProjectionTests
             return values;
         }
         const int columns = 80;
-        foreach (int width in new[] { 2048, 3072, 4864 })
+        foreach (int width in new[] { 896, 1024, 2048, 3072, 4864 })
         {
             float[] w = Fill(columns * width), packed = new float[w.Length];
             PackedProjection.Pack(w, packed, width, default);
             foreach (int rows in new[] { 127, 128, 129, 130, 131, 132, 133, 393 })
             {
                 float[] x = Fill(rows * width), y = new float[rows * columns], expected = new float[y.Length];
-                if (width >= 3072 && rows >= 128)
+                if (rows >= 128)
                     PackedProjection.Project(packed, x, expected, rows, width, columns, default);
                 else
-                    scheduler.Execute(ct => old.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, expected,
-                        rows, width, columns, false, ct));
+                    EmbeddingProjection.Project(baseline, w, x, expected, rows, width, columns, 0, columns, default);
                 scheduler.Execute(ct => projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, y,
                     rows, width, columns, false, ct));
                 Program.Require(y.AsSpan().SequenceEqual(expected), $"Tiled projection order differs at {rows}x{width}.");
-                if (width >= 3072 && rows == 393)
+                // Without a scheduler lease there are no helper permits.
+                Array.Fill(y, float.NaN);
+                projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, y, rows, width, columns, false, default);
+                Program.Require(y.AsSpan().SequenceEqual(expected), $"Serial projection differs at {rows}x{width}.");
+                if (rows == 393)
                 {
-                    EmbeddingProjection.Project(baseline, w, x, y, rows, width, columns, 0, columns, default);
-                    scheduler.Execute(ct => old.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, expected,
+                    EmbeddingProjection.Project(baseline, w, x, expected, rows, width, columns, 0, columns, default);
+                    scheduler.Execute(ct => old.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, y,
                         rows, width, columns, false, ct));
-                    Program.Require(y.AsSpan().SequenceEqual(expected), "FP32-disabled down projection changed.");
-                }
-                if (width == 3072 && rows == 393)
-                {
+                    Program.Require(y.AsSpan().SequenceEqual(expected), "FP32-disabled projection changed.");
+                    Array.Fill(y, float.NaN);
                     scheduler.Execute(ct => projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, y,
                         rows, width, columns, false, ct, finalCausal: true));
                     Program.Require(y.AsSpan().SequenceEqual(expected), "Final Qwen3 block changed reduction order.");
                 }
                 Program.Require(scheduler.ActiveCompute == 0, "A projection worker is still active.");
-                if (width == 2048)
+                Program.Throws<OperationCanceledException>(() =>
+                    JevWideProjection.Project(w, x, y, rows, width, columns, columns, new CancellationToken(true)));
+                if (rows == 133)
+                {
+                    // A worker updates only its own 16-column slice, including the last row.
+                    Array.Fill(y, -987f);
+                    JevWideProjection.Project(w.AsSpan(16 * width, 16 * width), x, y.AsSpan(16),
+                        rows, width, columns, 16, default);
+                    for (int i = 0; i < y.Length; i++)
+                        Program.Require(y[i] == (i % columns is >= 16 and < 32 ? expected[i] : -987f),
+                            "Projection crossed a worker boundary or skipped a tail row.");
                     Program.Throws<ArgumentException>(() =>
-                        JevWideProjection.Project(w, x, y, rows, width, columns, columns, default));
-                else
-                    Program.Throws<OperationCanceledException>(() =>
-                        JevWideProjection.Project(w, x, y, rows, width, columns, columns, new CancellationToken(true)));
+                        JevWideProjection.Project(w, x, y.AsSpan(1), rows, width, columns, columns, default));
+                }
             }
         }
+        Program.Throws<ArgumentException>(() =>
+            JevWideProjection.Project(new float[16 * 512], new float[512], new float[16], 1, 512, 16, 16, default));
         foreach (int width in new[] { 896, 1024 })
-        foreach (int rows in new[] { 1, 15, 128, 256, 257, 1024 })
+        foreach (int rows in new[] { 1, 15, 127, 128, 191, 192, 193, 256, 257, 384, 385, 1024 })
         {
             float[] x = Fill(rows * width), w = Fill(columns * width), up = new float[rows * columns];
-            float[] expected = Fill(up.Length);
-            for (int i = 0; i < expected.Length; i++) expected[i] *= 240;
-            var actual = expected.ToArray();
-            scheduler.Execute(ct => projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, up,
-                rows, width, columns, false, ct));
-            JevEmbedMath.GatedSilu(expected, up, expected, default);
+            float[] gate = Fill(up.Length);
+            for (int i = 0; i < gate.Length; i++) gate[i] *= 240;
+            var actual = gate.ToArray();
+            // The folded up projection retains the original lane reduction even
+            // when a separate, non-folded call would select the tiled kernel.
+            var expected = new float[gate.Length];
+            EmbeddingProjection.Project(baseline, w, x, up, rows, width, columns, 0, columns, default);
+            JevEmbedMath.GatedSilu(gate, up, expected, default);
             scheduler.Execute(ct => projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, actual,
                 rows, width, columns, true, ct));
             for (int i = 0; i < up.Length; i++)
                 Program.Require(Math.Abs(actual[i] - expected[i]) <= 2e-6f * Math.Max(1, Math.Abs(expected[i])),
                     "Gated SiLU exceeded the elementwise error limit.");
+            var serial = gate.ToArray();
+            projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, serial, rows, width, columns, true, default);
+            Program.Require(serial.AsSpan().SequenceEqual(actual), "Gated SiLU changed with worker count.");
+            if (rows == 385)
+            {
+                gate.CopyTo(actual, 0);
+                scheduler.Execute(ct => old.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, actual,
+                    rows, width, columns, true, ct));
+                Program.Require(actual.AsSpan().SequenceEqual(expected), "FP32-disabled gated projection changed.");
+                gate.CopyTo(actual, 0);
+                scheduler.Execute(ct => projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, actual,
+                    rows, width, columns, true, ct, finalCausal: true));
+                var last = gate[^columns..];
+                projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x.AsSpan(x.Length - width), last,
+                    1, width, columns, true, default);
+                Program.Require(actual.AsSpan(actual.Length - columns).SequenceEqual(last),
+                    "Final gated projection differs from the last-row call.");
+            }
+            Program.Require(scheduler.ActiveCompute == 0, "Gated projection leaked CPU permits.");
         }
     }
 }
