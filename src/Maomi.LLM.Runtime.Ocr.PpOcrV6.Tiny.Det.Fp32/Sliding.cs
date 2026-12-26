@@ -5,35 +5,41 @@ using System.Runtime.Intrinsics.X86;
 namespace Maomi.LLM.Runtime.Models.Ocr.PpOcrV6.Tiny.Det.Fp32;
 
 // Node 234 only. Nearest-neighbor pyramid planes are concatenated in
-// 8x, 4x, 2x, 1x order. Each scale contributes 16 channels to a 3x3 Conv.
+// 8x, 4x, 2x, 1x order. Each scale contributes 16 or 24 channels to a 3x3 Conv.
 internal sealed class Sliding
 {
     private const int Side = 160, Plane = Side * Side;
     private const int EdgePitch = 28, PrefixWidth = (Side / 4) * 3;
     private readonly float[] _weights;
 
-    internal Sliding(ReadOnlySpan<float> weights, ReadOnlySpan<float> bias) =>
-        _weights = Tile24.Pack(weights, bias, 576, 16);
+    private readonly int _channels;
+
+    internal Sliding(ReadOnlySpan<float> weights, ReadOnlySpan<float> bias)
+    {
+        if (bias.Length is not (16 or 24)) throw new ArgumentException("Invalid pyramid head width.");
+        _channels = bias.Length;
+        _weights = Tile24.Pack(weights, bias, 36 * _channels, _channels);
+    }
 
     [SkipLocalsInit]
     internal unsafe void Run(ReadOnlySpan<float> x, Span<float> y, int start, int end, CancellationToken ct)
     {
-        if (x.Length != 64 * Plane || y.Length != 16 * Plane || start < 0 || start >= end || end > Side)
+        if (x.Length != 4 * _channels * Plane || y.Length != _channels * Plane || start < 0 || start >= end || end > Side)
             throw new ArgumentException("Invalid detector head.");
 
-        // 33.5 KiB of stripe-local buffers, including two independently
+        // Up to 50.25 KiB of stripe-local buffers, including two independently
         // initialized prefixes. Neither prefix may cross a worker boundary.
-        const int Size = EdgePitch * 32;
-        float* rows = stackalloc float[3 * Size];
-        float* patch = stackalloc float[2 * 16 * 32];
-        float* tile = stackalloc float[16 * 24];
-        float* first = stackalloc float[16 * PrefixWidth];
-        float* second = stackalloc float[16 * Side];
+        int size = EdgePitch * 2 * _channels;
+        float* rows = stackalloc float[3 * size];
+        float* patch = stackalloc float[2 * _channels * 32];
+        float* tile = stackalloc float[_channels * 24];
+        float* first = stackalloc float[_channels * PrefixWidth];
+        float* second = stackalloc float[_channels * Side];
         fixed (float* src = x, dst = y, weights = _weights)
         {
             float* a = rows;
-            float* b = a + Size;
-            float* c = b + Size;
+            float* b = a + size;
+            float* c = b + size;
             for (int r = start; r < end; r++)
             {
                 ct.ThrowIfCancellationRequested();
@@ -45,7 +51,7 @@ internal sealed class Sliding
                     {
                         int cell = Math.Min(i, 12);
                         Prefix(patch, src, r, cell, 8, weights, null, tile, 0);
-                        for (int o = 0; o < 16; o++)
+                        for (int o = 0; o < _channels; o++)
                             DoubleCells(tile + 24 * o, first + o * PrefixWidth + cell * 6);
                     }
                 }
@@ -53,8 +59,8 @@ internal sealed class Sliding
                 {
                     for (int cell = 0; cell < 40; cell += 8)
                     {
-                        Prefix(patch, src + 16 * Plane, r, cell, 4, weights, first + cell * 3, tile, 16);
-                        for (int o = 0; o < 16; o++)
+                        Prefix(patch, src + _channels * Plane, r, cell, 4, weights, first + cell * 3, tile, _channels);
+                        for (int o = 0; o < _channels; o++)
                             Expand(tile + 24 * o, second + o * Side + cell * 4);
                     }
                 }
@@ -65,23 +71,23 @@ internal sealed class Sliding
                     int left = Math.Min(col, Side - 24);
                     if (left > 0 && left + 24 < Side && r > 0 && r + 1 < Side)
                     {
-                        float* line = src + 32 * Plane + r * Side + left - 1;
-                        Project(line - Side, line, line + Side, weights, second + left, dst + r * Side + left, 32, 64, Plane);
+                        float* line = src + 2 * _channels * Plane + r * Side + left - 1;
+                        Project(line - Side, line, line + Side, weights, second + left, dst + r * Side + left, 2 * _channels, 4 * _channels, Plane);
                         continue;
                     }
                     Pack(a, src, r - 1, left);
                     Pack(b, src, r, left);
                     Pack(c, src, r + 1, left);
-                    Project(a, b, c, weights, second + left, dst + r * Side + left, 32, 64, EdgePitch);
+                    Project(a, b, c, weights, second + left, dst + r * Side + left, 2 * _channels, 4 * _channels, EdgePitch);
                 }
             }
         }
     }
 
-    private static unsafe void Pack(float* dst, float* src, int row, int left)
+    private unsafe void Pack(float* dst, float* src, int row, int left)
     {
-        if ((uint)row >= Side) { new Span<float>(dst, 32 * EdgePitch).Clear(); return; }
-        for (int i = 32; i < 64; i++, dst += EdgePitch)
+        if ((uint)row >= Side) { new Span<float>(dst, 2 * _channels * EdgePitch).Clear(); return; }
+        for (int i = 2 * _channels; i < 4 * _channels; i++, dst += EdgePitch)
         {
             float* p = src + i * Plane + row * Side + left;
             dst[0] = left == 0 ? 0 : p[-1];
@@ -95,10 +101,10 @@ internal sealed class Sliding
     // A nearest-neighbor run of length >= 3 can be shortened to three
     // identical samples. The left, interior and right 3-tap windows are
     // unchanged. Eight runs now fit into one 24-pixel convolution.
-    private static unsafe void Prefix(float* patch, float* src, int row, int cell, int scale,
+    private unsafe void Prefix(float* patch, float* src, int row, int cell, int scale,
         float* weights, float* previous, float* tile, int start)
     {
-        float* extra = patch + 16 * 32;
+        float* extra = patch + _channels * 32;
         float* a = patch;
         float* c = patch;
         Compact(patch, src, row, cell, scale);
@@ -112,14 +118,14 @@ internal sealed class Sliding
             Compact(extra, src, row + 1, cell, scale);
             c = extra;
         }
-        Project(a, patch, c, weights, previous, tile, start, start + 16, 32);
+        Project(a, patch, c, weights, previous, tile, start, start + _channels, 32);
     }
 
-    private static unsafe void Compact(float* dst, float* src, int row, int cell, int scale)
+    private unsafe void Compact(float* dst, float* src, int row, int cell, int scale)
     {
-        if ((uint)row >= Side) { new Span<float>(dst, 16 * 32).Clear(); return; }
+        if ((uint)row >= Side) { new Span<float>(dst, _channels * 32).Clear(); return; }
         int left = cell * scale;
-        for (int i = 0; i < 16; i++, dst += 32)
+        for (int i = 0; i < _channels; i++, dst += 32)
         {
             float* p = src + i * Plane + row * Side + left;
             var v = Vector256.Create(p[0], p[scale], p[2 * scale], p[3 * scale], p[4 * scale],
@@ -145,7 +151,7 @@ internal sealed class Sliding
         }
     }
 
-    // Restore [left, middle, middle, right] before the last 32 planes.
+    // Restore [left, middle, middle, right] before the last two groups.
     private static unsafe void Expand(float* p, float* dst)
     {
         for (int i = 0; i < 2; i++, p += 12, dst += 16)
@@ -156,15 +162,15 @@ internal sealed class Sliding
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static unsafe void Project(float* top, float* mid, float* low, float* weights,
+    private unsafe void Project(float* top, float* mid, float* low, float* weights,
         float* previous, float* dst, int start, int end, int pitch)
     {
         // 12 accumulators, three pixel vectors and one broadcast fit in 16 YMM registers.
         // Channels are traversed in the original order, starting with the bias.
-        int stride = end == 64 ? Plane : 24;
-        for (int o = 0; o < 16; o += 4)
+        int stride = end == 4 * _channels ? Plane : 24;
+        for (int o = 0; o < _channels; o += 4)
         {
-            float* w = weights + o * (1 + 64 * 9);
+            float* w = weights + o * (1 + 36 * _channels);
             Vector256<float> a0, a1, a2, a3, b0, b1, b2, b3, c0, c1, c2, c3;
             if (previous == null)
             {
@@ -175,7 +181,7 @@ internal sealed class Sliding
             }
             else
             {
-                int prior = start == 16 ? PrefixWidth : Side;
+                int prior = start == _channels ? PrefixWidth : Side;
                 float* q = previous + o * prior;
                 a0 = Avx.LoadVector256(q);
                 b0 = Avx.LoadVector256(q + 8);
@@ -261,7 +267,7 @@ internal sealed class Sliding
                     }
                 }
             }
-            if (end == 64)
+            if (end == 4 * _channels)
             {
                 a0 = Positive(a0); b0 = Positive(b0); c0 = Positive(c0);
                 a1 = Positive(a1); b1 = Positive(b1); c1 = Positive(c1);

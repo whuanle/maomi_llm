@@ -84,6 +84,7 @@ public sealed class PpOcrV6Detector : IDisposable
         ReadOnlySpan<float> Weight(int index, int arg = 1) => plan.Constant(plan.At(index).Inputs[arg]);
         plan.BindRange(0, 1, 320, new Tiny.Det.Fp32.Spatial(3, Weight(0), Weight(0, 2)).Run);
         plan.BindRange(8, 9, 160, new Tiny.Det.Fp32.Spatial(48, Weight(8), Weight(8, 2)).Run);
+        plan.BindRange(234, 235, 160, new Tiny.Det.Fp32.Sliding(Weight(234), Weight(234, 2)).Run);
         plan.BindRange(212, 212, 96, new SmallDepthwise(80, Weight(212), Weight(212, 2)).Run);
         plan.BindRange(221, 221, 96, new SmallDepthwise(160, Weight(221), Weight(221, 2)).Run);
         foreach (int i in new[] { 10, 172, 180, 213, 222 })
