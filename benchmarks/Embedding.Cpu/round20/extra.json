@@ -1,0 +1,65 @@
+{
+  "assembly": "3371b4048fec8843e7e6f8e34a898d7cdd863d419a2f93d7c0db31f40e2f6fb7",
+  "jevembed-kalm-mini": {
+    "longTokens": [
+      988,
+      983,
+      961,
+      989
+    ],
+    "maxHelpTokens": 22,
+    "longCosines": [
+      0.9992532835146812,
+      0.999200847477118,
+      0.9990572603672333,
+      0.9989847009900775
+    ],
+    "longBase": "cd925cf3e3da5b6ea440ec33ef15ce54091d75b3682dc24b9baad035005eda0d",
+    "longNew": "78e67ec5bf8fde116c30eb612fd197c19976db1996d4ff0a39c49338c61980d8",
+    "helpBase": "4dd70a264bb9cacc6d5be2e9797f9ccfcd741509249769a77de317e0d45d905a",
+    "helpNew": "4dd70a264bb9cacc6d5be2e9797f9ccfcd741509249769a77de317e0d45d905a",
+    "hitsBase": {
+      "zhzh": 15,
+      "zhen": 17,
+      "enzh": 16,
+      "enen": 17
+    },
+    "hitsNew": {
+      "zhzh": 15,
+      "zhen": 17,
+      "enzh": 16,
+      "enen": 17
+    }
+  },
+  "jevembed-qwen3-0.6b": {
+    "longTokens": [
+      988,
+      983,
+      961,
+      989
+    ],
+    "maxHelpTokens": 22,
+    "longCosines": [
+      0.9974316724897819,
+      0.9985192792583352,
+      0.9989763397373689,
+      0.9986064139584973
+    ],
+    "longBase": "134fd97634a61d236cd43005df605e072d5d8ba95ff853df580021cc7ba4bedc",
+    "longNew": "bb2f24929b1b857eab3805c01be35a53028f35ca3274fd15a78540ccbe449fc6",
+    "helpBase": "e4403ff0cc263b29b8a21961c76c3b37f3da657f65f66691d4fc3a40fb639bcc",
+    "helpNew": "e4403ff0cc263b29b8a21961c76c3b37f3da657f65f66691d4fc3a40fb639bcc",
+    "hitsBase": {
+      "zhzh": 15,
+      "zhen": 14,
+      "enzh": 15,
+      "enen": 16
+    },
+    "hitsNew": {
+      "zhzh": 15,
+      "zhen": 14,
+      "enzh": 15,
+      "enen": 16
+    }
+  }
+}

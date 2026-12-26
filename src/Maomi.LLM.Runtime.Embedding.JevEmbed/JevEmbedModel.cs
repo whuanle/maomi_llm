@@ -198,19 +198,26 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
         else
         {
             JevEmbedMath.Heads(v,vh,n,s.KvHeads,s.HeadWidth,false,ct);
-            bool packed = n >= 12 && model.Kernels.Mode == CpuKernelMode.Avx2 && Avx2.IsSupported;
-            if (packed)
-            {
-                DenseHeadAttention.RequireFinite(queries, ct);
-                DenseHeadAttention.RequireFinite(keys, ct);
-                DenseHeadAttention.RequireFinite(vh, ct);
-                JevHeadAttention.Pack(keys, n, ct, s.HeadWidth);
-            }
+            bool packed = TryPackKeys(model.Kernels, queries, keys, vh, n, s.HeadWidth, ct);
             if (!packed || !_attention.TryAttention(queries, keys, vh, attention, queryRows, n, ct))
                 JevHeadWork.Attention(model.Kernels, Shape(s), queries, keys, vh, attention, scores,
                     queryRows, n, 0, s.QueryHeads, packed, ct);
         }
     }
+
+    // Four keys fill one FP64 dot-product vector. The helper-thread
+    // threshold in JevHeadWork stays at twelve queries.
+    internal static bool TryPackKeys(CpuKernelDispatch cpu, ReadOnlySpan<float> queries, Span<float> keys,
+        ReadOnlySpan<float> values, int count, int width, CancellationToken ct)
+    {
+        if (count < 4 || cpu.Mode != CpuKernelMode.Avx2 || !Avx2.IsSupported) return false;
+        DenseHeadAttention.RequireFinite(queries, ct);
+        DenseHeadAttention.RequireFinite(keys, ct);
+        DenseHeadAttention.RequireFinite(values, ct);
+        JevHeadAttention.Pack(keys, count, ct, width);
+        return true;
+    }
+
     private void Norm(int slot, ReadOnlySpan<float> input, Span<float> output, int rows, int width, CancellationToken ct) =>
         lease.WithTensorBytes(slot,0,checked(width*4),static (bytes,s) => JevEmbedMath.RmsNorm(s.Input,MemoryMarshal.Cast<byte,float>(bytes),s.Output,s.Rows,s.Width,s.Ct), new TensorState { Input=input,Output=output,Rows=rows,Width=width,Ct=ct });
     private void Linear(int slot, ReadOnlySpan<float> input, Span<float> output, int rows, int inputWidth,

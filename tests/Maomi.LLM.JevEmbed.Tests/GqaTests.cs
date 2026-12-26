@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Models;
 using Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
@@ -54,7 +55,72 @@ internal static class GqaTests
                 Program.Require(expected.AsSpan(h * n * d, (n - 1) * d).SequenceEqual(actual.AsSpan(h * n * d, (n - 1) * d)),
                     "GQA leaked a masked future token.");
         }
+
+        foreach (var shape in new[] { new JevHeads(14, 2, 64, false), new JevHeads(16, 8, 128, true) })
+        for (int keys = 1; keys < 32; keys++)
+            CheckShort(cpu, shape, keys, RandomValues);
     }
+
+    private static void CheckShort(CpuKernelDispatch cpu, JevHeads shape, int keys, Func<int, float[]> data)
+    {
+        int d = shape.Width;
+        float[] q = data(shape.Count * keys * d), k = data(shape.KvCount * keys * d), v = data(k.Length);
+        float[] expected = new float[q.Length], scores = new float[keys];
+        JevHeadWork.Attention(cpu, shape, q, k, v, expected, scores, keys, keys, 0, shape.Count, false, default);
+        const int guard = 16;
+        var buffer = new float[q.Length + 2 * guard];
+        Array.Fill(buffer, -987f);
+        float[] packed = new float[k.Length];
+        void Run(CancellationToken ct)
+        {
+            k.CopyTo(packed, 0);
+            bool usePacked = JevEmbedModel.TryPackKeys(cpu, q, packed, v, keys, d, ct);
+            Program.Require(usePacked == (keys >= 4), "Unexpected short attention path.");
+            JevHeadWork.Attention(cpu, shape, q, packed, v, buffer.AsSpan(guard, q.Length),
+                scores, keys, keys, 0, shape.Count, usePacked, ct);
+        }
+        Program.Throws<OperationCanceledException>(() => Run(new CancellationToken(true)));
+        Program.Require(!buffer.AsSpan().ContainsAnyExcept(-987f), "Cancelled short attention wrote output.");
+        Run(default);
+        Program.Require(SameBits(buffer.AsSpan(guard, q.Length), expected) &&
+            !buffer.AsSpan(0, guard).ContainsAnyExcept(-987f) && !buffer.AsSpan(guard + q.Length).ContainsAnyExcept(-987f),
+            $"Short attention changed output or guards at {keys}x{d}.");
+
+        if (keys == 11)
+        {
+            var scalar = CpuKernelDispatch.Prepare(new() { Mode = CpuKernelMode.Scalar });
+            var noFma = CpuKernelDispatch.Prepare(new() { Fma = FmaMode.Disabled });
+            k.CopyTo(packed, 0);
+            Program.Require(!JevEmbedModel.TryPackKeys(scalar, q, packed, v, keys, d, default) &&
+                SameBits(k, packed), "Scalar dispatch repacked short keys.");
+            Program.Require(JevEmbedModel.TryPackKeys(noFma, q, packed, v, keys, d, default),
+                "Short AVX2 attention unexpectedly required FMA.");
+            JevHeadWork.Attention(noFma, shape, q, packed, v, buffer.AsSpan(guard, q.Length),
+                scores, keys, keys, 0, shape.Count, true, default);
+            Program.Require(SameBits(buffer.AsSpan(guard, q.Length), expected), "Non-FMA result changed.");
+            foreach (var input in new[] { q, k, v })
+            {
+                float saved = input[^1];
+                input[^1] = float.NaN;
+                Program.Throws<ArgumentException>(() => Run(default));
+                input[^1] = saved;
+            }
+        }
+        if (!shape.Causal) return;
+        // Each final query must see the full prefix, even when run by itself.
+        float[] last = new float[shape.Count * d], single = new float[last.Length];
+        for (int h = 0; h < shape.Count; h++)
+            Array.Copy(q, ((h + 1) * keys - 1) * d, last, h * d, d);
+        k.CopyTo(packed, 0);
+        bool usePacked = JevEmbedModel.TryPackKeys(cpu, last, packed, v, keys, d, default);
+        JevHeadWork.Attention(cpu, shape, last, packed, v, single, scores, 1, keys, 0, shape.Count, usePacked, default);
+        for (int h = 0; h < shape.Count; h++)
+            Program.Require(SameBits(single.AsSpan(h * d, d), expected.AsSpan(((h + 1) * keys - 1) * d, d)),
+                $"Short final query differs at {keys} keys, head {h}.");
+    }
+
+    private static bool SameBits(ReadOnlySpan<float> a, ReadOnlySpan<float> b) =>
+        MemoryMarshal.AsBytes(a).SequenceEqual(MemoryMarshal.AsBytes(b));
 
     private static void LastQueryAtLimit(CpuScheduler scheduler)
     {

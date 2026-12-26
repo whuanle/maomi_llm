@@ -114,6 +114,10 @@ On the measured Windows host, the change reduced managed allocations during mode
 
 The INT8 feed-forward kernel reuses each weight panel across six rows. At 512 rows and above, the INT8 down projection and selected FP32 FMA projections process the input in blocks to improve cache locality. Adapter selection, quantization and the packed file format are unchanged. See the [four-core measurements and short-query results](../../benchmarks/Embedding.Cpu/round19/README.md).
 
+## Short query attention
+
+On AVX2, inputs with 4 to 11 tokens now use the same four-key packing as longer queries. The attention worker threshold remains 12 queries. Each text in a batch uses its own token count for attention. This requires no new configuration or model files. See the [short-query and end-to-end results](../../benchmarks/Embedding.Cpu/round20/README.md).
+
 ## Validation
 
 Measured family migration and validation（本地资料） records independent short/1024-token gates, Windows JIT/native and ordinary NuGet consumers. [Dedicated public API benchmark](../../benchmarks/Maomi.LLM.JevEmbed.Benchmarks/README.md) provides finite workloads and raw timing/allocation reports. Model data/export instructions are in [JEVEMBED-OFFLINE.md](../../tools/model-export/JEVEMBED-OFFLINE.md).

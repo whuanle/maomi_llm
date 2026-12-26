@@ -1,0 +1,50 @@
+{
+  "timed": {
+    "sha256": "7abda24f6db2c42deedd4fa597737dd303540fa34f4bf17a3f67dffeda862340",
+    "coffStamp": {
+      "offset": 136,
+      "hex": "4b3719f1"
+    },
+    "mvid": {
+      "offset": 95664,
+      "hex": "22bb155cf8e4c548bcfadb1e0ac1fe1f"
+    },
+    "debugStamp": {
+      "offset": 145620,
+      "hex": "58672ae4"
+    },
+    "codeViewGuid": {
+      "offset": 145704,
+      "hex": "b1fc6ab9f2ca9947900679b0a58f3fdc"
+    },
+    "pdbChecksum": {
+      "offset": 145855,
+      "hex": "b1fc6ab9f2ca9927100679b0a58f3fdc58672a646a0fa4a256691487f723af7c"
+    },
+    "normalized": "27a57922e63f45438082262fdbd12834a42682a9ea287a7e14f452f26f2f1165"
+  },
+  "packaged": {
+    "sha256": "3371b4048fec8843e7e6f8e34a898d7cdd863d419a2f93d7c0db31f40e2f6fb7",
+    "coffStamp": {
+      "offset": 136,
+      "hex": "a336fab3"
+    },
+    "mvid": {
+      "offset": 95664,
+      "hex": "cd2b49b919f7a64680b98b0361131652"
+    },
+    "debugStamp": {
+      "offset": 145620,
+      "hex": "a5bf2da5"
+    },
+    "codeViewGuid": {
+      "offset": 145704,
+      "hex": "703810ee68e0c74f9a98eac4236de27a"
+    },
+    "pdbChecksum": {
+      "offset": 145855,
+      "hex": "703810ee68e0c73f9a98eac4236de27aa5bf2d25dbbd063facf6fcc0b647eceb"
+    },
+    "normalized": "27a57922e63f45438082262fdbd12834a42682a9ea287a7e14f452f26f2f1165"
+  }
+}
