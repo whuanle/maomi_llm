@@ -105,7 +105,7 @@ static double PeakMiB(Process process)
 
 static void Concurrent(string scenario, int count)
 {
-    const int seed = 1226, topK = 5;
+    const int seed = 1226, topK = 5, timeoutSeconds = 120;
     int clients = int.Parse(Environment.GetEnvironmentVariable("BM25_CLIENTS") ?? "8");
     int seconds = int.Parse(Environment.GetEnvironmentVariable("BM25_SECONDS") ?? "60");
     int writes = int.Parse(Environment.GetEnvironmentVariable("BM25_WRITE_PERCENT") ?? "0");
@@ -176,19 +176,23 @@ static void Concurrent(string scenario, int count)
         }
         finally { ready.Signal(); }
         next = op = id; // measured request sequence is independent of warm-up throughput
-        start.Wait();
+        if (!start.Wait(TimeSpan.FromSeconds(timeoutSeconds + 5)))
+            throw new TimeoutException($"Client {id} timed out waiting for the measurement start.");
         long before = GC.GetAllocatedBytesForCurrentThread();
         do Execute(true); while (Stopwatch.GetTimestamp() < deadline);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         return (reads, updates, allocated);
     }, TaskCreationOptions.LongRunning)).ToArray();
 
-    ready.Wait();
+    if (!ready.Wait(TimeSpan.FromSeconds(timeoutSeconds)))
+        throw new TimeoutException($"BM25 warm-up timed out after {timeoutSeconds}s. {ready.CurrentCount}/{clients} clients are not ready.");
     var cpu = process.TotalProcessorTime;
     long window = Stopwatch.GetTimestamp();
     deadline = window + seconds * Stopwatch.Frequency;
     start.Set();
-    Task.WaitAll(workers);
+    if (!Task.WaitAll(workers, TimeSpan.FromSeconds(seconds + timeoutSeconds)))
+        throw new TimeoutException($"BM25 measurement exceeded its {seconds}s window by {timeoutSeconds}s. " +
+            $"{workers.Count(w => !w.IsCompleted)}/{clients} clients are still running. Check for blocked readers or writers.");
     double wall = Stopwatch.GetElapsedTime(window).TotalSeconds;
     double cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds;
     double peakMiB = PeakMiB(process);
