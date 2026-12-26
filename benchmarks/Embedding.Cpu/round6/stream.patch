@@ -1,0 +1,14 @@
+--- a/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
++++ b/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
+@@ -77,6 +77,11 @@
+             SingleRow(weights, input, output, width, count, ct);
+             return;
+         }
++        if (rows >= 64 && width <= 2048 && cpu.UsesFp32Fma)
++        {
++            JevPanel.Interleaved(weights, input, output, rows, width, stride, count, ct);
++            return;
++        }
+         if (JevPanel.TryProject(cpu, weights[..(4 * width)], input, output, rows, stride, ct))
+         {
+             for (int c = 4; c < count; c += 4)

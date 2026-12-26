@@ -1,0 +1,42 @@
+--- a/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
++++ b/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
+@@ -36,6 +36,27 @@
+             JevWideProjection.Project(weights, input, output, rows, width, stride, count, ct);
+             return;
+         }
++        if (rows > 144 && width <= 2048 && cpu.UsesFp32Fma)
++        {
++            // Reuse the same input rows while streaming a group of columns.
++            // Partition into comparable multiples of three to avoid tiny tails.
++            int groups = (rows + 143) / 144;
++            int step = (rows + 3 * groups - 1) / (3 * groups) * 3;
++            for (int c = 0; c < count; c += 64)
++            for (int r = 0; r < rows; r += step)
++            {
++                int n = Math.Min(rows - r, step), cols = Math.Min(count - c, 64);
++                Slice(weights.Slice(c * width, cols * width), input.Slice(r * width, n * width),
++                    output[(r * stride + c)..], n, width, stride, cols, ct);
++            }
++            return;
++        }
++        Slice(weights, input, output, rows, width, stride, count, ct);
++    }
++
++    private void Slice(ReadOnlySpan<float> weights, ReadOnlySpan<float> input, Span<float> output,
++        int rows, int width, int stride, int count, CancellationToken ct)
++    {
+         if (!_fold)
+         {
+             Columns(weights, input, output, rows, width, stride, count, ct);
+--- a/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevWideProjection.cs
++++ b/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevWideProjection.cs
+@@ -21,8 +21,8 @@
+         // Align both 256-bit loads from each input dimension on one cache line.
+         float* storage = stackalloc float[16 * Block + 15];
+         var tile = new Span<float>((void*)(((nuint)storage + 63) & ~(nuint)63), 16 * Block);
++        for (int k = 0; k < width; k += Block)
+         for (int col = 0; col < count; col += 16)
+-        for (int k = 0; k < width; k += Block)
+         {
+             ct.ThrowIfCancellationRequested();
+             int length = Math.Min(Block, width - k);
