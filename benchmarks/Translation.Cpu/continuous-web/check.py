@@ -2,6 +2,7 @@
 import argparse
 import concurrent.futures
 import contextlib
+import hashlib
 import json
 import math
 import os
@@ -18,6 +19,7 @@ from service_cases import abort, pending_request
 
 MODEL = "index-translate-2b"
 RUNS = [(20261227, 0), (20261227, 1), (20261228, 1), (20261228, 0)]
+PER_BAND = 5
 GOLD_TEXT = {r["id"]: r["output"]["text"] for r in json.loads(GOLD.read_bytes())["results"]}
 
 
@@ -109,13 +111,13 @@ def exercise(args):
 
 
 def samples(seed):
-    return [json.loads(line) for line in manifest("dev", 3, seed).splitlines()]
+    return [json.loads(line) for line in manifest("dev", PER_BAND, seed).splitlines()]
 
 
 def audit(run, seed, enabled):
     rows = run["results"]
     require((run["seed"], run["enabled"], run["clients"]) == (seed, enabled, 8), "pairing")
-    require(run["success"] == len(rows) == 15 and math.isclose(run["rate"], 15 / run["seconds"]), "count")
+    require(run["success"] == len(rows) == 5 * PER_BAND and math.isclose(run["rate"], len(rows) / run["seconds"]), "count")
     for case, row in zip(samples(seed), rows, strict=True):
         require(row["model"] == MODEL and row["id"] == case["id"] and row["status"] == 200
                 and row["text"] == GOLD_TEXT[row["id"]] and 1 <= row["batch"] <= 3
@@ -129,6 +131,7 @@ def report(folder):
         audit(run, seed, enabled)
         groups[enabled].append(run)
     require(len({r["mask"] for group in groups for r in group}) == 1, "affinity mismatch")
+    require(len({tuple(r["assemblies"].items()) for group in groups for r in group}) == 1, "mixed builds")
     for enabled, group in enumerate(groups):
         for runs in ([group[0]], [group[1]], group):
             rows = [row for run in runs for row in run["results"]]
@@ -148,9 +151,14 @@ def measure(args):
         path = args.out / f"{seed}.{enabled}.json"
         require(not path.exists(), "use an empty output directory")
         with host(args, enabled, [MODEL]) as server:
-            require(server.translate((MODEL, http.samples("business")[0]))["status"] == 200, "warmup")
+            require(sum(1 << cpu for cpu in server.stats.cpu_affinity()) == args.mask, "affinity")
+            binaries = args.build / "bin/Maomi.LLM.Web/release"
+            assemblies = {name: hashlib.sha256((binaries / name).read_bytes()).hexdigest() for name in (
+                "Maomi.LLM.Web.dll", "Maomi.LLM.Runtime.dll", "Maomi.LLM.Runtime.Translation.IndexTranslate.dll")}
+            warm = [(MODEL, r) for r in http.samples("business")[:3]]
+            require(server.measure(warm, 3)["success"] == 3, "warmup")
             result = server.measure([(MODEL, row) for row in samples(seed)], 8)
-            result.update(seed=seed, enabled=enabled, mask=args.mask)
+            result.update(seed=seed, enabled=enabled, mask=args.mask, assemblies=assemblies)
             audit(result, seed, enabled)
             path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
             print(path.name, result["rate"], flush=True)
