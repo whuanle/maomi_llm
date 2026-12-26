@@ -137,6 +137,26 @@ public sealed partial class Bm25Index
                     if (score > cutoff) Offer(slot, score);
                 }
             }
+            else if (IsSparse(matches))
+            {
+                // A rare multi-term lookup should not scan the entire corpus. Accumulate
+                // in term order and rank in slot order to preserve both sums and ties.
+                var scores = new Dictionary<int, double>();
+                foreach (Posting p in matches)
+                {
+                    for (int i = 0; i < p.Count; i++)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        int slot = p.Slots[i];
+                        scores[slot] = scores.GetValueOrDefault(slot) + p.Scores[i];
+                    }
+                }
+                foreach (int slot in scores.Keys.Order())
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (scores[slot] > cutoff) Offer(slot, scores[slot]);
+                }
+            }
             else
             {
                 double[] scores = ArrayPool<double>.Shared.Rent(ChunkCount);
@@ -179,6 +199,17 @@ public sealed partial class Bm25Index
                 else best.DequeueEnqueue(slot, (score, -slot));
                 if (best.Count == topK && best.TryPeek(out _, out var worst)) cutoff = worst.Score;
             }
+        }
+
+        private bool IsSparse(List<Posting> matches)
+        {
+            int remaining = ChunkCount / 1024;
+            foreach (Posting p in matches)
+            {
+                remaining -= p.Count;
+                if (remaining < 0) return false;
+            }
+            return true;
         }
 
         private readonly record struct Location(Bm25Document Document, int Ordinal, int Start, int Length);
