@@ -3,6 +3,9 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable><TargetFramework>$(MaomiAppFramework)</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Background collection can advance the per-thread allocation counter
+         even in an empty timed loop. Isolate the test executable only. -->
+    <ConcurrentGarbageCollection Condition="'$(ConcurrentGarbageCollection)' == ''">false</ConcurrentGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/Maomi.LLM.Runtime.Translation/Bf16Projection.cs" Link="Models/Bf16Projection.cs" />

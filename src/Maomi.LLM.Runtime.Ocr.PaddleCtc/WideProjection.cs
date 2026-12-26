@@ -2,7 +2,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
-using Maomi.LLM.Runtime.Kernels.X86;
 
 namespace Maomi.LLM.Runtime.Models.Ocr.PaddleCtc;
 
@@ -10,6 +9,36 @@ namespace Maomi.LLM.Runtime.Models.Ocr.PaddleCtc;
 // bias in a separate Add. Keep the FP32 FMA order across channel blocks.
 internal static class WideProjection
 {
+    // When the first row is flat over a larger interval than the other rows,
+    // retain a common sub-run instead of discarding the entire interval.
+    // Only narrow the range, so all previously visited rows remain valid.
+    internal static int SharedColumns(ReadOnlySpan<float> x, int height, out int first, CancellationToken ct)
+    {
+        var bits = MemoryMarshal.Cast<float, int>(x);
+        first = 1;
+        int count = 79;
+        for (int pos = 0; pos < bits.Length; pos += 80)
+        {
+            if ((pos & 1023) == 0) ct.ThrowIfCancellationRequested();
+            var row = bits.Slice(pos, 80);
+            if (!row.Slice(first, count).ContainsAnyExcept(row[first - 1])) continue;
+            int end = first + count;
+            int best = 0;
+            for (int j = first, run = 0; j < end; j++)
+            {
+                run = row[j] == row[j - 1] ? run + 1 : 0;
+                if (run <= best) continue;
+                first = j - run + 1;
+                best = run;
+            }
+            if (best < 8) return 0;
+            count = best;
+        }
+        // A tile contains 24 floats. Heights 3, 6 and 12 divide 24.
+        return count - count % (24 / height);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Run(ReadOnlySpan<float> x, ReadOnlySpan<float> weights,
         Span<float> y, int height, CancellationToken ct)
     {
@@ -20,7 +49,7 @@ internal static class WideProjection
             throw new ArgumentException("Invalid projection geometry.");
         ct.ThrowIfCancellationRequested();
         int inputs = x.Length / plane, outputs = y.Length / plane;
-        int skip = Avx2Convolution.RepeatedColumns(x, width, height, tile, out int first, ct);
+        int skip = SharedColumns(x, height, out int first, ct);
         int kept = width - skip;
         Span<float> patch = stackalloc float[block * tile];
         for (int c = 0; c < inputs; c += block)

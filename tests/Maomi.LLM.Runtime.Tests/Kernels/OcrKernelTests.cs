@@ -13,6 +13,7 @@ internal static class OcrKernelTests
         new("row-mean-ordered-sums-and-tails", OrderedMeans),
         new("recognition-spatial-mean-preserves-double-order", SpatialMean),
         new("recognition-wide-pointwise-fma-exact", SvtrPointwise),
+        new("recognition-shared-column-intersection", SharedColumnRuns),
         new("recognition-stride-two-ordered-stem", TinyStem),
         new("recognition-affine-swish-trace-prefix", AffineGraph),
         new("v4-compact-pointwise-exact-tail-cancel", CompactPointwiseTests.Exact),
@@ -115,6 +116,43 @@ internal static class OcrKernelTests
                 AssertEx.True(SameBits(actual, expected));
             }
             AssertEx.Throws<OperationCanceledException>(() => WideProjection.Run(x, w, actual, height, new(true)));
+        }
+    }
+
+    private static void SharedColumnRuns(TestContext _)
+    {
+        const int width = 80, inputs = 96, outputs = 4;
+        var cpu = CpuKernelDispatch.Prepare(new() { AllowFp32Accumulation = true });
+        foreach (int height in new[] { 3, 6, 12 })
+        {
+            int plane = height * width;
+            var x = new float[inputs * plane];
+            // Row zero has a much wider plateau than the following rows.
+            // The last row trims its left edge once more.
+            for (int r = 1; r < inputs * height; r++)
+            {
+                var row = x.AsSpan(r * width, width);
+                for (int j = 0; j < width; j++) row[j] = j + 1;
+                int start = r == inputs * height - 1 ? 21 : 10;
+                row[start..49].Clear();
+            }
+            int skip = WideProjection.SharedColumns(x, height, out int first, default);
+            AssertEx.Equal(22, first);
+            AssertEx.Equal(27 - 27 % (24 / height), skip);
+            AssertEx.Throws<OperationCanceledException>(() =>
+                WideProjection.SharedColumns(x, height, out int cancelled, new(true)));
+            if (cpu.UsesFp32Fma)
+            {
+                float[] actual = new float[outputs * plane], expected = new float[outputs * plane];
+                var weights = Enumerable.Repeat(.125f, outputs * inputs).ToArray();
+                cpu.Conv2D(x, [1, inputs, height, width], weights, [outputs, inputs, 1, 1], [],
+                    expected, [1, outputs, height, width], [1, 1], [0, 0, 0, 0], [1, 1], 1);
+                WideProjection.Run(x, weights, actual, height, default);
+                AssertEx.True(SameBits(actual, expected));
+            }
+            // Both zeros compare equal as floats. Their bit patterns must split the run.
+            for (int j = 22; j < 49; j += 6) x[x.Length - width + j] = -0f;
+            AssertEx.Equal(0, WideProjection.SharedColumns(x, height, out int ignored, default));
         }
     }
 
