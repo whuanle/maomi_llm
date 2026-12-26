@@ -62,7 +62,9 @@ public sealed partial class InferenceRuntime
                 else { work.Status = InferenceTaskStatus.Queued; work.QueueNode = _ready.AddLast(work); }
             }
             if (finish) { if (work.CancellationRequested) SignalCancellation(work); Finish(work, complete, failure); }
-            else SignalWorker();
+            // A single worker checks the ready queue on its next iteration.
+            // Signalling itself repeatedly would saturate the wake semaphore.
+            else if (Options.WorkerCount > 1) SignalWorker();
         }
     }
     private static void ExecuteStep(InferenceWork work)

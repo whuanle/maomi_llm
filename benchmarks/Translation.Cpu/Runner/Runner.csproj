@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
+    <DefineConstants Condition="'$(BatchedM2M)' == 'true'">$(DefineConstants);BATCHED_M2M</DefineConstants>
     <DefineConstants Condition="'$(PackedM2M)' == 'true'">$(DefineConstants);PACKED_M2M</DefineConstants>
     <DefineConstants Condition="'$(PackedMarian)' == 'true'">$(DefineConstants);PACKED_MARIAN</DefineConstants>
     <DefineConstants Condition="'$(BatchedMarian)' == 'true'">$(DefineConstants);BATCHED_MARIAN</DefineConstants>

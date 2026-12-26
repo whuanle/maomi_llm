@@ -1,0 +1,33 @@
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
+@@ -151,7 +151,7 @@
+             if (_pending)
+                 next = decoder.CompleteVocabulary(_vocabulary!);
+             else if (program.CanBatchDecoder && !forced.HasValue && _vocabulary is not null &&
+-                (_vocabulary.Owner.HasBacklog(program._scheduler.MaxConcurrency) || _row is { Status: not DecoderBatch.Stage.New }))
++                (_vocabulary.Owner.HasPeers || _row is { Status: not DecoderBatch.Stage.New }))
+             {
+                 _row ??= new(constants.Decoder!, _cross!, _sourceCount, program.DecoderLayers);
+                 next = decoder.DecodeBatch(_row, _generated[^1], position, _vocabulary);
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationProgram.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationProgram.cs
+@@ -100,7 +100,7 @@
+                         int next;
+                         if (operation._awaitingToken)
+                             next = math.CompleteVocabulary(arena, operation._vocabulary!, s.Ct);
+-                        else if (s.Program.BatchDecoder && (operation._vocabulary!.Owner.HasBacklog(s.Program._scheduler.MaxConcurrency) ||
++                        else if (s.Program.BatchDecoder && (operation._vocabulary!.Owner.HasPeers ||
+                             operation._row is { Status: not DecoderBatch.Stage.New }))
+                         {
+                             operation._row ??= new(inner.Constants.Decoder!, operation._cross!, operation._source!.Length, 6);
+--- a/src/ModelKernels/VocabularyBatch.cs
++++ b/src/ModelKernels/VocabularyBatch.cs
+@@ -25,7 +25,7 @@
+     private int _active, _participants, _cursor;
+     private bool _failed, _publishing;
+     internal int Rows { get; private set; }
+-    internal bool HasBacklog(int permits) => Volatile.Read(ref _active) > permits;
++    internal bool HasPeers => Volatile.Read(ref _active) > 1;
+     internal ReadOnlySpan<float> Inputs => _inputs.AsSpan(0, Rows * _hiddenSize);
+ 
+     internal sealed class Request(VocabularyBatch owner) : IDisposable

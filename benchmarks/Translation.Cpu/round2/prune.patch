@@ -1,0 +1,134 @@
+diff --git a/src/Maomi.LLM.Runtime.Translation.QingYi/Search.Batch.cs b/src/Maomi.LLM.Runtime.Translation.QingYi/Search.Batch.cs
+index 9bb9e65..5df27d0 100644
+--- a/src/Maomi.LLM.Runtime.Translation.QingYi/Search.Batch.cs
++++ b/src/Maomi.LLM.Runtime.Translation.QingYi/Search.Batch.cs
+@@ -48,9 +48,8 @@ internal sealed partial class Search
+                     if (_indices[i] < 0) continue;
+                     var lane = _lanes[i];
+                     int size = lane._active * Vocabulary;
+-                    _scores.AsSpan(offset, size).CopyTo(lane._logits);
++                    var result = lane.Advance(_scores.AsSpan(offset, size), options, ct);
+                     offset += size;
+-                    var result = lane.Advance(options, ct);
+                     if (result is null) continue;
+                     output[_indices[i]] = result;
+                     _indices[i] = -1;
+diff --git a/src/Maomi.LLM.Runtime.Translation.QingYi/Search.cs b/src/Maomi.LLM.Runtime.Translation.QingYi/Search.cs
+index 790e776..5735264 100644
+--- a/src/Maomi.LLM.Runtime.Translation.QingYi/Search.cs
++++ b/src/Maomi.LLM.Runtime.Translation.QingYi/Search.cs
+@@ -29,10 +29,9 @@ internal sealed partial class Search(Weights weights, Linear.Workers? workers =
+ 
+     private readonly record struct Candidate(int Parent, int Id, float Score);
+ 
+-    private void Expand(int index, int step, int width, Span<Candidate> top, CancellationToken ct)
++    private void Expand(int index, int step, int width, Span<float> logits, Span<Candidate> top, CancellationToken ct)
+     {
+         var beam = _beams[index];
+-        var logits = _logits.AsSpan(index * Vocabulary, Vocabulary);
+         ct.ThrowIfCancellationRequested();
+         Array.Clear(_seen);
+         for (int i = 1; i <= step; i++)
+@@ -60,6 +59,11 @@ internal sealed partial class Search(Weights weights, Linear.Workers? workers =
+             foreach (var values in System.Runtime.InteropServices.MemoryMarshal.Cast<float, Vector<float>>(logits))
+                 maxima = Vector.Max(maxima, values);
+             for (int i = 0; i < Vector<float>.Count; i++) max = MathF.Max(max, maxima[i]);
++            // The largest term contributes exp(0) = 1. Keeping the two rounded
++            // additions gives a safe upper bound even for close floating-point ties.
++            // An earlier parent wins ties. Only EOS may displace one of its live rows.
++            if (index == 1 && CannotAdvance(beam.Score, max, top[0].Id, top[1].Id, top[1].Score, top[2].Score))
++                return;
+             double sum = 0;
+             foreach (float v in logits) sum += MathF.Exp(v - max);
+             offset = beam.Score - max - (float)Math.Log(sum);
+@@ -86,6 +90,12 @@ internal sealed partial class Search(Weights weights, Linear.Workers? workers =
+         }
+     }
+ 
++    internal static bool CannotAdvance(float parent, float max, int firstId, int secondId, float second, float third)
++    {
++        float cutoff = firstId == Eos || secondId == Eos ? third : second;
++        return float.IsFinite(max) && (parent - max) + max <= cutoff;
++    }
++
+     private int _sourceLength, _active, _step, _finishedCount, _completed;
+     private float _best;
+ 
+@@ -106,19 +116,20 @@ internal sealed partial class Search(Weights weights, Linear.Workers? workers =
+         while (true)
+         {
+             _model.Step(_beams.AsSpan(0, _active), _step, _logits, ct);
+-            var output = Advance(options, ct);
++            var output = Advance(_logits, options, ct);
+             if (output is not null) return output;
+         }
+     }
+ 
+-    private QingYiTranslationResult? Advance(QingYiTranslationOptions options, CancellationToken ct)
++    private QingYiTranslationResult? Advance(Span<float> scores, QingYiTranslationOptions options, CancellationToken ct)
+     {
+         int width = options.BeamSize;
+         int step = _step++;
+         Span<Candidate> top = stackalloc Candidate[width * 2];
+         Span<Candidate> live = stackalloc Candidate[2];
+         top.Fill(new(0, 0, float.NegativeInfinity));
+-        for (int b = 0; b < _active; b++) Expand(b, step, width, top, ct);
++        for (int b = 0; b < _active; b++)
++            Expand(b, step, width, scores.Slice(b * Vocabulary, Vocabulary), top, ct);
+         int count = 0;
+         for (int i = 0; i < top.Length && count < width; i++)
+         {
+diff --git a/tests/Maomi.LLM.QingYi.Tests/Program.cs b/tests/Maomi.LLM.QingYi.Tests/Program.cs
+index 3d2d695..6035466 100644
+--- a/tests/Maomi.LLM.QingYi.Tests/Program.cs
++++ b/tests/Maomi.LLM.QingYi.Tests/Program.cs
+@@ -12,6 +12,15 @@ CheckProjection(768);
+ CheckProjection(3072);
+ CheckPacked(768);
+ CheckPacked(3072);
++// EOS may consume one of the first two positions, so the third token can still advance.
++Check(Search.CannotAdvance(-2f, 0f, 7, 8, -2f, -3f));
++Check(!Search.CannotAdvance(MathF.BitIncrement(-2f), 0f, 7, 8, -2f, -3f));
++Check(!Search.CannotAdvance(-2f, 0f, 3, 8, -2f, -3f));
++Check(!Search.CannotAdvance(-2f, 0f, 7, 3, -2f, -3f));
++Check(Search.CannotAdvance(-3f, 0f, 7, 3, -2f, -3f));
++Check(!Search.CannotAdvance(-2f, float.NaN, 7, 8, -2f, -3f));
++// Using parent directly would incorrectly prune a rounded score of zero.
++Check(!Search.CannotAdvance(-1f, 33554432f, 7, 8, -1f, -2f));
+ 
+ var budget = new MemoryBudget(256L << 20, 1, 2);
+ var temp = Directory.CreateTempSubdirectory("maomi-qingyi-");
+@@ -179,20 +188,27 @@ static void CheckPacked(int width)
+             Check(embedding[k] == original[id * width + k] * (MathF.Sqrt(width) / scales[id]) + position[k]);
+     }
+     var input = new float[19 * width];
+-    Array.Fill(input, -127f, width, width);
+     for (int i = 2 * width; i < input.Length; i++) input[i] = random.Next(-253, 254) / 2f;
+     for (int row = 2; row < 19; row++) input[row * width] = 127;
++    Array.Fill(input, -2.375f, width, width);
++    input[width + 1] = 0.22f;
++    input[3 * width] = 147.25f;
+     foreach (int rows in new[] { 1, 2, 3, 4, 5, 7, 16, 17, 18, 19 })
+     {
+         var output = new float[rows * columns];
+         linear.Project(input, output, rows, default);
+         for (int r = 0; r < rows; r++)
+-        for (int col = 0; col < columns; col++)
+         {
+-            int dot = 0;
+-            for (int i = 0; i < width; i++)
+-                dot += (int)MathF.Round(input[r * width + i]) * original[col * width + i];
+-            Check(output[r * columns + col] == dot / scales[col] + biases[col]);
++            float largest = 0;
++            foreach (var value in input.AsSpan(r * width, width)) largest = MathF.Max(largest, MathF.Abs(value));
++            float multiplier = largest == 0 ? 1 : 127f / largest;
++            for (int col = 0; col < columns; col++)
++            {
++                int dot = 0;
++                for (int i = 0; i < width; i++)
++                    dot += (int)MathF.Round(input[r * width + i] * multiplier) * original[col * width + i];
++                Check(output[r * columns + col] == dot * (1 / multiplier) / scales[col] + biases[col]);
++            }
+         }
+     }
+ }

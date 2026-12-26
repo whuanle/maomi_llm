@@ -55,6 +55,11 @@ internal readonly ref partial struct M2M100Model
 
     private void Multiply(int slot, ReadOnlySpan<float> input, Span<float> output, int rows)
     {
+        if (rows is 2 or 3 && constants.Vocabulary is not null && constants.Packed?[slot] is { } multiple)
+        {
+            CompactDecoderProjection.ProjectBatch(multiple, input, output, rows, input.Length / rows, ct);
+            return;
+        }
         if (rows == 1 && packed is not null && constants.Packed?[slot] is { } compact)
         {
             packed.Project(compact, input, output, ct);
@@ -64,6 +69,7 @@ internal readonly ref partial struct M2M100Model
         context.WithTensorBytes(slot, 0, checked(inputWidth * outputWidth * sizeof(float)), static (bytes, s) =>
         {
             if (s.Parallel?.TryProject(bytes, s.Input, s.Output, s.Rows, s.Token) == true) return;
+            if (M2M100EncoderProjection.TryProject(s.Kernels, bytes, s.Input, s.Output, s.Rows, s.Token)) return;
             if (MappedLinear.TryFloat32(s.Kernels, bytes, s.Input, s.Output, s.Rows, s.Token)) return;
             int width = s.Input.Length / s.Rows, outputs = s.Output.Length / s.Rows;
             var matrix = new ReadOnlyMatrixView(MemoryMarshal.Cast<byte, float>(bytes), outputs, width, width);

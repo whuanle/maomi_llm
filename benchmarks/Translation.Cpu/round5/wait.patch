@@ -1,0 +1,132 @@
+diff --git a/src/Maomi.LLM.Runtime/Inference/InferenceContracts.cs b/src/Maomi.LLM.Runtime/Inference/InferenceContracts.cs
+--- a/src/Maomi.LLM.Runtime/Inference/InferenceContracts.cs
++++ b/src/Maomi.LLM.Runtime/Inference/InferenceContracts.cs
+@@ -100,6 +100,13 @@
+     public abstract InferenceStep<TOutput> ExecuteStep(InferenceContext context, CancellationToken cancellationToken);
+     public virtual void Dispose() { }
+ }
++// A single-session worker can wait briefly for work already running elsewhere.
++// Called after all borrows have expired and the CPU permit has been returned.
++internal interface IInferencePeerWait
++{
++    void WaitForPeer();
++}
++
+ public readonly struct InferenceStep<TOutput>
+ {
+     private InferenceStep(bool complete, TOutput? result, string? delta) { IsComplete = complete; Result = result; Delta = delta; }
+diff --git a/src/Maomi.LLM.Runtime/Inference/InferenceRuntime.Execution.cs b/src/Maomi.LLM.Runtime/Inference/InferenceRuntime.Execution.cs
+--- a/src/Maomi.LLM.Runtime/Inference/InferenceRuntime.Execution.cs
++++ b/src/Maomi.LLM.Runtime/Inference/InferenceRuntime.Execution.cs
+@@ -47,6 +47,8 @@
+                 work.Stop.Token.ThrowIfCancellationRequested();
+                 Budget.CpuScheduler.Execute(work, static (state, _) => ExecuteStep(state), work.Stop.Token);
+                 complete = work.StepComplete;
++                if (!complete && Options.MaxSessions == 1 && !work.Stop.IsCancellationRequested)
++                    work.WaitForPeer();
+             }
+             catch (Exception error) { failure = error; }
+             finally { Executing.Value = previous; }
+diff --git a/src/Maomi.LLM.Runtime/Inference/InferenceTask.cs b/src/Maomi.LLM.Runtime/Inference/InferenceTask.cs
+--- a/src/Maomi.LLM.Runtime/Inference/InferenceTask.cs
++++ b/src/Maomi.LLM.Runtime/Inference/InferenceTask.cs
+@@ -125,6 +125,7 @@
+     internal abstract void CreateOperation();
+     internal abstract bool Step(InferenceScope scope);
+     internal abstract string? Delta { get; }
++    internal abstract void WaitForPeer();
+     internal abstract void ClearDelta();
+     internal abstract void DisposeOperation();
+     internal abstract void ClearRetainedInput();
+@@ -156,6 +157,7 @@
+         if (!Options.Streaming) ClearDelta();
+         return _step.IsComplete;
+     }
++    internal override void WaitForPeer() => (_operation as IInferencePeerWait)?.WaitForPeer();
+     internal override string? Delta => _step.Delta;
+     internal override void ClearDelta() => _step = _step.IsComplete ? InferenceStep<TOutput>.Complete(_step.Result!) : InferenceStep<TOutput>.Yield();
+     internal override void DisposeOperation() { var operation = _operation; _operation = null; operation?.Dispose(); }
+diff --git a/src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj b/src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj
+--- a/src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj
++++ b/src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj
+@@ -1,4 +1,8 @@
+ <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks><AllowUnsafeBlocks>true</AllowUnsafeBlocks><PackageId>Maomi.LLM.Runtime</PackageId><Description>Business-neutral GGUF and safetensors, bounded CPU execution and memory runtime.</Description><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup><ItemGroup><InternalsVisibleTo Include="Maomi.LLM.Runtime.Tests" /><InternalsVisibleTo Include="Maomi.LLM.RealModel.Tests" /><InternalsVisibleTo Include="Maomi.LLM.CoreOnly.Tests" /><InternalsVisibleTo Include="Maomi.LLM.Runtime.Onnx" /><InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PaddleCtc" /><None Include="README.md" Pack="true" PackagePath="/" /></ItemGroup>
++  <ItemGroup>
++    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.M2M100" />
++    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.Marian" />
++  </ItemGroup>
+   <!-- .NET 8 uses typed callbacks in the model assemblies for stack-only state. -->
+   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+     <InternalsVisibleTo Include="Maomi.LLM.Runtime.BM25" />
+@@ -16,8 +20,6 @@
+     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Ocr.PpOcrV4" />
+     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.Hunyuan" />
+     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.IndexTranslate" />
+-    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.M2M100" />
+-    <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.Marian" />
+     <InternalsVisibleTo Include="Maomi.LLM.Runtime.Translation.Plamo" />
+   </ItemGroup>
+ </Project>
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
+@@ -77,7 +77,7 @@
+     private enum Stage { Encoder, Decoder, Publish, Disposed }
+ 
+     internal sealed class Operation(M2M100TranslationProgram program, M2M100TranslationRequest request)
+-        : InferenceOperation<M2M100TranslationResult>
++        : InferenceOperation<M2M100TranslationResult>, IInferencePeerWait
+     {
+         private readonly Float32ParallelProjection? _parallel = program._projectionThreads > 1
+             // Each 1024 x 1024 attention matrix streams 4 MiB even for a single token.
+@@ -190,6 +190,8 @@
+             ct.ThrowIfCancellationRequested();
+         }
+ 
++        void IInferencePeerWait.WaitForPeer() => _row?.WaitForPeer();
++
+         public override void Dispose()
+         {
+             if (_stage == Stage.Disposed) return;
+diff --git a/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationProgram.cs b/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationProgram.cs
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationProgram.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationProgram.cs
+@@ -49,7 +49,7 @@
+     public override InferenceOperation<MarianTranslationResult> CreateOperation(string input)
+     { ArgumentNullException.ThrowIfNull(input); return new Operation(this, input); }
+ 
+-    internal sealed class Operation(MarianTranslationProgram program, string input) : InferenceOperation<MarianTranslationResult>
++    internal sealed class Operation(MarianTranslationProgram program, string input) : InferenceOperation<MarianTranslationResult>, IInferencePeerWait
+     {
+         private readonly MarianParallelProjection? _parallel = program._workers > 1
+             ? new(program._scheduler, program._workers, program._kernels) : null;
+@@ -138,6 +138,8 @@
+                 }, new ConstantState(constants, s)), state);
+             return result;
+         }
++        void IInferencePeerWait.WaitForPeer() => _row?.WaitForPeer();
++
+         public override void Dispose()
+         {
+             _row?.Dispose();
+diff --git a/src/ModelKernels/DecoderBatch.cs b/src/ModelKernels/DecoderBatch.cs
+--- a/src/ModelKernels/DecoderBatch.cs
++++ b/src/ModelKernels/DecoderBatch.cs
+@@ -118,7 +118,17 @@
+                     if (row.Status == Stage.Closed) continue;
+                     if (!output.IsEmpty) output.Slice(i * HiddenSize, HiddenSize).CopyTo(row.Hidden);
+                     row.Status = output.IsEmpty ? Stage.Retry : Stage.Ready;
++                    Monitor.Pulse(row);
+                 }
++            }
++        }
++
++        internal void WaitForPeer()
++        {
++            if (Status != Stage.Computing) return;
++            lock (this)
++            {
++                if (Status == Stage.Computing) Monitor.Wait(this, 1);
+             }
+         }
+ 

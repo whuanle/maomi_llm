@@ -1,0 +1,19 @@
+--- a/src/ModelKernels/VocabularyBatch.cs
++++ b/src/ModelKernels/VocabularyBatch.cs
+@@ -23,7 +23,7 @@
+     internal sealed class Request(VocabularyBatch owner) : IDisposable
+     {
+         internal VocabularyBatch Owner => owner;
+-        internal float[] Hidden { get; private set; } = new float[owner._hiddenSize];
++        internal readonly float[] Hidden = new float[owner._hiddenSize];
+         internal volatile int Result;
+         private bool _closed;
+ 
+@@ -50,7 +50,6 @@
+                 // A claimed row was copied to the tile. Its late result can only reach this
+                 // request object, never a later request on the same session.
+                 Array.Clear(Hidden);
+-                Hidden = Array.Empty<float>();
+             }
+         }
+     }

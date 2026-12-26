@@ -1,0 +1,25 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpus": [
+    12,
+    14
+  ],
+  "mask": 20480,
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+  "python": "3.12.4",
+  "sdk": "11.0.100",
+  "commit": "f081789345efd006ed24945f07e5802a29b9436f",
+  "hashes": {
+    "model.bin": "27684505978dfa1aa7f2a2dd391e7183111c5a65fb328b561b47b9c966291025",
+    "spm.model": "566aedad5a9b2d88596f81169bd4a764fd9e50eb58295fb314a29365ce606403",
+    "ClauseStudy.dll": "fc6d8732361222d923a096f86cad3cdeb39ae99780217a15c42fd44f92aec9f3",
+    "Maomi.LLM.Runtime.dll": "09c068f04139db743279c5500bc4d64a543535a378119521841f59cc8a6df8ee",
+    "Maomi.LLM.Runtime.Translation.QingYi.dll": "362404a9106070fafed183fc904fdd4cd861d97b26c326718ca05eb9b9ab3f4f",
+    "segments.en-zh.jsonl": "b230b25e30f67e4681c35e317bdcd6658832ed9fc4dfde2760e868a5899b4bb9",
+    "segments.zh-en.jsonl": "ebc88fa9edd52c43256f2a34647a80280040643df3be4a7c0823871dcc452b88",
+    "long.en-zh.jsonl": "b108f082a6d5b1d4d56037004010e9903d050f5c8c749ba8c6199834cb074049",
+    "long.zh-en.jsonl": "d7664537b97a35c65cfca64277ed849a10faef268eabb99f9eaad52db0444a30",
+    "warmup.en-zh.jsonl": "e8cb3c99929ca00989619a2d9d3f121cde9a528f15ffcae05d1ecd24f48d2b89",
+    "warmup.zh-en.jsonl": "bf2e1bdbca1bb22987f251db22363ae14a062e871cb21a90eb96372e1ff9f9a9"
+  }
+}

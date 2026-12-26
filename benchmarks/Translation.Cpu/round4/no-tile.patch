@@ -1,0 +1,11 @@
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.cs
+@@ -242,8 +242,6 @@
+                 return;
+             }
+             if (s.Math.parallel?.TryProject(s.Encoding, bytes, s.Input, s.Output, s.Rows, s.RowBytes, s.Ct) == true) return;
+-            if (s.Encoding == WeightEncoding.F32 &&
+-                MarianF32.TryProject(s.Math.Kernels, bytes, s.Input, s.Output, s.Rows, s.Ct)) return;
+             if (s.Encoding == WeightEncoding.Q8_0 && (s.Rows == 1
+                 ? MarianQ8.TryProject(s.Math.Kernels, bytes, s.Input, s.Output, s.Ct)
+                 : MarianQ8.TryEncode(s.Math.Kernels, bytes, s.Input, s.Output, s.Rows, s.Ct))) return;

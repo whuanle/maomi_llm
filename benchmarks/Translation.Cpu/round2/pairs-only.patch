@@ -1,0 +1,80 @@
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
+@@ -7,8 +7,8 @@
+ 
+ internal sealed partial class CompactDecoderProjection
+ {
+-    // Each group of four vocabulary entries expands once for up to three independent
+-    // hidden states. Further rows consume the same tile while it is still hot.
++    // Each group of four vocabulary entries expands once for two independent
++    // hidden states. Further pairs consume the same tile while it is still hot.
+     internal static void ProjectVocabulary(ReadOnlySpan<ushort> weights, ReadOnlySpan<float> input,
+         Span<float> output, int rows, CancellationToken ct)
+     {
+@@ -32,9 +32,7 @@
+         Span<float> output, int rows, int stride) where T : struct
+     {
+         int row = 0;
+-        for (; row + 2 < rows; row += 3)
+-            ProjectThree<T>(tile, input[(row * HiddenSize)..], output[(row * stride)..], stride);
+-        if (row + 1 < rows)
++        for (; row + 1 < rows; row += 2)
+         {
+             ref float first = ref MemoryMarshal.GetReference(input[(row * HiddenSize)..]);
+             ref float second = ref MemoryMarshal.GetReference(input[((row + 1) * HiddenSize)..]);
+@@ -67,55 +65,8 @@
+             output[offset + stride + 1] = Sum(b1);
+             output[offset + stride + 2] = Sum(b2);
+             output[offset + stride + 3] = Sum(b3);
+-            return;
+         }
+         if (row < rows)
+             ProjectTile<T>(tile, input[(row * HiddenSize)..], output[(row * stride)..]);
+     }
+-
+-    private static void ProjectThree<T>(ReadOnlySpan<ushort> tile, ReadOnlySpan<float> input,
+-        Span<float> output, int stride) where T : struct
+-    {
+-        ref float first = ref MemoryMarshal.GetReference(input);
+-        ref float second = ref MemoryMarshal.GetReference(input[HiddenSize..]);
+-        ref float third = ref MemoryMarshal.GetReference(input[(2 * HiddenSize)..]);
+-        ref ushort block = ref MemoryMarshal.GetReference(tile);
+-        Vector256<float> a0 = default, a1 = default, a2 = default, a3 = default;
+-        Vector256<float> b0 = default, b1 = default, b2 = default, b3 = default;
+-        Vector256<float> c0 = default, c1 = default, c2 = default, c3 = default;
+-        for (nuint k = 0; k < HiddenSize; k += 8)
+-        {
+-            var x = Vector256.LoadUnsafe(ref first, k);
+-            var y = Vector256.LoadUnsafe(ref second, k);
+-            var z = Vector256.LoadUnsafe(ref third, k);
+-            var w0 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4));
+-            a0 = Fma.MultiplyAdd(w0, x, a0);
+-            b0 = Fma.MultiplyAdd(w0, y, b0);
+-            c0 = Fma.MultiplyAdd(w0, z, c0);
+-            var w1 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4 + 8));
+-            a1 = Fma.MultiplyAdd(w1, x, a1);
+-            b1 = Fma.MultiplyAdd(w1, y, b1);
+-            c1 = Fma.MultiplyAdd(w1, z, c1);
+-            var w2 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4 + 16));
+-            a2 = Fma.MultiplyAdd(w2, x, a2);
+-            b2 = Fma.MultiplyAdd(w2, y, b2);
+-            c2 = Fma.MultiplyAdd(w2, z, c2);
+-            var w3 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4 + 24));
+-            a3 = Fma.MultiplyAdd(w3, x, a3);
+-            b3 = Fma.MultiplyAdd(w3, y, b3);
+-            c3 = Fma.MultiplyAdd(w3, z, c3);
+-        }
+-        output[0] = Sum(a0);
+-        output[1] = Sum(a1);
+-        output[2] = Sum(a2);
+-        output[3] = Sum(a3);
+-        output[stride] = Sum(b0);
+-        output[stride + 1] = Sum(b1);
+-        output[stride + 2] = Sum(b2);
+-        output[stride + 3] = Sum(b3);
+-        output[2 * stride] = Sum(c0);
+-        output[2 * stride + 1] = Sum(c1);
+-        output[2 * stride + 2] = Sum(c2);
+-        output[2 * stride + 3] = Sum(c3);
+-    }
+ }

@@ -10,6 +10,7 @@ root = here.parents[2]
 parser = argparse.ArgumentParser()
 parser.add_argument('work', type=Path)
 parser.add_argument('models', type=Path)
+parser.add_argument('--batch-m2m', action='store_true')
 args = parser.parse_args()
 args.work.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix='consumer-', dir=args.work.resolve()))
@@ -46,6 +47,8 @@ subprocess.run(['dotnet', 'build', str(csproj), '-c', 'Release', '--source', str
                 '-p:NuGetAudit=false', '-v:q'], cwd=work, env=env, check=True)
 for framework in ('net8.0', 'net9.0', 'net10.0', 'net11.0'):
     command = ['dotnet', str(work / 'bin' / 'Release' / framework / 'Check.dll'), str(args.models.resolve())]
+    if args.batch_m2m:
+        command.append('--batch-m2m')
     options = ['--lifecycle'] if framework == 'net11.0' else []
     subprocess.run(command + options, cwd=work, env=env, check=True)
     if framework == 'net11.0':

@@ -15,8 +15,7 @@ public sealed class M2M100TranslationInferenceSession : IAsyncDisposable
         M2M100TranslationProgram program, string? conversationId)
     {
         _retainedKvBlocks = program.RetainedKvBlocks;
-        var adapter = model.Descriptor.ValidatedProfile is M2M100Profile { UsesPackedAdapter: true }
-            ? M2M100TranslationRuntime.PackedAdapter : M2M100TranslationRuntime.Adapter;
+        var adapter = ((M2M100Profile)model.Descriptor.ValidatedProfile!).Adapter;
         _session = runtime.CreateSession(model, adapter, program, new()
         {
             ConversationId = conversationId,

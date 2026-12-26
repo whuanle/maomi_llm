@@ -16,7 +16,7 @@ internal static class MarianBuffers
     internal const int Bytes = 512 * 512 * sizeof(float);
 }
 
-internal readonly ref struct MarianModel
+internal readonly ref partial struct MarianModel
 {
     private readonly InferenceContext context;
     private readonly CpuKernelDispatch kernels;
@@ -77,16 +77,18 @@ internal readonly ref struct MarianModel
             FeedForward(hidden, scratch, b + 20, 1, ct);
         }
         if (position == 0) trace?.Values("decoder-first-hidden", hidden);
-        if (vocabulary?.TrySubmit(hidden) == true)
-        {
-            context.Cache.WriteTokenIds(position, id);
-            context.Cache.AdvanceTo(position + 1);
-            return MarianVocabularyBatch.Pending;
-        }
-        var logits = scratch[..65001]; Affine(14, 13, hidden, logits, 1, 512, 65001, ct);
-        if (position < 2) trace?.Values(position == 0 ? "decoder-first-logits" : "decoder-second-logits", logits);
         context.Cache.WriteTokenIds(position, id);
         context.Cache.AdvanceTo(position + 1);
+        return SelectToken(hidden, scratch, position, trace, vocabulary, ct);
+    }
+
+    private int SelectToken(ReadOnlySpan<float> hidden, Span<float> scratch, int position,
+        ITranslationTrace? trace, MarianVocabularyBatch.Request? vocabulary, CancellationToken ct)
+    {
+        if (vocabulary?.TrySubmit(hidden) == true) return MarianVocabularyBatch.Pending;
+        var logits = scratch[..65001];
+        Affine(14, 13, hidden, logits, 1, 512, 65001, ct);
+        if (position < 2) trace?.Values(position == 0 ? "decoder-first-logits" : "decoder-second-logits", logits);
         return BestToken(logits);
     }
 
@@ -108,7 +110,9 @@ internal readonly ref struct MarianModel
                 for (int col = batch.ClaimColumn(); col < MarianVocabularyBatch.Columns; col = batch.ClaimColumn())
                 {
                     int width = Math.Min(MarianVocabularyBatch.Chunk, MarianVocabularyBatch.Columns - col);
-                    Affine(14, 13, batch.Inputs, batch.Tile(col, width), batch.Rows, 512, width, ct, col);
+                    var scores = MemoryMarshal.Cast<byte, float>(arena)[..(width * batch.Rows)];
+                    Affine(14, 13, batch.Inputs, scores, batch.Rows, 512, width, ct, col);
+                    batch.Reduce(col, width, scores);
                 }
                 success = true;
             }
@@ -238,6 +242,8 @@ internal readonly ref struct MarianModel
                 return;
             }
             if (s.Math.parallel?.TryProject(s.Encoding, bytes, s.Input, s.Output, s.Rows, s.RowBytes, s.Ct) == true) return;
+            if (s.Encoding == WeightEncoding.F32 &&
+                MarianF32.TryProject(s.Math.Kernels, bytes, s.Input, s.Output, s.Rows, s.Ct)) return;
             if (s.Encoding == WeightEncoding.Q8_0 && (s.Rows == 1
                 ? MarianQ8.TryProject(s.Math.Kernels, bytes, s.Input, s.Output, s.Ct)
                 : MarianQ8.TryEncode(s.Math.Kernels, bytes, s.Input, s.Output, s.Rows, s.Ct))) return;

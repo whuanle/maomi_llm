@@ -1,0 +1,98 @@
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
+@@ -39,6 +39,7 @@
+         switch (row.Status)
+         {
+             case Stage.Computing:
++                ProjectVocabulary(vocabulary.Owner, null);
+                 return Pending;
+             case Stage.Retry:
+                 row.Status = Stage.New;
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.cs
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.cs
+@@ -66,9 +66,8 @@
+         return forced ?? next;
+     }
+ 
+-    internal int CompleteVocabulary(VocabularyBatch.Request request)
+-    {
+-        var batch = request.Owner;
++    private void ProjectVocabulary(VocabularyBatch batch, VocabularyBatch.Request? request)
++    {
+         if (batch.TryJoin(request))
+         {
+             bool success = false;
+@@ -87,6 +86,12 @@
+             }
+             finally { batch.Leave(success); }
+         }
++    }
++
++    internal int CompleteVocabulary(VocabularyBatch.Request request)
++    {
++        var batch = request.Owner;
++        ProjectVocabulary(batch, request);
+         ct.ThrowIfCancellationRequested();
+         int result = request.Result;
+         if (result != VocabularyBatch.RetryIndividually) return result;
+diff --git a/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.Batch.cs b/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.Batch.cs
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.Batch.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.Batch.cs
+@@ -41,6 +41,7 @@
+         switch (row.Status)
+         {
+             case Stage.Computing:
++                ProjectVocabulary(arena, vocabulary.Owner, null, ct);
+                 return DecoderBatch.Pending;
+             case Stage.Retry:
+                 row.Status = Stage.New;
+diff --git a/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.cs b/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.cs
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.cs
+@@ -99,9 +99,8 @@
+         return best;
+     }
+ 
+-    internal int CompleteVocabulary(Span<byte> arena, MarianVocabularyBatch.Request request, CancellationToken ct)
+-    {
+-        var batch = request.Owner;
++    private void ProjectVocabulary(Span<byte> arena, VocabularyBatch batch, VocabularyBatch.Request? request, CancellationToken ct)
++    {
+         if (batch.TryJoin(request))
+         {
+             bool success = false;
+@@ -122,6 +121,12 @@
+             }
+             finally { batch.Leave(success); }
+         }
++    }
++
++    internal int CompleteVocabulary(Span<byte> arena, MarianVocabularyBatch.Request request, CancellationToken ct)
++    {
++        var batch = request.Owner;
++        ProjectVocabulary(arena, batch, request, ct);
+         ct.ThrowIfCancellationRequested();
+         int result = request.Result;
+         if (result != MarianVocabularyBatch.RetryIndividually) return result;
+diff --git a/src/ModelKernels/VocabularyBatch.cs b/src/ModelKernels/VocabularyBatch.cs
+--- a/src/ModelKernels/VocabularyBatch.cs
++++ b/src/ModelKernels/VocabularyBatch.cs
+@@ -70,11 +70,14 @@
+         return request;
+     }
+ 
+-    internal bool TryJoin(Request request)
++    internal bool TryJoin(Request? request)
+     {
+         lock (_waiting)
+         {
+-            if (request.Result != Pending || _publishing) return false;
++            if (_publishing || request is { Result: not Pending }) return false;
++            // A decoder waiting for its leader may help an existing scan.
++            // Only an owner may start the next scan.
++            if (request is null && _participants == 0) return false;
+             if (_participants == 0)
+             {
+                 Rows = _waiting.Count;

@@ -1,0 +1,84 @@
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:02.36
+.NET 8.0.30
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf Avx2 FMA=True bytes=348449996
+PASS F32 concurrent requests match serial IDs
+PASS cancellation, exact IDs, release
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf Avx2 FMA=True bytes=304588166
+PASS cancellation, exact IDs, release
+small100/maomi-m2m100-f32/model.safetensors Avx2 FMA=True bytes=1795284398
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS cancellation, exact IDs, release
+m2m100-418m/maomi-m2m100-f32/model.safetensors Avx2 FMA=True bytes=2665668347
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS cancellation, exact IDs, release
+.NET 9.0.19
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf Avx2 FMA=True bytes=348449996
+PASS F32 concurrent requests match serial IDs
+PASS cancellation, exact IDs, release
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf Avx2 FMA=True bytes=304588166
+PASS cancellation, exact IDs, release
+small100/maomi-m2m100-f32/model.safetensors Avx2 FMA=True bytes=1795284398
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS cancellation, exact IDs, release
+m2m100-418m/maomi-m2m100-f32/model.safetensors Avx2 FMA=True bytes=2665668347
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS cancellation, exact IDs, release
+.NET 10.0.11
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf Avx2 FMA=True bytes=348449996
+PASS F32 concurrent requests match serial IDs
+PASS cancellation, exact IDs, release
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf Avx2 FMA=True bytes=304588166
+PASS cancellation, exact IDs, release
+small100/maomi-m2m100-f32/model.safetensors Avx2 FMA=True bytes=1795284398
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS cancellation, exact IDs, release
+m2m100-418m/maomi-m2m100-f32/model.safetensors Avx2 FMA=True bytes=2665668347
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS cancellation, exact IDs, release
+.NET 11.0.0
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf Avx2 FMA=True bytes=348449996
+PASS F32 concurrent requests match serial IDs
+PASS cancellation, exact IDs, release
+PASS one-byte short, cancellation after admission, concurrent loads 1/2, release; peak=403139788
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf Avx2 FMA=True bytes=304588166
+PASS cancellation, exact IDs, release
+PASS one-byte short, cancellation after admission, concurrent loads 1/2, release; peak=359277958
+small100/maomi-m2m100-f32/model.safetensors Avx2 FMA=True bytes=1795284398
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS three sessions, streamed IDs, partial cancellation, rollback and retry
+PASS cancellation, exact IDs, release
+PASS one-byte short, cancellation after admission, concurrent loads 1/2, release; peak=1831099822
+m2m100-418m/maomi-m2m100-f32/model.safetensors Avx2 FMA=True bytes=2665668347
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS three sessions, streamed IDs, partial cancellation, rollback and retry
+PASS cancellation, exact IDs, release
+PASS one-byte short, cancellation after admission, concurrent loads 1/2, release; peak=2701483771
+.NET 11.0.0
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf Avx2 FMA=False bytes=348449996
+PASS F32 concurrent requests match serial IDs
+PASS cancellation, exact IDs, release
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf Avx2 FMA=False bytes=193784012
+PASS cancellation, exact IDs, release
+small100/maomi-m2m100-f32/model.safetensors Avx2 FMA=False bytes=1444458006
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS cancellation, exact IDs, release
+m2m100-418m/maomi-m2m100-f32/model.safetensors Avx2 FMA=False bytes=2050391571
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS cancellation, exact IDs, release
+.NET 11.0.0
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f32.gguf Scalar FMA=False bytes=348425420
+PASS F32 concurrent requests match serial IDs
+PASS cancellation, exact IDs, release
+opus-mt-en-zh/gguf/maomi-marian-en-zh-f16.gguf Scalar FMA=False bytes=193784012
+PASS cancellation, exact IDs, release
+small100/maomi-m2m100-f32/model.safetensors Scalar FMA=False bytes=1444458006
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS cancellation, exact IDs, release
+m2m100-418m/maomi-m2m100-f32/model.safetensors Scalar FMA=False bytes=2050391571
+PASS concurrent mixed directions, exact IDs and forced EOS
+PASS cancellation, exact IDs, release

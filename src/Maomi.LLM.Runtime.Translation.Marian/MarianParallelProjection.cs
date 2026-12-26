@@ -25,7 +25,8 @@ internal sealed class MarianParallelProjection(CpuScheduler scheduler, int worke
     {
         bool projected = _encoding switch
         {
-            WeightEncoding.F32 => MappedLinear.TryFloat32(cpu, weights, input, output, rows, stride, ct),
+            WeightEncoding.F32 => MarianF32.TryProject(cpu, weights, input, output, rows, stride, ct)
+                                  || MappedLinear.TryFloat32(cpu, weights, input, output, rows, stride, ct),
             WeightEncoding.F16 => MarianF16.TryProject(cpu, weights, input, output[..count], 1, ct),
             WeightEncoding.Q8_0 => MarianQ8.TryProject(cpu, weights, input, output[..count], ct),
             _ => false

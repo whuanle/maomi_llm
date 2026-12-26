@@ -1,0 +1,7 @@
+pair,policy,bleu,chrf,changed,digitMismatch,distanceMismatch,repeated,bleuSignature,chrfSignature
+en-zh,sentence,34.41483355528895,30.7726398982553,0,9,0,0,nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1,nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1
+en-zh,forced,34.18848052749449,30.56684937164279,6,9,0,0,nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1,nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1
+en-zh,clause,34.04083380814283,30.27526086395201,6,9,0,0,nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1,nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1
+zh-en,sentence,23.739377598783282,54.93200370258419,0,10,0,0,nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1,nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1
+zh-en,forced,23.470259434088824,54.60103345524736,8,10,1,0,nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1,nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1
+zh-en,clause,23.481123041811923,54.678168903191725,8,10,0,0,nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.5.1,nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1

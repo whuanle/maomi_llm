@@ -1,0 +1,33 @@
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:05.14
+
+PASS FP32 odd column count, FMA policy, saturated scheduler and guard columns
+PASS encoder F32 bit parity, row tails, block boundaries, guards, fallback and cancellation
+PASS vocabulary row ownership, cancellation, last column and failure isolation
+PASS decoder cancellation, isolation, retry and KV block bounds
+PASS compact decoder bit parity, signed zeros, tails, lossy fallback and cancellation
+
+PASS M2M100 maximum workspace layout
+
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:16.85
+
+Fixtures: G:\maomi-translation\tests\fixtures
+PASS translation/wrong-model-and-options-do-not-admit-translation-session
+PASS translation/unsupported-precision-and-incomplete-marian-rejected
+PASS translation/bf16-translation-projection-parity-and-guards
+PASS translation/indextranslate-state-products-and-strides
+PASS translation/marian-parallel-projection-stride-tail-and-cancellation
+PASS translation/marian-batched-vocabulary-isolation-replay-ties-and-padding
+PASS translation/mapped-projections-exact-rows-formats-and-reductions
+PASS translation/mapped-projections-all-finite-half-values
+PASS translation/mapped-projections-cancellation-guards-and-no-heap
+Tests: 9, passed: 9, failed: 0

@@ -205,6 +205,7 @@ public sealed partial class InferenceRuntime : IAsyncDisposable
     private void SignalWorker()
     {
         // Cancelled queue entries must not accumulate unbounded stale wake permits behind a blocked step.
+        if (_wake.CurrentCount == Options.WorkerCount) return;
         try { _wake.Release(); } catch (SemaphoreFullException) { } catch (ObjectDisposedException) { }
     }
 }

@@ -11,6 +11,7 @@ internal static class TranslationTests
         new("unsupported-precision-and-incomplete-marian-rejected", InvalidProfile),
         new("bf16-translation-projection-parity-and-guards", Bf16TranslationTests.Project),
         new("indextranslate-state-products-and-strides", Bf16TranslationTests.State),
+        new("marian-f32-tiles", MarianF32Tests.Run),
         new("marian-parallel-projection-stride-tail-and-cancellation", MarianParallelTests.Run),
         new("marian-batched-vocabulary-isolation-replay-ties-and-padding", MarianParallelTests.Vocabulary),
         new("mapped-projections-exact-rows-formats-and-reductions", MappedLinearTests.Parity),

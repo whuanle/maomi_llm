@@ -1,0 +1,154 @@
+[
+  {
+    "policy": "sentence",
+    "spans": [
+      "Before you leave the office this evening please double check all of the items listed in the report for the customer named {{customer_id}} and send a copy to {name} only after the other members of the group have had an opportunity to read the entire draft."
+    ],
+    "output": "在你晚上离开办公室之前,请双核对报告中列出的所有项目,以便客户命名为{{customer_id}},并在小组的其他成员有机会阅读整个草稿后,发送副本到{name}。",
+    "protectedSplit": false,
+    "variablesExact": true,
+    "restored": null,
+    "afterRestore": true,
+    "digitsExact": true
+  },
+  {
+    "policy": "forced",
+    "spans": [
+      "Before you leave the office this evening please double check all of the items listed in the report for the customer named ",
+      "{{customer_id}} and send a copy to {name} only after the other members of the group have had an opportunity to read the entire draft."
+    ],
+    "output": "晚上离开办公室前请核对报告里列出的全部物品,以便客户命名{customer_id}},在小组的其他成员有机会阅读全部草稿后,将副本发送给{name}。",
+    "protectedSplit": false,
+    "variablesExact": false,
+    "restored": "晚上离开办公室前请核对报告里列出的全部物品,以便客户命名{{customer_id}},在小组的其他成员有机会阅读全部草稿后,将副本发送给{name}。",
+    "afterRestore": true,
+    "digitsExact": true
+  },
+  {
+    "policy": "clause",
+    "spans": [
+      "Before you leave the office this evening please double check all of the items listed in the report for the customer named ",
+      "{{customer_id}} and send a copy to {name} only after the other members of the group have had an opportunity to read the entire draft."
+    ],
+    "output": "晚上离开办公室前请核对报告里列出的全部物品,以便客户命名{customer_id}},在小组的其他成员有机会阅读全部草稿后,将副本发送给{name}。",
+    "protectedSplit": false,
+    "variablesExact": false,
+    "restored": "晚上离开办公室前请核对报告里列出的全部物品,以便客户命名{{customer_id}},在小组的其他成员有机会阅读全部草稿后,将副本发送给{name}。",
+    "afterRestore": true,
+    "digitsExact": true
+  },
+  {
+    "policy": "sentence",
+    "spans": [
+      "如果在测试开始之前网络连接出现故障，请联系负责处理系统错误的工程师并将等待时间调整为 250 ms，然后重新打开设置窗口，检查订单 AB-20491 的交易金额是否为 USD 89.50 并保存本次测试结果。"
+    ],
+    "output": "If the network connection fails before testing begins, please contact the engineer responsible for handling system errors and adjust the waiting time to 250 ms, then reopen the settings window to check whether the transaction amount of the order AB-20491 is USD 89.50 and save this test result.",
+    "protectedSplit": false,
+    "variablesExact": true,
+    "restored": null,
+    "afterRestore": true,
+    "digitsExact": true
+  },
+  {
+    "policy": "forced",
+    "spans": [
+      "如果在测试开始之前网络连接出现故障，请联系负责处理系统错误的工程师并将等待时间调整为 250 ms，",
+      "然后重新打开设置窗口，检查订单 AB-20491 的交易金额是否为 USD 89.50 并保存本次测试结果。"
+    ],
+    "output": "If the network connection fails before testing begins, please contact the engineer responsible for handling system errors and adjust the waiting time to 250 ms. Then reopen the settings window, check whether the transaction amount of the order AB-20491 is USD 89.50 and save this test result.",
+    "protectedSplit": false,
+    "variablesExact": true,
+    "restored": null,
+    "afterRestore": true,
+    "digitsExact": true
+  },
+  {
+    "policy": "clause",
+    "spans": [
+      "如果在测试开始之前网络连接出现故障，请联系负责处理系统错误的工程师并将等待时间调整为 250 ms，",
+      "然后重新打开设置窗口，检查订单 AB-20491 的交易金额是否为 USD 89.50 并保存本次测试结果。"
+    ],
+    "output": "If the network connection fails before testing begins, please contact the engineer responsible for handling system errors and adjust the waiting time to 250 ms. Then reopen the settings window, check whether the transaction amount of the order AB-20491 is USD 89.50 and save this test result.",
+    "protectedSplit": false,
+    "variablesExact": true,
+    "restored": null,
+    "afterRestore": true,
+    "digitsExact": true
+  },
+  {
+    "policy": "sentence",
+    "spans": [
+      "After reading all of the previous reports please send the final confirmation for the meeting scheduled on 2025-08-17 at 11:29 and let us know if you can walk the remaining 4.2 km to the station with the rest of the team this afternoon."
+    ],
+    "output": "阅读前述所有报告后,请发送原定于2025-08-17在11:29的会议最终确认,并告诉我们今天下午能不能与团队的其余部分步行剩下的4.2公里到车站。",
+    "protectedSplit": false,
+    "variablesExact": true,
+    "restored": null,
+    "afterRestore": true,
+    "digitsExact": true
+  },
+  {
+    "policy": "forced",
+    "spans": [
+      "After reading all of the previous reports please send the final confirmation for the meeting scheduled on 2025-08-17 ",
+      "at 11:29 and let us know if you can walk the remaining 4.2 km to the station with the rest of the team this afternoon."
+    ],
+    "output": "阅读前述报告全部后,请发送原定于2025-08-17的会议最终确认11:29,下午和团队的其余部分,请告诉我们能不能步行剩下的4.2公里到车站。",
+    "protectedSplit": false,
+    "variablesExact": true,
+    "restored": null,
+    "afterRestore": true,
+    "digitsExact": true
+  },
+  {
+    "policy": "clause",
+    "spans": [
+      "After reading all of the previous reports please send the final confirmation for the meeting scheduled on 2025-08-17 ",
+      "at 11:29 and let us know if you can walk the remaining 4.2 km to the station with the rest of the team this afternoon."
+    ],
+    "output": "阅读前述报告全部后,请发送原定于2025-08-17的会议最终确认11:29,下午和团队的其余部分,请告诉我们能不能步行剩下的4.2公里到车站。",
+    "protectedSplit": false,
+    "variablesExact": true,
+    "restored": null,
+    "afterRestore": true,
+    "digitsExact": true
+  },
+  {
+    "policy": "sentence",
+    "spans": [
+      "为了保证下一次出发前能够收到正确的通知，请在核对所有乘客的个人信息之后将 {{order_id}} 和 {name} 一同填写在这张表格上，然后将填好的表格送到车站的服务中心并保留一份副本。"
+    ],
+    "output": "To ensure that you receive correct notification before your next departure, please fill in this form together {{order_id}} and {name} after checking all the passenger's personal information, then send the filled form to the service center of the station and retain a copy.",
+    "protectedSplit": false,
+    "variablesExact": true,
+    "restored": null,
+    "afterRestore": true,
+    "digitsExact": true
+  },
+  {
+    "policy": "forced",
+    "spans": [
+      "为了保证下一次出发前能够收到正确的通知，请在核对所有乘客的个人信息之后将 {{order_id}} ",
+      "和 {name} 一同填写在这张表格上，然后将填好的表格送到车站的服务中心并保留一份副本。"
+    ],
+    "output": "To ensure that you can receive the correct notification before your next departure, please verify all passengers' personal information and then {{order_id}} Fill out together with {name} on this form, then send the filled form to the service center of the station and retain a copy.",
+    "protectedSplit": false,
+    "variablesExact": true,
+    "restored": null,
+    "afterRestore": true,
+    "digitsExact": true
+  },
+  {
+    "policy": "clause",
+    "spans": [
+      "为了保证下一次出发前能够收到正确的通知，请在核对所有乘客的个人信息之后将 {{order_id}} 和 {name} 一同填写在这张表格上，",
+      "然后将填好的表格送到车站的服务中心并保留一份副本。"
+    ],
+    "output": "To ensure that you receive correct notification before the next departure, please fill in this form together {{order_id}} and {name} after checking all passenger personal information. Then send the filled form to the service center of the station and retain a copy.",
+    "protectedSplit": false,
+    "variablesExact": true,
+    "restored": null,
+    "afterRestore": true,
+    "digitsExact": true
+  }
+]

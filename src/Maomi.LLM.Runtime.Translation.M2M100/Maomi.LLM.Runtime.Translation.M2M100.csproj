@@ -19,6 +19,8 @@
     <Compile Include="../ModelKernels/DenseHeadAttention.cs" Link="Shared/DenseHeadAttention.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../ModelKernels/DecoderBatch.cs" Link="Shared/DecoderBatch.cs" />
+    <Compile Include="../ModelKernels/VocabularyBatch.cs" Link="Shared/VocabularyBatch.cs" />
     <Compile Include="../ModelKernels/CompactDecoderProjection.cs" Link="Shared/CompactDecoderProjection.cs" />
     <Compile Include="../ModelKernels/ParallelProjection.cs" Link="Shared/ParallelProjection.cs" />
     <Compile Include="../ModelKernels/Float32ParallelProjection.cs" Link="Shared/Float32ParallelProjection.cs" />

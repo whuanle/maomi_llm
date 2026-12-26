@@ -49,7 +49,11 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
     internal int RetainedKvBlocks { get; }
     public override int WorkspaceBytes => M2M100Buffers.Bytes;
     public override bool ReuseWorkspaceAcrossYields => true;
-    public override long OperationStateBytes => 32L * 1024 * 1024 + DecoderLayers * 2L * MaximumSourceTokens * HiddenSize * sizeof(float);
+    public override long OperationStateBytes => 32L * 1024 * 1024 + DecoderLayers * 2L * MaximumSourceTokens * HiddenSize * sizeof(float)
+        + (_profile.BatchVocabulary ? HiddenSize * sizeof(float) + 512 : 0)
+        + (CanBatchDecoder ? DecoderBatch.RequestBytes(DecoderLayers) : 0);
+
+    private bool CanBatchDecoder => _profile.BatchVocabulary && _projectionThreads == 1 && _trace is null;
 
     public override long GetInputBytes(M2M100TranslationRequest input)
     {
@@ -86,6 +90,9 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
         private int _sourceCount, _targetId;
         private Stage _stage;
         private bool _limit;
+        private VocabularyBatch.Request? _vocabulary;
+        private bool _pending;
+        private DecoderBatch.Row? _row;
 
         public override InferenceStep<M2M100TranslationResult> ExecuteStep(InferenceContext context, CancellationToken cancellationToken)
         {
@@ -138,7 +145,22 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
             _limit = position == program._maxTokens - 1;
             int? forced = _limit ? EndId :
                 position == 0 && program._profile.ForceDecoderLanguage ? _targetId : null;
-            int next = decoder.Decode(_generated[^1], position, forced);
+            if (program._trace is null && !forced.HasValue)
+                _vocabulary ??= constants.Vocabulary?.Open();
+            int next;
+            if (_pending)
+                next = decoder.CompleteVocabulary(_vocabulary!);
+            else if (program.CanBatchDecoder && !forced.HasValue && _vocabulary is not null &&
+                (_vocabulary.Owner.HasBacklog(program._scheduler.MaxConcurrency) || _row is { Status: not DecoderBatch.Stage.New }))
+            {
+                _row ??= new(constants.Decoder!, _cross!, _sourceCount, program.DecoderLayers);
+                next = decoder.DecodeBatch(_row, _generated[^1], position, _vocabulary);
+            }
+            else
+                next = decoder.Decode(_generated[^1], position, forced, _vocabulary);
+            if (next == DecoderBatch.Pending) return InferenceStep<M2M100TranslationResult>.Yield();
+            _pending = next == VocabularyBatch.Pending;
+            if (_pending) return InferenceStep<M2M100TranslationResult>.Yield();
             if (position == 1 && program._trace?.CaptureValues == true)
                 decoder.TraceFullSecondStep(_generated[1]);
             _generated.Add(next);
@@ -172,6 +194,8 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
         {
             if (_stage == Stage.Disposed) return;
             _stage = Stage.Disposed;
+            _row?.Dispose();
+            _vocabulary?.Dispose();
             _request = null;
             if (_cross is { } cross) Array.Clear(cross);
             _cross = null;

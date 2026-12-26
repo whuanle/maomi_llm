@@ -1,0 +1,23 @@
+diff --git a/src/ModelKernels/VocabularyBatch.cs b/src/ModelKernels/VocabularyBatch.cs
+--- a/src/ModelKernels/VocabularyBatch.cs
++++ b/src/ModelKernels/VocabularyBatch.cs
+@@ -22,7 +22,7 @@
+ 
+     internal static ulong StorageBytes(int hidden, int vocabulary) =>
+         4096UL + Capacity * ((ulong)hidden * sizeof(float) + (ulong)((vocabulary + Chunk - 1) / Chunk) * 8);
+-    private int _active, _participants, _cursor;
++    private int _active, _participants, _cursor, _deferrals;
+     private bool _failed, _publishing;
+     internal int Rows { get; private set; }
+     internal bool HasBacklog(int permits) => Volatile.Read(ref _active) > permits;
+@@ -77,6 +77,10 @@
+             if (request.Result != Pending || _publishing) return false;
+             if (_participants == 0)
+             {
++                // Yield a bounded number of times to gather more ready rows.
++                if (_active >= 5 && _waiting.Count < Math.Min(6, _active) && _deferrals++ < 12)
++                    return false;
++                _deferrals = 0;
+                 Rows = _waiting.Count;
+                 if (Rows == 0) return false;
+                 for (int row = 0; row < Rows; row++)

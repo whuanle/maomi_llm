@@ -1,0 +1,240 @@
+[
+  {
+    "id": "extracts.0.0011.en-zh",
+    "reference": "11 点 29 分左右，抗议人群向前行进至白厅，经过特拉法尔加广场、斯特兰德大街、奥德维奇、京士威，向霍尔本行进，保守党正在当地的 Grand Connaught Rooms 酒店举行春季论坛。",
+    "forced": [
+      "Around 11:29, the protest moved up Whitehall, past Trafalgar Square, along the Strand, passing by Aldwych and up ",
+      "Kingsway towards Holborn where the Conservative Party were holding their Spring Forum in the Grand Connaught Rooms hotel."
+    ],
+    "clause": [
+      "Around 11:29, the protest moved up Whitehall, past Trafalgar Square, along the Strand,",
+      " passing by Aldwych and up Kingsway towards Holborn where the Conservative Party were holding their Spring Forum in the Grand Connaught Rooms hotel."
+    ],
+    "output": {
+      "sentence": "11:29左右,抗议活动搬起白厅,穿过特拉法加广场,沿着斯特拉德,路过阿尔德威奇,上金斯威向霍尔本,保守党正在大康基屋酒店举行他们的春季论坛。",
+      "forced": "11:29左右,抗议活动搬起白殿,穿过特拉法加广场,沿着斯特拉德,经过阿尔德威奇向上Kingsway向Holborn方向,保守党在Grand Connaught Rooms酒店举行春季论坛。",
+      "clause": "11:29左右,抗议活动从特拉法加广场(Trafalgar Square),沿着斯特拉德,路过阿尔德怀奇,上金斯威向霍本,保守党在大康纳尔酒店举行春季论坛的地方。"
+    }
+  },
+  {
+    "id": "extracts.0.0041.en-zh",
+    "reference": "来自水牛城 WNED 电台（“阅读彩虹”节目的主电台）的约翰·格兰特 (John Grant) 说：“阅读彩虹教会了孩子们为什么要阅读，……还有对阅读的热爱——（该节目）鼓励孩子们拿起书来潜心阅读。”",
+    "forced": [
+      "John Grant, from WNED Buffalo (Reading Rainbow's home station) said \"Reading Rainbow taught kids ",
+      "why to read,... the love of reading — [the show] encouraged kids to pick up a book and to read.\""
+    ],
+    "clause": [
+      "John Grant, from WNED Buffalo (Reading Rainbow's home station) said \"Reading Rainbow taught kids why to read,...",
+      " the love of reading — [the show] encouraged kids to pick up a book and to read.\""
+    ],
+    "output": {
+      "sentence": "约翰·格兰特(John Grant)来自WNED Buffalo(Reading Rainbow’s Home Station)说:“阅读彩虹教孩子们为什么阅读,...阅读的热爱——[节目]鼓励孩子们拿起一本书并阅读。”",
+      "forced": "约翰·格兰特,来自WNED Buffalo(阅读彩虹的家车站)说“阅读彩虹教孩子们为什么要读,...阅读的热爱——[节目]鼓励孩子们拿起一本书来阅读。”",
+      "clause": "约翰·格兰特,来自WNED Buffalo(阅读彩虹的家车站)说“阅读彩虹教孩子们为什么阅读,...阅读的热爱——[节目]鼓励孩子们拿起一本书来阅读。”"
+    }
+  },
+  {
+    "id": "extracts.0.0090.en-zh",
+    "reference": "不过，一位知情人士向《明尼阿波利斯星坛报》透露，凶手是红湖部落（Red Lake Tribal）主席弗洛伊德·乔丹（Floyd Jourdain）之子，16 岁的路易斯·乔丹（Louis Jourdain）。",
+    "forced": [
+      "However, a source with knowledge of the investigation told the Minneapolis Star-Tribune ",
+      "that it was Louis Jourdain, 16-year old son of Red Lake Tribal Chairman Floyd Jourdain."
+    ],
+    "clause": [
+      "However, a source with knowledge of the investigation told the Minneapolis Star-Tribune that it was Louis Jourdain,",
+      " 16-year old son of Red Lake Tribal Chairman Floyd Jourdain."
+    ],
+    "output": {
+      "sentence": "然而,一位有调查知识的消息人士告诉明尼阿波利斯星-塔布利安,这是红湖部落主席弗洛伊德·乔丹16岁的老儿子路易斯·乔丹。",
+      "forced": "然而,一位有调查知识的消息人士告诉明尼阿波利斯星-塔布une那是红湖部落主席弗洛伊德·乔丹16岁的老儿子路易·乔丹。",
+      "clause": "然而,一位有调查知识的消息人士告诉明尼阿波利斯星-塔布利安,这是路易·尤丹,16岁红湖部落主席弗洛伊德·尤丹(Floyd Jourdain)的老人。"
+    }
+  },
+  {
+    "id": "extracts.0.0107.en-zh",
+    "reference": "伊朗最高领袖阿亚图拉·赛义德·阿里·哈梅内伊（Ayatollah Ali Khamenei）称，伊朗对石油的依赖是可追溯到1979年伊朗伊斯兰革命之前的“一个陷阱”，伊朗应该摆脱这个陷阱。",
+    "forced": [
+      "The country's supreme leader, Ayatollah Ali Khamenei, has described the dependency on oil as \"a trap\" ",
+      "dating from before Iran's Islamic revolution in 1979 and from which the country should free itself."
+    ],
+    "clause": [
+      "The country's supreme leader, Ayatollah Ali Khamenei,",
+      " has described the dependency on oil as \"a trap\" dating from before Iran's Islamic revolution in 1979 and from which the country should free itself."
+    ],
+    "output": {
+      "sentence": "该国最高领导人阿亚托拉·阿里·哈梅内伊(Ayatollah Ali Khamenei)已将对石油的依赖描述为1979年伊朗伊斯兰革命之前以及这个国家应该自由的“陷阱”。",
+      "forced": "该国最高领导人阿雅托拉·阿里·卡梅内伊已将对石油的依赖描述为“陷阱”从1979年伊朗伊斯兰革命之前和这个国家应该自由的时期说起。",
+      "clause": "该国最高领导人阿雅托拉·阿里·卡梅内伊,已经将对石油的依赖描述为1979年伊朗伊斯兰革命之前以及该国应该自由的“陷阱”。"
+    }
+  },
+  {
+    "id": "extracts.0.0242.en-zh",
+    "reference": "无人驾驶月球轨道飞行器月船一号发射了月球撞击探测器，该探测器以每秒 1.5 公里(每小时 3000 英里) 的速度掠过月球表面，并在月球南极附近成功硬着陆",
+    "forced": [
+      "The unmanned lunar orbiter Chandrayaan-1 ejected its Moon Impact Probe (MIP), which hurtled across the surface of ",
+      "the Moon at 1.5 kilometres per second (3000 miles per hour), and successfully crash landed near the Moon's south pole."
+    ],
+    "clause": [
+      "The unmanned lunar orbiter Chandrayaan-1 ejected its Moon Impact Probe (MIP),",
+      " which hurtled across the surface of the Moon at 1.5 kilometres per second (3000 miles per hour), and successfully crash landed near the Moon's south pole."
+    ],
+    "output": {
+      "sentence": "无人月球轨道飞行器 Chandrayaan-1 发射了其月球撞击探测器(MIP),该探测器每秒 1.5 千米(每小时 3000 英里)在月球表面受伤,并成功坠毁在月球南极附近。",
+      "forced": "无人月球轨道飞行器 Chandrayaan-1 发射了它的月球撞击探测器(MIP),它在月球每秒1.5公里(每小时3000英里),并成功坠毁在月球南极附近。",
+      "clause": "无人月球轨道器 Chandrayaan-1 发射了月球撞击探测器(MIP),这在月球表面以每秒1.5公里(每小时3000英里)受伤,并成功坠毁在月球南极附近。"
+    }
+  },
+  {
+    "id": "extracts.1.0526.en-zh",
+    "reference": "意大利人在北非的处境几乎从一开始就不甚理想。1940 年 6 月 10 日，意大利宣战后不到一周，英国第 11 轻骑兵就占领了利比亚的卡普佐堡。",
+    "forced": [
+      "Things did not go well for the Italians in North Africa almost from the start. Within a week of ",
+      "Italy's declaration of war on June 10, 1940, the British 11th Hussars had seized Fort Capuzzo in Libya."
+    ],
+    "clause": [
+      "Things did not go well for the Italians in North Africa almost from the start.",
+      " Within a week of Italy's declaration of war on June 10, 1940, the British 11th Hussars had seized Fort Capuzzo in Libya."
+    ],
+    "output": {
+      "sentence": "几乎从一开始就对北非的意大利人来说,事情没有很好。 在1940年6月10日意大利宣布战争一周内,英国第11号胡萨在利比亚夺取了卡库佐堡。",
+      "forced": "几乎从一开始就对北非的意大利人来说事情没有很好。 在一周内意大利1940年6月10日宣战,英国第11胡萨在利比亚夺取了卡库佐堡。",
+      "clause": "几乎从一开始就对北非的意大利人来说,事情没有很好。1940年6月10日意大利宣战一周内,英国第11号胡塞萨尔在利比亚夺取了卡库佐堡。"
+    }
+  },
+  {
+    "id": "extracts.0.0003.zh-en",
+    "reference": "The JAS 39C Gripen crashed onto a runway at around 9:30 am local time (0230 UTC) and exploded, closing the airport to commercial flights.",
+    "forced": [
+      "当地时间上午 9:30 左右 (UTC 0230)，JAS 39C ",
+      "鹰狮战斗机撞上跑道并发生爆炸，导致机场关闭，商业航班无法正常起降。"
+    ],
+    "clause": [
+      "当地时间上午 9:30 左右 (UTC 0230)，",
+      "JAS 39C 鹰狮战斗机撞上跑道并发生爆炸，导致机场关闭，商业航班无法正常起降。"
+    ],
+    "output": {
+      "sentence": "Around 9:30 AM local time (UTC 0230), the JAS 39C Hawk Lion fighter crashed onto the runway and exploded, causing the airport to close, making commercial flights unable to take off and drop normally.",
+      "forced": "Around 9:30 AM local time (UTC 0230), JAS 39C The Eagle Lion fighter crashed onto the runway and exploded, causing the airport to close, making commercial flights unable to take off and land normally.",
+      "clause": "Around 9:30 AM local time (UTC 0230), The JAS 39C Hawk Lion fighter crashed onto the runway and exploded, causing the airport to close and commercial flights to fail to take off or off normally."
+    }
+  },
+  {
+    "id": "extracts.0.0011.zh-en",
+    "reference": "Around 11:29, the protest moved up Whitehall, past Trafalgar Square, along the Strand, passing by Aldwych and up Kingsway towards Holborn where the Conservative Party were holding their Spring Forum in the Grand Connaught Rooms hotel.",
+    "forced": [
+      "11 点 29 分左右，抗议人群向前行进至白厅，经过特拉法尔加广场、斯特兰德大街、奥德维奇、",
+      "京士威，向霍尔本行进，保守党正在当地的 Grand Connaught Rooms 酒店举行春季论坛。"
+    ],
+    "clause": [
+      "11 点 29 分左右，抗议人群向前行进至白厅，经过特拉法尔加广场、斯特兰德大街、奥德维奇、京士威，",
+      "向霍尔本行进，保守党正在当地的 Grand Connaught Rooms 酒店举行春季论坛。"
+    ],
+    "output": {
+      "sentence": "Around 11:29 AM, protesters marched forward to the White Hall, passing through Trafalga Square, Stland Street, Odvic, and Jingsway, heading towards Holburn. The Conservative Party is holding a spring forum at the local Grand Connaught Rooms Hotel.",
+      "forced": "Around 11:29, protesters marched forward to the White Hall, passing through Trafalga Square, Stland Street, Odvic, Jingsway, marching towards Holburn, the Conservative Party is holding a spring forum at the local Grand Connaught Rooms Hotel.",
+      "clause": "Around 11:29 AM, protesters marched forward to the White Hall, passing through Trafalga Square, Strland Street, Odvic, and Jingsway, On the way to Holburn, the Conservative Party is holding a spring forum at the local Grand Connaught Rooms Hotel."
+    }
+  },
+  {
+    "id": "extracts.0.0041.zh-en",
+    "reference": "John Grant, from WNED Buffalo (Reading Rainbow's home station) said \"Reading Rainbow taught kids why to read,... the love of reading — [the show] encouraged kids to pick up a book and to read.\"",
+    "forced": [
+      "来自水牛城 WNED 电台（“阅读彩虹”节目的主电台）的约翰·格兰特 (John Grant) ",
+      "说：“阅读彩虹教会了孩子们为什么要阅读，……还有对阅读的热爱——（该节目）鼓励孩子们拿起书来潜心阅读。”"
+    ],
+    "clause": [
+      "来自水牛城 WNED 电台（“阅读彩虹”节目的主电台）的约翰·格兰特 (John Grant) 说：",
+      "“阅读彩虹教会了孩子们为什么要阅读，……还有对阅读的热爱——（该节目）鼓励孩子们拿起书来潜心阅读。”"
+    ],
+    "output": {
+      "sentence": "John Grant, from the Buffalo City WNED radio (the main radio for reading the Rainbow program), said: “Reading the Rainbow taught children why they want to read,... and a love of reading—(the program) encourages children to pick up books to devote themselves to reading.”",
+      "forced": "John Grant from the Buffalo City WNED Radio (the main radio for \"Reading Rainbow\" program) He said: “Reading rainbows teaches children why they want to read,... and a love for reading—(the show) encourages children to pick up books to devote themselves to reading.”",
+      "clause": "John Grant, from Buffalo City WNED Radio (the main radio for the “Reading Rainbow” program), said: “Reading rainbows taught children why they want to read,... and a love for reading—(the show) encourages children to pick up books to devote themselves to reading.”"
+    }
+  },
+  {
+    "id": "extracts.0.0090.zh-en",
+    "reference": "However, a source with knowledge of the investigation told the Minneapolis Star-Tribune that it was Louis Jourdain, 16-year old son of Red Lake Tribal Chairman Floyd Jourdain.",
+    "forced": [
+      "不过，一位知情人士向《明尼阿波利斯星坛报》透露，凶手是红湖部落（Red Lake ",
+      "Tribal）主席弗洛伊德·乔丹（Floyd Jourdain）之子，16 岁的路易斯·乔丹（Louis Jourdain）。"
+    ],
+    "clause": [
+      "不过，一位知情人士向《明尼阿波利斯星坛报》透露，凶手是红湖部落（Red Lake Tribal）主席弗洛伊德·乔丹（Floyd Jourdain）之子，",
+      "16 岁的路易斯·乔丹（Louis Jourdain）。"
+    ],
+    "output": {
+      "sentence": "However, an insider revealed to the Minneapolis Starry that the murderer was the son of Floyd Jourdain, chairman of the Red Lake Tribal, and Louis Jourdains, 16 years old.",
+      "forced": "However, an insider revealed to the Minneapolis Starry Sky that the murderer was the Red Lake Tribe (Red Lake The son of Floyd Jourdain, chairman of Tribal, and Louis Jourdains, 16 years old.",
+      "clause": "However, an insider revealed to the Minneapolis Starry that the murderer was the son of Floyd Jourdain, chairman of the Red Lake Tribal, 16-year-old Louis Jourdain."
+    }
+  },
+  {
+    "id": "extracts.0.0107.zh-en",
+    "reference": "The country's supreme leader, Ayatollah Ali Khamenei, has described the dependency on oil as \"a trap\" dating from before Iran's Islamic revolution in 1979 and from which the country should free itself.",
+    "forced": [
+      "伊朗最高领袖阿亚图拉·赛义德·阿里·哈梅内伊（Ayatollah Ali Khamenei）称，",
+      "伊朗对石油的依赖是可追溯到1979年伊朗伊斯兰革命之前的“一个陷阱”，伊朗应该摆脱这个陷阱。"
+    ],
+    "clause": [
+      "伊朗最高领袖阿亚图拉·赛义德·阿里·哈梅内伊（Ayatollah Ali Khamenei）称，",
+      "伊朗对石油的依赖是可追溯到1979年伊朗伊斯兰革命之前的“一个陷阱”，伊朗应该摆脱这个陷阱。"
+    ],
+    "output": {
+      "sentence": "Iranian Supreme Leader Ayatollah Ali Khamenei said that Iran's dependence on oil can be traced back to the “trap” before the Iranian Islamic Revolution in 1979, and Iran should escape this trap.",
+      "forced": "Iranian Supreme Leader Ayatollah Ali Khamenei said, Iran's dependence on oil can be traced back to the “trap” before the Iranian Islamic Revolution in 1979, and Iran should escape this trap.",
+      "clause": "Iranian Supreme Leader Ayatollah Ali Khamenei said, Iran's dependence on oil can be traced back to the “trap” before the Iranian Islamic Revolution in 1979, and Iran should escape this trap."
+    }
+  },
+  {
+    "id": "extracts.0.0242.zh-en",
+    "reference": "The unmanned lunar orbiter Chandrayaan-1 ejected its Moon Impact Probe (MIP), which hurtled across the surface of the Moon at 1.5 kilometres per second (3000 miles per hour), and successfully crash landed near the Moon's south pole.",
+    "forced": [
+      "无人驾驶月球轨道飞行器月船一号发射了月球撞击探测器，该探测器以每秒 1.5 ",
+      "公里(每小时 3000 英里) 的速度掠过月球表面，并在月球南极附近成功硬着陆"
+    ],
+    "clause": [
+      "无人驾驶月球轨道飞行器月船一号发射了月球撞击探测器，",
+      "该探测器以每秒 1.5 公里(每小时 3000 英里) 的速度掠过月球表面，并在月球南极附近成功硬着陆"
+    ],
+    "output": {
+      "sentence": "The unmanned lunar orbiter, lunar ship No. 1, launched a lunar impact probe, which swept across the lunar surface at a speed of 1.5 kilometers per second (3,000 miles per hour) and successfully landed hard near the South Pole of the Moon.",
+      "forced": "The unmanned lunar orbiter, lunar ship No. 1, launched a lunar impact probe, which is 1.5 per second. The speed of kilometers (3000 miles per hour) swept across the lunar surface and successfully landed hard near the South Pole of the Moon.",
+      "clause": "The unmanned lunar orbiter, lunar ship No. 1, launched a lunar impact probe, The probe swept across the lunar surface at a speed of 1.5 kilometers per second (3,000 miles per hour) and successfully landed hard near the South Pole of the Moon."
+    }
+  },
+  {
+    "id": "extracts.1.0526.zh-en",
+    "reference": "Things did not go well for the Italians in North Africa almost from the start. Within a week of Italy's declaration of war on June 10, 1940, the British 11th Hussars had seized Fort Capuzzo in Libya.",
+    "forced": [
+      "意大利人在北非的处境几乎从一开始就不甚理想。1940 年 6 月 10 ",
+      "日，意大利宣战后不到一周，英国第 11 轻骑兵就占领了利比亚的卡普佐堡。"
+    ],
+    "clause": [
+      "意大利人在北非的处境几乎从一开始就不甚理想。",
+      "1940 年 6 月 10 日，意大利宣战后不到一周，英国第 11 轻骑兵就占领了利比亚的卡普佐堡。"
+    ],
+    "output": {
+      "sentence": "The situation of the Italians in North Africa was almost not ideal from the beginning. On June 10, 1940, less than a week after the Italian declaration, the 11th light cavalry of Britain occupied Capzoburg, Libya.",
+      "forced": "The situation of Italians in North Africa is almost not ideal from the beginning. June 10, 1940 Japan, less than a week after the Italian declaration, Britain's 11th light cavalry occupied Kapzoburg in Libya.",
+      "clause": "The situation of Italians in North Africa is almost not ideal from the beginning. On June 10, 1940, less than a week after the Italian declaration, the 11th light cavalry of Britain occupied Capzoburg in Libya."
+    }
+  },
+  {
+    "id": "extracts.2.0528.zh-en",
+    "reference": "On June 28, Marshal Italo Balbo, the Governor-General of Libya and apparent heir to Mussolini, was killed by friendly fire while landing in Tobruk.",
+    "forced": [
+      "6 月 28 日，利比亚总督、墨索里尼的接班人伊塔洛·巴尔博元帅 ",
+      "(Marshal Italo Balbo) 在托布鲁克着陆时被友军误射致死。"
+    ],
+    "clause": [
+      "6 月 28 日，",
+      "利比亚总督、墨索里尼的接班人伊塔洛·巴尔博元帅 (Marshal Italo Balbo) 在托布鲁克着陆时被友军误射致死。"
+    ],
+    "output": {
+      "sentence": "On June 28th, Marshalshal Italo Balbo, the Governor-General of Libya and successor to Mussolini, was accidentally shot dead by friendly forces while landing in Tobrook.",
+      "forced": "On June 28th, Marshal Italo Balbo, the successor of Libyan Governor and Mussolini. (Marshal Italo Balbo) was accidentally shot dead by friendly forces while landing at Tobrook.",
+      "clause": "June 28th, Libya Governor and Mossolini's successor Marshal Itallo Balbo was shot dead by friendly forces while landing in Tobrook."
+    }
+  }
+]

@@ -1,0 +1,769 @@
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
+@@ -8,43 +8,39 @@
+ internal sealed partial class CompactDecoderProjection
+ {
+-    // Each group of four output columns expands once for up to three independent
++    // Each group of four vocabulary entries expands once for up to three independent
+     // hidden states. Further rows consume the same tile while it is still hot.
+     internal static void ProjectVocabulary(ReadOnlySpan<ushort> weights, ReadOnlySpan<float> input,
+-        Span<float> output, int rows, CancellationToken ct) =>
+-        ProjectBatch(weights, input, output, rows, HiddenSize, ct);
+-
+-    internal static void ProjectBatch(ReadOnlySpan<ushort> weights, ReadOnlySpan<float> input,
+-        Span<float> output, int rows, int width, CancellationToken ct)
++        Span<float> output, int rows, CancellationToken ct)
+     {
+-        if (width is not (HiddenSize or FeedForwardSize) || rows is < 1 or > VocabularyBatch.Capacity || input.Length != rows * width ||
+-            output.Length % (4 * rows) != 0 || weights.Length != (long)(output.Length / rows) * (width + 1) ||
++        if (rows is < 1 or > VocabularyBatch.Capacity || input.Length != rows * HiddenSize ||
++            output.Length % (4 * rows) != 0 || weights.Length != (long)(output.Length / rows) * (HiddenSize + 1) ||
+             input.Overlaps(output) || MemoryMarshal.AsBytes(weights).Overlaps(MemoryMarshal.AsBytes(output)))
+-            throw new ArgumentException("Invalid compact batch projection dimensions.");
++            throw new ArgumentException("Invalid vocabulary projection dimensions.");
+         int columns = output.Length / rows;
+         for (int col = 0; col < columns; col += 4)
+         {
+             if ((col & 31) == 0) ct.ThrowIfCancellationRequested();
+-            var tile = weights.Slice(col * (width + 1), 4 * (width + 1));
++            var tile = weights.Slice(col * (HiddenSize + 1), 4 * (HiddenSize + 1));
+             if (tile[^4] == 0)
+-                ProjectRows<Nonzero>(tile, input, output[col..], rows, columns, width);
++                ProjectRows<Nonzero>(tile, input, output[col..], rows, columns);
+             else
+-                ProjectRows<WithZero>(tile, input, output[col..], rows, columns, width);
++                ProjectRows<WithZero>(tile, input, output[col..], rows, columns);
+         }
+     }
+ 
+     private static void ProjectRows<T>(ReadOnlySpan<ushort> tile, ReadOnlySpan<float> input,
+-        Span<float> output, int rows, int stride, int width) where T : struct
++        Span<float> output, int rows, int stride) where T : struct
+     {
+         int row = 0;
+         for (; row + 2 < rows; row += 3)
+-            ProjectThree<T>(tile, input[(row * width)..], output[(row * stride)..], stride, width);
++            ProjectThree<T>(tile, input[(row * HiddenSize)..], output[(row * stride)..], stride);
+         if (row + 1 < rows)
+         {
+-            ref float first = ref MemoryMarshal.GetReference(input[(row * width)..]);
+-            ref float second = ref MemoryMarshal.GetReference(input[((row + 1) * width)..]);
++            ref float first = ref MemoryMarshal.GetReference(input[(row * HiddenSize)..]);
++            ref float second = ref MemoryMarshal.GetReference(input[((row + 1) * HiddenSize)..]);
+             ref ushort block = ref MemoryMarshal.GetReference(tile);
+             Vector256<float> a0 = default, a1 = default, a2 = default, a3 = default;
+             Vector256<float> b0 = default, b1 = default, b2 = default, b3 = default;
+-            for (nuint k = 0; k < (nuint)width; k += 8)
++            for (nuint k = 0; k < HiddenSize; k += 8)
+             {
+                 var x = Vector256.LoadUnsafe(ref first, k);
+@@ -75,18 +71,18 @@
+         }
+         if (row < rows)
+-            ProjectTile<T>(tile, input[(row * width)..], output[(row * stride)..]);
++            ProjectTile<T>(tile, input[(row * HiddenSize)..], output[(row * stride)..]);
+     }
+ 
+     private static void ProjectThree<T>(ReadOnlySpan<ushort> tile, ReadOnlySpan<float> input,
+-        Span<float> output, int stride, int width) where T : struct
++        Span<float> output, int stride) where T : struct
+     {
+         ref float first = ref MemoryMarshal.GetReference(input);
+-        ref float second = ref MemoryMarshal.GetReference(input[width..]);
+-        ref float third = ref MemoryMarshal.GetReference(input[(2 * width)..]);
++        ref float second = ref MemoryMarshal.GetReference(input[HiddenSize..]);
++        ref float third = ref MemoryMarshal.GetReference(input[(2 * HiddenSize)..]);
+         ref ushort block = ref MemoryMarshal.GetReference(tile);
+         Vector256<float> a0 = default, a1 = default, a2 = default, a3 = default;
+         Vector256<float> b0 = default, b1 = default, b2 = default, b3 = default;
+         Vector256<float> c0 = default, c1 = default, c2 = default, c3 = default;
+-        for (nuint k = 0; k < (nuint)width; k += 8)
++        for (nuint k = 0; k < HiddenSize; k += 8)
+         {
+             var x = Vector256.LoadUnsafe(ref first, k);
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Buffers.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Buffers.cs
+@@ -28,9 +28,9 @@
+     }
+ 
+-    // A decoder group holds up to three independent hidden states. Five
+-    // 160-row matrices still fit in the remaining arena.
++    // Incremental decoding and the full-prefix diagnostic need at most
++    // two hidden rows each. Five 160-row matrices fit in the remaining arena.
+     internal M2M100Buffers(Span<byte> arena)
+     {
+-        _stateSize = M2M100DecoderBatch.Capacity * HiddenSize;
++        _stateSize = 2 * HiddenSize;
+         _matrix = MaximumNewTokens * HiddenSize;
+         var data = MemoryMarshal.Cast<byte, float>(arena);
+@@ -47,9 +47,4 @@
+     // all temporaries for vocabulary projection and token-major cross traces.
+     internal Span<float> FeedForward(int rows) => _scratch.Slice(_matrix, rows * FeedForwardSize);
+-    // One query and one attention result per request occupy disjoint rows
+-    // in the first matrix. Keys and values still own the other four matrices.
+-    internal Span<float> DecoderResults(int rows) =>
+-        _scratch.Slice(M2M100DecoderBatch.Capacity * HiddenSize, rows * HiddenSize);
+-
+     internal Span<float> Logits => _scratch[..VocabularySize];
+ }
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Constants.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Constants.cs
+@@ -9,5 +9,4 @@
+     private float[]? _positions;
+     internal ushort[]?[]? Packed { get; private set; }
+-    internal M2M100DecoderBatch? Decoder { get; private set; }
+     internal VocabularyBatch? Vocabulary { get; private set; }
+     private M2M100Tokenizer? _tokenizer;
+@@ -21,8 +20,5 @@
+         if (profile.PackDecoder) Packed = M2M100PackedProjection.Pack(profile, context, ct);
+         if (profile.BatchVocabulary && Packed![profile.Slot("model.shared.weight")] is not null)
+-        {
+-            Decoder = new();
+             Vocabulary = new(M2M100Profile.HiddenSize, M2M100Profile.VocabularySize, M2M100Profile.VocabularySize);
+-        }
+         var positions = new float[M2M100Profile.PositionRows * M2M100Profile.HiddenSize];
+         if (profile.IsOriginal)
+@@ -83,5 +79,4 @@
+         _tokenizer = null;
+         _positions = null;
+-        Decoder = null;
+         Vocabulary = null;
+         Packed = null;
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100DecoderBatch.cs
++++ /dev/null
+@@ -1,116 +0,0 @@
+-using static Maomi.LLM.Runtime.Models.Translation.M2M100.M2M100Profile;
+-
+-namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
+-
+-// The next permit holder takes up to three ready inputs. Peers keep their own
+-// transactions and may resume or cancel at any point between compute slices.
+-internal sealed class M2M100DecoderBatch
+-{
+-    internal const int Capacity = 3;
+-    internal const int Pending = -3;
+-    internal const int BlockTokens = 16;
+-    private readonly List<Row> _waiting = new(VocabularyBatch.Capacity);
+-
+-    // One embedding, a bounded K/V mirror, ten block headers and queue state.
+-    internal static long RequestBytes(int layers) =>
+-        (1L + 2L * layers * MaximumNewTokens) * HiddenSize * sizeof(float) + 1024;
+-
+-    internal enum Stage { New, Queued, Computing, Ready, Retry, Closed }
+-
+-    internal sealed class Row(M2M100DecoderBatch owner, float[] cross, int source, int layers) : IDisposable
+-    {
+-        private readonly float[]?[] _blocks = new float[MaximumNewTokens / BlockTokens][];
+-        private readonly Row?[] _group = new Row?[Capacity];
+-        private float[] _cross = cross;
+-        internal float[] Hidden { get; private set; } = new float[HiddenSize];
+-        internal int Source => source;
+-        internal int Position { get; private set; }
+-        internal int Synced { get; private set; }
+-        internal volatile Stage Status;
+-
+-        internal void Prepare(int position)
+-        {
+-            Position = position;
+-            for (int i = Synced / BlockTokens; i <= position / BlockTokens; i++)
+-                _blocks[i] ??= GC.AllocateUninitializedArray<float>(2 * layers * BlockTokens * HiddenSize);
+-        }
+-
+-        internal Span<float> Self(int layer, int side, int start, int count)
+-        {
+-            int offset = (layer * 2 + side) * BlockTokens + start % BlockTokens;
+-            return _blocks[start / BlockTokens].AsSpan(offset * HiddenSize, count * HiddenSize);
+-        }
+-
+-        internal ReadOnlySpan<float> Cross(int layer, int side) =>
+-            _cross.AsSpan((layer * 2 + side) * source * HiddenSize, source * HiddenSize);
+-
+-        internal bool Submit()
+-        {
+-            lock (owner._waiting)
+-            {
+-                if (owner._waiting.Count == VocabularyBatch.Capacity) return false;
+-                Status = Stage.Queued;
+-                owner._waiting.Add(this);
+-                return true;
+-            }
+-        }
+-
+-        internal ReadOnlySpan<Row?> Claim()
+-        {
+-            lock (owner._waiting)
+-            {
+-                if (Status != Stage.Queued) return default;
+-                owner._waiting.Remove(this);
+-                Status = Stage.Retry;
+-                if (owner._waiting.Count == 0) return default;
+-                _group[0] = this;
+-                int peers = Math.Min(Capacity - 1, owner._waiting.Count);
+-                for (int i = 0; i < peers; i++)
+-                {
+-                    var peer = owner._waiting[i];
+-                    peer.Status = Stage.Computing;
+-                    _group[i + 1] = peer;
+-                }
+-                owner._waiting.RemoveRange(0, peers);
+-                return _group.AsSpan(0, peers + 1);
+-            }
+-        }
+-
+-        internal void Publish(int rows, ReadOnlySpan<float> output)
+-        {
+-            for (int i = 0; i < rows; i++)
+-            {
+-                var row = _group[i]!;
+-                _group[i] = null;
+-                lock (row)
+-                {
+-                    if (row.Status == Stage.Closed) continue;
+-                    if (!output.IsEmpty) output.Slice(i * HiddenSize, HiddenSize).CopyTo(row.Hidden);
+-                    row.Status = output.IsEmpty ? Stage.Retry : Stage.Ready;
+-                }
+-            }
+-        }
+-
+-        internal void Commit()
+-        {
+-            Synced = Position + 1;
+-            Status = Stage.New;
+-        }
+-
+-        public void Dispose()
+-        {
+-            lock (owner._waiting) owner._waiting.Remove(this);
+-            // A leader only reads a peer's storage under this peer's lock.
+-            // Release arrays before the request's operation allowance is returned.
+-            lock (this)
+-            {
+-                Status = Stage.Closed;
+-                Array.Clear(Hidden);
+-                foreach (var block in _blocks)
+-                    if (block is not null) Array.Clear(block);
+-                Array.Clear(_blocks);
+-                Hidden = _cross = Array.Empty<float>();
+-            }
+-        }
+-    }
+-}
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100EncoderProjection.cs
++++ /dev/null
+@@ -1,137 +0,0 @@
+-using System.Runtime.CompilerServices;
+-using System.Runtime.InteropServices;
+-using System.Runtime.Intrinsics;
+-using System.Runtime.Intrinsics.X86;
+-using Maomi.LLM.Runtime.Execution;
+-using static Maomi.LLM.Runtime.Models.Translation.M2M100.M2M100Profile;
+-
+-namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
+-
+-internal static class M2M100EncoderProjection
+-{
+-    private readonly struct Hidden;
+-    private readonly struct FeedForward;
+-    private readonly struct One;
+-    private readonly struct Two;
+-    private readonly struct Three;
+-
+-    private struct Accumulators
+-    {
+-        internal Vector256<float> A0, A1, A2, A3;
+-        internal Vector256<float> B0, B1, B2, B3;
+-        internal Vector256<float> C0, C1, C2, C3;
+-    }
+-
+-    internal static bool TryProject(CpuKernelDispatch cpu, ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,
+-        Span<float> output, int rows, CancellationToken ct)
+-    {
+-        if (rows < 2 || cpu.Mode != CpuKernelMode.Avx2 || !cpu.UsesFma || !Avx2.IsSupported || !Fma.IsSupported)
+-            return false;
+-        int width = input.Length / rows;
+-        int columns = output.Length / rows;
+-        if ((width, columns) is not ((HiddenSize, HiddenSize) or (HiddenSize, FeedForwardSize) or (FeedForwardSize, HiddenSize)))
+-            return false;
+-        if (input.Length % rows != 0 || output.Length % rows != 0 ||
+-            weights.Length != width * columns * sizeof(float) || input.Overlaps(output) ||
+-            weights.Overlaps(MemoryMarshal.AsBytes(output)))
+-            throw new ArgumentException("Invalid M2M100 projection extent or overlap.");
+-
+-        var matrix = MemoryMarshal.Cast<byte, float>(weights);
+-        if (width == HiddenSize)
+-            Project<Hidden>(matrix, input, output, rows, columns, ct);
+-        else
+-            Project<FeedForward>(matrix, input, output, rows, columns, ct);
+-        ct.ThrowIfCancellationRequested();
+-        return true;
+-    }
+-
+-    private static void Project<TWidth>(ReadOnlySpan<float> matrix, ReadOnlySpan<float> input,
+-        Span<float> output, int rows, int columns, CancellationToken ct) where TWidth : struct
+-    {
+-        int width = typeof(TWidth) == typeof(Hidden) ? HiddenSize : FeedForwardSize;
+-        // Four 4096-wide FFN weight rows alone consume 64 KiB. Reuse
+-        // 1024 channels at a time, retaining all eight lanes until the last part.
+-        const int block = 24;
+-        Span<Accumulators> sums = stackalloc Accumulators[block / 3];
+-        for (int col = 0; col < columns; col += 4)
+-        for (int start = 0; start < rows; start += block)
+-        {
+-            ct.ThrowIfCancellationRequested();
+-            int count = Math.Min(rows - start, block);
+-            for (int offset = 0; offset < width; offset += HiddenSize)
+-            {
+-                ref readonly float weight = ref matrix[col * width + offset];
+-                int row = 0;
+-                for (; row <= count - 3; row += 3)
+-                    Tile<TWidth, Three>(in weight, in input[(start + row) * width + offset],
+-                        ref output[(start + row) * columns + col], columns, ref sums[row / 3], offset);
+-                if (count - row == 2)
+-                    Tile<TWidth, Two>(in weight, in input[(start + row) * width + offset],
+-                        ref output[(start + row) * columns + col], columns, ref sums[row / 3], offset);
+-                else if (row < count)
+-                    Tile<TWidth, One>(in weight, in input[(start + row) * width + offset],
+-                        ref output[(start + row) * columns + col], columns, ref sums[row / 3], offset);
+-            }
+-        }
+-    }
+-
+-    // Twelve sums, three activations and a single weight fit the 16 AVX2 registers.
+-    private static void Tile<TWidth, TRows>(ref readonly float weight, ref readonly float input,
+-        ref float output, int columns, ref Accumulators previous, int offset)
+-        where TWidth : struct where TRows : struct
+-    {
+-        nuint width = (nuint)(typeof(TWidth) == typeof(Hidden) ? HiddenSize : FeedForwardSize);
+-        bool two = typeof(TRows) != typeof(One);
+-        bool three = typeof(TRows) == typeof(Three);
+-        ref float x = ref Unsafe.AsRef(in input);
+-        ref float w = ref Unsafe.AsRef(in weight);
+-        // Only the last input tile can have fewer than three rows. Each load reads eight channels.
+-        var sums = typeof(TWidth) == typeof(FeedForward) && offset > 0 ? previous : default;
+-        for (nuint k = 0; k < HiddenSize; k += 8)
+-        {
+-            var a = Vector256.LoadUnsafe(ref x, k);
+-            var b = two ? Vector256.LoadUnsafe(ref x, width + k) : default;
+-            var c = three ? Vector256.LoadUnsafe(ref x, 2 * width + k) : default;
+-            var w0 = Vector256.LoadUnsafe(ref w, k);
+-            sums.A0 = Fma.MultiplyAdd(w0, a, sums.A0);
+-            if (two) sums.B0 = Fma.MultiplyAdd(w0, b, sums.B0);
+-            if (three) sums.C0 = Fma.MultiplyAdd(w0, c, sums.C0);
+-            var w1 = Vector256.LoadUnsafe(ref w, width + k);
+-            sums.A1 = Fma.MultiplyAdd(w1, a, sums.A1);
+-            if (two) sums.B1 = Fma.MultiplyAdd(w1, b, sums.B1);
+-            if (three) sums.C1 = Fma.MultiplyAdd(w1, c, sums.C1);
+-            var w2 = Vector256.LoadUnsafe(ref w, 2 * width + k);
+-            sums.A2 = Fma.MultiplyAdd(w2, a, sums.A2);
+-            if (two) sums.B2 = Fma.MultiplyAdd(w2, b, sums.B2);
+-            if (three) sums.C2 = Fma.MultiplyAdd(w2, c, sums.C2);
+-            var w3 = Vector256.LoadUnsafe(ref w, 3 * width + k);
+-            sums.A3 = Fma.MultiplyAdd(w3, a, sums.A3);
+-            if (two) sums.B3 = Fma.MultiplyAdd(w3, b, sums.B3);
+-            if (three) sums.C3 = Fma.MultiplyAdd(w3, c, sums.C3);
+-        }
+-        if (typeof(TWidth) == typeof(FeedForward) && offset < FeedForwardSize - HiddenSize)
+-        {
+-            previous = sums;
+-            return;
+-        }
+-        Sum(sums.A0, sums.A1, sums.A2, sums.A3).StoreUnsafe(ref output);
+-        if (two) Sum(sums.B0, sums.B1, sums.B2, sums.B3).StoreUnsafe(ref output, (nuint)columns);
+-        if (three) Sum(sums.C0, sums.C1, sums.C2, sums.C3).StoreUnsafe(ref output, (nuint)(2 * columns));
+-    }
+-
+-    // Transpose four independent results so each lane follows MappedLinear's 0..7 sum order.
+-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+-    private static Vector128<float> Sum(Vector256<float> a, Vector256<float> b, Vector256<float> c, Vector256<float> d)
+-    {
+-        var abLow = Avx.UnpackLow(a, b);
+-        var abHigh = Avx.UnpackHigh(a, b);
+-        var cdLow = Avx.UnpackLow(c, d);
+-        var cdHigh = Avx.UnpackHigh(c, d);
+-        var lane04 = Avx.Shuffle(abLow, cdLow, 0x44);
+-        var lane15 = Avx.Shuffle(abLow, cdLow, 0xee);
+-        var lane26 = Avx.Shuffle(abHigh, cdHigh, 0x44);
+-        var lane37 = Avx.Shuffle(abHigh, cdHigh, 0xee);
+-        return Vector128<float>.Zero + lane04.GetLower() + lane15.GetLower() + lane26.GetLower() + lane37.GetLower()
+-            + lane04.GetUpper() + lane15.GetUpper() + lane26.GetUpper() + lane37.GetUpper();
+-    }
+-}
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
++++ /dev/null
+@@ -1,163 +0,0 @@
+-using System.Runtime.InteropServices;
+-using static Maomi.LLM.Runtime.Models.Translation.M2M100.M2M100Profile;
+-using static Maomi.LLM.Runtime.Models.Translation.M2M100.M2M100DecoderBatch;
+-
+-namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
+-
+-internal readonly ref partial struct M2M100Model
+-{
+-    internal int DecodeBatch(Row row, int token, int position, VocabularyBatch.Request vocabulary)
+-    {
+-        Span<int> id = stackalloc int[] { token };
+-        if (row.Status == Stage.New)
+-        {
+-            Embed(id, position, row.Hidden);
+-            row.Prepare(position);
+-            // Only forced or individually computed steps are missing from the mirror.
+-            for (int start = row.Synced; start < position;)
+-            {
+-                int count = Math.Min(BlockTokens - start % BlockTokens, position - start);
+-                for (int layer = 0; layer < weights.Decoder.Length; layer++)
+-                {
+-                    ct.ThrowIfCancellationRequested();
+-                    context.Cache.ReadKeys(layer, start, MemoryMarshal.AsBytes(row.Self(layer, 0, start, count)));
+-                    context.Cache.ReadValues(layer, start, MemoryMarshal.AsBytes(row.Self(layer, 1, start, count)));
+-                }
+-                start += count;
+-            }
+-            if (row.Submit()) return Pending;
+-            return Decode(token, position, null, vocabulary);
+-        }
+-
+-        var group = row.Claim();
+-        if (!group.IsEmpty)
+-        {
+-            bool success = false;
+-            try
+-            {
+-                DecodeGroup(group);
+-                success = true;
+-            }
+-            catch (Exception error) when (error is ArgumentException or ArithmeticException)
+-            {
+-                // A nonfinite attention input or residual may belong to a peer.
+-                // Retry each row against its own unmodified transaction.
+-            }
+-            finally
+-            {
+-                row.Publish(group.Length, success ? buffers.Hidden(HiddenBuffer.Normalized, group.Length) : default);
+-            }
+-        }
+-
+-        switch (row.Status)
+-        {
+-            case Stage.Computing:
+-                return Pending;
+-            case Stage.Retry:
+-                row.Status = Stage.New;
+-                return Decode(token, position, null, vocabulary);
+-            case Stage.Ready:
+-                break;
+-            default:
+-                throw new InvalidOperationException("Invalid batched decoder state.");
+-        }
+-
+-        // Only the original caller may append to its Core transaction.
+-        for (int layer = 0; layer < weights.Decoder.Length; layer++)
+-        {
+-            ct.ThrowIfCancellationRequested();
+-            context.Cache.WriteKeys(layer, position, MemoryMarshal.AsBytes(row.Self(layer, 0, position, 1)));
+-            context.Cache.WriteValues(layer, position, MemoryMarshal.AsBytes(row.Self(layer, 1, position, 1)));
+-        }
+-        context.Cache.WriteTokenIds(position, id);
+-        context.Cache.AdvanceTo(position + 1);
+-        row.Commit();
+-        if (vocabulary.TrySubmit(row.Hidden)) return VocabularyBatch.Pending;
+-        Multiply(weights.Shared, row.Hidden, buffers.Logits, 1);
+-        return Select(buffers.Logits);
+-    }
+-
+-    private void DecodeGroup(ReadOnlySpan<Row?> group)
+-    {
+-        int rows = group.Length;
+-        var hidden = buffers.Hidden(HiddenBuffer.Hidden, rows);
+-        for (int i = 0; i < rows; i++)
+-        {
+-            var row = group[i]!;
+-            var state = hidden.Slice(i * HiddenSize, HiddenSize);
+-            lock (row)
+-            {
+-                if (row.Status == Stage.Closed) state.Clear();
+-                else row.Hidden.CopyTo(state);
+-            }
+-        }
+-        for (int i = 0; i < weights.Decoder.Length; i++)
+-        {
+-            var layer = weights.Decoder[i];
+-            AttendGroup(layer.Self, i, group, self: true);
+-            AttendGroup(layer.Cross!, i, group, self: false);
+-            FeedForward(layer, rows);
+-        }
+-        Normalize(weights.DecoderNorm, hidden, buffers.Hidden(HiddenBuffer.Normalized, rows), rows);
+-    }
+-
+-    private void AttendGroup(M2M100Weights.Attention attention, int layer, ReadOnlySpan<Row?> group, bool self)
+-    {
+-        int rows = group.Length;
+-        var normalized = PreNormalize(attention.Norm, rows);
+-        if (self)
+-        {
+-            Project(attention.Key, normalized, buffers.Hidden(HiddenBuffer.Key, rows), rows);
+-            Project(attention.Value, normalized, buffers.Hidden(HiddenBuffer.Value, rows), rows);
+-        }
+-        var queries = buffers.Hidden(HiddenBuffer.Query, rows);
+-        Project(attention.Query, normalized, queries, rows);
+-        var results = buffers.DecoderResults(rows);
+-        Span<float> scores = stackalloc float[MaximumSourceTokens];
+-        for (int i = 0; i < rows; i++)
+-        {
+-            var row = group[i]!;
+-            var query = queries.Slice(i * HiddenSize, HiddenSize);
+-            var result = results.Slice(i * HiddenSize, HiddenSize);
+-            // Attention lengths and positions are independent even in a shared tile.
+-            lock (row)
+-            {
+-                if (row.Status == Stage.Closed)
+-                {
+-                    result.Clear();
+-                    continue;
+-                }
+-                if (self)
+-                {
+-                    int keys = row.Position + 1;
+-                    var kh = buffers.Hidden(HiddenBuffer.HeadKey, keys);
+-                    var vh = buffers.Hidden(HiddenBuffer.HeadValue, keys);
+-                    Gather(row, layer, 0, buffers.Hidden(HiddenBuffer.Key, rows).Slice(i * HiddenSize, HiddenSize), kh);
+-                    Gather(row, layer, 1, buffers.Hidden(HiddenBuffer.Value, rows).Slice(i * HiddenSize, HiddenSize), vh);
+-                    DenseHeadAttention.Run(kernels, query, kh, vh, result, scores, AttentionHeads, 1, keys, HeadWidth, false, .125f, ct);
+-                }
+-                else
+-                {
+-                    DenseHeadAttention.Run(kernels, query, row.Cross(layer, 0), row.Cross(layer, 1), result, scores,
+-                        AttentionHeads, 1, row.Source, HeadWidth, false, .125f, ct);
+-                }
+-            }
+-        }
+-        ProjectResidual(attention.Output, results, rows);
+-    }
+-
+-    private static void Gather(Row row, int layer, int side, ReadOnlySpan<float> current, Span<float> heads)
+-    {
+-        current.CopyTo(row.Self(layer, side, row.Position, 1));
+-        int keys = row.Position + 1;
+-        for (int start = 0; start < keys; start += BlockTokens)
+-        {
+-            int count = Math.Min(BlockTokens, keys - start);
+-            var block = row.Self(layer, side, start, count);
+-            for (int head = 0; head < AttentionHeads; head++)
+-            for (int i = 0; i < count; i++)
+-                block.Slice(i * HiddenSize + head * HeadWidth, HeadWidth)
+-                    .CopyTo(heads.Slice((head * keys + start + i) * HeadWidth, HeadWidth));
+-        }
+-    }
+-}
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.cs
+@@ -80,7 +80,5 @@
+                     int width = Math.Min(VocabularyBatch.Chunk, VocabularySize - col);
+                     var tile = matrix.AsSpan(col * (HiddenSize + 1), width * (HiddenSize + 1));
+-                    var scores = buffers.Logits[..(width * batch.Rows)];
+-                    CompactDecoderProjection.ProjectVocabulary(tile, batch.Inputs, scores, batch.Rows, ct);
+-                    batch.Reduce(col, width, scores);
++                    CompactDecoderProjection.ProjectVocabulary(tile, batch.Inputs, batch.Tile(col, width), batch.Rows, ct);
+                 }
+                 success = true;
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Profile.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Profile.cs
+@@ -20,6 +20,6 @@
+     private readonly Dictionary<string, int> _slots;
+ 
+-    // Eight hidden rows and block winners, plus the queue, row references and array headers.
+-    internal static readonly ulong VocabularyReservation = VocabularyBatch.StorageBytes(HiddenSize, VocabularySize);
++    // Eight hidden rows and logits, plus the queue, row references and array headers.
++    internal const ulong VocabularyReservation = VocabularyBatch.Capacity * (HiddenSize + VocabularySize) * sizeof(float) + 4096UL;
+     internal bool PackDecoder { get; }
+     internal bool BatchVocabulary { get; }
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Projections.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Projections.cs
+@@ -56,9 +56,4 @@
+     private void Multiply(int slot, ReadOnlySpan<float> input, Span<float> output, int rows)
+     {
+-        if (rows is 2 or 3 && constants.Vocabulary is not null && constants.Packed?[slot] is { } multiple)
+-        {
+-            CompactDecoderProjection.ProjectBatch(multiple, input, output, rows, input.Length / rows, ct);
+-            return;
+-        }
+         if (rows == 1 && packed is not null && constants.Packed?[slot] is { } compact)
+         {
+@@ -70,5 +65,4 @@
+         {
+             if (s.Parallel?.TryProject(bytes, s.Input, s.Output, s.Rows, s.Token) == true) return;
+-            if (M2M100EncoderProjection.TryProject(s.Kernels, bytes, s.Input, s.Output, s.Rows, s.Token)) return;
+             if (MappedLinear.TryFloat32(s.Kernels, bytes, s.Input, s.Output, s.Rows, s.Token)) return;
+             int width = s.Input.Length / s.Rows, outputs = s.Output.Length / s.Rows;
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
+@@ -51,8 +51,5 @@
+     public override bool ReuseWorkspaceAcrossYields => true;
+     public override long OperationStateBytes => 32L * 1024 * 1024 + DecoderLayers * 2L * MaximumSourceTokens * HiddenSize * sizeof(float)
+-        + (_profile.BatchVocabulary ? HiddenSize * sizeof(float) + 512 : 0)
+-        + (CanBatchDecoder ? M2M100DecoderBatch.RequestBytes(DecoderLayers) : 0);
+-
+-    private bool CanBatchDecoder => _profile.BatchVocabulary && _projectionThreads == 1 && _trace is null;
++        + (_profile.BatchVocabulary ? HiddenSize * sizeof(float) + 512 : 0);
+ 
+     public override long GetInputBytes(M2M100TranslationRequest input)
+@@ -93,5 +90,4 @@
+         private VocabularyBatch.Request? _vocabulary;
+         private bool _pending;
+-        private M2M100DecoderBatch.Row? _row;
+ 
+         public override InferenceStep<M2M100TranslationResult> ExecuteStep(InferenceContext context, CancellationToken cancellationToken)
+@@ -148,16 +144,7 @@
+             if (program._trace is null && !forced.HasValue)
+                 _vocabulary ??= constants.Vocabulary?.Open();
+-            int next;
+-            if (_pending)
+-                next = decoder.CompleteVocabulary(_vocabulary!);
+-            else if (program.CanBatchDecoder && !forced.HasValue && _vocabulary is not null &&
+-                (_vocabulary.Owner.HasPeers || _row is { Status: not M2M100DecoderBatch.Stage.New }))
+-            {
+-                _row ??= new(constants.Decoder!, _cross!, _sourceCount, program.DecoderLayers);
+-                next = decoder.DecodeBatch(_row, _generated[^1], position, _vocabulary);
+-            }
+-            else
+-                next = decoder.Decode(_generated[^1], position, forced, _vocabulary);
+-            if (next == M2M100DecoderBatch.Pending) return InferenceStep<M2M100TranslationResult>.Yield();
++            int next = _pending
++                ? decoder.CompleteVocabulary(_vocabulary!)
++                : decoder.Decode(_generated[^1], position, forced, _vocabulary);
+             _pending = next == VocabularyBatch.Pending;
+             if (_pending) return InferenceStep<M2M100TranslationResult>.Yield();
+@@ -195,5 +182,4 @@
+             if (_stage == Stage.Disposed) return;
+             _stage = Stage.Disposed;
+-            _row?.Dispose();
+             _vocabulary?.Dispose();
+             _request = null;
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.cs
+@@ -109,7 +109,5 @@
+                 {
+                     int width = Math.Min(MarianVocabularyBatch.Chunk, MarianVocabularyBatch.Columns - col);
+-                    var scores = MemoryMarshal.Cast<byte, float>(arena)[..(width * batch.Rows)];
+-                    Affine(14, 13, batch.Inputs, scores, batch.Rows, 512, width, ct, col);
+-                    batch.Reduce(col, width, scores);
++                    Affine(14, 13, batch.Inputs, batch.Tile(col, width), batch.Rows, 512, width, ct, col);
+                 }
+                 success = true;
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianVocabularyBatch.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianVocabularyBatch.cs
+@@ -6,5 +6,5 @@
+     internal const int HiddenSize = 512;
+     internal const int Columns = 65001;
+-    internal static readonly ulong Reservation = StorageBytes(HiddenSize, Columns);
++    internal const ulong Reservation = 2112UL * 1024;
+     internal const int RequestBytes = 2560;
+ }
+--- a/src/ModelKernels/VocabularyBatch.cs
++++ b/src/ModelKernels/VocabularyBatch.cs
+@@ -1,5 +1,2 @@
+-using System.Runtime.InteropServices;
+-using System.Runtime.Intrinsics;
+-
+ namespace Maomi.LLM.Runtime.Models;
+ 
+@@ -18,13 +15,8 @@
+     private readonly Request?[] _owners = new Request[Capacity];
+     private readonly float[] _inputs = new float[Capacity * hiddenSize];
+-    private readonly record struct Winner(float Score, int Token);
+-    private readonly Winner[] _winners = new Winner[Capacity * ((columns + Chunk - 1) / Chunk)];
+-
+-    internal static ulong StorageBytes(int hidden, int vocabulary) =>
+-        4096UL + Capacity * ((ulong)hidden * sizeof(float) + (ulong)((vocabulary + Chunk - 1) / Chunk) * 8);
++    private readonly float[] _logits = new float[Capacity * columns];
+     private int _active, _participants, _cursor;
+     private bool _failed, _publishing;
+     internal int Rows { get; private set; }
+-    internal bool HasPeers => Volatile.Read(ref _active) > 1;
+     internal ReadOnlySpan<float> Inputs => _inputs.AsSpan(0, Rows * _hiddenSize);
+ 
+@@ -98,44 +90,5 @@
+     internal int ClaimColumn() => Interlocked.Add(ref _cursor, Chunk) - Chunk;
+ 
+-    // Each participant reuses its own decoder scratch. A claimed column range
+-    // has one writer, even when ranges finish out of vocabulary order.
+-    internal void Reduce(int column, int width, ReadOnlySpan<float> logits)
+-    {
+-        int count = Math.Min(width, selectableColumns - column);
+-        int start = column / Chunk * Rows;
+-        for (int row = 0; row < Rows; row++)
+-        {
+-            var scores = logits.Slice(row * width, count);
+-            float maximum = float.NegativeInfinity;
+-            int i = 0;
+-            if (Vector256.IsHardwareAccelerated && count >= 8)
+-            {
+-                var best = Vector256.Create(maximum);
+-                var magnitude = Vector256<int>.Zero;
+-                ref float first = ref MemoryMarshal.GetReference(scores);
+-                for (; i <= count - 8; i += 8)
+-                {
+-                    var values = Vector256.LoadUnsafe(ref first, (nuint)i);
+-                    best = Vector256.Max(best, values);
+-                    // Integer magnitudes retain NaNs even if a later Max overwrites them.
+-                    magnitude = Vector256.Max(magnitude, Vector256.Abs(values).AsInt32());
+-                }
+-                if (Vector256.GreaterThanAny(magnitude, Vector256.Create(0x7f7fffff)))
+-                {
+-                    _winners[start + row] = new(default, RetryIndividually);
+-                    continue;
+-                }
+-                for (int lane = 0; lane < 8; lane++) maximum = MathF.Max(maximum, best.GetElement(lane));
+-            }
+-            for (; i < count; i++)
+-            {
+-                if (!float.IsFinite(scores[i])) break;
+-                maximum = MathF.Max(maximum, scores[i]);
+-            }
+-            _winners[start + row] = i == count
+-                ? new(maximum, column + scores.IndexOf(maximum))
+-                : new(default, RetryIndividually);
+-        }
+-    }
++    internal Span<float> Tile(int column, int width) => _logits.AsSpan(column * Rows, width * Rows);
+ 
+     internal void Leave(bool success)
+@@ -147,5 +100,5 @@
+             _publishing = true;
+         }
+-        // Merge block winners outside the queue lock. The last participant is the
++        // Keep the expensive scan outside the queue lock. The last participant is the
+         // only writer until publishing finishes. Never expose a partially computed tile.
+         try
+@@ -158,5 +111,5 @@
+             Array.Clear(_owners, 0, Rows);
+             Array.Clear(_inputs, 0, Rows * _hiddenSize);
+-            Array.Clear(_winners, 0, Rows * ((columns + Chunk - 1) / Chunk));
++            Array.Clear(_logits, 0, Rows * columns);
+             lock (_waiting) _publishing = false;
+         }
+@@ -165,12 +118,20 @@
+     private int BestToken(int row)
+     {
+-        var best = new Winner(float.NegativeInfinity, 0);
++        int best = 0;
++        float maximum = float.NegativeInfinity;
++        // Scan in vocabulary order, excluding any padding. Ties retain the first token.
+         for (int column = 0; column < selectableColumns; column += Chunk)
+         {
+-            var winner = _winners[column / Chunk * Rows + row];
+-            if (winner.Token == RetryIndividually) return RetryIndividually;
+-            if (winner.Score > best.Score) best = winner;
++            int width = Math.Min(Chunk, columns - column);
++            var logits = Tile(column, width).Slice(row * width, Math.Min(width, selectableColumns - column));
++            for (int i = 0; i < logits.Length; i++)
++            {
++                if (!float.IsFinite(logits[i])) return RetryIndividually;
++                if (logits[i] <= maximum) continue;
++                maximum = logits[i];
++                best = column + i;
++            }
+         }
+-        return best.Token;
++        return best;
+     }
+ }

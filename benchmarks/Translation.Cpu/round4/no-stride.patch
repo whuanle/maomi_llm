@@ -1,0 +1,121 @@
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Adapter.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Adapter.cs
+@@ -10,7 +10,7 @@
+     /// <summary>Reserve a compact, bit-exact decoder copy on AVX2/FMA. Register instead of Adapter.</summary>
+     public static ModelAdapter PackedAdapter { get; } = new M2M100Adapter(packDecoder: true);
+ 
+-    /// <summary>Pack decoder weights and share vocabulary reads on AVX2/FMA. Single-threaded sessions can also share decoder projections under load.</summary>
++    /// <summary>Pack decoder weights and share vocabulary reads across active sessions on AVX2/FMA.</summary>
+     public static ModelAdapter BatchedAdapter { get; } = new M2M100Adapter(packDecoder: true, batchVocabulary: true);
+ 
+     public static ModelHandle<M2M100TranslationSession> Load(string path, CancellationToken cancellationToken = default)
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianF32.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianF32.cs
+@@ -16,41 +16,27 @@
+ 
+     internal static bool TryProject(CpuKernelDispatch cpu, ReadOnlySpan<byte> weights,
+         ReadOnlySpan<float> input, Span<float> output, int rows, CancellationToken ct)
+-        => TryProjectCore(cpu, weights, input, output, rows, null, ct);
+-
+-    internal static bool TryProject(CpuKernelDispatch cpu, ReadOnlySpan<byte> weights,
+-        ReadOnlySpan<float> input, Span<float> output, int rows, int outputStride, CancellationToken ct)
+-        => TryProjectCore(cpu, weights, input, output, rows, outputStride, ct);
+-
+-    private static bool TryProjectCore(CpuKernelDispatch cpu, ReadOnlySpan<byte> weights,
+-        ReadOnlySpan<float> input, Span<float> output, int rows, int? outputStride, CancellationToken ct)
+     {
+         if (rows < 1 || cpu.Mode != CpuKernelMode.Avx2 || !cpu.UsesFma || !Avx2.IsSupported || !Fma.IsSupported)
+             return false;
+-        int width = input.Length / rows;
+-        if (width is not (512 or 2048)) return false;
+-        // A parallel shard owns only its weight rows, even when the output spans later shards.
+-        int rowBytes = width * sizeof(float);
+-        int columns = weights.Length / rowBytes;
+-        int stride = outputStride ?? columns;
+-        if (input.Length % rows != 0 || weights.Length % rowBytes != 0 || stride < columns ||
+-            (long)(rows - 1) * stride + columns > output.Length ||
+-            (!outputStride.HasValue && output.Length != (long)rows * columns) || input.Overlaps(output) ||
++        int width = input.Length / rows, columns = output.Length / rows;
++        if (width is not (512 or 2048) || columns < 4) return false;
++        if (input.Length % rows != 0 || output.Length % rows != 0 ||
++            (long)columns * width * sizeof(float) != weights.Length || input.Overlaps(output) ||
+             weights.Overlaps(MemoryMarshal.AsBytes(output)))
+             throw new ArgumentException("Invalid Marian F32 projection storage.");
+-        if (columns < 4) return false;
+ 
+         var matrix = MemoryMarshal.Cast<byte, float>(weights);
+         if (width == 512)
+-            Project<Hidden>(matrix, input, output, rows, columns, stride, ct);
++            Project<Hidden>(matrix, input, output, rows, columns, ct);
+         else
+-            Project<FeedForward>(matrix, input, output, rows, columns, stride, ct);
++            Project<FeedForward>(matrix, input, output, rows, columns, ct);
+         ct.ThrowIfCancellationRequested();
+         return true;
+     }
+ 
+     private static void Project<TWidth>(ReadOnlySpan<float> matrix, ReadOnlySpan<float> input,
+-        Span<float> output, int rows, int columns, int stride, CancellationToken ct) where TWidth : struct
++        Span<float> output, int rows, int columns, CancellationToken ct) where TWidth : struct
+     {
+         int width = typeof(TWidth) == typeof(Hidden) ? 512 : 2048;
+         // A single decoder row can keep eight independent sums in flight.
+@@ -74,12 +60,12 @@
+             for (; row <= rows - 3; row += 3)
+             {
+                 if ((row & 15) == 15) ct.ThrowIfCancellationRequested();
+-                Tile<TWidth, Three>(in w, in input[row * width], ref output[row * stride + col], stride);
++                Tile<TWidth, Three>(in w, in input[row * width], ref output[row * columns + col], columns);
+             }
+             if (rows - row == 2)
+-                Tile<TWidth, Two>(in w, in input[row * width], ref output[row * stride + col], stride);
++                Tile<TWidth, Two>(in w, in input[row * width], ref output[row * columns + col], columns);
+             else if (row < rows)
+-                Tile<TWidth, One>(in w, in input[row * width], ref output[row * stride + col], stride);
++                Tile<TWidth, One>(in w, in input[row * width], ref output[row * columns + col], columns);
+         }
+     }
+ 
+@@ -109,7 +95,7 @@
+ 
+     // Twelve independent sums, three input vectors and one weight fit AVX2.
+     private static void Tile<TWidth, TRows>(ref readonly float weight, ref readonly float input,
+-        ref float output, int stride) where TWidth : struct where TRows : struct
++        ref float output, int columns) where TWidth : struct where TRows : struct
+     {
+         nuint width = (nuint)(typeof(TWidth) == typeof(Hidden) ? 512 : 2048);
+         bool two = typeof(TRows) != typeof(One);
+@@ -142,8 +128,8 @@
+             if (three) c3 = Fma.MultiplyAdd(w3, c, c3);
+         }
+         Sum(a0, a1, a2, a3).StoreUnsafe(ref output);
+-        if (two) Sum(b0, b1, b2, b3).StoreUnsafe(ref output, (nuint)stride);
+-        if (three) Sum(c0, c1, c2, c3).StoreUnsafe(ref output, (nuint)(2 * stride));
++        if (two) Sum(b0, b1, b2, b3).StoreUnsafe(ref output, (nuint)columns);
++        if (three) Sum(c0, c1, c2, c3).StoreUnsafe(ref output, (nuint)(2 * columns));
+     }
+ 
+     // Transpose four independent results so each lane follows MappedLinear's 0..7 sum order.
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianParallelProjection.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianParallelProjection.cs
+@@ -25,8 +25,7 @@
+     {
+         bool projected = _encoding switch
+         {
+-            WeightEncoding.F32 => MarianF32.TryProject(cpu, weights, input, output, rows, stride, ct)
+-                                  || MappedLinear.TryFloat32(cpu, weights, input, output, rows, stride, ct),
++            WeightEncoding.F32 => MappedLinear.TryFloat32(cpu, weights, input, output, rows, stride, ct),
+             WeightEncoding.F16 => MarianF16.TryProject(cpu, weights, input, output[..count], 1, ct),
+             WeightEncoding.Q8_0 => MarianQ8.TryProject(cpu, weights, input, output[..count], ct),
+             _ => false
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationRuntime.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationRuntime.cs
+@@ -7,7 +7,7 @@
+     public static ModelAdapter Adapter => Instance;
+     /// <summary>Reserve an interleaved F16 decoder copy on AVX2/FMA. Register instead of Adapter.</summary>
+     public static ModelAdapter PackedAdapter { get; } = new MarianAdapter(packDecoder: true);
+-    /// <summary>Share F32 vocabulary projections on AVX2 and group decoder steps with one projection thread when active requests exceed CPU permits.</summary>
++    /// <summary>Share F32 vocabulary projections across active translations on AVX2. Other layouts use mapped weights.</summary>
+     public static ModelAdapter BatchedAdapter { get; } = new MarianAdapter(batchVocabulary: true);
+     public static MarianTranslator Load(string path, CancellationToken cancellationToken = default)
+         => new(ModelHandle<MarianTranslationSession>.Load(path, new() { MaxControlledBytes = 1L << 30 },

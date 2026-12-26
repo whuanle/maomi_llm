@@ -1,0 +1,163 @@
+{
+  "all": {
+    "tokens": 995,
+    "decoderRows": {
+      "1": 227,
+      "2": 174,
+      "3": 594
+    },
+    "vocabRows": {
+      "1": 154,
+      "2": 108,
+      "3": 204,
+      "4": 92,
+      "5": 125,
+      "6": 270,
+      "7": 42
+    },
+    "p95StepMs": 21.0106,
+    "means": {
+      "slices": 275.83518,
+      "stepMs": 15.02909,
+      "waitMs": 0.03248,
+      "decoderMs": 7.8379,
+      "vocabMs": 4.79233
+    }
+  },
+  "position0to15": {
+    "tokens": 620,
+    "decoderRows": {
+      "1": 126,
+      "2": 118,
+      "3": 376
+    },
+    "vocabRows": {
+      "1": 78,
+      "2": 76,
+      "3": 130,
+      "4": 62,
+      "5": 74,
+      "6": 175,
+      "7": 25
+    },
+    "p95StepMs": 21.5662,
+    "means": {
+      "slices": 263.98548,
+      "stepMs": 15.43143,
+      "waitMs": 0.02899,
+      "decoderMs": 7.96725,
+      "vocabMs": 4.88018
+    }
+  },
+  "position16to31": {
+    "tokens": 278,
+    "decoderRows": {
+      "1": 51,
+      "2": 44,
+      "3": 183
+    },
+    "vocabRows": {
+      "1": 35,
+      "2": 28,
+      "3": 55,
+      "4": 22,
+      "5": 45,
+      "6": 80,
+      "7": 13
+    },
+    "p95StepMs": 20.0252,
+    "means": {
+      "slices": 382.9964,
+      "stepMs": 14.82741,
+      "waitMs": 0.0492,
+      "decoderMs": 7.94368,
+      "vocabMs": 4.58717
+    }
+  },
+  "position32plus": {
+    "tokens": 97,
+    "decoderRows": {
+      "1": 50,
+      "2": 12,
+      "3": 35
+    },
+    "vocabRows": {
+      "1": 41,
+      "2": 4,
+      "3": 19,
+      "4": 8,
+      "5": 6,
+      "6": 15,
+      "7": 4
+    },
+    "p95StepMs": 20.0133,
+    "means": {
+      "slices": 44.45361,
+      "stepMs": 13.0354,
+      "waitMs": 0.00689,
+      "decoderMs": 6.70797,
+      "vocabMs": 4.81884
+    }
+  },
+  "active1to4": {
+    "tokens": 63,
+    "decoderRows": {
+      "1": 63
+    },
+    "vocabRows": {
+      "1": 52,
+      "2": 8,
+      "3": 3
+    },
+    "p95StepMs": 17.0227,
+    "means": {
+      "slices": 95.96825,
+      "stepMs": 10.68273,
+      "waitMs": 0.01435,
+      "decoderMs": 4.61419,
+      "vocabMs": 5.06292
+    }
+  },
+  "active5plus": {
+    "tokens": 932,
+    "decoderRows": {
+      "1": 164,
+      "2": 174,
+      "3": 594
+    },
+    "vocabRows": {
+      "1": 102,
+      "2": 100,
+      "3": 201,
+      "4": 92,
+      "5": 125,
+      "6": 270,
+      "7": 42
+    },
+    "p95StepMs": 21.1548,
+    "means": {
+      "slices": 287.99356,
+      "stepMs": 15.32289,
+      "waitMs": 0.03371,
+      "decoderMs": 8.05582,
+      "vocabMs": 4.77404
+    }
+  },
+  "decoderGroups": {
+    "1": 227,
+    "2": 87,
+    "3": 198
+  },
+  "vocabGroups": {
+    "1": 154,
+    "2": 54,
+    "3": 68,
+    "4": 23,
+    "5": 25,
+    "6": 45,
+    "7": 6
+  },
+  "assembly": "EB65A2A9CC36A161089927477FF906CA5A24E3AC0767BF10652D493D00B5892C",
+  "affinity": 3840,
+  "semaphoreFullExceptionsIncludingWarmup": 1
+}

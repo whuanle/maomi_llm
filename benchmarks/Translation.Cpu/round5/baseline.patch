@@ -1,0 +1,187 @@
+diff --git a/benchmarks/Translation.Cpu/Runner/Program.cs b/benchmarks/Translation.Cpu/Runner/Program.cs
+--- a/benchmarks/Translation.Cpu/Runner/Program.cs
++++ b/benchmarks/Translation.Cpu/Runner/Program.cs
+@@ -15,7 +15,7 @@
+ using Maomi.LLM.Runtime.Models.Translation.QingYi;
+ 
+ if (args.Length < 7)
+-    throw new ArgumentException("family weights input.jsonl warmup.jsonl output.json clients workers [affinity=85] [beam=2] [cores=4] [default|shared|replicas|pool]");
++    throw new ArgumentException("family weights input.jsonl warmup.jsonl output.json clients workers [affinity=85] [beam=2] [cores=4] [default|shared|replicas]");
+ string family = args[0], path = args[1];
+ int clients = int.Parse(args[5]), workers = int.Parse(args[6]);
+ int affinity = args.Length > 7 ? int.Parse(args[7]) : 85;
+@@ -209,21 +209,6 @@
+         var model = _loader.Load(path);
+         _owned.Push(model);
+         int threads = Math.Max(1, cores / workers);
+-        if (layout == "pool")
+-        {
+-            try
+-            {
+-                if (family is not ("marian" or "small100" or "m2m100"))
+-                    throw new ArgumentException("This pool measures Marian and M2M100 translation sessions.");
+-                CreatePool(model, family, workers, cores, threads);
+-                return;
+-            }
+-            catch
+-            {
+-                Dispose();
+-                throw;
+-            }
+-        }
+         for (int i = 0; i < workers; i++)
+         {
+             IDisposable session = family switch
+@@ -241,47 +226,6 @@
+             };
+             _owned.Push(session);
+             _calls[i] = item => Run(session, item);
+-        }
+-    }
+-
+-    private sealed class AsyncLease(IAsyncDisposable lease) : IDisposable
+-    {
+-        public void Dispose() => lease.DisposeAsync().AsTask().GetAwaiter().GetResult();
+-    }
+-
+-    private void CreatePool(LoadedModel model, string family, int workers, int cores, int threads)
+-    {
+-        var runtime = model.CreateInferenceRuntime(new()
+-        {
+-            WorkerCount = Math.Min(cores, workers), MaxSessions = workers, MaxQueuedTasks = workers,
+-            MaxOperationStateBytes = 96L << 20, UseDedicatedWorkers = true
+-        });
+-        _owned.Push(new AsyncLease(runtime));
+-        for (int i = 0; i < workers; i++)
+-        {
+-            if (family == "marian")
+-            {
+-                var session = runtime.CreateMarianTranslationSession(model, new() { MaxProjectionThreads = threads });
+-                _owned.Push(new AsyncLease(session));
+-                _calls[i] = item =>
+-                {
+-                    if (item.Source != "en" || item.Target != "zh") throw new ArgumentException("Marian en-zh only");
+-                    var r = session.Submit(item.Text).Completion.GetAwaiter().GetResult();
+-                    var m = r.Output ?? throw new InvalidOperationException($"{r.Status}: {r.Error}");
+-                    return new(m.Text, m.SourceTokenCount, m.InputTokenCount, m.GeneratedTokenCount, m.ReachedTokenLimit, m.GeneratedTokenIds);
+-                };
+-            }
+-            else
+-            {
+-                var session = runtime.CreateM2M100TranslationSession(model, new() { MaxProjectionThreads = threads });
+-                _owned.Push(new AsyncLease(session));
+-                _calls[i] = item =>
+-                {
+-                    var r = session.Submit(new(item.Text, item.Source, item.Target)).Completion.GetAwaiter().GetResult();
+-                    var t = r.Output ?? throw new InvalidOperationException($"{r.Status}: {r.Error}");
+-                    return new(t.Text, t.SourceTokenCount, t.SourceTokenCount, t.GeneratedTokenCount, t.ReachedTokenLimit, t.GeneratedTokenIds);
+-                };
+-            }
+         }
+     }
+ 
+diff --git a/src/Maomi.LLM.Runtime/Inference/InferenceRuntime.cs b/src/Maomi.LLM.Runtime/Inference/InferenceRuntime.cs
+--- a/src/Maomi.LLM.Runtime/Inference/InferenceRuntime.cs
++++ b/src/Maomi.LLM.Runtime/Inference/InferenceRuntime.cs
+@@ -205,7 +205,6 @@
+     private void SignalWorker()
+     {
+         // Cancelled queue entries must not accumulate unbounded stale wake permits behind a blocked step.
+-        if (_wake.CurrentCount == Options.WorkerCount) return;
+         try { _wake.Release(); } catch (SemaphoreFullException) { } catch (ObjectDisposedException) { }
+     }
+ }
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
+@@ -1,4 +1,3 @@
+-using System.Runtime.CompilerServices;
+ using System.Runtime.InteropServices;
+ using System.Runtime.Intrinsics;
+ using System.Runtime.Intrinsics.X86;
+@@ -64,9 +63,14 @@
+                 b3 = Fma.MultiplyAdd(w3, y, b3);
+             }
+             int offset = row * stride;
+-            ref float destination = ref output[offset];
+-            Sum(a0, a1, a2, a3).StoreUnsafe(ref destination);
+-            Sum(b0, b1, b2, b3).StoreUnsafe(ref destination, (nuint)stride);
++            output[offset] = Sum(a0);
++            output[offset + 1] = Sum(a1);
++            output[offset + 2] = Sum(a2);
++            output[offset + 3] = Sum(a3);
++            output[offset + stride] = Sum(b0);
++            output[offset + stride + 1] = Sum(b1);
++            output[offset + stride + 2] = Sum(b2);
++            output[offset + stride + 3] = Sum(b3);
+             return;
+         }
+         if (row < rows)
+@@ -85,45 +89,37 @@
+         Vector256<float> c0 = default, c1 = default, c2 = default, c3 = default;
+         for (nuint k = 0; k < (nuint)width; k += 8)
+         {
+-            // Twelve sums plus the unpacking masks leave little room for row operands.
+-            // Let the JIT fold the other two activation loads into each FMA.
+             var x = Vector256.LoadUnsafe(ref first, k);
++            var y = Vector256.LoadUnsafe(ref second, k);
++            var z = Vector256.LoadUnsafe(ref third, k);
+             var w0 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4));
+             a0 = Fma.MultiplyAdd(w0, x, a0);
+-            b0 = Fma.MultiplyAdd(w0, Vector256.LoadUnsafe(ref second, k), b0);
+-            c0 = Fma.MultiplyAdd(w0, Vector256.LoadUnsafe(ref third, k), c0);
++            b0 = Fma.MultiplyAdd(w0, y, b0);
++            c0 = Fma.MultiplyAdd(w0, z, c0);
+             var w1 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4 + 8));
+             a1 = Fma.MultiplyAdd(w1, x, a1);
+-            b1 = Fma.MultiplyAdd(w1, Vector256.LoadUnsafe(ref second, k), b1);
+-            c1 = Fma.MultiplyAdd(w1, Vector256.LoadUnsafe(ref third, k), c1);
++            b1 = Fma.MultiplyAdd(w1, y, b1);
++            c1 = Fma.MultiplyAdd(w1, z, c1);
+             var w2 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4 + 16));
+             a2 = Fma.MultiplyAdd(w2, x, a2);
+-            b2 = Fma.MultiplyAdd(w2, Vector256.LoadUnsafe(ref second, k), b2);
+-            c2 = Fma.MultiplyAdd(w2, Vector256.LoadUnsafe(ref third, k), c2);
++            b2 = Fma.MultiplyAdd(w2, y, b2);
++            c2 = Fma.MultiplyAdd(w2, z, c2);
+             var w3 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4 + 24));
+             a3 = Fma.MultiplyAdd(w3, x, a3);
+-            b3 = Fma.MultiplyAdd(w3, Vector256.LoadUnsafe(ref second, k), b3);
+-            c3 = Fma.MultiplyAdd(w3, Vector256.LoadUnsafe(ref third, k), c3);
++            b3 = Fma.MultiplyAdd(w3, y, b3);
++            c3 = Fma.MultiplyAdd(w3, z, c3);
+         }
+-        ref float destination = ref MemoryMarshal.GetReference(output);
+-        Sum(a0, a1, a2, a3).StoreUnsafe(ref destination);
+-        Sum(b0, b1, b2, b3).StoreUnsafe(ref destination, (nuint)stride);
+-        Sum(c0, c1, c2, c3).StoreUnsafe(ref destination, (nuint)(2 * stride));
+-    }
+-
+-    // Transpose four independent results so each lane follows MappedLinear's 0..7 sum order.
+-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+-    private static Vector128<float> Sum(Vector256<float> a, Vector256<float> b, Vector256<float> c, Vector256<float> d)
+-    {
+-        var abLow = Avx.UnpackLow(a, b);
+-        var abHigh = Avx.UnpackHigh(a, b);
+-        var cdLow = Avx.UnpackLow(c, d);
+-        var cdHigh = Avx.UnpackHigh(c, d);
+-        var lane04 = Avx.Shuffle(abLow, cdLow, 0x44);
+-        var lane15 = Avx.Shuffle(abLow, cdLow, 0xee);
+-        var lane26 = Avx.Shuffle(abHigh, cdHigh, 0x44);
+-        var lane37 = Avx.Shuffle(abHigh, cdHigh, 0xee);
+-        return Vector128<float>.Zero + lane04.GetLower() + lane15.GetLower() + lane26.GetLower() + lane37.GetLower()
+-            + lane04.GetUpper() + lane15.GetUpper() + lane26.GetUpper() + lane37.GetUpper();
++        output[0] = Sum(a0);
++        output[1] = Sum(a1);
++        output[2] = Sum(a2);
++        output[3] = Sum(a3);
++        output[stride] = Sum(b0);
++        output[stride + 1] = Sum(b1);
++        output[stride + 2] = Sum(b2);
++        output[stride + 3] = Sum(b3);
++        output[2 * stride] = Sum(c0);
++        output[2 * stride + 1] = Sum(c1);
++        output[2 * stride + 2] = Sum(c2);
++        output[2 * stride + 3] = Sum(c3);
+     }
+ }

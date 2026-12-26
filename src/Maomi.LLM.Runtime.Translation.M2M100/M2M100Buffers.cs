@@ -27,11 +27,11 @@ internal readonly ref struct M2M100Buffers
         _scratch = cross[..(5 * _matrix)];
     }
 
-    // Incremental decoding and the full-prefix diagnostic need at most
-    // two hidden rows each. Five 160-row matrices fit in the remaining arena.
+    // A decoder group holds up to three independent hidden states. Five
+    // 160-row matrices still fit in the remaining arena.
     internal M2M100Buffers(Span<byte> arena)
     {
-        _stateSize = 2 * HiddenSize;
+        _stateSize = DecoderBatch.Capacity * HiddenSize;
         _matrix = MaximumNewTokens * HiddenSize;
         var data = MemoryMarshal.Cast<byte, float>(arena);
         _states = data[..(2 * _stateSize)];
@@ -46,5 +46,10 @@ internal readonly ref struct M2M100Buffers
     // The four K/V regions are free during the FFN. The decoder can reuse
     // all temporaries for vocabulary projection and token-major cross traces.
     internal Span<float> FeedForward(int rows) => _scratch.Slice(_matrix, rows * FeedForwardSize);
+    // One query and one attention result per request occupy disjoint rows
+    // in the first matrix. Keys and values still own the other four matrices.
+    internal Span<float> DecoderResults(int rows) =>
+        _scratch.Slice(DecoderBatch.Capacity * HiddenSize, rows * HiddenSize);
+
     internal Span<float> Logits => _scratch[..VocabularySize];
 }
