@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>Maomi.LLM.JevEmbed.Tests</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Base>../../../artifacts/r4/base</Base>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Maomi.LLM.Runtime" HintPath="$(Base)/Maomi.LLM.Runtime.dll" />
+    <Reference Include="Maomi.LLM.Runtime.Embedding" HintPath="$(Base)/Maomi.LLM.Runtime.Embedding.dll" />
+    <Reference Include="Maomi.LLM.Runtime.Embedding.JevEmbed" HintPath="$(Base)/Maomi.LLM.Runtime.Embedding.JevEmbed.dll" />
+  </ItemGroup>
+</Project>

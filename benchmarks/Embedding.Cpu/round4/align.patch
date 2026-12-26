@@ -1,0 +1,34 @@
+--- a/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
++++ b/src/Maomi.LLM.Runtime.Embedding.JevEmbed/JevEmbedProjection.cs
+@@ -77,6 +77,11 @@
+             SingleRow(weights, input, output, width, count, ct);
+             return;
+         }
++        if (rows >= 128 && width <= 2048 && cpu.UsesFp32Fma)
++        {
++            AlignedColumns(weights, input, output, rows, width, stride, count, ct);
++            return;
++        }
+         if (JevPanel.TryProject(cpu, weights[..(4 * width)], input, output, rows, stride, ct))
+         {
+             for (int c = 4; c < count; c += 4)
+@@ -84,6 +89,19 @@
+             return;
+         }
+         EmbeddingProjection.Project(cpu, weights, input, output, rows, width, stride, 0, count, ct);
++    }
++
++    private unsafe void AlignedColumns(ReadOnlySpan<float> weights, ReadOnlySpan<float> input, Span<float> output,
++        int rows, int width, int stride, int count, CancellationToken ct)
++    {
++        float* storage = stackalloc float[4 * width + 15];
++        var panel = new Span<float>((void*)(((nuint)storage + 63) & ~(nuint)63), 4 * width);
++        for (int c = 0; c < count; c += 4)
++        {
++            weights.Slice(c * width, 4 * width).CopyTo(panel);
++            if (!JevPanel.TryProject(cpu, panel, input, output[c..], rows, stride, ct))
++                throw new InvalidOperationException();
++        }
+     }
+
+     // The last Qwen3 projection has one live row. Eight independent dots

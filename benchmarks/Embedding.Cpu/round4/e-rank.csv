@@ -1,0 +1,17 @@
+set,model,round,reference,pair,exact1,exact5,exact10
+e,jevembed-kalm-mini,0,R2,newQ/oldD,100,100,100
+e,jevembed-kalm-mini,0,R2,oldQ/newD,100,100,100
+e,jevembed-kalm-mini,0,R2,newQ/newD,100,100,100
+e,jevembed-kalm-mini,0,R2,newQ/mixed,100,100,100
+e,jevembed-kalm-mini,0,R3,newQ/oldD,100,100,100
+e,jevembed-kalm-mini,0,R3,oldQ/newD,100,100,100
+e,jevembed-kalm-mini,0,R3,newQ/newD,100,100,100
+e,jevembed-kalm-mini,0,R3,newQ/mixed,100,100,100
+e,jevembed-qwen3-0.6b,0,R2,newQ/oldD,100,100,100
+e,jevembed-qwen3-0.6b,0,R2,oldQ/newD,100,100,100
+e,jevembed-qwen3-0.6b,0,R2,newQ/newD,100,100,100
+e,jevembed-qwen3-0.6b,0,R2,newQ/mixed,100,100,100
+e,jevembed-qwen3-0.6b,0,R3,newQ/oldD,100,100,100
+e,jevembed-qwen3-0.6b,0,R3,oldQ/newD,100,100,100
+e,jevembed-qwen3-0.6b,0,R3,newQ/newD,100,100,100
+e,jevembed-qwen3-0.6b,0,R3,newQ/mixed,100,100,100
