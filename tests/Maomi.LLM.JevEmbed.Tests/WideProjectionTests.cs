@@ -42,6 +42,8 @@ internal static class WideProjectionTests
                 Array.Fill(y, float.NaN);
                 projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, y, rows, width, columns, false, default);
                 Program.Require(SameBits(y, expected), $"Serial projection differs at {rows}x{width}.");
+                if (width is 896 or 1024 && rows is >= 127 and <= 129)
+                    CheckWeightAlignment(projection, w, x, expected, rows, width, columns);
                 if (width == 896 && rows is >= 127 and <= 130)
                 {
                     const int col = 7, stride = 13;
@@ -177,6 +179,81 @@ internal static class WideProjectionTests
                     "Final gated projection differs from the last-row call.");
             }
             Program.Require(scheduler.ActiveCompute == 0, "Gated projection leaked CPU permits.");
+        }
+        foreach (int width in new[] { 3072, 4864 })
+            CheckRowBlocks(width, Fill(1024 * width), Fill(48 * width));
+    }
+
+    private static void CheckRowBlocks(int width, float[] input, float[] weights)
+    {
+        // One independent packed reference per width. Every case uses the same
+        // prefix of rows and columns, including both sides of the 640-row cutoff.
+        const int columns = 48;
+        var packed = new float[weights.Length];
+        var reference = new float[1024 * columns];
+        PackedProjection.Pack(weights, packed, width, default);
+        PackedProjection.Project(packed, input, reference, 1024, width, columns, default);
+        foreach (var (rows, count) in new[]
+        {
+            (639, 32), (640, 16), (640, 32), (641, 32),
+            (767, 32), (768, 32), (769, 48), (1024, 32)
+        })
+        {
+            // Exact stride at two complete 384-row blocks. Otherwise protect
+            // both adjacent column ranges as well as the rows above and below.
+            int stride = rows == 768 ? count : count + 19;
+            int start = stride + (rows == 768 ? 0 : 16);
+            int length = (rows - 1) * stride + count;
+            var actual = new float[(rows + 2) * stride];
+            Array.Fill(actual, -987f);
+            var expected = actual.ToArray();
+            void Project(int size, CancellationToken token) => JevWideProjection.Project(
+                weights.AsSpan(0, count * width), input.AsSpan(0, rows * width),
+                actual.AsSpan(start, size), rows, width, stride, count, token);
+            Program.Throws<ArgumentException>(() => Project(length - 1, default));
+            Program.Throws<OperationCanceledException>(() => Project(length, new CancellationToken(true)));
+            Program.Require(SameBits(actual, expected), "Rejected row-block projection wrote output.");
+            for (int r = 0; r < rows; r++)
+                reference.AsSpan(r * columns, count).CopyTo(expected.AsSpan(start + r * stride));
+            Project(length, default);
+            Program.Require(SameBits(actual, expected),
+                $"Row-block projection or guard changed at {rows}x{width}x{count}, stride={stride}.");
+        }
+    }
+
+    private static void CheckWeightAlignment(JevEmbedProjection projection, float[] weights, float[] input,
+        float[] expected, int rows, int width, int stride)
+    {
+        // The first 16 columns exercise four JevPanel calls with the original dot reference.
+        const int count = 16;
+        int bytes = count * width * sizeof(float);
+        var storage = GC.AllocateUninitializedArray<byte>(bytes + 63, pinned: true);
+        int origin = (int)(Marshal.UnsafeAddrOfPinnedArrayElement(storage, 0) & 63);
+        var actual = new float[rows * count];
+        var reference = new float[actual.Length];
+        for (int r = 0; r < rows; r++)
+            expected.AsSpan(r * stride, count).CopyTo(reference.AsSpan(r * count));
+
+        // SiLU(128) is exactly 128 in FP32, preserving a bitwise reference for folding.
+        var folded = reference.Select(value => value * 128f).ToArray();
+        // Aligned control and the two observed Safetensors offsets within a cache line.
+        foreach (int mod in new[] { 0, 8, 24 })
+        {
+            int start = (mod - origin) & 63;
+            Program.Require((Marshal.UnsafeAddrOfPinnedArrayElement(storage, start) & 63) == mod,
+                "Incorrect test weight alignment.");
+            MemoryMarshal.AsBytes(weights.AsSpan(0, count * width)).CopyTo(storage.AsSpan(start, bytes));
+            foreach (bool fold in new[] { false, true })
+            {
+                void Project(CancellationToken token) => projection.Project(storage.AsSpan(start, bytes), input,
+                    actual, rows, width, count, fold, token);
+                Array.Fill(actual, 128f);
+                Program.Throws<OperationCanceledException>(() => Project(new CancellationToken(true)));
+                Program.Require(actual.All(value => value == 128f), "Cancelled projection changed the destination.");
+                Project(default);
+                Program.Require(SameBits(actual, fold ? folded : reference),
+                    $"Projection differs at {rows}x{width}, fold={fold}, address mod 64={mod}.");
+            }
         }
     }
 

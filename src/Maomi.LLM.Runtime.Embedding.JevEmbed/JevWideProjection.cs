@@ -22,39 +22,61 @@ internal static class JevWideProjection
         // Align both 256-bit loads from each input dimension on one cache line.
         float* storage = stackalloc float[16 * Block + 15];
         var tile = new Span<float>((void*)(((nuint)storage + 63) & ~(nuint)63), 16 * Block);
+        if (width >= 3072 && rows >= 640 && count >= 32)
+        {
+            // FFN down projections can scan up to 19 MiB of input per 16 columns.
+            // Reuse a 384 x 512 input slab (at most 768 KiB) across column panels.
+            // 384 is a multiple of six so only the last slab can have a row tail.
+            const int rowBlock = 384;
+            for (int first = 0; first < rows; first += rowBlock)
+            {
+                int n = Math.Min(rowBlock, rows - first);
+                var x = input.Slice(first * width, n * width);
+                var y = output[(first * stride)..];
+                for (int k = 0; k < width; k += Block)
+                for (int col = 0; col < count; col += 16)
+                    ProjectBlock(weights, x, y, tile, n, width, stride, col, k, ct);
+            }
+            return;
+        }
+
         for (int col = 0; col < count; col += 16)
         for (int k = 0; k < width; k += Block)
+            ProjectBlock(weights, input, output, tile, rows, width, stride, col, k, ct);
+    }
+
+    private static void ProjectBlock(ReadOnlySpan<float> weights, ReadOnlySpan<float> input,
+        Span<float> output, Span<float> tile, int rows, int width, int stride, int col, int k, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        int length = Math.Min(Block, width - k);
+        for (int i = 0; i < length; i += 8)
+        {
+            var target = tile[(16 * i)..];
+            PackedProjection.Transpose(weights[(col * width + k + i)..], width, target);
+            PackedProjection.Transpose(weights[((col + 8) * width + k + i)..], width, target[8..]);
+        }
+
+        int r = 0;
+        for (; r <= rows - 6; r += 6)
         {
             ct.ThrowIfCancellationRequested();
-            int length = Math.Min(Block, width - k);
-            for (int i = 0; i < length; i += 8)
+            Six(ref tile[0], ref Unsafe.AsRef(in input[r * width + k]),
+                ref output[r * stride + col], width, stride, length, k != 0);
+        }
+        for (; r < rows; r++)
+        {
+            var dst = output[(r * stride + col)..];
+            var lo = k == 0 ? default : Vector256.Create<float>(dst);
+            var hi = k == 0 ? default : Vector256.Create<float>(dst[8..]);
+            for (int i = 0; i < length; i++)
             {
-                var target = tile[(16 * i)..];
-                PackedProjection.Transpose(weights[(col * width + k + i)..], width, target);
-                PackedProjection.Transpose(weights[((col + 8) * width + k + i)..], width, target[8..]);
+                var x = Vector256.Create(input[r * width + k + i]);
+                lo = Fma.MultiplyAdd(Vector256.Create<float>(tile[(16 * i)..]), x, lo);
+                hi = Fma.MultiplyAdd(Vector256.Create<float>(tile[(16 * i + 8)..]), x, hi);
             }
-
-            int r = 0;
-            for (; r <= rows - 6; r += 6)
-            {
-                ct.ThrowIfCancellationRequested();
-                Six(ref tile[0], ref Unsafe.AsRef(in input[r * width + k]),
-                    ref output[r * stride + col], width, stride, length, k != 0);
-            }
-            for (; r < rows; r++)
-            {
-                var dst = output[(r * stride + col)..];
-                var lo = k == 0 ? default : Vector256.Create<float>(dst);
-                var hi = k == 0 ? default : Vector256.Create<float>(dst[8..]);
-                for (int i = 0; i < length; i++)
-                {
-                    var x = Vector256.Create(input[r * width + k + i]);
-                    lo = Fma.MultiplyAdd(Vector256.Create<float>(tile[(16 * i)..]), x, lo);
-                    hi = Fma.MultiplyAdd(Vector256.Create<float>(tile[(16 * i + 8)..]), x, hi);
-                }
-                lo.CopyTo(dst);
-                hi.CopyTo(dst[8..]);
-            }
+            lo.CopyTo(dst);
+            hi.CopyTo(dst[8..]);
         }
     }
 

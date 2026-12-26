@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>$(MaomiTargetFrameworks)</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../round10/driver/Program.cs" Link="Program.cs" />
+    <PackageReference Include="Maomi.LLM.Runtime.Embedding.JevEmbed" Version="[$(MaomiPackageVersion)]" />
+  </ItemGroup>
+</Project>

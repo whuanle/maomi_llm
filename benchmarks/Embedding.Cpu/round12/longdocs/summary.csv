@@ -1,0 +1,3 @@
+model,requests,tokens,baseSeconds0,newSeconds0,baseSeconds1,newSeconds1,baseSeconds2,newSeconds2,baseSeconds,newSeconds,timePct,baseCpuSeconds,newCpuSeconds,cpuPct,sha256
+jevembed-kalm-mini,4,3921,8.0706358,7.5276255,8.1112723,7.4972588,8.157804,7.5943287,8.1112723,7.5276255,-7.2,31.203125,29.4375,-5.66,cd925cf3e3da5b6ea440ec33ef15ce54091d75b3682dc24b9baad035005eda0d
+jevembed-qwen3-0.6b,4,3921,9.06544,8.9490314,8.9885041,8.7727045,9.1118751,8.891212,9.06544,8.891212,-1.92,35.5,34.65625,-2.38,134fd97634a61d236cd43005df605e072d5d8ba95ff853df580021cc7ba4bedc
