@@ -1,0 +1,16 @@
+{
+  "cpus": [
+    16,
+    17,
+    18,
+    19
+  ],
+  "seed": 20261227,
+  "clients": 8,
+  "weight": "2f499211fe352913464be69365e2e5724f913051efb3ae2b6fd0fa617a4c0b60",
+  "driver": "87638f149969ddc3032d04b60bc2fff2dcf97e3d07069dbdf71f8f91b7a44936",
+  "assembly": "4a38f4817a4f239f3078cadb24ef37e515d42e7ddc31bec5ceeefab7eaac657a",
+  "manifest": "17bfb154e9bdf0aeb2c57b91fc3bb69eb385a56988bf7140698bdb717d0b8b23",
+  "warmup": "73539acb2bc630c6d3c610689c4521c880bdd224136eb78f4fe79e4dd4de20b1",
+  "sha256": "713df112e2c556ea4078ed09d7296e8b3be06be55ad2e9ad8e41f7254012c9b1"
+}

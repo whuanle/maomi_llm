@@ -1,4 +1,4 @@
-"""Audit the AB BA runs plus one same-input screening run, or launch that run."""
+"""Audit the AB BA runs and same-input compact runs, or launch one compact run."""
 
 import argparse
 import csv
@@ -14,37 +14,40 @@ import time
 from replay import audit, verify_trace
 from audit import GOLD, WEIGHT_SHA, digest, manifest, require, summarize, validate
 
-SEED = 20261228
-NAME = f"{SEED}.compact.json"
+DEFAULT_SEED = 20261228
 
 
-def run(folder, driver, weights):
+def config_name(seed):
+    return "compact.json" if seed == DEFAULT_SEED else f"{seed}.compact.config.json"
+
+
+def run(folder, driver, weights, seed=DEFAULT_SEED):
     import psutil
 
     cpus = psutil.Process().cpu_affinity()
     require(cpus == [16, 17, 18, 19], "CPU affinity")
-    require(not (folder / NAME).exists(), "use a fresh candidate path")
+    require(not (folder / f"{seed}.compact.json").exists(), "use a fresh candidate path")
     with weights.open("rb") as checkpoint:
         require(
             hashlib.file_digest(checkpoint, "sha256").hexdigest() == WEIGHT_SHA,
             "weights",
         )
-    cases = folder / f"{SEED}.dev.jsonl"
-    warm = folder / f"{SEED}.warmup.jsonl"
+    cases = folder / f"{seed}.dev.jsonl"
+    warm = folder / f"{seed}.warmup.jsonl"
     require(
-        cases.read_bytes() == manifest("dev", 8, SEED)
-        and warm.read_bytes() == manifest("warmup", 3, SEED),
+        cases.read_bytes() == manifest("dev", 8, seed)
+        and warm.read_bytes() == manifest("warmup", 3, seed),
         "same input and warmup",
     )
     env = dict(os.environ, DOTNET_TieredCompilation="0", DOTNET_PROCESSOR_COUNT="4")
-    print(time.strftime("%H:%M:%S"), SEED, "compact", file=sys.stderr, flush=True)
+    print(time.strftime("%H:%M:%S"), seed, "compact", file=sys.stderr, flush=True)
     raw = subprocess.check_output(
         ["dotnet", driver, weights, cases, warm, "compact", "8"], env=env, timeout=1800
     ).replace(b"\r\n", b"\n")
-    (folder / NAME).write_bytes(raw)
+    (folder / f"{seed}.compact.json").write_bytes(raw)
     config = dict(
         cpus=cpus,
-        seed=SEED,
+        seed=seed,
         clients=8,
         weight=WEIGHT_SHA,
         driver=digest(driver.read_bytes()),
@@ -57,29 +60,29 @@ def run(folder, driver, weights):
         warmup=digest(warm.read_bytes()),
         sha256=digest(raw),
     )
-    (folder / "compact.json").write_text(json.dumps(config, indent=2) + "\n", "utf8")
+    (folder / config_name(seed)).write_text(json.dumps(config, indent=2) + "\n", "utf8")
 
 
-def results(folder):
+def results(folder, seed=DEFAULT_SEED):
     traces = audit(folder)
     stats = validate(folder)
     require(
         any(
-            r["seed"] == SEED and r["policy"] == "rolling" and r["count"] == 40
+            r["seed"] == seed and r["policy"] == "rolling" and r["count"] == 40
             for r in stats
         ),
         "missing matched run",
     )
-    config = json.loads((folder / "compact.json").read_bytes())
-    raw = (folder / NAME).read_bytes()
-    corpus = manifest("dev", 8, SEED)
+    config = json.loads((folder / config_name(seed)).read_bytes())
+    raw = (folder / f"{seed}.compact.json").read_bytes()
+    corpus = manifest("dev", 8, seed)
     require(
-        config["seed"] == SEED
+        config["seed"] == seed
         and config["cpus"] == [16, 17, 18, 19]
         and config["clients"] == 8
         and config["weight"] == WEIGHT_SHA
         and config["manifest"] == digest(corpus)
-        and config["warmup"] == digest(manifest("warmup", 3, SEED))
+        and config["warmup"] == digest(manifest("warmup", 3, seed))
         and config["sha256"] == digest(raw),
         "compact provenance",
     )
@@ -90,16 +93,16 @@ def results(folder):
     }
     report = json.loads(raw)
     cases = [json.loads(line) for line in corpus.splitlines()]
-    stats.append(dict(seed=SEED, **summarize(report, cases, gold, "compact", 8)))
+    stats.append(dict(seed=seed, **summarize(report, cases, gold, "compact", 8)))
     traces.extend(
-        dict(seed=SEED, policy="compact", window=i, **w)
+        dict(seed=seed, policy="compact", window=i, **w)
         for i, w in enumerate(verify_trace(report), 1)
     )
     return stats, traces
 
 
 def combined(folder, stats):
-    """Summarize both measured rounds per policy. Exclude the single screening run."""
+    """Summarize only the two counterbalanced policies, excluding later screens."""
     summary = []
     for policy in ("fifo", "rolling"):
         measurements = [
@@ -131,14 +134,20 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--run", nargs=2, type=Path, metavar=("DRIVER", "WEIGHTS"))
+    parser.add_argument("--seed", type=int, choices=(20261227, DEFAULT_SEED))
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--windows", action="store_true")
     mode.add_argument("--combined", action="store_true")
     args = parser.parse_args()
+    chosen = DEFAULT_SEED if args.seed is None else args.seed
     if args.run:
         audit(args.folder)
-        run(args.folder, *args.run)
-    stats, traces = results(args.folder)
+        run(args.folder, *args.run, seed=chosen)
+    stats, traces = results(args.folder, chosen)
+    if args.seed is None and (args.folder / config_name(20261227)).exists():
+        extra, windows = results(args.folder, 20261227)
+        stats.extend(r for r in extra if r["policy"] == "compact")
+        traces.extend(r for r in windows if r["policy"] == "compact")
     rows = traces if args.windows else stats
     if args.combined:
         rows = combined(args.folder, stats)
