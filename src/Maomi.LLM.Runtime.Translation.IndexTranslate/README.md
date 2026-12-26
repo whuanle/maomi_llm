@@ -47,6 +47,49 @@ rolls back the entire group. With streaming enabled, consume `task.Events`
 promptly. Each nonterminal delta contains one comma-separated ID per input,
 with `-1` for a row that emitted nothing at that step.
 
+## Continuous batching for independent BF16 requests
+
+Use one consumer per session and a bounded queue owned by the caller. Producers
+can await each item's `Completion` immediately after a successful write. An
+available slot polls the queue synchronously on a CPU worker. Return null
+immediately when empty. The worker retries between decoder steps while other
+rows are active. When idle, the drain returns the total number taken, including
+invalid and cancelled items. Each item can be transferred once.
+
+```csharp
+await using var runtime = model.CreateInferenceRuntime(new()
+{
+    MaxOperationStateBytes = 105L << 20, MaxRetainedInputBytes = 512 << 10
+});
+await using var session = runtime.CreateIndexTranslateContinuousSession(model, maxBatchSize: 3);
+var queue = System.Threading.Channels.Channel.CreateBounded<IndexTranslateTranslationItem>(8);
+var first = new IndexTranslateTranslationItem(new("The train arrives at noon."));
+var second = new IndexTranslateTranslationItem(new("Hello, world!"));
+await queue.Writer.WriteAsync(first);
+await queue.Writer.WriteAsync(second);
+queue.Writer.Complete();
+while (await queue.Reader.WaitToReadAsync())
+    await session.DrainAsync(() => queue.Reader.TryRead(out var item) ? item : null);
+Console.WriteLine((await first.Completion).Text);
+Console.WriteLine((await second.Completion).Text);
+```
+
+For 1, 2 or 3 slots allow 65, 85 or 105 MiB of operation state respectively,
+plus 512 KiB of input per active drain. Omitting session options enables reuse
+of cleared linear states up to the slot count. Supplying options uses their
+explicit values and defaults. The append-only cache reserves each actual prompt
+and all possible decoder inputs. A head that cannot fit occupies a free slot
+until space becomes available or the session resets the drained cache.
+
+A row finishes at EOS independently. Its `PeakBatchSize` records the largest
+decoder group it participated in, with a minimum of one. Per-item cancellation
+takes effect at fragment boundaries. Invalid inputs fail independently.
+Cancelling the drain, disposing the session or a worker failure ends outstanding
+transferred items. Already delivered results remain valid. Producers own
+untransferred items, including cancellation, queue backpressure and cleanup
+after consumer shutdown. A serving loop should keep reading until the queue
+closes and must never block the worker inside the pull callback.
+
 ## CPU parallelism
 
 Raise `EngineOptions.MaxCpuConcurrency` from its default of 1 to 4 to let BF16 or GGUF projections (including single-token K/V) and attention prefill on AVX2/FMA use spare CPU permits. `IndexTranslateTranslationSessionOptions.MaxProjectionThreads` defaults to 4 including the caller. Set it to 1 to disable intra-request parallelism. Full attention splits at least 16 query rows across workers sharing a read-only K/V prefix. Linear attention divides the 16 independent heads among up to four workers for prefill and incremental updates using the existing workspace. Each head processes its chunks in order.
