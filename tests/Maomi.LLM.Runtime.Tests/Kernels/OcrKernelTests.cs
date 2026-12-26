@@ -152,6 +152,9 @@ internal static class OcrKernelTests
                 cpu.Conv2D(x, [1, inputs, height, width], weights, [outputs, inputs, 1, 1], [],
                     expected, [1, outputs, height, width], [1, 1], [0, 0, 0, 0], [1, 1], 1);
                 WideProjection.Run(x, weights, actual, height, default);
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                WideProjection.Run(x, weights, actual, height, default);
+                AssertEx.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
                 AssertEx.True(SameBits(actual, expected));
             }
             // Both zeros compare equal as floats. Their bit patterns must split the run.
