@@ -97,6 +97,8 @@ foreach ($name in "index","hunyuan","plamo") {
 
 ## GGUF 分组回归
 
+[逐句结果](results/gguf/)包含每组两份报告。离线复核可在下面循环中把 `$folder` 设为 `"$r/results/gguf"` 并跳过生成步骤。审计会拒绝空集、任何失败、输入清单或驱动摘要不一致，以及源语言、目标语言、分组和完整输出不同。加载时长允许变化。
+
 三款翻译模型各测 Q8_0、Q4_K、Q4_K_M，使用八条独立业务短句、八客户端、FIFO 与限等待分组各一次。[九组对照](results/gguf.csv) 共 144 次全部成功。同一权重下按原请求顺序核对来源、状态、所有输出字段与错误，完全一致。每组摘要取 Python 的 `json.dumps([(r["id"], r["source"], r["output"]) for r in report["results"]], sort_keys=True).encode()` 的 SHA-256。不同量化之间的译文可能不同。短测含不同机器负载，适合核查输出与调度顺序，无法据此判断吞吐优势。
 
 在仓库根目录使用前文的 Timeline 构建。先在 `benchmarks/Translation.Cpu/run.py` 确认 WEIGHTS 指向本机量化文件。每次运行使用新的输出目录。

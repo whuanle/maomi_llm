@@ -63,14 +63,27 @@ def examine(report):
 
 def compare(paths):
     base = None
+    reference = None
     summary = {}
     for path in paths:
         report = json.loads(path.read_bytes())
+        s = report['summary']
+        require(s['success'] == s['count'] > 0, 'Failed or empty run: ' + path.name)
+        key = {k: s[k] for k in ('family', 'clients', 'count', 'cycle', 'assembly',
+                                 'manifest', 'seed', 'direction', 'split', 'driver')}
+        key['metadata'] = {k: v for k, v in s['metadata'].items() if k != 'loadMs'}
+        if reference is None:
+            reference = key
+        require(reference == key, 'Different inputs, model, driver or runtime: ' + path.name)
         summary[path.name] = examine(report)
-        data = [(row['id'], row['status'], row['output'], row['error']) for row in report['results']]
+        require(all(r['output'] is not None and r['error'] is None for r in report['results']),
+                'Missing output or non-empty error: ' + path.name)
+        data = [(row['id'], row['group'], row['source'], row['target'], row['status'],
+                 row['output'], row['error']) for row in report['results']]
         if base is None:
             base = data
         require(base == data, 'Output differences in ' + path.name)
+    require(base is not None, 'No reports supplied')
     return summary
 
 
