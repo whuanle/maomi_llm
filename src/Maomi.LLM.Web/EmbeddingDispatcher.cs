@@ -15,6 +15,7 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
     private readonly MemoryBudget _budget;
     private readonly int _queueLimit, _timeoutMs, _batchLimit, _projectionThreads;
     private readonly bool _packed;
+    private readonly int _jevBatchTokens;
     private readonly LinkedList<Job> _queue = new();
     private int _running, _bypasses;
     private long _rejected, _expired, _batches, _submitted;
@@ -38,6 +39,7 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
         _queueLimit = Read("QUEUE", 32, 0, 4096);
         _timeoutMs = Read("QUEUE_MS", 5000, 1, 600000);
         _batchLimit = Read("BATCH", 8, 1, 8);
+        _jevBatchTokens = Read("JEVEMBED_BATCH", 0, 0, 1) == 1 ? 512 : 0;
         // Two JevEmbed pools may retain one lease per worker each.
         _budget = new((long)Read("MEMORY_MIB", 12288, 64, 1048576) << 20, checked(3 * Workers), cpu);
     }
@@ -64,7 +66,7 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
         internal readonly TaskCompletionSource<IResult> Completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal MemoryReservation? Reservation;
         internal CancellationToken Deadline;
-        internal readonly int Cost = TokenBound(request.Input, batchTokens);
+        internal readonly int Cost = TokenBound(request, batchTokens);
         internal bool Short => Cost <= 128;
         internal double Elapsed => Stopwatch.GetElapsedTime(Start).TotalMilliseconds;
         internal double? QueueMs;
@@ -76,9 +78,14 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
     // WordPiece emits at most one token per ordinary ASCII or Han character.
     // Allow four scalars per other UTF-16 unit for canonical decomposition.
     // Non-batched families use text length only as a scheduling hint.
-    private static int TokenBound(string text, int limit)
+    private static int TokenBound(EmbedRequest request, int limit)
     {
+        string text = request.Input;
         if (limit == 0) return text.Length;
+        // Byte BPE includes whitespace. Estimate from the original UTF-8 plus EOS.
+        // The session enforces the exact post-normalization limits per text and batch.
+        if (EmbeddingHost.IsJevEmbed(request.Model))
+            return text.Length > 127 ? limit : System.Text.Encoding.UTF8.GetByteCount(text) + 1;
         int n = 2;
         foreach (char ch in text)
         {

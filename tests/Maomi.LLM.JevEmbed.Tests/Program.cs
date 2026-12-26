@@ -29,7 +29,7 @@ internal static class Program
                 output=candidate;
             }
             string suite=options.GetValueOrDefault("--suite","smoke"), mode=options.GetValueOrDefault("--mode","auto"), profile=options.GetValueOrDefault("--profile","both");
-            if (suite is not ("tokenizer" or "models" or "smoke" or "long" or "all" or "documents" or "kernels") || mode is not ("auto" or "scalar" or "parallel" or "fma" or "packed") || profile is not ("both" or "qwen2" or "qwen3")) throw new ArgumentException("Unsupported suite/mode/profile.");
+            if (suite is not ("tokenizer" or "models" or "smoke" or "long" or "all" or "documents" or "kernels" or "batch" or "batch-gguf") || mode is not ("auto" or "scalar" or "parallel" or "fma" or "packed") || profile is not ("both" or "qwen2" or "qwen3")) throw new ArgumentException("Unsupported suite/mode/profile.");
             report.Suite=suite; report.RequestedMode=mode; report.Runtime=RuntimeInformation.FrameworkDescription; report.Os=RuntimeInformation.OSDescription; report.Architecture=RuntimeInformation.ProcessArchitecture.ToString();
             report.CoreHash=HashAssembly(typeof(ModelLoader)); report.PackageHash=HashAssembly(typeof(JevEmbedRuntime));
             report.ConcurrentEnvironment="Shared workstation; no isolated performance or latency claim. This is correctness validation, not timing.";
@@ -43,6 +43,7 @@ internal static class Program
             {
                 if ((profile=="qwen2" && spec.IsQwen3) || (profile=="qwen3" && !spec.IsQwen3)) continue;
                 string folder=Assets.Child(root,id);
+                if (suite is "batch" or "batch-gguf") BatchTests.Run(folder,spec,mode,report);
                 if (suite == "documents") DocumentTests.Run(folder,spec,mode,data,report);
                 if (suite is "tokenizer" or "all") TokenTests.Run(folder,spec,audit,report);
                 if (suite is "models" or "smoke" or "long" or "all") ModelTests.Run(folder,spec,mode,suite,options.GetValueOrDefault("--case"),report);

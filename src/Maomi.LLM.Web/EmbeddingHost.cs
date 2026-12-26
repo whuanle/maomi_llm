@@ -32,8 +32,8 @@ internal sealed partial class EmbeddingDispatcher
         "multilingual-e5-small" => Bind(id, MultilingualE5EmbeddingRuntime.Adapter),
         "nomic-embed-text-v1.5" => Bind(id, NomicEmbeddingRuntime.Adapter),
         "paraphrase-multilingual-MiniLM-L12-v2" => Bind(id, MultilingualMiniLMEmbeddingRuntime.Adapter),
-        "jevembed-kalm-mini" => Bind(id, JevEmbedRuntime.Qwen2Adapter),
-        "jevembed-qwen3-0.6b" => Bind(id, JevEmbedRuntime.Qwen3Adapter),
+        "jevembed-kalm-mini" => Bind(id, JevEmbedRuntime.Qwen2Adapter, _jevBatchTokens),
+        "jevembed-qwen3-0.6b" => Bind(id, JevEmbedRuntime.Qwen3Adapter, _jevBatchTokens),
         _ => null
     };
 
@@ -79,10 +79,10 @@ internal sealed class EmbeddingHost(string id, LoadedModel model, int workers, i
     internal async Task<IReadOnlyList<EmbeddingResult>> Execute(string[] inputs, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (id is "jevembed-kalm-mini" or "jevembed-qwen3-0.6b")
+        if (IsJevEmbed(id))
         {
             if (!_jev.TryPop(out var worker)) worker = model.CreateJevEmbedSession();
-            try { return [worker.Run(inputs[0], ct)]; }
+            try { return inputs.Length == 1 ? [worker.Run(inputs[0], ct)] : worker.RunBatch(inputs, ct); }
             finally { _jev.Push(worker); }
         }
 
@@ -120,6 +120,8 @@ internal sealed class EmbeddingHost(string id, LoadedModel model, int workers, i
         };
         return await Complete(batch.Submit(new BertBatch(inputs), cancellationToken: ct), ct);
     }
+
+    internal static bool IsJevEmbed(string modelId) => modelId is "jevembed-kalm-mini" or "jevembed-qwen3-0.6b";
 
     private static async Task<T> Complete<T>(InferenceTask<T> task, CancellationToken ct)
     {

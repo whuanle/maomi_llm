@@ -10,6 +10,7 @@ namespace Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
 internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispatch cpu)
     : ParallelProjection(scheduler, Math.Min(4, scheduler.MaxConcurrency))
 {
+    internal const int WideMinRows = 128;
     private bool _fold, _wide;
 
     internal void Project(ReadOnlySpan<byte> weights, ReadOnlySpan<float> input, Span<float> output,
@@ -23,7 +24,7 @@ internal sealed class JevEmbedProjection(CpuScheduler scheduler, CpuKernelDispat
         _fold = fold;
         // Keep Qwen3 Q/K/V in their original lane order. The longer sequential
         // FMA chain here exceeded the frozen 1024-token hidden-state tolerance.
-        _wide = !fold && !finalCausal && rows >= 128 && cpu.UsesFp32Fma &&
+        _wide = !fold && !finalCausal && rows >= WideMinRows && cpu.UsesFp32Fma &&
             (width >= 2048 || (width == JevEmbedSpec.Qwen3.Hidden && columns == JevEmbedSpec.Qwen3.Intermediate));
         if (cpu.Mode != CpuKernelMode.Avx2 || !TryRun(weights, input, output, rows, width * sizeof(float), ct))
             ProjectColumns(weights, input, output, rows, columns, columns, ct);

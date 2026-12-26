@@ -21,7 +21,8 @@ internal sealed class JevEmbedBuffers
             ["tokenize", "lookup", "qkv", "split", "attention", "merge", "project", "gate", "silu", "down", "pool"],
             [
                 Buffer(Slot.Hidden, h, 1, 10), Buffer(Slot.Norm, h, 2, 10), Buffer(Slot.Projected, h, 6, 9),
-                Buffer(Slot.Q, q, 2, 4), Buffer(Slot.K, kv, 2, 4), Buffer(Slot.V, kv, 2, 3),
+                // Later segments still read V while earlier segments write attention.
+                Buffer(Slot.Q, q, 2, 4), Buffer(Slot.K, kv, 2, 4), Buffer(Slot.V, kv, 2, 4),
                 Buffer(Slot.QHeads, q, 3, 4), Buffer(Slot.KHeads, kv, 3, 4), Buffer(Slot.VHeads, kv, 3, 4),
                 Buffer(Slot.Attention, q, 4, 5), Buffer(Slot.Merged, q, 5, 6),
                 Buffer(Slot.Gate, f, 7, 9),

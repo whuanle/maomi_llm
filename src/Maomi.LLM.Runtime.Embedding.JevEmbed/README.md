@@ -18,7 +18,10 @@ var loader = new ModelLoader(new EngineOptions { MaxControlledBytes = 4L * 1024 
 using var model = loader.Load("jevembed-f32.gguf");
 using var session = model.CreateJevEmbedSession();
 var owned = session.Run("hello world");
+var answers = session.RunBatch(["refund policy", "track a parcel", "delivery cost", "return address"]);
 ```
+
+`RunBatch` accepts one to eight independent texts. Start with four short queries when they are already available. The session shares projection work and keeps positions, attention, truncation and pooling separate. The returned vectors follow input order and remain valid after later calls. A failed or cancelled call returns no partial results. The same session cannot run overlapping calls. Long documents can occupy multiple internal groups and delay every result in a batch. Prefer separate sessions with `Run` for concurrent indexing.
 
 The host explicitly registers adapters. Core's default registry stays empty. The adapters accept the two pinned original Safetensors checkpoints and their F32 GGUF exports. Other Qwen checkpoints, F16 and quantized weights are unsupported. No model downloads or inference frameworks run in this package. Adapter existence and successful compilation alone are not model, package or platform qualification; independent frozen-reference tests report qualification separately.
 

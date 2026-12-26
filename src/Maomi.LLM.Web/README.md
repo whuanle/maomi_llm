@@ -47,7 +47,8 @@ docker compose up -d --no-build
 | `MAOMI_EMBEDDING_CPU` | 可用逻辑处理器数与 4 中较小的值 | 所有嵌入模型共享的计算线程上限，含辅助线程 |
 | `MAOMI_EMBEDDING_WORKERS` | 1 | 同时执行的批数，取 1 至 CPU 额度。每批独占可变状态 |
 | `MAOMI_EMBEDDING_BERT_THREADS` | CPU 额度 | BGE、E5 small v2、GTE 的单批投影并行度上限，取 1 至 CPU 额度 |
-| `MAOMI_EMBEDDING_BATCH` | 8 | BERT 系及 MiniLM 每批最多 1–8 条。设为 1 关闭动态合批 |
+| `MAOMI_EMBEDDING_BATCH` | 8 | BERT 系、MiniLM 及已启用合批的 JevEmbed 每批最多 1–8 条。设为 1 关闭动态合批 |
+| `MAOMI_EMBEDDING_JEVEMBED_BATCH` | 0 | 设为 1 允许 JevEmbed 合并短问。按原始 UTF-8 字节数加 1 估算，每条至多 128、整批至多 512，空白也计入。超出单条阈值的输入独立执行。可先用每批 4 条、2 个工作线程、4 个 CPU 名额压测。该开关独立于 FP32 设置 |
 | `MAOMI_EMBEDDING_QUEUE` | 32 | 全部嵌入模型合计等待名额，取 0–4096。设为 0 时执行名额满即拒绝 |
 | `MAOMI_EMBEDDING_QUEUE_MS` | 5000 | 等待执行名额的期限，取 1–600000 毫秒 |
 | `MAOMI_EMBEDDING_MEMORY_MIB` | 12288 | 共享受控预算，取 64–1048576 MiB。计入映射权重、工作区和等待载荷额度，实际工作集另测 |

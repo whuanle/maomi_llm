@@ -18,6 +18,7 @@ internal static class EmbeddingWebTests
         await Priority();
         await FailedBatch();
         await BatchBounds();
+        await JevEmbedBounds();
         await AllCancelled();
         if (args.Length > 0)
             foreach (var id in args.Skip(1).DefaultIfEmpty(Model))
@@ -28,13 +29,15 @@ internal static class EmbeddingWebTests
         Console.WriteLine("PASS embedding web queue, timeout, fairness, cancellation, unload, retry and failure isolation");
     }
 
-    private static EmbeddingDispatcher Create(int queue = 16, int timeout = 10000, int batch = 8, bool packed = false) =>
+    private static EmbeddingDispatcher Create(int queue = 16, int timeout = 10000, int batch = 8,
+        bool packed = false, bool jevBatch = false) =>
         new(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["MAOMI_EMBEDDING_CPU"] = "1", ["MAOMI_EMBEDDING_WORKERS"] = "1",
             ["MAOMI_EMBEDDING_QUEUE"] = queue.ToString(),
             ["MAOMI_EMBEDDING_QUEUE_MS"] = timeout.ToString(),
             ["MAOMI_EMBEDDING_BATCH"] = batch.ToString(),
+            ["MAOMI_EMBEDDING_JEVEMBED_BATCH"] = jevBatch ? "1" : "0",
             ["MAOMI_EMBEDDING_PACKED"] = packed ? "1" : "0"
         }).Build());
 
@@ -242,6 +245,27 @@ internal static class EmbeddingWebTests
         await Drained(dispatcher, gate);
     }
 
+    private static async Task JevEmbedBounds()
+    {
+        using var dispatcher = Create(jevBatch: true);
+        using var gate = new SemaphoreSlim(0, 1);
+        var batches = new List<string[]>();
+        Runner run = (texts, _) =>
+        {
+            batches.Add(texts);
+            return Task.FromResult<IReadOnlyList<EmbeddingResult>>(Vectors(texts));
+        };
+        // Include all whitespace and one EOS. 42 Han characters fit, 43 do not.
+        string[] texts = ["a", new string(' ', 128), new string('中', 42), new string('中', 43), "b"];
+        var tasks = texts.Select(s => dispatcher.Run(new("jevembed-kalm-mini", s),
+            new DefaultHttpContext(), default, gate, 512, run)).ToArray();
+        gate.Release();
+        foreach (var task in tasks) await Status(task, 200);
+        await Drained(dispatcher, gate);
+        Check(batches.Count == 3 && batches[0].SequenceEqual([texts[0], texts[2], texts[4]]) &&
+            batches[1].Single() == texts[1] && batches[2].Single() == texts[3], "Incorrect byte BPE scheduling");
+    }
+
     private static async Task AllCancelled()
     {
         using var dispatcher = Create();
@@ -269,12 +293,14 @@ internal static class EmbeddingWebTests
 
     private static async Task Real(string root, string id, bool packed)
     {
-        using var dispatcher = Create(packed: packed);
+        using var dispatcher = Create(packed: packed, jevBatch: packed);
         using var gate = new SemaphoreSlim(0, 1);
         var path = Path.Combine(root, id, ModelCatalog.Get(id).Entry);
         var adapter = dispatcher.Find(id)!;
         await using (var host = (EmbeddingHost)adapter.Load(path, default))
         {
+            if (EmbeddingHost.IsJevEmbed(id))
+                Check(host.BatchTokens == (packed ? 512 : 0), "Unexpected JevEmbed opt-in");
             string[] texts = host.BatchTokens > 0
                 ? ["订单 123", "why?", "a", "a", "more tokens", "支付失败", "hello", "yes", "tail"]
                 : ["test"];

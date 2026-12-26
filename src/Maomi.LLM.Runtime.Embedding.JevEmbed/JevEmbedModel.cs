@@ -16,6 +16,39 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
     private JevEmbedSpec Spec => lease.Profile.Spec;
     internal void Forward(Span<byte> arena, ReadOnlySpan<int> ids, JevEmbedConstants constants, IJevEmbedTrace? trace, CancellationToken ct)
     {
+        Encode(arena, ids, constants, [ids.Length], trace, ct);
+        int rows = Spec.Causal && trace is null ? 1 : ids.Length;
+        Pool(arena, constants, 0, rows, ct);
+    }
+
+    internal void ForwardBatch(Span<byte> arena, ReadOnlySpan<int> ids, JevEmbedConstants constants,
+        ReadOnlySpan<int> lengths, ReadOnlySpan<bool> truncated, Span<EmbeddingResult> results, CancellationToken ct)
+    {
+        Encode(arena, ids, constants, lengths, null, ct);
+        int first = 0;
+        for (int i = 0; i < lengths.Length; i++)
+        {
+            int rows = Spec.Causal ? 1 : lengths[i];
+            Pool(arena, constants, first, rows, ct);
+            // The pooled scratch belongs to this session. Snapshot it before pooling the next text.
+            results[i] = new EmbeddingResult(constants.Buffers.Float(arena, Slot.Pooled, Spec.Hidden),
+                lengths[i], truncated[i]);
+            first += rows;
+        }
+    }
+
+    private void Pool(Span<byte> arena, JevEmbedConstants constants, int first, int rows, CancellationToken ct)
+    {
+        int h = Spec.Hidden;
+        var plan = constants.Buffers;
+        var norm = plan.Float(arena, Slot.Norm, (first + rows) * h)[(first * h)..];
+        JevEmbedMath.Pool(norm, plan.Float(arena, Slot.Pooled, h), rows, h, Spec.Causal, ct);
+        ct.ThrowIfCancellationRequested();
+    }
+
+    private void Encode(Span<byte> arena, ReadOnlySpan<int> ids, JevEmbedConstants constants,
+        ReadOnlySpan<int> lengths, IJevEmbedTrace? trace, CancellationToken ct)
+    {
         var plan = constants.Buffers;
         var s = Spec; int n = ids.Length, h = s.Hidden;
         Span<float> hidden = plan.Float(arena,Slot.Hidden,n*h), norm = plan.Float(arena,Slot.Norm,n*h), projection = plan.Float(arena,Slot.Projected,n*h);
@@ -34,73 +67,73 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
         {
             ct.ThrowIfCancellationRequested(); int b = 2 + layer*s.LayerSlots;
             Norm(b,hidden,norm,n,h,ct);
-            // Qwen3 only pools the final token. In its last layer the query
-            // position is n-1; the attention keys must still cover [0,n).
+            // A causal last layer needs one query per document and every key.
             bool last = s.Causal && layer == s.Layers - 1 && trace is null;
-            int queryRows = last ? 1 : n;
+            int queryRows = last ? lengths.Length : n;
             if (last)
             {
-                q = q[..s.QueryWidth];
-                qh = qh[..s.QueryWidth];
-                attention = attention[..s.QueryWidth];
-                merged = merged[..s.QueryWidth];
+                q = q[..(queryRows * s.QueryWidth)];
+                qh = qh[..q.Length];
+                attention = attention[..q.Length];
+                merged = merged[..q.Length];
             }
-            Linear(b+2,norm[^(queryRows * h)..],q,queryRows,h,s.QueryWidth,ct);
-            Linear(b+3,norm,k,n,h,s.KvWidth,ct);
-            Linear(b+4,norm,v,n,h,s.KvWidth,ct);
-            if (!s.IsQwen3) { Bias(b+9,q,n,s.QueryWidth,ct); Bias(b+10,k,n,s.KvWidth,ct); Bias(b+11,v,n,s.KvWidth,ct); }
-            // Qwen3 norms are per 128-wide head, shared across all heads and positions.
-            if (s.IsQwen3)
+            if (last && lengths.Length > 1)
             {
-                Norm(b+9,q,qh,queryRows*s.QueryHeads,s.HeadWidth,ct);
-                Norm(b+10,k,kh,n*s.KvHeads,s.HeadWidth,ct);
-                JevEmbedMath.Heads(qh,q,queryRows,s.QueryHeads,s.HeadWidth,false,ct);
-                JevEmbedMath.Heads(kh,k,n,s.KvHeads,s.HeadWidth,false,ct);
-            }
-            else { JevEmbedMath.Heads(q,qh,n,s.QueryHeads,s.HeadWidth,false,ct); JevEmbedMath.Heads(k,kh,n,s.KvHeads,s.HeadWidth,false,ct); }
-
-            // Per-head normalization writes qh/kh first on Qwen3, so its transpose
-            // already resides in q/k. Rotate and attend directly from that storage.
-            var queries = s.IsQwen3 ? q : qh;
-            var keys = s.IsQwen3 ? k : kh;
-            if (constants.Cos is { } cos && constants.Sin is { } sin)
-            {
-                int offset = (n - queryRows) * s.HeadWidth;
-                JevEmbedMath.Rope(queries, cos.AsSpan(offset), sin.AsSpan(offset), queryRows, s.QueryHeads, s.HeadWidth, ct);
-                JevEmbedMath.Rope(keys, cos, sin, n, s.KvHeads, s.HeadWidth, ct);
-            }
-            else Rotate(queries,keys,n,ct);
-            if (n >= 32 && _gqa is not null)
-            {
-                // Qwen3 rotated K in place after per-head RMSNorm. Reuse the
-                // opposite K buffer and pack V directly from the projection.
-                _gqa.Run(queries, keys, v, s.IsQwen3 ? kh : k, vh, attention, queryRows, n, ct);
+                // K/V still need the entire document. Only then compact the final
+                // normalized and residual rows in place, in increasing source order.
+                Linear(b+3,norm,k,n,h,s.KvWidth,ct);
+                Linear(b+4,norm,v,n,h,s.KvWidth,ct);
+                int end = 0;
+                for (int i = 0; i < lengths.Length; i++)
+                {
+                    end += lengths[i];
+                    norm.Slice((end - 1) * h, h).CopyTo(norm[(i * h)..]);
+                    hidden.Slice((end - 1) * h, h).CopyTo(hidden[(i * h)..]);
+                }
+                Linear(b+2,norm[..(queryRows * h)],q,queryRows,h,s.QueryWidth,ct);
             }
             else
             {
-                JevEmbedMath.Heads(v,vh,n,s.KvHeads,s.HeadWidth,false,ct);
-                bool packed = n >= 12 && model.Kernels.Mode == CpuKernelMode.Avx2 && Avx2.IsSupported;
-                if (packed)
-                {
-                    DenseHeadAttention.RequireFinite(queries, ct);
-                    DenseHeadAttention.RequireFinite(keys, ct);
-                    DenseHeadAttention.RequireFinite(vh, ct);
-                    JevHeadAttention.Pack(keys, n, ct, s.HeadWidth);
-                }
-                if (!packed || !_attention.TryAttention(queries, keys, vh, attention, queryRows, n, ct))
-                    JevHeadWork.Attention(model.Kernels, Shape(s), queries, keys, vh, attention, scores,
-                        queryRows, n, 0, s.QueryHeads, packed, ct);
+                Linear(b+2,norm[^(queryRows * h)..],q,queryRows,h,s.QueryWidth,ct);
+                Linear(b+3,norm,k,n,h,s.KvWidth,ct);
+                Linear(b+4,norm,v,n,h,s.KvWidth,ct);
             }
-            JevEmbedMath.Heads(attention,merged,queryRows,s.QueryHeads,s.HeadWidth,true,ct);
-            // Only the last position feeds Qwen3 pooling. All K/V and the
-            // complete hidden state for diagnostic requests are still computed.
+            if (!s.IsQwen3) { Bias(b+9,q,n,s.QueryWidth,ct); Bias(b+10,k,n,s.KvWidth,ct); Bias(b+11,v,n,s.KvWidth,ct); }
+            else
+            {
+                Norm(b+9,q,qh,queryRows*s.QueryHeads,s.HeadWidth,ct);
+                Norm(b+10,k,kh,n*s.KvHeads,s.HeadWidth,ct);
+            }
+
+            int kvOffset = 0, qOffset = 0;
+            foreach (int length in lengths)
+            {
+                int kvSize = length * s.KvWidth;
+                int rows = last ? 1 : length;
+                int qSize = rows * s.QueryWidth;
+                Attend(q.Slice(qOffset, qSize), qh.Slice(qOffset, qSize), k.Slice(kvOffset, kvSize),
+                    kh.Slice(kvOffset, kvSize), v.Slice(kvOffset, kvSize), vh.Slice(kvOffset, kvSize),
+                    attention.Slice(qOffset, qSize), scores[..length], constants, rows, length, ct);
+                qOffset += qSize;
+                kvOffset += kvSize;
+            }
+            // Merged may alias the Q/K scratch. Wait until every segment is done.
+            qOffset = 0;
+            foreach (int length in lengths)
+            {
+                int rows = last ? 1 : length;
+                int size = rows * s.QueryWidth;
+                JevEmbedMath.Heads(attention.Slice(qOffset, size), merged.Slice(qOffset, size),
+                    rows, s.QueryHeads, s.HeadWidth, true, ct);
+                qOffset += size;
+            }
             if (last)
             {
-                n = 1;
-                hidden = hidden[^h..];
-                norm = norm[..h];
-                projection = projection[..h];
-                gate = gate[..s.Intermediate];
+                n = queryRows;
+                hidden = lengths.Length == 1 ? hidden[^h..] : hidden[..(n*h)];
+                norm = norm[..(n*h)];
+                projection = projection[..(n*h)];
+                gate = gate[..(n*s.Intermediate)];
             }
             Linear(b+5,merged,projection,n,s.QueryWidth,h,ct); JevEmbedMath.AddInPlace(hidden,projection,ct);
             Norm(b+1,hidden,norm,n,h,ct);
@@ -111,7 +144,52 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
             if (layer < s.Layers-1) trace?.Hidden(layer+1,hidden);
         }
         Norm(1,hidden,norm,n,h,ct); trace?.Hidden(s.Layers,norm);
-        JevEmbedMath.Pool(norm,plan.Float(arena,Slot.Pooled,h),n,h,s.Causal,ct); ct.ThrowIfCancellationRequested();
+    }
+
+    private void Attend(Span<float> q, Span<float> qh, Span<float> k, Span<float> kh,
+        Span<float> v, Span<float> vh, Span<float> attention, Span<float> scores,
+        JevEmbedConstants constants, int queryRows, int n, CancellationToken ct)
+    {
+        var s = Spec;
+        if (s.IsQwen3)
+        {
+            JevEmbedMath.Heads(qh,q,queryRows,s.QueryHeads,s.HeadWidth,false,ct);
+            JevEmbedMath.Heads(kh,k,n,s.KvHeads,s.HeadWidth,false,ct);
+        }
+        else { JevEmbedMath.Heads(q,qh,n,s.QueryHeads,s.HeadWidth,false,ct); JevEmbedMath.Heads(k,kh,n,s.KvHeads,s.HeadWidth,false,ct); }
+
+        // Per-head normalization writes qh/kh first on Qwen3, so its transpose
+        // already resides in q/k. Rotate and attend directly from that storage.
+        var queries = s.IsQwen3 ? q : qh;
+        var keys = s.IsQwen3 ? k : kh;
+        if (constants.Cos is { } cos && constants.Sin is { } sin)
+        {
+            int offset = (n - queryRows) * s.HeadWidth;
+            JevEmbedMath.Rope(queries, cos.AsSpan(offset), sin.AsSpan(offset), queryRows, s.QueryHeads, s.HeadWidth, ct);
+            JevEmbedMath.Rope(keys, cos, sin, n, s.KvHeads, s.HeadWidth, ct);
+        }
+        else Rotate(queries,keys,n,ct);
+        if (n >= 32 && _gqa is not null)
+        {
+            // Qwen3 rotated K in place after per-head RMSNorm. Reuse the
+            // opposite K buffer and pack V directly from the projection.
+            _gqa.Run(queries, keys, v, s.IsQwen3 ? kh : k, vh, attention, queryRows, n, ct);
+        }
+        else
+        {
+            JevEmbedMath.Heads(v,vh,n,s.KvHeads,s.HeadWidth,false,ct);
+            bool packed = n >= 12 && model.Kernels.Mode == CpuKernelMode.Avx2 && Avx2.IsSupported;
+            if (packed)
+            {
+                DenseHeadAttention.RequireFinite(queries, ct);
+                DenseHeadAttention.RequireFinite(keys, ct);
+                DenseHeadAttention.RequireFinite(vh, ct);
+                JevHeadAttention.Pack(keys, n, ct, s.HeadWidth);
+            }
+            if (!packed || !_attention.TryAttention(queries, keys, vh, attention, queryRows, n, ct))
+                JevHeadWork.Attention(model.Kernels, Shape(s), queries, keys, vh, attention, scores,
+                    queryRows, n, 0, s.QueryHeads, packed, ct);
+        }
     }
     private void Norm(int slot, ReadOnlySpan<float> input, Span<float> output, int rows, int width, CancellationToken ct) =>
         lease.WithTensorBytes(slot,0,checked(width*4),static (bytes,s) => JevEmbedMath.RmsNorm(s.Input,MemoryMarshal.Cast<byte,float>(bytes),s.Output,s.Rows,s.Width,s.Ct), new TensorState { Input=input,Output=output,Rows=rows,Width=width,Ct=ct });

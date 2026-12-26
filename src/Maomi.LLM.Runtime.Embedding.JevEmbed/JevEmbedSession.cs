@@ -35,6 +35,70 @@ public sealed class JevEmbedSession : ModelSession, IEmbeddingSession
         }
         finally { ExitOperation(); }
     }
+    /// <summary>
+    /// Embeds one to eight independent texts in input order. Per-text truncation
+    /// and pooling match Run. A failed or cancelled batch publishes no results.
+    /// </summary>
+    public IReadOnlyList<EmbeddingResult> RunBatch(IReadOnlyList<string> inputs,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        int count = inputs.Count;
+        if (count is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(inputs));
+        cancellationToken.ThrowIfCancellationRequested();
+        var texts = new string[count];
+        for (int i = 0; i < count; i++)
+            texts[i] = inputs[i] ?? throw new ArgumentNullException(nameof(inputs));
+
+        EnterOperation();
+        try
+        {
+            var results = new EmbeddingResult[count];
+            var batch = new BatchState(this, texts, results, cancellationToken);
+            _model.CpuScheduler.Execute(batch, static (s, _) => s.Session.Compute(s), cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            return results;
+        }
+        finally { ExitOperation(); }
+    }
+
+    private readonly record struct BatchState(JevEmbedSession Session, string[] Texts,
+        EmbeddingResult[] Results, CancellationToken Token);
+
+    private void Compute(BatchState batch) => _lease.WithConstants(static (constants, b) =>
+        b.Session.WithWorkspaceBytes(b.Session._workspace, 0, constants.Buffers.CapacityBytes,
+            static (bytes, args) => args.Batch.Session.ComputeBatch(bytes, args.Constants, args.Batch),
+            (Constants: constants, Batch: b)), batch);
+
+    private void ComputeBatch(Span<byte> bytes, JevEmbedConstants constants, BatchState batch)
+    {
+        Span<int> next = stackalloc int[JevEmbedSpec.MaxTokens];
+        Span<int> lengths = stackalloc int[8];
+        Span<bool> truncated = stackalloc bool[8];
+        Span<int> ids = constants.Buffers.Tokens(bytes);
+        int first = 0, used = 0;
+        for (int i = 0; i < batch.Texts.Length; i++)
+        {
+            int n = constants.Tokenizer.Encode(batch.Texts[i], next, _options.RejectTruncation,
+                out truncated[i], out _, batch.Token);
+            // Preserve each text's projection reduction order when combining rows.
+            const int wide = JevEmbedProjection.WideMinRows;
+            if (used != 0 && (used + n > ids.Length || (_model.Kernels.UsesFp32Fma &&
+                (used < wide ? used + n >= wide : n < wide))))
+            {
+                _math.ForwardBatch(bytes, ids[..used], constants, lengths[first..i], truncated[first..i],
+                    batch.Results.AsSpan(first, i - first), batch.Token);
+                first = i;
+                used = 0;
+            }
+            next[..n].CopyTo(ids[used..]);
+            lengths[i] = n;
+            used += n;
+        }
+        _math.ForwardBatch(bytes, ids[..used], constants, lengths[first..batch.Texts.Length],
+            truncated[first..batch.Texts.Length], batch.Results.AsSpan(first), batch.Token);
+    }
+
     private void Compute(RunState state) => _lease.WithConstants(static (constants,s) =>
         s.Session.WithWorkspaceBytes(s.Session._workspace,0,constants.Buffers.CapacityBytes,static (bytes,borrow) =>
         {
