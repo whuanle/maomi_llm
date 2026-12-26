@@ -46,6 +46,13 @@ internal static class KernelChecks
         Console.WriteLine($"PASS {cases} projection cases and {values.Length} half encodings.");
         float[] ArrayOf(int n) => Enumerable.Range(0, n).Select(_ => random.NextSingle() * 2 - 1).ToArray();
         int attentionCases = 0;
+        // Reuse the two largest inputs so the fixtures don't churn the large
+        // object heap while checking thread-local allocations in the kernel.
+        float[] keyBuffer = new float[2 * 1025 * 128], valueBuffer = new float[keyBuffer.Length];
+        void Fill(Span<float> buffer)
+        {
+            for (int i = 0; i < buffer.Length; i++) buffer[i] = random.NextSingle() * 2 - 1;
+        }
         foreach (var cpu in new[] { CpuKernelDispatch.Prepare(), CpuKernelDispatch.Prepare(new() { Fma = FmaMode.Disabled }),
                      CpuKernelDispatch.Prepare(new() { Mode = CpuKernelMode.Scalar }) })
         foreach (int width in new[] { 32, 64, 128, 15 })
@@ -54,19 +61,27 @@ internal static class KernelChecks
             (1, 512, 511), (3, 7, 4), (16, 103, 87), (4, 7, -1) })
         foreach (bool causal in new[] { true, false })
         {
-            float[] q = ArrayOf(2 * rows * width), k = ArrayOf(2 * keys * width), v = ArrayOf(2 * keys * width);
+            float[] q = ArrayOf(2 * rows * width);
+            int length = 2 * keys * width;
+            var k = keyBuffer.AsSpan(0, length);
+            var v = valueBuffer.AsSpan(0, length);
+            Fill(k);
+            Fill(v);
             q[0] = k[0] = float.MaxValue;
             float[] expected = new float[q.Length], actual = new float[q.Length];
             float[] scores = ArrayOf(keys + 3), scratch = scores.ToArray();
             float scale = 1 / MathF.Sqrt(width);
             TransformerKernels.Attention(q, k, v, default, expected, scores, 2, rows, keys, width, offset, causal, scale);
             void Run(CancellationToken ct) =>
-                DenseHeadAttention.Run(cpu, q, k, v, actual, scratch, 2, rows, keys, width, causal, scale, ct, offset);
+                DenseHeadAttention.Run(cpu, q, keyBuffer.AsSpan(0, length), valueBuffer.AsSpan(0, length),
+                    actual, scratch, 2, rows, keys, width, causal, scale, ct, offset);
             Run(default);
             long before = GC.GetAllocatedBytesForCurrentThread();
             Run(default);
-            if (GC.GetAllocatedBytesForCurrentThread() != before || !Equal(actual, expected) || !Equal(scores, scratch))
-                throw new InvalidDataException($"Attention mismatch at {cpu.Mode} {width} {rows} {keys} {causal} offset={offset}");
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            if (allocated != 0 || !Equal(actual, expected) || !Equal(scores, scratch))
+                throw new InvalidDataException($"Attention mismatch at {cpu.Mode} {width} {rows} {keys} {causal} offset={offset} " +
+                    $"allocated={allocated} outputMatch={Equal(actual, expected)} scoresMatch={Equal(scores, scratch)}");
             try { Run(new(true)); throw new InvalidDataException("Missing cancellation."); }
             catch (OperationCanceledException) { }
             v[^1] = float.NaN;
