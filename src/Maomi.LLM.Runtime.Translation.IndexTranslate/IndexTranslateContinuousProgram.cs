@@ -38,7 +38,7 @@ public sealed partial class IndexTranslateTranslationProgram
             ? new(program._scheduler, program._projectionThreads, program._kernels) : null;
         private readonly BatchRow[] _active = new BatchRow[drain.Items.Length];
         private readonly IndexTranslateLinearState[] _states = new IndexTranslateLinearState[drain.Items.Length];
-        private int _count;
+        private int _count, _prefills;
         private bool _complete;
         private IndexTranslateEncodedInput? _prepared;
 
@@ -82,7 +82,10 @@ public sealed partial class IndexTranslateTranslationProgram
                 free -= program._maxTokens - (row.History.Count - row.InputCount);
             }
             _count = keep;
-            if (_count < _active.Length && drain.Take() is { } item)
+            if (_count == 0) _prefills = 0;
+            // Repeated cancellations during prefill or single-token outputs cannot
+            // postpone an older decoder row by more than one round of admissions.
+            if (_count < _active.Length && _prefills < _active.Length && drain.Take() is { } item)
             {
                 ct.ThrowIfCancellationRequested();
                 if (Prepare(item, constants, ct) is { } input)
@@ -99,6 +102,7 @@ public sealed partial class IndexTranslateTranslationProgram
                         var model = new IndexTranslateModel(context, program._kernels, program._weights, constants, buffers,
                             _states[slot], null, ct, _projection, _heads, _attention, null);
                         model.Prefill(input, start);
+                        _prefills++;
                         if (Advance(row, buffers.Logits, constants, ct)) _active[_count++] = row;
                         return;
                     }
@@ -108,6 +112,7 @@ public sealed partial class IndexTranslateTranslationProgram
             if (_count == 0) { _complete = true; return; }
 
             // Even a stream of rejected inputs must let admitted translations progress.
+            _prefills = 0;
             Span<int> ids = stackalloc int[_count];
             for (int i = 0; i < _count; i++)
             {
