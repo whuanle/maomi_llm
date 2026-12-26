@@ -73,3 +73,24 @@ foreach ($name in $families.Keys) {
     dotnet run -c Release --project "tests/Maomi.LLM.$name.Tests" -- --batch "$env:MT_MODELS/$($families[$name])"
 }
 ```
+## 单行与三行的业务短句回归
+
+从 [business.en-zh.jsonl](../reference/data/business.en-zh.jsonl) 取正文最短的八条，以独立预热集最短一句预热。每档启动新进程，八客户端一次提交八个请求。按模型分别比较单行、FIFO 三行、限等待三行的提示和生成 ID、文本、强制终止和请求状态。[原始报告](results/smoke/) 共 72 次请求，全部成功，同一模型内逐条一致。
+
+| BF16 模型 | 单行生成总长度 | FIFO 批内最大长度之和 | 限等待批内最大长度之和 |
+|---|---:|---:|---:|
+| IndexTranslate | 59 | 33 | 31 |
+| Hy-MT3 | 58 | 31 | 29 |
+| PLaMo | 83 | 43 | 40 |
+
+本组只核对输出与生成步数。IndexTranslate 初始使用 CPU 8–11，运行中为了避开另一组任务调整过进程亲和性，元数据只保留启动配置。其余模型固定 CPU 8–9。短句结果不能代替完整语料的性能或质量测试。
+
+```powershell
+$r = "benchmarks/Translation.Cpu/round6"
+foreach ($name in "index","hunyuan","plamo") {
+    $mask = if ($name -eq "index") { 3840 } else { 768 }
+    $out = "artifacts/smoke-$name"
+    python -B -X utf8 "$r/timeline.py" artifacts/time-out/Timeline.dll $out --model $name --mask $mask --split business --smoke --policy single fifo bounded
+    python -B "$r/audit.py" "$out/$name.8.single.json" "$out/$name.8.fifo.json" "$out/$name.8.bounded.json"
+}
+```
