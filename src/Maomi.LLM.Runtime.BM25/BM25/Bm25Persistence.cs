@@ -16,28 +16,31 @@ public sealed partial class Bm25Index
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable stream is required.", nameof(destination));
         cancellationToken.ThrowIfCancellationRequested();
-        lock (_gate)
+        RequireTokenizerConfiguration();
+        // Documents are immutable. Keep the read lock only for the consistent capture,
+        // so slow streams and user callbacks cannot block writers or re-enter the lock.
+        Bm25Document[] documents;
+        using (new IndexLock(_gate, cancellationToken: cancellationToken))
+            documents = _documents.Values.Select(entry => entry.Document).ToArray();
+        cancellationToken.ThrowIfCancellationRequested();
+        int tokenizerKind = _tokenizer switch { Bm25RuleTokenizer => 1, Bm25ChineseTokenizer => 2, Bm25MultilingualTokenizer => 4, _ => 3 };
+        using var writer = new BinaryWriter(destination, StrictUtf8, leaveOpen: true);
+        writer.Write(SnapshotMagic);
+        writer.Write(tokenizerKind == 4 ? 3 : 2); writer.Write(tokenizerKind);
+        writer.Write(Options.K1); writer.Write(Options.B);
+        writer.Write(Options.ChunkSize); writer.Write(Options.ChunkOverlap);
+        WriteTokenizer(writer, cancellationToken);
+        writer.Write(documents.Length);
+        foreach (Bm25Document document in documents.OrderBy(x => x.Id, StringComparer.Ordinal))
         {
-            RequireTokenizerConfiguration();
-            int tokenizerKind = _tokenizer switch { Bm25RuleTokenizer => 1, Bm25ChineseTokenizer => 2, Bm25MultilingualTokenizer => 4, _ => 3 };
-            using var writer = new BinaryWriter(destination, StrictUtf8, leaveOpen: true);
-            writer.Write(SnapshotMagic);
-            writer.Write(tokenizerKind == 4 ? 3 : 2); writer.Write(tokenizerKind);
-            writer.Write(Options.K1); writer.Write(Options.B);
-            writer.Write(Options.ChunkSize); writer.Write(Options.ChunkOverlap);
-            WriteTokenizer(writer, cancellationToken);
-            writer.Write(_documents.Count);
-            foreach (Entry entry in _documents.Values.OrderBy(x => x.Document.Id, StringComparer.Ordinal))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                WriteString(writer, entry.Document.Id, cancellationToken);
-                writer.Write(entry.Document.Source is not null);
-                if (entry.Document.Source is not null) WriteString(writer, entry.Document.Source, cancellationToken);
-                WriteString(writer, entry.Document.Text, cancellationToken);
-            }
             cancellationToken.ThrowIfCancellationRequested();
-            RequireTokenizerConfiguration();
+            WriteString(writer, document.Id, cancellationToken);
+            writer.Write(document.Source is not null);
+            if (document.Source is not null) WriteString(writer, document.Source, cancellationToken);
+            WriteString(writer, document.Text, cancellationToken);
         }
+        cancellationToken.ThrowIfCancellationRequested();
+        RequireTokenizerConfiguration();
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 
 namespace Maomi.LLM.Runtime.BM25;
@@ -8,17 +9,22 @@ namespace Maomi.LLM.Runtime.BM25;
 /// </summary>
 public sealed partial class Bm25Index
 {
-    private readonly object _gate = new();
+    // Serialize staging allocations, but take the write lock only to publish a finished update.
+    // The reader/writer lock blocks new readers once a writer has queued. No callbacks run under it.
+    private readonly object _writerGate = new();
+    private readonly ReaderWriterLockSlim _gate = new();
+    private readonly List<Chunk?> _slots = new();
+    private readonly Stack<int> _freeSlots = new();
     private readonly Dictionary<string, Entry> _documents = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, Dictionary<Chunk, int>> _postings = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Dictionary<int, Occurrence>> _postings = new(StringComparer.Ordinal);
     private long _tokenCount;
     private int _chunkCount;
     private int _totalChars;
     private readonly IBm25Tokenizer _tokenizer;
     public string TokenizerConfigurationId { get; }
     public Bm25Options Options { get; }
-    public int DocumentCount { get { lock (_gate) return _documents.Count; } }
-    public int ChunkCount { get { lock (_gate) return _chunkCount; } }
+    public int DocumentCount { get { using var read = new IndexLock(_gate); return _documents.Count; } }
+    public int ChunkCount { get { using var read = new IndexLock(_gate); return _chunkCount; } }
 
     public Bm25Index(Bm25Options? options = null, IBm25Tokenizer? tokenizer = null)
     {
@@ -44,14 +50,14 @@ public sealed partial class Bm25Index
         ValidateUnicode(document.Text);
         cancellationToken.ThrowIfCancellationRequested();
         // Serialize preparation too: concurrent writers cannot multiply large staging allocations.
-        lock (_gate)
+        lock (_writerGate)
         {
             RequireTokenizerConfiguration();
-            _documents.TryGetValue(document.Id, out Entry? old);
-            Limit(old is null && _documents.Count >= Options.MaxDocuments, "Document count limit exceeded.");
-            Limit((long)_totalChars - (old?.Document.Text.Length ?? 0) + document.Text.Length > Options.MaxTotalChars, "Total source character limit exceeded.");
-            int available = Options.MaxChunks - _chunkCount + (old?.Chunks.Count ?? 0);
+            int available = CheckCapacity(document, out _);
             List<Chunk> chunks = MakeChunks(document, available, cancellationToken);
+            using var write = new IndexLock(_gate, write: true, cancellationToken);
+            // A user tokenizer can re-enter the index, so refresh capacity and document identity.
+            Limit(chunks.Count > CheckCapacity(document, out Entry? old), "Chunk count limit exceeded.");
             cancellationToken.ThrowIfCancellationRequested();
             if (old is not null) RemoveCore(old);
             _documents.Add(document.Id, new(document, chunks));
@@ -59,13 +65,28 @@ public sealed partial class Bm25Index
             foreach (Chunk chunk in chunks)
             {
                 _chunkCount++; _tokenCount += chunk.TokenCount;
+                if (!_freeSlots.TryPop(out int slot))
+                {
+                    slot = _slots.Count;
+                    _slots.Add(chunk);
+                }
+                else _slots[slot] = chunk;
+                chunk.Slot = slot;
                 foreach (var (term, tf) in chunk.Terms)
                 {
                     if (!_postings.TryGetValue(term, out var posting)) _postings.Add(term, posting = new());
-                    posting.Add(chunk, tf);
+                    posting.Add(slot, new(tf, chunk.TokenCount));
                 }
             }
         }
+    }
+
+    private int CheckCapacity(Bm25Document document, out Entry? old)
+    {
+        _documents.TryGetValue(document.Id, out old);
+        Limit(old is null && _documents.Count >= Options.MaxDocuments, "Document count limit exceeded.");
+        Limit((long)_totalChars - (old?.Document.Text.Length ?? 0) + document.Text.Length > Options.MaxTotalChars, "Total source character limit exceeded.");
+        return Options.MaxChunks - _chunkCount + (old?.Chunks.Count ?? 0);
     }
 
     /// <summary>Imports in enumeration order; successfully imported earlier documents remain on failure.</summary>
@@ -123,8 +144,9 @@ public sealed partial class Bm25Index
     public bool Remove(string id)
     {
         ArgumentNullException.ThrowIfNull(id);
-        lock (_gate)
+        lock (_writerGate)
         {
+            using var write = new IndexLock(_gate, write: true);
             if (!_documents.TryGetValue(id, out Entry? entry)) return false;
             RemoveCore(entry);
             return true;
@@ -133,9 +155,10 @@ public sealed partial class Bm25Index
 
     public void Clear()
     {
-        lock (_gate)
+        lock (_writerGate)
         {
-            _documents.Clear(); _postings.Clear();
+            using var write = new IndexLock(_gate, write: true);
+            _documents.Clear(); _postings.Clear(); _slots.Clear(); _freeSlots.Clear();
             _tokenCount = 0; _chunkCount = 0; _totalChars = 0;
         }
     }
@@ -149,78 +172,120 @@ public sealed partial class Bm25Index
         ValidateUnicode(query);
         cancellationToken.ThrowIfCancellationRequested();
         var terms = TokenFrequencies(query, cancellationToken);
-        lock (_gate)
-        {
-            if (_chunkCount == 0 || terms.Count == 0) return Array.Empty<Bm25SearchResult>();
-            double averageLength = (double)_tokenCount / _chunkCount;
-            // Under _gate each posting can accumulate directly in its source chunk.
-            // The touched list is query-local, including on cancellation. Tokenizer
-            // callbacks have finished before we start, so they cannot see this state.
-            Chunk? touched = null, tail = null;
-            try
-            {
-                // Stable term accumulation order makes query permutation scores deterministic.
-                foreach (string term in terms.Keys.Order(StringComparer.Ordinal))
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (!_postings.TryGetValue(term, out var posting)) continue;
-                    double idf = Math.Log(1 + (_chunkCount - posting.Count + .5) / (posting.Count + .5));
-                    foreach (var (chunk, tf) in posting)
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        if (chunk.Score == 0)
-                        {
-                            // Preserve posting order. Ascending IDs with equal scores
-                            // then fill the heap once instead of replacing every hit.
-                            if (tail is null) touched = chunk;
-                            else tail.Next = chunk;
-                            tail = chunk;
-                        }
-                        // Every matched term contributes a strictly positive score.
-                        chunk.Score += idf * tf * (Options.K1 + 1) /
-                            (tf + Options.K1 * (1 - Options.B + Options.B * chunk.TokenCount / averageLength));
-                    }
-                }
+        using var read = new IndexLock(_gate, cancellationToken: cancellationToken);
+        if (_chunkCount == 0 || terms.Count == 0) return Array.Empty<Bm25SearchResult>();
 
-                var best = new PriorityQueue<byte, Chunk>(WorstFirst);
-                for (var chunk = touched; chunk is not null; chunk = chunk.Next)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (best.Count < topK) best.Enqueue(0, chunk);
-                    else best.EnqueueDequeue(0, chunk);
-                }
-                var hits = new Bm25SearchResult[best.Count];
-                for (int i = hits.Length - 1; i >= 0; i--)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    best.TryDequeue(out _, out var chunk);
-                    var doc = chunk!.Document;
-                    hits[i] = new(doc.Id, doc.Source, chunk.Ordinal, chunk.Start, chunk.Length,
-                        doc.Text.Substring(chunk.Start, chunk.Length), chunk.Score);
-                }
-                cancellationToken.ThrowIfCancellationRequested();
-                return Array.AsReadOnly(hits);
-            }
-            finally
+        // Estimate work before renting scratch. Missing and sparse queries must stay cheap
+        // even after the index has grown to a large high-water mark.
+        long visits = 0;
+        int matches = 0;
+        foreach (string term in terms.Keys)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!_postings.TryGetValue(term, out var posting)) continue;
+            visits += posting.Count;
+            matches++;
+        }
+        if (matches == 0) return Array.Empty<Bm25SearchResult>();
+        var best = new PriorityQueue<byte, Candidate>(WorstFirst);
+        double averageLength = (double)_tokenCount / _chunkCount;
+        double k1 = Options.K1, b = Options.B;
+        Dictionary<int, double>? sparse = matches > 1 && visits < _slots.Count / 64 ? new() : null;
+        double[]? scores = matches > 1 && sparse is null ? ArrayPool<double>.Shared.Rent(_slots.Count) : null;
+        try
+        {
+            if (scores is not null) Array.Clear(scores, 0, _slots.Count);
+            // Preserve the exact per-chunk summation order across query permutations.
+            foreach (string term in terms.Keys.Order(StringComparer.Ordinal))
             {
-                while (touched is not null)
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!_postings.TryGetValue(term, out var posting)) continue;
+                double idf = Math.Log(1 + (_chunkCount - posting.Count + .5) / (posting.Count + .5));
+                foreach (var (slot, occurrence) in posting)
                 {
-                    var next = touched.Next;
-                    touched.Next = null;
-                    touched.Score = 0;
-                    touched = next;
+                    cancellationToken.ThrowIfCancellationRequested();
+                    int tf = occurrence.Frequency;
+                    double score = idf * tf * (k1 + 1) /
+                        (tf + k1 * (1 - b + b * occurrence.TokenCount / averageLength));
+                    if (scores is not null) scores[slot] += score;
+                    else if (sparse is not null) sparse[slot] = sparse.GetValueOrDefault(slot) + score;
+                    else Offer(slot, score);
+                }
+            }
+
+            if (scores is not null)
+            {
+                for (int i = 0; i < _slots.Count; i++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (scores[i] > 0) Offer(i, scores[i]);
+                }
+            }
+            else if (sparse is not null)
+            {
+                foreach (var (slot, score) in sparse)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    Offer(slot, score);
                 }
             }
         }
+        finally
+        {
+            if (scores is not null) ArrayPool<double>.Shared.Return(scores);
+        }
+
+        var hits = new Bm25SearchResult[best.Count];
+        for (int i = hits.Length - 1; i >= 0; i--)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            best.TryDequeue(out _, out var candidate);
+            Chunk chunk = candidate.Chunk;
+            var doc = chunk.Document;
+            hits[i] = new(doc.Id, doc.Source, chunk.Ordinal, chunk.Start, chunk.Length,
+                doc.Text.Substring(chunk.Start, chunk.Length), candidate.Score);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        return Array.AsReadOnly(hits);
+
+        void Offer(int slot, double score)
+        {
+            if (best.Count < topK) best.Enqueue(0, new(_slots[slot]!, score));
+            else best.EnqueueDequeue(0, new(_slots[slot]!, score));
+        }
     }
 
-    private static readonly IComparer<Chunk> WorstFirst = Comparer<Chunk>.Create(static (x, y) =>
+    private readonly record struct Occurrence(int Frequency, int TokenCount);
+    private readonly record struct Candidate(Chunk Chunk, double Score);
+    private static readonly IComparer<Candidate> WorstFirst = Comparer<Candidate>.Create(static (x, y) =>
     {
         int order = x.Score.CompareTo(y.Score);
         if (order != 0) return order;
-        order = string.CompareOrdinal(y.Document.Id, x.Document.Id);
-        return order != 0 ? order : y.Start.CompareTo(x.Start);
+        order = string.CompareOrdinal(y.Chunk.Document.Id, x.Chunk.Document.Id);
+        return order != 0 ? order : y.Chunk.Start.CompareTo(x.Chunk.Start);
     });
+
+    private readonly ref struct IndexLock
+    {
+        private readonly ReaderWriterLockSlim _gate;
+        private readonly bool _write;
+
+        internal IndexLock(ReaderWriterLockSlim gate, bool write = false, CancellationToken cancellationToken = default)
+        {
+            _gate = gate;
+            _write = write;
+            cancellationToken.ThrowIfCancellationRequested();
+            int wait = cancellationToken.CanBeCanceled ? 50 : Timeout.Infinite;
+            while (!(write ? gate.TryEnterWriteLock(wait) : gate.TryEnterReadLock(wait)))
+                cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        public void Dispose()
+        {
+            if (_write) _gate.ExitWriteLock();
+            else _gate.ExitReadLock();
+        }
+    }
 
     private List<Chunk> MakeChunks(Bm25Document document, int available, CancellationToken ct)
     {
@@ -248,9 +313,11 @@ public sealed partial class Bm25Index
             foreach (string term in chunk.Terms.Keys)
             {
                 var posting = _postings[term];
-                posting.Remove(chunk);
+                posting.Remove(chunk.Slot);
                 if (posting.Count == 0) _postings.Remove(term);
             }
+            _slots[chunk.Slot] = null;
+            _freeSlots.Push(chunk.Slot);
             _tokenCount -= chunk.TokenCount; _chunkCount--;
         }
         _totalChars -= entry.Document.Text.Length;
@@ -316,7 +383,6 @@ public sealed partial class Bm25Index
         internal int Length { get; } = length;
         internal Dictionary<string, int> Terms { get; } = terms;
         internal int TokenCount { get; } = terms.Values.Sum();
-        internal double Score;
-        internal Chunk? Next;
+        internal int Slot { get; set; }
     }
 }
