@@ -30,7 +30,7 @@ internal static class WideProjectionTests
             foreach (int rows in new[] { 127, 128, 129, 130, 131, 132, 133, 393 })
             {
                 float[] x = Fill(rows * width), y = new float[rows * columns], expected = new float[y.Length];
-                if (rows >= 128)
+                if (rows >= 128 && width != 1024)
                     PackedProjection.Project(packed, x, expected, rows, width, columns, default);
                 else
                     EmbeddingProjection.Project(baseline, w, x, expected, rows, width, columns, 0, columns, default);
@@ -58,6 +58,7 @@ internal static class WideProjectionTests
                 if (rows == 133)
                 {
                     // A worker updates only its own 16-column slice, including the last row.
+                    PackedProjection.Project(packed, x, expected, rows, width, columns, default);
                     Array.Fill(y, -987f);
                     JevWideProjection.Project(w.AsSpan(16 * width, 16 * width), x, y.AsSpan(16),
                         rows, width, columns, 16, default);
@@ -71,6 +72,26 @@ internal static class WideProjectionTests
         }
         Program.Throws<ArgumentException>(() =>
             JevWideProjection.Project(new float[16 * 512], new float[512], new float[16], 1, 512, 16, 16, default));
+        // The Qwen3 gate shares its 1024 input width with Q/K/V. Make the
+        // distinction before the scheduler slices the output among workers.
+        foreach (int outputs in new[] { 1024, 2048, 3072 })
+        {
+            const int rows = 129, width = 1024;
+            var x = Fill(rows * width);
+            var w = Fill(outputs * width);
+            float[] expected = new float[rows * outputs], actual = new float[expected.Length];
+            if (outputs == 3072)
+            {
+                var packed = new float[w.Length];
+                PackedProjection.Pack(w, packed, width, default);
+                PackedProjection.Project(packed, x, expected, rows, width, outputs, default);
+            }
+            else
+                EmbeddingProjection.Project(baseline, w, x, expected, rows, width, outputs, 0, outputs, default);
+            scheduler.Execute(ct => projection.Project(MemoryMarshal.AsBytes(w.AsSpan()), x, actual,
+                rows, width, outputs, false, ct));
+            Program.Require(actual.AsSpan().SequenceEqual(expected), $"Qwen3 reduction changed at 1024x{outputs}.");
+        }
         foreach (int width in new[] { 896, 1024 })
         foreach (int rows in new[] { 1, 15, 127, 128, 191, 192, 193, 256, 257, 384, 385, 1024 })
         {

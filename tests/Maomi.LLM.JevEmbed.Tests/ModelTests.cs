@@ -53,7 +53,7 @@ internal static class ModelTests
                         trace.Begin(c); var result=session.Run(c.GetProperty("text").GetString()!); trace.End();
                         Program.Require(result.TokenCount==c.GetProperty("ids").GetArrayLength()&&result.Truncated==c.GetProperty("truncated").GetBoolean(),"Result token metadata differs.");
                         var actual=result.Vector.ToArray();
-                        if (spec.IsQwen3 && (name is "hello" or "multilingual" || oneCase is not null))
+                        if (spec.IsQwen3 && (name is "hello" or "multilingual" || suite == "long" || oneCase is not null))
                         {
                             using var fast = model.CreateJevEmbedSession();
                             var unobserved = fast.Run(c.GetProperty("text").GetString()!);
