@@ -1,0 +1,136 @@
+diff --git a/src/Maomi.LLM.Runtime.Ocr.Indra/Recognizer.cs b/src/Maomi.LLM.Runtime.Ocr.Indra/Recognizer.cs
+index 6193735..f2f8b5d 100644
+--- a/src/Maomi.LLM.Runtime.Ocr.Indra/Recognizer.cs
++++ b/src/Maomi.LLM.Runtime.Ocr.Indra/Recognizer.cs
+@@ -1,3 +1,5 @@
++using System.Numerics;
++using System.Runtime.InteropServices;
+ using System.Text;
+ using System.Text.Json;
+ using static Maomi.LLM.Runtime.Models.Ocr.Indra.Weights;
+@@ -34,11 +36,43 @@ internal sealed class Recognizer
+         {
+             int id = (cjk ? 389 : 492) + 3 * i;
+             string prefix = $"rec.blocks.{i}.";
+-            _blocks[i] = new(w[ConvName(id)], w[ConvName(id + 1)], w.Pack(prefix + "expand", ct),
++            _blocks[i] = new(PackTemporal(w[ConvName(id)]), w[ConvName(id + 1)], w.Pack(prefix + "expand", ct),
+                 w.Pack(prefix + "se.fc1", ct), w.Pack(prefix + "se.fc2", ct), w.Pack(prefix + "project", ct));
+         }
+     }
+ 
++    // Keep taps in time order and vectorize across independent channels.
++    internal static float[] PackTemporal(float[] kernel)
++    {
++        var packed = new float[9 * 128];
++        for (int k = 0; k < 9; k++)
++        for (int c = 0; c < 128; c++)
++            packed[k * 128 + c] = kernel[c * 9 + k];
++        return packed;
++    }
++
++    internal static void Temporal(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
++        ReadOnlySpan<float> bias, Span<float> output)
++    {
++        int steps = input.Length / 128;
++        var x = MemoryMarshal.Cast<float, Vector<float>>(input);
++        var w = MemoryMarshal.Cast<float, Vector<float>>(weights);
++        var b = MemoryMarshal.Cast<float, Vector<float>>(bias);
++        var y = MemoryMarshal.Cast<float, Vector<float>>(output);
++        int stride = 128 / Vector<float>.Count;
++        for (int t = 0; t < steps; t++)
++        {
++            int first = Math.Max(0, t - 4), last = Math.Min(steps, t + 5);
++            for (int c = 0; c < stride; c++)
++            {
++                var sum = b[c];
++                for (int j = first; j < last; j++)
++                    sum += x[j * stride + c] * w[(j - t + 4) * stride + c];
++                y[t * stride + c] = sum;
++            }
++        }
++    }
++
+     // The base model pools 24 rows of context using four independent attention heads.
+     private sealed class Context(Weights weights, CancellationToken ct)
+     {
+@@ -108,14 +142,7 @@ internal sealed class Recognizer
+         foreach (var block in _blocks)
+         {
+             work.Token.ThrowIfCancellationRequested();
+-            for (int t = 0; t < steps; t++)
+-            for (int c = 0; c < 128; c++)
+-            {
+-                float sum = block.Bias[c];
+-                for (int j = Math.Max(0, t-4); j <= Math.Min(steps-1, t+4); j++)
+-                    sum += state[j * 128 + c] * block.Kernel[c * 9 + j - t + 4];
+-                patches[t * 128 + c] = sum;
+-            }
++            Temporal(state, block.Kernel, block.Bias, patches);
+             block.Expand.Run(patches, expanded, work.Token);
+             Swish(expanded);
+             mean.Clear();
+diff --git a/src/Maomi.LLM.Runtime.Ocr.Indra/Weights.cs b/src/Maomi.LLM.Runtime.Ocr.Indra/Weights.cs
+index 251d5ef..f99ab65 100644
+--- a/src/Maomi.LLM.Runtime.Ocr.Indra/Weights.cs
++++ b/src/Maomi.LLM.Runtime.Ocr.Indra/Weights.cs
+@@ -1,4 +1,5 @@
+ using System.Buffers;
++using System.Numerics;
+ using System.Runtime.InteropServices;
+ using System.Security.Cryptography;
+ using Maomi.LLM.Runtime.Execution;
+@@ -93,6 +94,17 @@ internal sealed class Weights
+ 
+     internal static void Swish(Span<float> data)
+     {
++        if (Vector.IsHardwareAccelerated)
++        {
++            var blocks = MemoryMarshal.Cast<float, Vector<float>>(data);
++            foreach (ref var x in blocks)
++            {
++                var shifted = x + new Vector<float>(3);
++                var clipped = Vector.Min(Vector.Max(shifted, Vector<float>.Zero), new Vector<float>(6));
++                x *= clipped * new Vector<float>(1f / 6);
++            }
++            data = data[(blocks.Length * Vector<float>.Count)..];
++        }
+         foreach (ref float v in data) v *= Math.Clamp(v + 3, 0, 6) * (1f / 6);
+     }
+ }
+diff --git a/tests/Maomi.LLM.Indra.Tests/Program.cs b/tests/Maomi.LLM.Indra.Tests/Program.cs
+index 6623d8e..b356cd3 100644
+--- a/tests/Maomi.LLM.Indra.Tests/Program.cs
++++ b/tests/Maomi.LLM.Indra.Tests/Program.cs
+@@ -14,6 +14,32 @@ static void Throws<T>(Action action) where T : Exception
+     throw new InvalidOperationException($"Expected {typeof(T).Name}.");
+ }
+ 
++// Indra's residual path uses the same nine tap order at boundaries and in the interior.
++var random = new Random(1217);
++float[] Values(int n) => Enumerable.Range(0, n).Select(_ => 8 * random.NextSingle() - 4).ToArray();
++float[] kernel = Values(9 * 128), bias = Values(128);
++var packed = Recognizer.PackTemporal(kernel);
++foreach (int length in new[] { 1, 2, 4, 5, 8, 9, 10, 17, 127, 1024 })
++{
++    float[] input = Values(length * 128), output = new float[input.Length];
++    Recognizer.Temporal(input, packed, bias, output);
++    for (int t = 0; t < length; t++)
++    for (int c = 0; c < 128; c++)
++    {
++        float sum = bias[c];
++        for (int j = Math.Max(0, t - 4); j <= Math.Min(length - 1, t + 4); j++)
++            sum += input[j * 128 + c] * kernel[c * 9 + j - t + 4];
++        Check(BitConverter.SingleToInt32Bits(sum) == BitConverter.SingleToInt32Bits(output[t * 128 + c]), "Temporal order");
++    }
++}
++var data = Values(519);
++data[0] = -0f;
++data[1] = -3f;
++data[2] = 3f;
++var activated = data.Select(x => x * (Math.Clamp(x + 3, 0, 6) * (1f / 6))).ToArray();
++Weights.Swish(data);
++Check(data.Select(BitConverter.SingleToInt32Bits).SequenceEqual(activated.Select(BitConverter.SingleToInt32Bits)), "Hard swish");
++
+ var model = ModelCatalog.Get("indra-ocr");
+ Check(model.Kind == ModelKind.Ready && model.Entry == "rec.onnx" && model.Files.Count == 5, "Catalog");
+ var decoded = Recognizer.Decode([0, 1, 1, 0, 1, 2], [.1f, .95f, .8f, .1f, .9f, .85f], ["猫", "咪"], true);

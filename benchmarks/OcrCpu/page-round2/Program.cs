@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using Maomi.LLM.Runtime.Onnx;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Maomi.LLM.Runtime.Models.Ocr;
@@ -25,18 +28,19 @@ byte[] Read(Page p)
 using var process = Process.GetCurrentProcess();
 var load = Stopwatch.StartNew();
 using var indra = mode is "indra" or "indra-det" ? IndraRuntime.Load(Path.Combine(models,"indra-ocr")) : null;
-using var pleias = mode == "pleias" ? PleiasRuntime.Load(Path.Combine(models,"pleias-ocr"), new()
+using var pleias = mode is "pleias" or "pleias-proof" ? PleiasRuntime.Load(Path.Combine(models,"pleias-ocr"), new()
 {
     Threads = threads, PythonExecutable = Environment.GetEnvironmentVariable("PLEIAS_PYTHON") ?? "python"
 }) : null;
-if (indra == null && pleias == null && mode is not ("tiny" or "small")) throw new ArgumentException(mode);
+if (indra == null && pleias == null && mode is not ("tiny" or "small" or "proof")) throw new ArgumentException(mode);
+string detectorType = mode == "proof" ? "small" : mode;
 int workers = indra == null && pleias == null ? threads : 1;
 var detectors = new PpOcrV6Detector?[workers];
 try
 {
     if (indra == null && pleias == null)
         for (int i = 0; i < workers; i++)
-            detectors[i] = PpOcrV6Runtime.LoadDetector(Path.Combine(models, $"pp-ocrv6-{mode}-det-onnx", "inference.onnx"));
+            detectors[i] = PpOcrV6Runtime.LoadDetector(Path.Combine(models, $"pp-ocrv6-{detectorType}-det-onnx", "inference.onnx"));
     load.Stop();
 
     (object Output, double? WorkerMs) Run(OcrImage page, int worker)
@@ -46,9 +50,25 @@ try
         if (pleias != null)
         {
             var result = pleias.Recognize(page.AsView());
+            if (mode == "pleias-proof")
+                return (new { result.Model, result.Page, result.SourceSize, result.Markdown, result.Document },
+                    result.Latency.TotalMilliseconds);
             return (result.Markdown, result.Latency.TotalMilliseconds);
         }
         var detector = detectors[worker]!;
+        if (mode == "proof")
+        {
+            // Isolated correctness check only. Replay the exact preprocessed tensor
+            // without the foreground shortcut, preserving all 409,600 probabilities.
+            var boxes = detector.DetectSingleThread(page.AsView());
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            var session = (OnnxSession)typeof(PpOcrV6Detector).GetField("_session", flags)!.GetValue(detector)!;
+            var input = (float[])typeof(PpOcrV6Detector).GetField("_input", flags)!.GetValue(detector)!;
+            float[] output = new float[640 * 640];
+            session.Run(input, output);
+            var hash = Convert.ToHexString(SHA256.HashData(MemoryMarshal.AsBytes(output.AsSpan())));
+            return (new { boxes, hash }, null);
+        }
         return (workers == 1 ? detector.Detect(page.AsView()) : detector.DetectSingleThread(page.AsView()), null);
     }
 

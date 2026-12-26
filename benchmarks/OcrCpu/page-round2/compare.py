@@ -41,7 +41,7 @@ def measure(dll, args, out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=["indra", "indra-det", "tiny", "small", "pleias"])
+    p.add_argument("mode", choices=["indra", "indra-det", "tiny", "small", "pleias", "proof", "pleias-proof"])
     for key in ("models", "manifest", "old", "new", "output"):
         p.add_argument(key, type=Path)
     p.add_argument("--cores", type=int, nargs="+", required=True)
