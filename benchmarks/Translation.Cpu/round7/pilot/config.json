@@ -1,0 +1,32 @@
+{
+  "rounds": 1,
+  "seed": 20261223,
+  "clients": 8,
+  "perBand": 3,
+  "cpus": [
+    16,
+    17,
+    18,
+    19
+  ],
+  "reference": "fc9a72da75c60eebbca01649d69db55b4ba8adf1c1a113aa67790796dc9014a5",
+  "weight": "2f499211fe352913464be69365e2e5724f913051efb3ae2b6fd0fa617a4c0b60",
+  "driver": "a1913da551cb2376325291f331651577301f9b5c75ede788a7ec855f496dc686",
+  "assembly": "d7ac710cf8bb1949dd7e65ed347c14d6244a1016603d16f9e8287e2f3d36eebb",
+  "runs": [
+    {
+      "file": "20261223.fifo.json",
+      "seed": 20261223,
+      "policy": "fifo",
+      "manifest": "852e7aafad708244d9b5b52de238f0042d5a9c39c6a5da0e14dabb72c5714ab4",
+      "sha256": "ffcf68fb08c95856655f1a5486ebcb7a0a0d9439944c732a1df3ea190218d72e"
+    },
+    {
+      "file": "20261223.rolling.json",
+      "seed": 20261223,
+      "policy": "rolling",
+      "manifest": "852e7aafad708244d9b5b52de238f0042d5a9c39c6a5da0e14dabb72c5714ab4",
+      "sha256": "0ea3963988f8e9960341b1bb148db5527280a45bf8d408a125de9a489d0f3f13"
+    }
+  ]
+}

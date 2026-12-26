@@ -1,0 +1,3 @@
+# Hash archived decoder reports with a single LF, independent of checkout policy.
+results/*.json text eol=lf
+pilot/*.json text eol=lf
