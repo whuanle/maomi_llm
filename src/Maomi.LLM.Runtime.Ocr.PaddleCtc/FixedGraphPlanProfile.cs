@@ -27,6 +27,7 @@ internal sealed class FixedNode
         ReadOnlySpan<float> bias, Span<float> output, CancellationToken ct);
     internal ConvKernel? Convolution { get; set; }
     internal ClippedSwish? Activation { get; set; }
+    internal int StemScratchOffset { get; set; } = -1;
     internal int PointwiseScratchOffset { get; set; } = -1;
     internal int[] Strides { get; init; } = [];
     internal int[] Pads { get; init; } = [];
@@ -60,11 +61,12 @@ internal sealed class FixedGraph
         {
             ct.ThrowIfCancellationRequested();
             var node = Nodes[i];
-            if (node is not { Op: FixedOp.Conv, Groups: 1, Strides: [1, 1],
+            bool stem = Folded != null && StrideTwoStem.Matches(this, node);
+            if (!stem && node is not { Op: FixedOp.Conv, Groups: 1, Strides: [1, 1],
                 Pads: [0, 0, 0, 0], Dilations: [1, 1] }) continue;
-            if (Values[node.Inputs[0]].Shape is not [1, int inputs, int h, int w] ||
+            if (!stem && (Values[node.Inputs[0]].Shape is not [1, int inputs, int h, int w] ||
                 Values[node.Inputs[1]].Shape is not [int outputs, int channels, 1, 1] ||
-                inputs != channels || !Values[node.Output].Shape.AsSpan().SequenceEqual([1, outputs, h, w]))
+                inputs != channels || !Values[node.Output].Shape.AsSpan().SequenceEqual([1, outputs, h, w])))
                 continue;
 
             // Lifetimes are inclusive. Keep all live buffers (including unrelated
@@ -73,7 +75,16 @@ internal sealed class FixedGraph
             foreach (var buffer in Plan.Buffers)
                 if (buffer.Lifetime.FirstOperation <= i && i <= buffer.Lifetime.LastOperation)
                     end = Math.Max(end, checked(buffer.Offset + buffer.Lifetime.ByteLength));
-            node.PointwiseScratchOffset = end;
+            if (stem)
+            {
+                // The stem input can occupy the end of the shortened CTC arena.
+                // Try the gap immediately after the output, checking every live alias.
+                int gap = checked(Offsets[node.Output] + Values[node.Output].Elements * sizeof(float));
+                bool occupied = Plan.Buffers.Any(b => b.Lifetime.FirstOperation <= i && i <= b.Lifetime.LastOperation &&
+                    b.Offset < gap + StrideTwoStem.Bytes && b.Offset + b.Lifetime.ByteLength > gap);
+                node.StemScratchOffset = occupied ? end : gap;
+            }
+            else node.PointwiseScratchOffset = end;
         }
     }
 }
@@ -119,6 +130,7 @@ internal sealed partial class FixedGraphPlanProfile : ValidatedModelProfile
         var region = fp32Plan is not null
             ? fp32Plan.Prepare(graph, _layout, slots, ct)
             : _layout.End > 0 ? new ChannelsLastPlan(graph, _layout, slots, ct, _definition.CompactMinimumChannels) : null;
+        if (region is null && graph.Folded != null) graph.PreparePointwise(ct);
         return new(graph, characters, CtcProjection.Create(graph, slots, ct, _layout.End > 0 ? fp32Plan : null), region);
     }
     internal static FixedGraphPlanProfile? Validate(ModelValidationContext context, PaddleCtcDefinition definition, CancellationToken ct,
