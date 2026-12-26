@@ -54,7 +54,7 @@ static partial class Suite
             var failure = await batch.Submit([input[0], new("test", TargetLanguage: "invalid")]).Completion;
             Check.True(failure.Status == InferenceTaskStatus.Failed && failure.Output is null &&
                 batch.Snapshot.CachedTokenCount == 0, "rollback after first prompt");
-            foreach (int[] order in new int[][] { [0, 1, 2], [2, 0], [1, 1], [2, 1, 0] })
+            foreach (int[] order in new int[][] { [0, 1, 2], [2, 0], [1, 1], [1, 2, 1], [2, 1, 0] })
             {
                 var submitted = order.Select(i => input[i]).ToArray();
                 var task = batch.Submit(submitted, new() { Streaming = true });

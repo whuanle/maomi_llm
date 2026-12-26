@@ -25,7 +25,7 @@ var adapter = args[0] switch
     _ => throw new ArgumentException("Unknown family.")
 };
 bool queued = Environment.GetEnvironmentVariable("DECODER_QUEUE") == "1";
-#if DECODER_CASES || DECODER_LENGTH
+#if DECODER_CASES || DECODER_LENGTH || ROUND6
 Func<string, int> count;
 #endif
 var loader = new ModelLoader(new() { MaxCpuConcurrency = permits, MaxControlledBytes = 8L << 30 },
@@ -35,7 +35,7 @@ var load = Stopwatch.StartNew();
 using (var model = loader.Load(args[1]))
 {
     load.Stop();
-#if DECODER_CASES || DECODER_LENGTH
+#if DECODER_CASES || DECODER_LENGTH || ROUND6
     count = args[0] switch
     {
         "Plamo" => s => model.CountPlamoInputTokens(reverse ? new(s, "zh-hans", "en") : new(s)),
@@ -94,6 +94,10 @@ async Task Measure<TRequest, TResult>(Func<string, TRequest> request,
     Func<TRequest, InferenceTask<TResult>> single, Func<TRequest[], InferenceTask<IReadOnlyList<TResult>>> batch,
     Func<TResult, Output> convert)
 {
+#if ROUND6
+    if (queued) throw new InvalidOperationException("Timeline requires streaming.");
+    await Timeline.Measure(args[4], args[0], process, request, single, batch, convert, count);
+#else
     if (queued)
     {
         async Task<Output[]> RunReady(string[] sources)
@@ -177,8 +181,11 @@ async Task Measure<TRequest, TResult>(Func<string, TRequest> request,
             }));
         }
     }
+#endif
 }
+#if !ROUND6
 static T Get<T>(InferenceResult<T> result) => result.Status == InferenceTaskStatus.Completed
     ? result.Output! : throw new InvalidOperationException(result.Error?.Message);
 
+#endif
 record Output(string Text, IReadOnlyList<int> Ids, int Source, int Prompt, int Cache, bool ForcedEos);

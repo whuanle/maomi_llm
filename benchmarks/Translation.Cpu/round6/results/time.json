@@ -1,0 +1,134 @@
+{
+  "index.8.fifo.json": {
+    "status": {
+      "ok": 100
+    },
+    "maxSkipped": 2,
+    "p95ms": {
+      "all": {
+        "success": 100,
+        "queue": 8873.244,
+        "ttft": 9245.757,
+        "prefill": 1158.823,
+        "generation": 3650.567,
+        "tail": 2192.286,
+        "total": 11995.574
+      },
+      "q1": {
+        "success": 20,
+        "queue": 8527.725,
+        "ttft": 8829.74,
+        "prefill": 1029.167,
+        "generation": 2021.934,
+        "tail": 2538.623,
+        "total": 11343.572
+      },
+      "q2": {
+        "success": 20,
+        "queue": 8116.866,
+        "ttft": 8411.376,
+        "prefill": 1158.823,
+        "generation": 2331.422,
+        "tail": 2653.528,
+        "total": 10747.373
+      },
+      "q3": {
+        "success": 20,
+        "queue": 8616.371,
+        "ttft": 9235.895,
+        "prefill": 1143.748,
+        "generation": 2689.007,
+        "tail": 2124.206,
+        "total": 11995.574
+      },
+      "q4": {
+        "success": 20,
+        "queue": 9797.499,
+        "ttft": 10157.553,
+        "prefill": 1135.845,
+        "generation": 3209.476,
+        "tail": 1605.639,
+        "total": 13825.581
+      },
+      "q5": {
+        "success": 20,
+        "queue": 7621.406,
+        "ttft": 8452.226,
+        "prefill": 1189.701,
+        "generation": 4439.698,
+        "tail": 71.008,
+        "total": 11995.574
+      }
+    },
+    "cpuPerSuccess": 4249.21875,
+    "steps": 1180,
+    "peak": 4464975872,
+    "rate": 0.8322911986355138
+  },
+  "index.8.bounded.json": {
+    "status": {
+      "ok": 100
+    },
+    "maxSkipped": 2,
+    "p95ms": {
+      "all": {
+        "success": 100,
+        "queue": 9513.567,
+        "ttft": 10099.529,
+        "prefill": 1261.615,
+        "generation": 3874.508,
+        "tail": 2063.371,
+        "total": 13277.324
+      },
+      "q1": {
+        "success": 20,
+        "queue": 9513.567,
+        "ttft": 9879.469,
+        "prefill": 900.604,
+        "generation": 2599.967,
+        "tail": 2933.141,
+        "total": 12481.258
+      },
+      "q2": {
+        "success": 20,
+        "queue": 9266.335,
+        "ttft": 9582.169,
+        "prefill": 1002.593,
+        "generation": 2460.047,
+        "tail": 1180.646,
+        "total": 13030.211
+      },
+      "q3": {
+        "success": 20,
+        "queue": 9721.521,
+        "ttft": 10436.373,
+        "prefill": 1328.876,
+        "generation": 2805.975,
+        "tail": 1376.562,
+        "total": 13277.324
+      },
+      "q4": {
+        "success": 20,
+        "queue": 9721.521,
+        "ttft": 10091.055,
+        "prefill": 1217.043,
+        "generation": 3580.064,
+        "tail": 1564.993,
+        "total": 13992.059
+      },
+      "q5": {
+        "success": 20,
+        "queue": 8185.556,
+        "ttft": 9174.226,
+        "prefill": 1300.835,
+        "generation": 4813.114,
+        "tail": 645.263,
+        "total": 13030.211
+      }
+    },
+    "cpuPerSuccess": 4435.46875,
+    "steps": 1116,
+    "peak": 4484276224,
+    "rate": 0.7996958852511896
+  }
+}

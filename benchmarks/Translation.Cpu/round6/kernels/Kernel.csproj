@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>false</IsAotCompatible>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Kernel.cs" />
+    <Compile Include="State.cs" />
+    <Compile Include="../../../../src/Maomi.LLM.Runtime.Translation.IndexTranslate/IndexTranslateRows.cs" />
+    <Compile Include="../../../../src/Maomi.LLM.Runtime.Translation/Bf16Projection.cs" />
+    <ProjectReference Include="../../../../src/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+  </ItemGroup>
+</Project>
