@@ -14,6 +14,7 @@ try
     if (args is ["--parallel"])
     {
         Suite.CheckParallelProjection();
+        Suite.CheckEncoderProjection();
         Suite.CheckPackedProjection();
         return 0;
     }

@@ -1,0 +1,109 @@
+diff --git a/src/Maomi.LLM.Runtime.Translation.QingYi/Linear.Vnni.cs b/src/Maomi.LLM.Runtime.Translation.QingYi/Linear.Vnni.cs
+index 1c46701..b6dde3f 100644
+--- a/src/Maomi.LLM.Runtime.Translation.QingYi/Linear.Vnni.cs
++++ b/src/Maomi.LLM.Runtime.Translation.QingYi/Linear.Vnni.cs
+@@ -104,38 +104,26 @@ internal sealed partial class Linear
+                     int n = count - r;
+                     if (n <= 2)
+                     {
+-                        // Split even and odd groups for independent decode accumulators.
+-                        c0 = c1 = d0 = d1 = Vector256<int>.Zero;
+-                        for (int k = 0; k < groups; k += 2)
+-                        {
+-                            nuint offset = (nuint)k * 64;
+-                            var lo = Vector256.LoadUnsafe(ref panel, offset);
+-                            var hi = Vector256.LoadUnsafe(ref panel, offset + 32);
+-                            var nextLo = Vector256.LoadUnsafe(ref panel, offset + 64);
+-                            var nextHi = Vector256.LoadUnsafe(ref panel, offset + 96);
+-                            AccumulatePair(ref a0, ref a1, Unsafe.Add(ref x, k), lo, hi);
+-                            AccumulatePair(ref c0, ref c1, Unsafe.Add(ref x, k + 1), nextLo, nextHi);
+-                            if (n == 2)
+-                            {
+-                                AccumulatePair(ref b0, ref b1, Unsafe.Add(ref x, k + groups), lo, hi);
+-                                AccumulatePair(ref d0, ref d1, Unsafe.Add(ref x, k + groups + 1), nextLo, nextHi);
+-                            }
+-                        }
+-                        a0 += c0; a1 += c1;
+-                        b0 += d0; b1 += d1;
++                        // A single row must not read an inactive beam. The JIT folds
++                        // the row count outside the inner word loop for each version.
++                        if (n == 2)
++                            DecodePair(ref panel, ref x, groups, ref a0, ref a1, ref b0, ref b1);
++                        else
++                            DecodeSingle(ref panel, ref x, groups, ref a0, ref a1);
+                     }
+                     else
+                     {
++                        ref int second = ref Unsafe.Add(ref x, groups);
++                        ref int third = ref Unsafe.Add(ref x, 2 * groups);
+                         // A three-row tail reuses the third row for the unused fourth lane.
+                         ref int last = ref Unsafe.Add(ref x, n == 3 ? 2 * groups : 3 * groups);
+-                        for (int k = 0; k < groups; k++)
++                        for (nuint k = 0; k < (nuint)groups; k++)
+                         {
+-                            nuint offset = (nuint)k * 64;
+-                            var lo = Vector256.LoadUnsafe(ref panel, offset);
+-                            var hi = Vector256.LoadUnsafe(ref panel, offset + 32);
++                            var lo = Vector256.LoadUnsafe(ref panel, k * 64);
++                            var hi = Vector256.LoadUnsafe(ref panel, k * 64 + 32);
+                             AccumulatePair(ref a0, ref a1, Unsafe.Add(ref x, k), lo, hi);
+-                            AccumulatePair(ref b0, ref b1, Unsafe.Add(ref x, k + groups), lo, hi);
+-                            AccumulatePair(ref c0, ref c1, Unsafe.Add(ref x, k + 2 * groups), lo, hi);
++                            AccumulatePair(ref b0, ref b1, Unsafe.Add(ref second, k), lo, hi);
++                            AccumulatePair(ref c0, ref c1, Unsafe.Add(ref third, k), lo, hi);
+                             AccumulatePair(ref d0, ref d1, Unsafe.Add(ref last, k), lo, hi);
+                         }
+                     }
+@@ -149,6 +137,52 @@ internal sealed partial class Linear
+         }
+     }
+ 
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
++    private static void DecodeSingle(ref sbyte panel, ref int x, int groups,
++        ref Vector256<int> a0, ref Vector256<int> a1)
++    {
++        var c0 = Vector256<int>.Zero;
++        var c1 = Vector256<int>.Zero;
++        for (nuint k = 0; k < (nuint)groups; k += 2)
++        {
++            nuint offset = k * 64;
++            AccumulatePair(ref a0, ref a1, Unsafe.Add(ref x, k),
++                Vector256.LoadUnsafe(ref panel, offset), Vector256.LoadUnsafe(ref panel, offset + 32));
++            AccumulatePair(ref c0, ref c1, Unsafe.Add(ref x, k + 1),
++                Vector256.LoadUnsafe(ref panel, offset + 64), Vector256.LoadUnsafe(ref panel, offset + 96));
++        }
++        a0 += c0;
++        a1 += c1;
++    }
++
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
++    private static void DecodePair(ref sbyte panel, ref int x, int groups,
++        ref Vector256<int> a0, ref Vector256<int> a1, ref Vector256<int> b0, ref Vector256<int> b1)
++    {
++        ref int y = ref Unsafe.Add(ref x, groups);
++        // Independent even and odd partial sums hide the integer dot product latency.
++        var c0 = Vector256<int>.Zero;
++        var c1 = Vector256<int>.Zero;
++        var d0 = Vector256<int>.Zero;
++        var d1 = Vector256<int>.Zero;
++        for (nuint k = 0; k < (nuint)groups; k += 2)
++        {
++            nuint offset = k * 64;
++            var lo = Vector256.LoadUnsafe(ref panel, offset);
++            var hi = Vector256.LoadUnsafe(ref panel, offset + 32);
++            AccumulatePair(ref a0, ref a1, Unsafe.Add(ref x, k), lo, hi);
++            AccumulatePair(ref b0, ref b1, Unsafe.Add(ref y, k), lo, hi);
++            var nextLo = Vector256.LoadUnsafe(ref panel, offset + 64);
++            var nextHi = Vector256.LoadUnsafe(ref panel, offset + 96);
++            AccumulatePair(ref c0, ref c1, Unsafe.Add(ref x, k + 1), nextLo, nextHi);
++            AccumulatePair(ref d0, ref d1, Unsafe.Add(ref y, k + 1), nextLo, nextHi);
++        }
++        a0 += c0;
++        a1 += c1;
++        b0 += d0;
++        b1 += d1;
++    }
++
+     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+     private static void AccumulatePair(ref Vector256<int> a, ref Vector256<int> b, int word,
+         Vector256<sbyte> lo, Vector256<sbyte> hi)

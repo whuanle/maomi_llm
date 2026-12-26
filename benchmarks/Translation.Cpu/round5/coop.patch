@@ -1,0 +1,199 @@
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Group.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Group.cs
+new file mode 100644
+--- /dev/null
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Group.cs
+@@ -0,0 +1,70 @@
++using static Maomi.LLM.Runtime.Models.Translation.M2M100.M2M100Profile;
++
++namespace Maomi.LLM.Runtime.Models;
++
++internal sealed partial class CompactDecoderProjection
++{
++    // A decoder follower has already acquired its own CPU permit. Offer it
++    // columns of the leader's current projection without sharing a Core borrow.
++    private const int GroupElements = DecoderBatch.Capacity * (HiddenSize + FeedForwardSize);
++    internal const int GroupBytes = GroupElements * sizeof(float) + 256;
++    private float[]? _group;
++    private ushort[]? _matrix;
++    private int _rows, _width, _columns, _nextColumn, _slots;
++
++    internal void ProjectGroup(ushort[] matrix, ReadOnlySpan<float> input, Span<float> output,
++        int rows, CancellationToken ct)
++    {
++        int width = input.Length / rows, columns = output.Length / rows;
++        if (rows is < 2 or > DecoderBatch.Capacity || width + columns != HiddenSize + FeedForwardSize ||
++            matrix.Length != (long)(width + 1) * columns || columns % 4 != 0 ||
++            input.Length != width * rows || output.Length != columns * rows)
++            throw new ArgumentException("Invalid decoder group dimensions.");
++        _group ??= new float[GroupElements];
++        input.CopyTo(_group);
++        _matrix = matrix;
++        _rows = rows;
++        _width = width;
++        _columns = columns;
++        _nextColumn = 0;
++        int slots = rows - 1;
++        Volatile.Write(ref _slots, slots);
++        try
++        {
++            RunGroup(ct);
++        }
++        finally
++        {
++            Interlocked.Add(ref _slots, -slots);
++            while (Volatile.Read(ref _slots) != 0) Thread.SpinWait(32);
++            _matrix = null;
++        }
++        _group.AsSpan(input.Length, output.Length).CopyTo(output);
++    }
++
++    internal void HelpGroup()
++    {
++        int slots = Volatile.Read(ref _slots);
++        if (slots <= 0 || Interlocked.CompareExchange(ref _slots, slots - 1, slots) != slots) return;
++        try { RunGroup(default); }
++        finally { Interlocked.Increment(ref _slots); }
++    }
++
++    private void RunGroup(CancellationToken ct)
++    {
++        int chunk = _width == HiddenSize ? 128 : 32;
++        int start;
++        int count = _rows * _width;
++        while ((start = Interlocked.Add(ref _nextColumn, chunk) - chunk) < _columns)
++        {
++            ProjectRange(_matrix, _group.AsSpan(0, count), _group.AsSpan(count), _rows, _width, _columns,
++                start, Math.Min(start + chunk, _columns), ct);
++        }
++    }
++
++    internal void ClearGroup()
++    {
++        if (_group is not null) Array.Clear(_group);
++        _group = null;
++    }
++}
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
+@@ -21,7 +21,13 @@
+             input.Overlaps(output) || MemoryMarshal.AsBytes(weights).Overlaps(MemoryMarshal.AsBytes(output)))
+             throw new ArgumentException("Invalid compact batch projection dimensions.");
+         int columns = output.Length / rows;
+-        for (int col = 0; col < columns; col += 4)
++        ProjectRange(weights, input, output, rows, width, columns, 0, columns, ct);
++    }
++
++    private static void ProjectRange(ReadOnlySpan<ushort> weights, ReadOnlySpan<float> input,
++        Span<float> output, int rows, int width, int columns, int start, int end, CancellationToken ct)
++    {
++        for (int col = start; col < end; col += 4)
+         {
+             if ((col & 31) == 0) ct.ThrowIfCancellationRequested();
+             var tile = weights.Slice(col * (width + 1), 4 * (width + 1));
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100DecoderBatch.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100DecoderBatch.cs
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100DecoderBatch.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100DecoderBatch.cs
+@@ -4,6 +4,11 @@
+ 
+ internal sealed partial class DecoderBatch
+ {
++    internal sealed partial class Row
++    {
++        internal CompactDecoderProjection? Projection { get; init; }
++    }
++
+     private const int HiddenSize = M2M100Profile.HiddenSize;
+     private const int MaximumNewTokens = M2M100Profile.MaximumNewTokens;
+     private const int AttentionHeads = M2M100Profile.AttentionHeads;
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
+@@ -39,6 +39,7 @@
+         switch (row.Status)
+         {
+             case Stage.Computing:
++                row.Leader?.Projection?.HelpGroup();
+                 return Pending;
+             case Stage.Retry:
+                 row.Status = Stage.New;
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Projections.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Projections.cs
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Projections.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Projections.cs
+@@ -57,7 +57,10 @@
+     {
+         if (rows is 2 or 3 && constants.Vocabulary is not null && constants.Packed?[slot] is { } multiple)
+         {
+-            CompactDecoderProjection.ProjectBatch(multiple, input, output, rows, input.Length / rows, ct);
++            if (packed is not null && (input.Length / rows == FeedForwardSize || output.Length / rows == FeedForwardSize))
++                packed.ProjectGroup(multiple, input, output, rows, ct);
++            else
++                CompactDecoderProjection.ProjectBatch(multiple, input, output, rows, input.Length / rows, ct);
+             return;
+         }
+         if (rows == 1 && packed is not null && constants.Packed?[slot] is { } compact)
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
+@@ -51,7 +51,7 @@
+     public override bool ReuseWorkspaceAcrossYields => true;
+     public override long OperationStateBytes => 32L * 1024 * 1024 + DecoderLayers * 2L * MaximumSourceTokens * HiddenSize * sizeof(float)
+         + (_profile.BatchVocabulary ? HiddenSize * sizeof(float) + 512 : 0)
+-        + (CanBatchDecoder ? DecoderBatch.RequestBytes(DecoderLayers) : 0);
++        + (CanBatchDecoder ? DecoderBatch.RequestBytes(DecoderLayers) + CompactDecoderProjection.GroupBytes : 0);
+ 
+     private bool CanBatchDecoder => _profile.BatchVocabulary && _projectionThreads == 1 && _trace is null;
+ 
+@@ -153,7 +153,7 @@
+             else if (program.CanBatchDecoder && !forced.HasValue && _vocabulary is not null &&
+                 (_vocabulary.Owner.HasBacklog(program._scheduler.MaxConcurrency) || _row is { Status: not DecoderBatch.Stage.New }))
+             {
+-                _row ??= new(constants.Decoder!, _cross!, _sourceCount, program.DecoderLayers);
++                _row ??= new(constants.Decoder!, _cross!, _sourceCount, program.DecoderLayers) { Projection = _packed };
+                 next = decoder.DecodeBatch(_row, _generated[^1], position, _vocabulary);
+             }
+             else
+@@ -194,6 +194,7 @@
+         {
+             if (_stage == Stage.Disposed) return;
+             _stage = Stage.Disposed;
++            _packed?.ClearGroup();
+             _row?.Dispose();
+             _vocabulary?.Dispose();
+             _request = null;
+diff --git a/src/ModelKernels/DecoderBatch.cs b/src/ModelKernels/DecoderBatch.cs
+--- a/src/ModelKernels/DecoderBatch.cs
++++ b/src/ModelKernels/DecoderBatch.cs
+@@ -18,7 +18,7 @@
+ 
+     internal enum Stage { New, Queued, Computing, Ready, Retry, Closed }
+ 
+-    internal sealed class Row(DecoderBatch owner, float[] cross, int source, int layers) : IDisposable
++    internal sealed partial class Row(DecoderBatch owner, float[] cross, int source, int layers) : IDisposable
+     {
+         private readonly float[]?[] _blocks = new float[MaximumNewTokens / BlockTokens][];
+         private readonly Row?[] _group = new Row?[Capacity];
+@@ -28,6 +28,7 @@
+         internal int Position { get; private set; }
+         internal int Synced { get; private set; }
+         internal volatile Stage Status;
++        internal Row? Leader { get; private set; }
+ 
+         internal void Prepare(int position)
+         {
+@@ -99,6 +100,7 @@
+                 for (int i = 0; i < peers; i++)
+                 {
+                     var peer = owner._waiting[i];
++                    peer.Leader = this;
+                     peer.Status = Stage.Computing;
+                     _group[i + 1] = peer;
+                 }
+@@ -115,6 +117,7 @@
+                 _group[i] = null;
+                 lock (row)
+                 {
++                    row.Leader = null;
+                     if (row.Status == Stage.Closed) continue;
+                     if (!output.IsEmpty) output.Slice(i * HiddenSize, HiddenSize).CopyTo(row.Hidden);
+                     row.Status = output.IsEmpty ? Stage.Retry : Stage.Ready;

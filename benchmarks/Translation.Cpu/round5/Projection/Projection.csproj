@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Maomi.LLM.M2M100.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <IsAotCompatible>false</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/Maomi.LLM.Runtime.Translation.M2M100/Maomi.LLM.Runtime.Translation.M2M100.csproj" />
+  </ItemGroup>
+</Project>

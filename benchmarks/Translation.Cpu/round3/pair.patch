@@ -1,0 +1,347 @@
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/CompactDecoderProjection.Vocabulary.cs
+@@ -11,8 +11,12 @@
+     // hidden states. Further rows consume the same tile while it is still hot.
+     internal static void ProjectVocabulary(ReadOnlySpan<ushort> weights, ReadOnlySpan<float> input,
+-        Span<float> output, int rows, CancellationToken ct)
++        Span<float> output, int rows, CancellationToken ct) =>
++        ProjectBatch(weights, input, output, rows, HiddenSize, ct);
++
++    internal static void ProjectBatch(ReadOnlySpan<ushort> weights, ReadOnlySpan<float> input,
++        Span<float> output, int rows, int width, CancellationToken ct)
+     {
+-        if (rows is < 1 or > VocabularyBatch.Capacity || input.Length != rows * HiddenSize ||
+-            output.Length % (4 * rows) != 0 || weights.Length != (long)(output.Length / rows) * (HiddenSize + 1) ||
++        if (width is not (HiddenSize or FeedForwardSize) || rows is < 1 or > VocabularyBatch.Capacity || input.Length != rows * width ||
++            output.Length % (4 * rows) != 0 || weights.Length != (long)(output.Length / rows) * (width + 1) ||
+             input.Overlaps(output) || MemoryMarshal.AsBytes(weights).Overlaps(MemoryMarshal.AsBytes(output)))
+             throw new ArgumentException("Invalid vocabulary projection dimensions.");
+@@ -21,26 +25,26 @@
+         {
+             if ((col & 31) == 0) ct.ThrowIfCancellationRequested();
+-            var tile = weights.Slice(col * (HiddenSize + 1), 4 * (HiddenSize + 1));
++            var tile = weights.Slice(col * (width + 1), 4 * (width + 1));
+             if (tile[^4] == 0)
+-                ProjectRows<Nonzero>(tile, input, output[col..], rows, columns);
++                ProjectRows<Nonzero>(tile, input, output[col..], rows, columns, width);
+             else
+-                ProjectRows<WithZero>(tile, input, output[col..], rows, columns);
++                ProjectRows<WithZero>(tile, input, output[col..], rows, columns, width);
+         }
+     }
+ 
+     private static void ProjectRows<T>(ReadOnlySpan<ushort> tile, ReadOnlySpan<float> input,
+-        Span<float> output, int rows, int stride) where T : struct
++        Span<float> output, int rows, int stride, int width) where T : struct
+     {
+         int row = 0;
+         for (; row + 2 < rows; row += 3)
+-            ProjectThree<T>(tile, input[(row * HiddenSize)..], output[(row * stride)..], stride);
++            ProjectThree<T>(tile, input[(row * width)..], output[(row * stride)..], stride, width);
+         if (row + 1 < rows)
+         {
+-            ref float first = ref MemoryMarshal.GetReference(input[(row * HiddenSize)..]);
+-            ref float second = ref MemoryMarshal.GetReference(input[((row + 1) * HiddenSize)..]);
++            ref float first = ref MemoryMarshal.GetReference(input[(row * width)..]);
++            ref float second = ref MemoryMarshal.GetReference(input[((row + 1) * width)..]);
+             ref ushort block = ref MemoryMarshal.GetReference(tile);
+             Vector256<float> a0 = default, a1 = default, a2 = default, a3 = default;
+             Vector256<float> b0 = default, b1 = default, b2 = default, b3 = default;
+-            for (nuint k = 0; k < HiddenSize; k += 8)
++            for (nuint k = 0; k < (nuint)width; k += 8)
+             {
+                 var x = Vector256.LoadUnsafe(ref first, k);
+@@ -71,18 +75,18 @@
+         }
+         if (row < rows)
+-            ProjectTile<T>(tile, input[(row * HiddenSize)..], output[(row * stride)..]);
++            ProjectTile<T>(tile, input[(row * width)..], output[(row * stride)..]);
+     }
+ 
+     private static void ProjectThree<T>(ReadOnlySpan<ushort> tile, ReadOnlySpan<float> input,
+-        Span<float> output, int stride) where T : struct
++        Span<float> output, int stride, int width) where T : struct
+     {
+         ref float first = ref MemoryMarshal.GetReference(input);
+-        ref float second = ref MemoryMarshal.GetReference(input[HiddenSize..]);
+-        ref float third = ref MemoryMarshal.GetReference(input[(2 * HiddenSize)..]);
++        ref float second = ref MemoryMarshal.GetReference(input[width..]);
++        ref float third = ref MemoryMarshal.GetReference(input[(2 * width)..]);
+         ref ushort block = ref MemoryMarshal.GetReference(tile);
+         Vector256<float> a0 = default, a1 = default, a2 = default, a3 = default;
+         Vector256<float> b0 = default, b1 = default, b2 = default, b3 = default;
+         Vector256<float> c0 = default, c1 = default, c2 = default, c3 = default;
+-        for (nuint k = 0; k < HiddenSize; k += 8)
++        for (nuint k = 0; k < (nuint)width; k += 8)
+         {
+             var x = Vector256.LoadUnsafe(ref first, k);
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Buffers.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Buffers.cs
+@@ -32,5 +32,5 @@
+     internal M2M100Buffers(Span<byte> arena)
+     {
+-        _stateSize = 2 * HiddenSize;
++        _stateSize = 3 * HiddenSize;
+         _matrix = MaximumNewTokens * HiddenSize;
+         var data = MemoryMarshal.Cast<byte, float>(arena);
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Constants.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Constants.cs
+@@ -9,4 +9,5 @@
+     private float[]? _positions;
+     internal ushort[]?[]? Packed { get; private set; }
++    internal M2M100DecoderBatch? Decoder { get; private set; }
+     internal VocabularyBatch? Vocabulary { get; private set; }
+     private M2M100Tokenizer? _tokenizer;
+@@ -20,5 +21,8 @@
+         if (profile.PackDecoder) Packed = M2M100PackedProjection.Pack(profile, context, ct);
+         if (profile.BatchVocabulary && Packed![profile.Slot("model.shared.weight")] is not null)
++        {
++            Decoder = new();
+             Vocabulary = new(M2M100Profile.HiddenSize, M2M100Profile.VocabularySize, M2M100Profile.VocabularySize);
++        }
+         var positions = new float[M2M100Profile.PositionRows * M2M100Profile.HiddenSize];
+         if (profile.IsOriginal)
+@@ -79,4 +83,5 @@
+         _tokenizer = null;
+         _positions = null;
++        Decoder = null;
+         Vocabulary = null;
+         Packed = null;
+--- /dev/null
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100DecoderBatch.cs
+@@ -0,0 +1,65 @@
++using static Maomi.LLM.Runtime.Models.Translation.M2M100.M2M100Profile;
++
++namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
++
++internal sealed class M2M100DecoderBatch
++{
++    internal const int Pending = -3;
++    private readonly List<Row> _waiting = new(8);
++
++    internal enum Stage { New, Queued, Computing, Ready, Retry, Closed }
++
++    internal sealed class Row(M2M100DecoderBatch owner, float[] cross, int source, int layers) : IDisposable
++    {
++        internal readonly float[] Hidden = new float[HiddenSize];
++        internal int Position;
++        private float[] _self = new float[2 * layers * MaximumNewTokens * HiddenSize];
++        private float[] _cross = cross;
++        internal int Source => source;
++        internal volatile Stage Status;
++
++        internal Span<float> Self(int layer, int side) =>
++            _self.AsSpan((layer * 2 + side) * MaximumNewTokens * HiddenSize, (Position + 1) * HiddenSize);
++
++        internal ReadOnlySpan<float> Cross(int layer, int side) =>
++            _cross.AsSpan((layer * 2 + side) * source * HiddenSize, source * HiddenSize);
++
++        internal bool Submit()
++        {
++            lock (owner._waiting)
++            {
++                if (owner._waiting.Count == 8) return false;
++                Status = Stage.Queued;
++                owner._waiting.Add(this);
++                return true;
++            }
++        }
++
++        internal Row? Claim()
++        {
++            lock (owner._waiting)
++            {
++                if (Status != Stage.Queued) return null;
++                owner._waiting.Remove(this);
++                Status = Stage.Retry;
++                if (owner._waiting.Count == 0) return null;
++                var peer = owner._waiting[0];
++                owner._waiting.RemoveAt(0);
++                peer.Status = Stage.Computing;
++                return peer;
++            }
++        }
++
++        public void Dispose()
++        {
++            lock (owner._waiting) owner._waiting.Remove(this);
++            lock (this)
++            {
++                Status = Stage.Closed;
++                Array.Clear(Hidden);
++                Array.Clear(_self);
++                _self = _cross = Array.Empty<float>();
++            }
++        }
++    }
++}
+--- /dev/null
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
+@@ -0,0 +1,120 @@
++using System.Runtime.InteropServices;
++using static Maomi.LLM.Runtime.Models.Translation.M2M100.M2M100Profile;
++using static Maomi.LLM.Runtime.Models.Translation.M2M100.M2M100DecoderBatch;
++
++namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
++
++internal readonly ref partial struct M2M100Model
++{
++    internal int DecodeBatch(Row row, int token, int position, VocabularyBatch.Request vocabulary)
++    {
++        Span<int> id = stackalloc int[] { token };
++        if (row.Status == Stage.New)
++        {
++            Embed(id, position, row.Hidden);
++            row.Position = position;
++            if (position > 0)
++            {
++                for (int layer = 0; layer < weights.Decoder.Length; layer++)
++                {
++                    context.Cache.ReadKeys(layer, 0, MemoryMarshal.AsBytes(row.Self(layer, 0)[..^HiddenSize]));
++                    context.Cache.ReadValues(layer, 0, MemoryMarshal.AsBytes(row.Self(layer, 1)[..^HiddenSize]));
++                }
++            }
++            if (row.Submit()) return Pending;
++            return Decode(token, position, null, vocabulary);
++        }
++        var peer = row.Claim();
++        if (peer is not null)
++        {
++            bool success = false;
++            try
++            {
++                var hidden = buffers.Hidden(HiddenBuffer.Hidden, 2);
++                row.Hidden.CopyTo(hidden);
++                lock (peer) peer.Hidden.CopyTo(hidden[HiddenSize..]);
++                for (int i = 0; i < weights.Decoder.Length; i++)
++                {
++                    var layer = weights.Decoder[i];
++                    AttendPair(layer.Self, i, row, peer, true);
++                    AttendPair(layer.Cross!, i, row, peer, false);
++                    FeedForward(layer, 2);
++                }
++                var normalized = buffers.Hidden(HiddenBuffer.Normalized, 2);
++                Normalize(weights.DecoderNorm, hidden, normalized, 2);
++                normalized[..HiddenSize].CopyTo(row.Hidden);
++                lock (peer)
++                {
++                    if (peer.Status != Stage.Closed) normalized[HiddenSize..].CopyTo(peer.Hidden);
++                }
++                success = true;
++                row.Status = Stage.Ready;
++            }
++            finally
++            {
++                lock (peer)
++                    if (peer.Status != Stage.Closed) peer.Status = success ? Stage.Ready : Stage.Retry;
++            }
++        }
++        if (row.Status == Stage.Computing) return Pending;
++        if (row.Status == Stage.Retry)
++        {
++            row.Status = Stage.New;
++            return Decode(token, position, null, vocabulary);
++        }
++        for (int layer = 0; layer < weights.Decoder.Length; layer++)
++        {
++            context.Cache.WriteKeys(layer, position, MemoryMarshal.AsBytes(row.Self(layer, 0)[^HiddenSize..]));
++            context.Cache.WriteValues(layer, position, MemoryMarshal.AsBytes(row.Self(layer, 1)[^HiddenSize..]));
++        }
++        context.Cache.WriteTokenIds(position, id);
++        context.Cache.AdvanceTo(position + 1);
++        row.Status = Stage.New;
++        if (vocabulary.TrySubmit(row.Hidden)) return VocabularyBatch.Pending;
++        Multiply(weights.Shared, row.Hidden, buffers.Logits, 1);
++        return Select(buffers.Logits);
++    }
++
++    private void AttendPair(M2M100Weights.Attention attention, int layer, Row row, Row peer, bool self)
++    {
++        var normalized = PreNormalize(attention.Norm, 2);
++        if (self)
++        {
++            Project(attention.Key, normalized, buffers.Hidden(HiddenBuffer.Key, 2), 2);
++            Project(attention.Value, normalized, buffers.Hidden(HiddenBuffer.Value, 2), 2);
++        }
++        Project(attention.Query, normalized, buffers.Hidden(HiddenBuffer.Query, 2), 2);
++        AttendRow(row, layer, 0, self);
++        lock (peer)
++        {
++            if (peer.Status != Stage.Closed) AttendRow(peer, layer, 1, self);
++            else buffers.Hidden(HiddenBuffer.Projected, 4)[(2 * HiddenSize)..][HiddenSize..].Clear();
++        }
++        ProjectResidual(attention.Output, buffers.Hidden(HiddenBuffer.Projected, 4)[(2 * HiddenSize)..], 2);
++    }
++
++    private void AttendRow(Row row, int layer, int index, bool self)
++    {
++        int keys = self ? row.Position + 1 : row.Source;
++        var query = buffers.Hidden(HiddenBuffer.Query, 2).Slice(index * HiddenSize, HiddenSize);
++        var result = buffers.Hidden(HiddenBuffer.Projected, 4)[(2 * HiddenSize)..].Slice(index * HiddenSize, HiddenSize);
++        Span<float> scores = stackalloc float[MaximumSourceTokens];
++        if (self)
++        {
++            var k = row.Self(layer, 0);
++            var v = row.Self(layer, 1);
++            buffers.Hidden(HiddenBuffer.Key, 2).Slice(index * HiddenSize, HiddenSize).CopyTo(k[^HiddenSize..]);
++            buffers.Hidden(HiddenBuffer.Value, 2).Slice(index * HiddenSize, HiddenSize).CopyTo(v[^HiddenSize..]);
++            var kh = buffers.Hidden(HiddenBuffer.HeadValue, keys);
++            var vh = buffers.Hidden(HiddenBuffer.HeadKey, keys);
++            Reorder(k, kh, keys, false);
++            Reorder(v, vh, keys, false);
++            DenseHeadAttention.Run(kernels, query, kh, vh, result, scores, AttentionHeads, 1, keys, HeadWidth, false, .125f, ct);
++        }
++        else
++        {
++            DenseHeadAttention.Run(kernels, query, row.Cross(layer, 0), row.Cross(layer, 1), result, scores,
++                AttentionHeads, 1, keys, HeadWidth, false, .125f, ct);
++        }
++    }
++}
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Projections.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Projections.cs
+@@ -56,4 +56,9 @@
+     private void Multiply(int slot, ReadOnlySpan<float> input, Span<float> output, int rows)
+     {
++        if (rows is 2 or 3 && constants.Packed?[slot] is { } multiple && constants.Vocabulary is not null)
++        {
++            CompactDecoderProjection.ProjectBatch(multiple, input, output, rows, input.Length / rows, ct);
++            return;
++        }
+         if (rows == 1 && packed is not null && constants.Packed?[slot] is { } compact)
+         {
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
+@@ -51,5 +51,5 @@
+     public override bool ReuseWorkspaceAcrossYields => true;
+     public override long OperationStateBytes => 32L * 1024 * 1024 + DecoderLayers * 2L * MaximumSourceTokens * HiddenSize * sizeof(float)
+-        + (_profile.BatchVocabulary ? HiddenSize * sizeof(float) + 512 : 0);
++        + (_profile.BatchVocabulary ? (2L + 2L * DecoderLayers * MaximumNewTokens) * HiddenSize * sizeof(float) + 1024 : 0);
+ 
+     public override long GetInputBytes(M2M100TranslationRequest input)
+@@ -90,4 +90,5 @@
+         private VocabularyBatch.Request? _vocabulary;
+         private bool _pending;
++        private M2M100DecoderBatch.Row? _row;
+ 
+         public override InferenceStep<M2M100TranslationResult> ExecuteStep(InferenceContext context, CancellationToken cancellationToken)
+@@ -144,7 +145,12 @@
+             if (program._trace is null && !forced.HasValue)
+                 _vocabulary ??= constants.Vocabulary?.Open();
++            if (_vocabulary is not null && _parallel is null && !forced.HasValue)
++                _row ??= new(constants.Decoder!, _cross!, _sourceCount, program.DecoderLayers);
+             int next = _pending
+                 ? decoder.CompleteVocabulary(_vocabulary!)
+-                : decoder.Decode(_generated[^1], position, forced, _vocabulary);
++                : _row is not null && !forced.HasValue
++                    ? decoder.DecodeBatch(_row, _generated[^1], position, _vocabulary!)
++                    : decoder.Decode(_generated[^1], position, forced, _vocabulary);
++            if (next == M2M100DecoderBatch.Pending) return InferenceStep<M2M100TranslationResult>.Yield();
+             _pending = next == VocabularyBatch.Pending;
+             if (_pending) return InferenceStep<M2M100TranslationResult>.Yield();
+@@ -182,4 +188,5 @@
+             if (_stage == Stage.Disposed) return;
+             _stage = Stage.Disposed;
++            _row?.Dispose();
+             _vocabulary?.Dispose();
+             _request = null;

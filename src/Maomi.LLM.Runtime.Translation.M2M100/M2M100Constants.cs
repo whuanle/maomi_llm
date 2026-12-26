@@ -8,6 +8,8 @@ internal sealed class M2M100Constants : LoadedModelConstants
 {
     private float[]? _positions;
     internal ushort[]?[]? Packed { get; private set; }
+    internal DecoderBatch? Decoder { get; private set; }
+    internal VocabularyBatch? Vocabulary { get; private set; }
     private M2M100Tokenizer? _tokenizer;
 
     internal M2M100Tokenizer Tokenizer => _tokenizer ?? throw new ObjectDisposedException(nameof(M2M100Constants));
@@ -17,6 +19,11 @@ internal sealed class M2M100Constants : LoadedModelConstants
     {
         ct.ThrowIfCancellationRequested();
         if (profile.PackDecoder) Packed = M2M100PackedProjection.Pack(profile, context, ct);
+        if (profile.BatchVocabulary && Packed![profile.Slot("model.shared.weight")] is not null)
+        {
+            Decoder = new();
+            Vocabulary = new(M2M100Profile.HiddenSize, M2M100Profile.VocabularySize, M2M100Profile.VocabularySize);
+        }
         var positions = new float[M2M100Profile.PositionRows * M2M100Profile.HiddenSize];
         if (profile.IsOriginal)
         {
@@ -75,6 +82,8 @@ internal sealed class M2M100Constants : LoadedModelConstants
     {
         _tokenizer = null;
         _positions = null;
+        Decoder = null;
+        Vocabulary = null;
         Packed = null;
     }
 }

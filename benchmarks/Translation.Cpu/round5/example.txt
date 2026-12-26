@@ -1,0 +1,26 @@
+small100
+服务器使用 TCP 8080 端口。
+Please do not delete the backup.
+检查订单号码。
+Please close the window.
+接下来的火车在5分钟内到达。
+See you tomorrow.
+星期五发送账单。
+Your order has been shipped.
+保持接收。
+Please check the size of the file.
+m2m100
+服务器使用 TCP 端口 8080。
+Please do not delete the backup.
+查看订单号码
+Please close the window.
+接下来的火车在5分钟内到达。
+I see tomorrow.
+发送到周五的账单。
+Your order has been delivered.
+保持接收。
+Please check the file size.
+marian-f32
+服务器使用 TCP 端口 8080 。
+请不要删除备份 。
+更新后将重新启动服务 。

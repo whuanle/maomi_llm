@@ -10,6 +10,9 @@ public static partial class M2M100TranslationRuntime
     /// <summary>Reserve a compact, bit-exact decoder copy on AVX2/FMA. Register instead of Adapter.</summary>
     public static ModelAdapter PackedAdapter { get; } = new M2M100Adapter(packDecoder: true);
 
+    /// <summary>Pack decoder weights and share vocabulary reads on AVX2/FMA. Single-threaded sessions can also share decoder projections under load.</summary>
+    public static ModelAdapter BatchedAdapter { get; } = new M2M100Adapter(packDecoder: true, batchVocabulary: true);
+
     public static ModelHandle<M2M100TranslationSession> Load(string path, CancellationToken cancellationToken = default)
         => ModelHandle<M2M100TranslationSession>.Load(path,
             new() { MaxControlledBytes = 4L << 30, MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount) },
@@ -20,12 +23,12 @@ public static partial class M2M100TranslationRuntime
         => translator.Session.Run(new(text, sourceLanguage, targetLanguage), cancellationToken).Text;
 }
 
-internal sealed class M2M100Adapter(bool packDecoder = false) : ModelAdapter<M2M100Profile, M2M100Constants>("maomim2m100", 1024 * 1024, 1)
+internal sealed class M2M100Adapter(bool packDecoder = false, bool batchVocabulary = false) : ModelAdapter<M2M100Profile, M2M100Constants>("maomim2m100", 1024 * 1024, 1)
 {
     public override string SafetensorsModelType => "m2m_100";
 
     protected override M2M100Profile? Validate(ModelValidationContext context, CancellationToken cancellationToken) =>
-        M2M100Profile.Validate(context, cancellationToken, packDecoder);
+        M2M100Profile.Validate(context, cancellationToken, this, packDecoder, batchVocabulary);
 
     protected override M2M100Constants BuildConstants(M2M100Profile profile, ModelLoadContext context, CancellationToken cancellationToken) =>
         new(profile, context, cancellationToken);

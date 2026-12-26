@@ -9,7 +9,7 @@ namespace Maomi.LLM.Runtime.Models;
 // Only for AVX2/FMA models. Ten explicit fraction bits and a five-bit exponent
 // offset from 102 cover the F32 values of the pinned decoders, including 2^-24.
 // Both signed zeros use magnitude zero. Verify every inverse before publishing.
-internal sealed class CompactDecoderProjection(CpuScheduler scheduler, int threads)
+internal sealed partial class CompactDecoderProjection(CpuScheduler scheduler, int threads)
     : ParallelProjection(scheduler, threads)
 {
     private const int Bias = 102 << 23;

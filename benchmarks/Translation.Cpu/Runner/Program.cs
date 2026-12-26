@@ -15,7 +15,7 @@ using Maomi.LLM.Runtime.Models.Translation.Plamo;
 using Maomi.LLM.Runtime.Models.Translation.QingYi;
 
 if (args.Length < 7)
-    throw new ArgumentException("family weights input.jsonl warmup.jsonl output.json clients workers [affinity=85] [beam=2] [cores=4] [default|shared|replicas]");
+    throw new ArgumentException("family weights input.jsonl warmup.jsonl output.json clients workers [affinity=85] [beam=2] [cores=4] [default|shared|replicas|pool]");
 string family = args[0], path = args[1];
 int clients = int.Parse(args[5]), workers = int.Parse(args[6]);
 int affinity = args.Length > 7 ? int.Parse(args[7]) : 85;
@@ -99,6 +99,8 @@ var summary = new
 {
     family, path, clients, workers, affinity, cores, beam, runtime = Environment.Version.ToString(),
     avx2 = Avx2.IsSupported, vnni = AvxVnni.IsSupported, fma = Fma.IsSupported, avx512 = Avx512F.IsSupported,
+    adapter = engine.AdapterName,
+    runner = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(typeof(Engine).Assembly.Location))),
     assembly = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(engine.AssemblyPath))),
     input = Path.GetFileName(args[2]), loadMs = load.Elapsed.TotalMilliseconds, firstMs = cold.Elapsed.TotalMilliseconds,
     first, loaded, peak, rss, allocatedBytes, cpuMs, seconds, layout, permitPeaks,
@@ -126,6 +128,7 @@ sealed class Engine : IDisposable
     public int[] PermitPeaks => _loader is null
         ? _budgets.Select(b => b.CpuScheduler.HighWaterCompute).ToArray()
         : [_loader.Budget.CpuScheduler.HighWaterCompute];
+    public string AdapterName { get; } = "Adapter";
     public string AssemblyPath { get; }
 
     public Engine(string family, string path, int workers, int cores, int beam, string layout)
@@ -177,7 +180,9 @@ sealed class Engine : IDisposable
             "marian" when path.EndsWith("-f16.gguf", StringComparison.OrdinalIgnoreCase) => MarianTranslationRuntime.PackedAdapter,
 #endif
             "marian" => MarianTranslationRuntime.Adapter,
-#if PACKED_M2M
+#if BATCHED_M2M
+            "small100" or "m2m100" => M2M100TranslationRuntime.BatchedAdapter,
+#elif PACKED_M2M
             "small100" or "m2m100" => M2M100TranslationRuntime.PackedAdapter,
 #else
             "small100" or "m2m100" => M2M100TranslationRuntime.Adapter,
@@ -187,12 +192,38 @@ sealed class Engine : IDisposable
             "index" => IndexTranslateRuntime.Adapter,
             _ => throw new ArgumentException(family)
         };
+#if BATCHED_M2M
+        if (adapter == M2M100TranslationRuntime.BatchedAdapter) AdapterName = nameof(M2M100TranslationRuntime.BatchedAdapter);
+#elif PACKED_M2M
+        if (adapter == M2M100TranslationRuntime.PackedAdapter) AdapterName = nameof(M2M100TranslationRuntime.PackedAdapter);
+#endif
+#if BATCHED_MARIAN
+        if (adapter == MarianTranslationRuntime.BatchedAdapter) AdapterName = nameof(MarianTranslationRuntime.BatchedAdapter);
+#endif
+#if PACKED_MARIAN
+        if (adapter == MarianTranslationRuntime.PackedAdapter) AdapterName = nameof(MarianTranslationRuntime.PackedAdapter);
+#endif
         AssemblyPath = adapter.GetType().Assembly.Location;
         _loader = new(new() { MaxControlledBytes = 8L << 30, MaxCpuConcurrency = cores }, adapters: new(adapter));
         _owned.Push(_loader.CpuScheduler);
         var model = _loader.Load(path);
         _owned.Push(model);
         int threads = Math.Max(1, cores / workers);
+        if (layout == "pool")
+        {
+            try
+            {
+                if (family is not ("marian" or "small100" or "m2m100"))
+                    throw new ArgumentException("This pool measures Marian and M2M100 translation sessions.");
+                CreatePool(model, family, workers, cores, threads);
+                return;
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
         for (int i = 0; i < workers; i++)
         {
             IDisposable session = family switch
@@ -210,6 +241,47 @@ sealed class Engine : IDisposable
             };
             _owned.Push(session);
             _calls[i] = item => Run(session, item);
+        }
+    }
+
+    private sealed class AsyncLease(IAsyncDisposable lease) : IDisposable
+    {
+        public void Dispose() => lease.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    private void CreatePool(LoadedModel model, string family, int workers, int cores, int threads)
+    {
+        var runtime = model.CreateInferenceRuntime(new()
+        {
+            WorkerCount = Math.Min(cores, workers), MaxSessions = workers, MaxQueuedTasks = workers,
+            MaxOperationStateBytes = 96L << 20, UseDedicatedWorkers = true
+        });
+        _owned.Push(new AsyncLease(runtime));
+        for (int i = 0; i < workers; i++)
+        {
+            if (family == "marian")
+            {
+                var session = runtime.CreateMarianTranslationSession(model, new() { MaxProjectionThreads = threads });
+                _owned.Push(new AsyncLease(session));
+                _calls[i] = item =>
+                {
+                    if (item.Source != "en" || item.Target != "zh") throw new ArgumentException("Marian en-zh only");
+                    var r = session.Submit(item.Text).Completion.GetAwaiter().GetResult();
+                    var m = r.Output ?? throw new InvalidOperationException($"{r.Status}: {r.Error}");
+                    return new(m.Text, m.SourceTokenCount, m.InputTokenCount, m.GeneratedTokenCount, m.ReachedTokenLimit, m.GeneratedTokenIds);
+                };
+            }
+            else
+            {
+                var session = runtime.CreateM2M100TranslationSession(model, new() { MaxProjectionThreads = threads });
+                _owned.Push(new AsyncLease(session));
+                _calls[i] = item =>
+                {
+                    var r = session.Submit(new(item.Text, item.Source, item.Target)).Completion.GetAwaiter().GetResult();
+                    var t = r.Output ?? throw new InvalidOperationException($"{r.Status}: {r.Error}");
+                    return new(t.Text, t.SourceTokenCount, t.SourceTokenCount, t.GeneratedTokenCount, t.ReachedTokenLimit, t.GeneratedTokenIds);
+                };
+            }
         }
     }
 

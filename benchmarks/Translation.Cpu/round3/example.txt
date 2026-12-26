@@ -1,0 +1,6 @@
+small100
+服务器使用 TCP 8080 端口。
+Please do not delete the backup.
+m2m100
+服务器使用 TCP 端口 8080。
+Please do not delete the backup.

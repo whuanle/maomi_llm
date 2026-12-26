@@ -1,0 +1,127 @@
+using static Maomi.LLM.Runtime.Models.Translation.M2M100.M2M100Profile;
+using static Maomi.LLM.Runtime.Models.DecoderBatch;
+
+namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
+
+internal readonly ref partial struct M2M100Model
+{
+    internal int DecodeBatch(Row row, int token, int position, VocabularyBatch.Request vocabulary)
+    {
+        Span<int> id = stackalloc int[] { token };
+        if (row.Status == Stage.New)
+        {
+            Embed(id, position, row.Hidden);
+            row.Prepare(context, position, ct);
+            if (row.Submit()) return Pending;
+            return Decode(token, position, null, vocabulary);
+        }
+
+        var group = row.Claim();
+        if (!group.IsEmpty)
+        {
+            bool success = false;
+            try
+            {
+                DecodeGroup(group);
+                success = true;
+            }
+            catch (Exception error) when (error is ArgumentException or ArithmeticException)
+            {
+                // A nonfinite attention input or residual may belong to a peer.
+                // Retry each row against its own unmodified transaction.
+            }
+            finally
+            {
+                row.Publish(group.Length, success ? buffers.Hidden(HiddenBuffer.Normalized, group.Length) : default);
+            }
+        }
+
+        switch (row.Status)
+        {
+            case Stage.Computing:
+                return Pending;
+            case Stage.Retry:
+                row.Status = Stage.New;
+                return Decode(token, position, null, vocabulary);
+            case Stage.Ready:
+                break;
+            default:
+                throw new InvalidOperationException("Invalid batched decoder state.");
+        }
+
+        row.Append(context, id, ct);
+        row.Commit();
+        if (vocabulary.TrySubmit(row.Hidden)) return VocabularyBatch.Pending;
+        Multiply(weights.Shared, row.Hidden, buffers.Logits, 1);
+        return Select(buffers.Logits);
+    }
+
+    private void DecodeGroup(ReadOnlySpan<Row?> group)
+    {
+        int rows = group.Length;
+        var hidden = buffers.Hidden(HiddenBuffer.Hidden, rows);
+        for (int i = 0; i < rows; i++)
+        {
+            var row = group[i]!;
+            var state = hidden.Slice(i * HiddenSize, HiddenSize);
+            lock (row)
+            {
+                if (row.Status == Stage.Closed) state.Clear();
+                else row.Hidden.CopyTo(state);
+            }
+        }
+        for (int i = 0; i < weights.Decoder.Length; i++)
+        {
+            var layer = weights.Decoder[i];
+            AttendGroup(layer.Self, i, group, self: true);
+            AttendGroup(layer.Cross!, i, group, self: false);
+            FeedForward(layer, rows);
+        }
+        Normalize(weights.DecoderNorm, hidden, buffers.Hidden(HiddenBuffer.Normalized, rows), rows);
+    }
+
+    private void AttendGroup(M2M100Weights.Attention attention, int layer, ReadOnlySpan<Row?> group, bool self)
+    {
+        int rows = group.Length;
+        var normalized = PreNormalize(attention.Norm, rows);
+        if (self)
+        {
+            Project(attention.Key, normalized, buffers.Hidden(HiddenBuffer.Key, rows), rows);
+            Project(attention.Value, normalized, buffers.Hidden(HiddenBuffer.Value, rows), rows);
+        }
+        var queries = buffers.Hidden(HiddenBuffer.Query, rows);
+        Project(attention.Query, normalized, queries, rows);
+        var results = buffers.DecoderResults(rows);
+        Span<float> scores = stackalloc float[MaximumSourceTokens];
+        for (int i = 0; i < rows; i++)
+        {
+            var row = group[i]!;
+            var query = queries.Slice(i * HiddenSize, HiddenSize);
+            var result = results.Slice(i * HiddenSize, HiddenSize);
+            // Attention lengths and positions are independent even in a shared tile.
+            lock (row)
+            {
+                if (row.Status == Stage.Closed)
+                {
+                    result.Clear();
+                    continue;
+                }
+                if (self)
+                {
+                    int keys = row.Position + 1;
+                    var kh = buffers.Hidden(HiddenBuffer.HeadKey, keys);
+                    var vh = buffers.Hidden(HiddenBuffer.HeadValue, keys);
+                    Gather(row, layer, 0, buffers.Hidden(HiddenBuffer.Key, rows).Slice(i * HiddenSize, HiddenSize), kh);
+                    Gather(row, layer, 1, buffers.Hidden(HiddenBuffer.Value, rows).Slice(i * HiddenSize, HiddenSize), vh);
+                    DenseHeadAttention.Run(kernels, query, kh, vh, result, scores, AttentionHeads, 1, keys, HeadWidth, false, .125f, ct);
+                }
+                else
+                {
+                    DenseHeadAttention.Run(kernels, query, row.Cross(layer, 0), row.Cross(layer, 1), result, scores,
+                        AttentionHeads, 1, row.Source, HeadWidth, false, .125f, ct);
+                }
+            }
+        }
+        ProjectResidual(attention.Output, results, rows);
+    }
+}

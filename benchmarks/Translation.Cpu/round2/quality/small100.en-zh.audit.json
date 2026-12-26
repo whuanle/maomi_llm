@@ -1,0 +1,243 @@
+{
+  "corpus": "devtest.en-zh.jsonl",
+  "corpusSha256": "7a1052652498ac81d17372ed345be84f6865a2aa126019888588bcb21d7d68a3",
+  "scores": [
+    {
+      "report": "small100.en-zh.devtest.check.json",
+      "sha256": "cbf76881925f84d3b416e1e047eb5dbc2da076065dd506acf5e81f975e9cce8d",
+      "count": 1012,
+      "success": 1011,
+      "status": {
+        "ok": 1011,
+        "limit": 1
+      },
+      "failures": {
+        "flores200.devtest.0465.en-zh": "limit"
+      },
+      "bleu": 27.138643761195603,
+      "chrf": 25.026331550352094,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.devtest.0024.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0051.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0075.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0102.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0103.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0119.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0121.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0135.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0153.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0207.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0276.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0307.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0311.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0323.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0333.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0422.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0447.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0465.en-zh": [
+          "repeatedSubstring"
+        ],
+        "flores200.devtest.0493.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0545.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0549.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0555.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0565.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0572.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0586.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0736.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0738.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0765.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0817.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0943.en-zh": [
+          "digits"
+        ]
+      }
+    },
+    {
+      "report": "small100.en-zh.devtest.r2final.json",
+      "sha256": "32afb5e9759c8653c41f88c5fafe91d4b4fbe76b4111dbb1f0da65f083af81c4",
+      "count": 1012,
+      "success": 1011,
+      "status": {
+        "ok": 1011,
+        "limit": 1
+      },
+      "failures": {
+        "flores200.devtest.0465.en-zh": "limit"
+      },
+      "bleu": 27.138643761195603,
+      "chrf": 25.026331550352094,
+      "bleuSignature": "nrefs:1|case:mixed|eff:no|tok:zh|smooth:exp|version:2.5.1",
+      "chrfSignature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.5.1",
+      "missingLiterals": {},
+      "reviewFlags": {
+        "flores200.devtest.0024.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0051.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0075.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0102.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0103.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0119.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0121.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0135.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0153.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0207.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0276.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0307.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0311.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0323.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0333.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0422.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0447.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0465.en-zh": [
+          "repeatedSubstring"
+        ],
+        "flores200.devtest.0493.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0545.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0549.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0555.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0565.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0572.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0586.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0724.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0736.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0738.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0765.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0817.en-zh": [
+          "digits"
+        ],
+        "flores200.devtest.0943.en-zh": [
+          "digits"
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "report": "small100.en-zh.devtest.r2final.json",
+      "newMissingLiterals": {},
+      "differences": {
+        "unavailable_sourceIds": 1012
+      },
+      "matchingRows": 1012,
+      "mismatches": []
+    }
+  ]
+}

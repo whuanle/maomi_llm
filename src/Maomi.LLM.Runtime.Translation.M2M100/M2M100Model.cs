@@ -50,18 +50,49 @@ internal readonly ref partial struct M2M100Model(
         }
     }
 
-    internal int Decode(int token, int position, int? forced)
+    internal int Decode(int token, int position, int? forced, VocabularyBatch.Request? vocabulary = null)
     {
         Span<int> id = stackalloc int[] { token };
         // Even a forced token needs this step's self K/V. Only the final
         // vocabulary scan (128112 x 1024 floats) can be omitted.
         bool project = !forced.HasValue || trace?.CaptureValues == true;
-        var logits = DecoderForward(id, position, project);
-        int next = project ? Select(logits) : forced.GetValueOrDefault();
+        var logits = DecoderForward(id, position, project, vocabulary);
+        // Tracing also validates logits on forced steps. A pending row has already
+        // consumed its input and must resume at selection, without another KV write.
+        int next = logits.IsEmpty ? VocabularyBatch.Pending : Select(logits);
         ct.ThrowIfCancellationRequested();
         context.Cache.WriteTokenIds(position, id);
         context.Cache.AdvanceTo(position + 1);
         return forced ?? next;
+    }
+
+    internal int CompleteVocabulary(VocabularyBatch.Request request)
+    {
+        var batch = request.Owner;
+        if (batch.TryJoin(request))
+        {
+            bool success = false;
+            try
+            {
+                var matrix = constants.Packed![weights.Shared]!;
+                for (int col = batch.ClaimColumn(); col < VocabularySize; col = batch.ClaimColumn())
+                {
+                    int width = Math.Min(VocabularyBatch.Chunk, VocabularySize - col);
+                    var tile = matrix.AsSpan(col * (HiddenSize + 1), width * (HiddenSize + 1));
+                    var scores = buffers.Logits[..(width * batch.Rows)];
+                    CompactDecoderProjection.ProjectVocabulary(tile, batch.Inputs, scores, batch.Rows, ct);
+                    batch.Reduce(col, width, scores);
+                }
+                success = true;
+            }
+            finally { batch.Leave(success); }
+        }
+        ct.ThrowIfCancellationRequested();
+        int result = request.Result;
+        if (result != VocabularyBatch.RetryIndividually) return result;
+        var logits = buffers.Logits;
+        Multiply(weights.Shared, request.Hidden, logits, 1);
+        return Select(logits);
     }
 
     private int Select(ReadOnlySpan<float> logits)
@@ -84,7 +115,8 @@ internal readonly ref partial struct M2M100Model(
         Values("decoder-second-full-prefix-logits", DecoderForward(ids, cachedPosition: null));
     }
 
-    private Span<float> DecoderForward(scoped ReadOnlySpan<int> ids, int? cachedPosition, bool project = true)
+    private Span<float> DecoderForward(scoped ReadOnlySpan<int> ids, int? cachedPosition, bool project = true,
+        VocabularyBatch.Request? vocabulary = null)
     {
         int rows = ids.Length;
         var hidden = buffers.Hidden(HiddenBuffer.Hidden, rows);
@@ -100,7 +132,7 @@ internal readonly ref partial struct M2M100Model(
         var normalized = buffers.Hidden(HiddenBuffer.Normalized, rows);
         Normalize(weights.DecoderNorm, hidden, normalized, rows);
         if (cachedPosition == 0) Values("decoder-first-hidden", normalized);
-        if (!project) return default;
+        if (!project || vocabulary?.TrySubmit(normalized[^HiddenSize..]) == true) return default;
         var logits = buffers.Logits;
         Multiply(weights.Shared, normalized[^HiddenSize..], logits, 1);
         if (cachedPosition is 0 or 1)

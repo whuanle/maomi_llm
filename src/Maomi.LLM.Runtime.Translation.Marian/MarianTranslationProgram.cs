@@ -35,13 +35,15 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
     }
     internal MarianAdapter Adapter { get; }
     internal int RetainedKvBlocks { get; }
+    private bool BatchDecoder => _batchVocabulary && _workers == 1;
     public override int WorkspaceBytes => MarianBuffers.Bytes;
     public override bool ReuseWorkspaceAcrossYields => true;
     // Cross KV: 6 layers * K/V * 512 source * 512 channels * F32 = 12 MiB.
     // The existing conservative 16 MiB tokenizer/managed allowance includes source IDs,
     // decoder IDs, pending output snapshots and operation/array headers. No encoder state survives a yield.
     public override long OperationStateBytes => 12 * 1024 * 1024 + 16 * 1024 * 1024 +
-        (_batchVocabulary ? MarianVocabularyBatch.RequestBytes : 0);
+        (_batchVocabulary ? MarianVocabularyBatch.RequestBytes : 0) +
+        (BatchDecoder ? DecoderBatch.RequestBytes(6) : 0);
     public override long GetInputBytes(string input)
     { ArgumentNullException.ThrowIfNull(input); return checked(24L + input.Length * 2L); }
     public override InferenceOperation<MarianTranslationResult> CreateOperation(string input)
@@ -55,6 +57,7 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
             ? new(program._scheduler, program._workers) : null;
         private MarianVocabularyBatch.Request? _vocabulary;
         private bool _awaitingToken;
+        private DecoderBatch.Row? _row;
         private string? _input = input;
         private int[]? _source;
         private float[]? _cross;
@@ -94,9 +97,22 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
                             operation._parallel, operation._packed, inner.Constants.Packed);
                         if (s.Program._batchVocabulary)
                             operation._vocabulary ??= inner.Constants.Vocabulary!.Open();
-                        int next = operation._awaitingToken
-                            ? math.CompleteVocabulary(arena, operation._vocabulary!, s.Ct)
-                            : math.Decode(arena, operation._generated[^1], step, operation._source!.Length,
+                        int next;
+                        if (operation._awaitingToken)
+                            next = math.CompleteVocabulary(arena, operation._vocabulary!, s.Ct);
+                        else if (s.Program.BatchDecoder && (operation._vocabulary!.Owner.HasBacklog(s.Program._scheduler.MaxConcurrency) ||
+                            operation._row is { Status: not DecoderBatch.Stage.New }))
+                        {
+                            operation._row ??= new(inner.Constants.Decoder!, operation._cross!, operation._source!.Length, 6);
+                            next = math.DecodeBatch(arena, operation._row, operation._generated[^1], step, operation._vocabulary, s.Ct);
+                            if (next == DecoderBatch.Pending)
+                            {
+                                s.Result = InferenceStep<MarianTranslationResult>.Yield();
+                                return;
+                            }
+                        }
+                        else
+                            next = math.Decode(arena, operation._generated[^1], step, operation._source!.Length,
                                 s.Program._trace, s.Ct, operation._vocabulary);
                         operation._awaitingToken = next == MarianVocabularyBatch.Pending;
                         if (operation._awaitingToken)
@@ -124,6 +140,7 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
         }
         public override void Dispose()
         {
+            _row?.Dispose();
             _vocabulary?.Dispose();
             _vocabulary = null;
             _input = null; _source = null;

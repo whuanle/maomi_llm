@@ -2,11 +2,14 @@ using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels;
 using Maomi.LLM.Runtime.Models;
+using Maomi.LLM.Runtime.Models.Translation.M2M100;
 
 static partial class Suite
 {
     internal static void CheckPackedProjection()
     {
+        CheckVocabularyQueue();
+        CheckDecoderQueue();
         var cpu = CpuKernelDispatch.Prepare();
         if (cpu.Mode != CpuKernelMode.Avx2 || !cpu.UsesFma)
         {
@@ -38,6 +41,22 @@ static partial class Suite
             Check.Equal(true, float.IsNaN(guarded[0]) && float.IsNaN(guarded[^1]), "output guard words");
             Check.Throws<OperationCanceledException>(() => projection.Project(packed, input,
                 guarded.AsSpan(1, rows), new(true)), "cancelled compact projection");
+            int capacity = width == 1024 ? VocabularyBatch.Capacity : DecoderBatch.Capacity;
+            for (int count = 1; count <= capacity; count++)
+            {
+                var inputs = new float[count * width];
+                var outputs = new float[count * rows];
+                for (int i = 0; i < inputs.Length; i++) inputs[i] = random.NextSingle() - 0.5f;
+                CompactDecoderProjection.ProjectBatch(packed, inputs, outputs, count, width, default);
+                for (int r = 0; r < count; r++)
+                {
+                    projection.Project(packed, inputs.AsSpan(r * width, width), expected, default);
+                    Check.Equal(true, MemoryMarshal.AsBytes(outputs.AsSpan(r * rows, rows)).SequenceEqual(
+                        MemoryMarshal.AsBytes(expected.AsSpan())), "batched projection vs single bits");
+                }
+            }
+            Check.Throws<OperationCanceledException>(() => CompactDecoderProjection.ProjectBatch(
+                packed, input, expected, 1, width, new(true)), "cancelled batch projection");
             foreach (float invalid in new[] { float.Epsilon, float.PositiveInfinity, float.NaN, float.MaxValue, MathF.BitIncrement(1f) })
             {
                 matrix[^1] = invalid;
@@ -46,5 +65,89 @@ static partial class Suite
             Check.Equal(0, scheduler.ActiveCompute, "no borrowed permit");
         }
         Console.WriteLine("PASS compact decoder bit parity, signed zeros, tails, lossy fallback and cancellation");
+    }
+
+    private static void CheckVocabularyQueue()
+    {
+        const int columns = 1028;
+        var batch = new VocabularyBatch(1024, columns, columns);
+        using var first = batch.Open();
+        using var cancelled = batch.Open();
+        using var invalid = batch.Open();
+        var hidden = new float[1024];
+        hidden[0] = 7;
+        Check.Equal(true, first.TrySubmit(hidden) && cancelled.TrySubmit(hidden) &&
+            invalid.TrySubmit(hidden) && batch.TryJoin(first), "claim queued rows");
+        var copy = cancelled.Hidden;
+        cancelled.Dispose();
+        Check.Equal(0f, copy[0], "clear cancelled hidden");
+        Check.Equal(0, cancelled.Hidden.Length, "release cancelled array before batch publication");
+        Check.Equal(7f, batch.Inputs[1024], "claimed copy independent of cancellation");
+        for (int col = batch.ClaimColumn(); col < columns; col = batch.ClaimColumn())
+        {
+            int width = Math.Min(VocabularyBatch.Chunk, columns - col);
+            var tile = new float[width * batch.Rows].AsSpan();
+            tile.Clear();
+            tile[width - 1] = col;
+            if (col == 0) tile[2 * width] = float.NaN;
+            batch.Reduce(col, width, tile);
+        }
+        batch.Leave(true);
+        Check.Equal(columns - 1, first.Result, "final column is selectable");
+        Check.Equal(VocabularyBatch.RetryIndividually, invalid.Result, "only retry nonfinite row");
+        Check.Equal(true, first.TrySubmit(hidden) && batch.TryJoin(first), "reuse after cancellation");
+        batch.Leave(false);
+        Check.Equal(VocabularyBatch.RetryIndividually, first.Result, "interrupted tile cannot publish");
+        Check.Equal(true, first.TrySubmit(hidden) && batch.TryJoin(first), "retry after interruption");
+        batch.Reduce(1024, 4, new float[] { 10, -1, 3, 10 });
+        var earlier = new float[1024];
+        earlier[3] = earlier[99] = 10;
+        batch.Reduce(0, 1024, earlier);
+        batch.Leave(true);
+        Check.Equal(3, first.Result, "ties retain earliest token regardless of completion order");
+        Console.WriteLine("PASS vocabulary row ownership, cancellation, last column and failure isolation");
+    }
+
+    private static void CheckDecoderQueue()
+    {
+        const int width = M2M100Profile.HiddenSize;
+        var queue = new DecoderBatch();
+        using var first = new DecoderBatch.Row(queue, new float[6 * width], 1, 3);
+        using var cancelled = new DecoderBatch.Row(queue, new float[12 * width], 2, 3);
+        using var last = new DecoderBatch.Row(queue, new float[18 * width], 3, 3);
+        first.Prepare(15);
+        first.Self(2, 1, 15, 1).Fill(1);
+        last.Prepare(159);
+        last.Self(2, 1, 159, 1).Fill(2);
+        Check.Equal(true, first.Submit() && cancelled.Submit() && last.Submit(), "queued decoder inputs");
+        var group = first.Claim();
+        Check.Equal(3, group.Length, "three ready rows");
+        Check.Equal(true, last.Claim().IsEmpty, "in-flight row cannot lead twice");
+        var hidden = cancelled.Hidden;
+        hidden[0] = 10;
+        cancelled.Dispose();
+        var results = new float[3 * width];
+        results[0] = 12;
+        results[2 * width] = 34;
+        first.Publish(group.Length, results);
+        Check.Equal(0f, hidden[0], "cancelled buffer cleared");
+        Check.Equal(0, cancelled.Hidden.Length, "cancelled row released");
+        Check.Equal(12f, first.Hidden[0], "leading row output");
+        Check.Equal(34f, last.Hidden[0], "last output remains in its slot");
+        Check.Equal(2f, last.Self(2, 1, 159, 1)[^1], "last possible KV element");
+        first.Commit();
+        first.Prepare(32);
+        Check.Equal(16, first.Synced, "copy only missing tokens");
+        first.Self(2, 1, 16, 1).Fill(3);
+        Check.Equal(1f, first.Self(2, 1, 15, 1)[^1], "block boundary has distinct storage");
+        using var peer = new DecoderBatch.Row(queue, new float[6 * width], 1, 3);
+        Check.Equal(true, first.Submit() && peer.Submit(), "reuse batch after cancellation");
+        int count = peer.Claim().Length;
+        Check.Equal(2, count, "two ready rows");
+        peer.Publish(count, default);
+        Check.Equal(true, first.Status == DecoderBatch.Stage.Retry && peer.Status == first.Status,
+            "failed leader releases both rows for individual retry");
+        Check.Equal(16, first.Synced, "failed computation did not advance the mirror");
+        Console.WriteLine("PASS decoder cancellation, isolation, retry and KV block bounds");
     }
 }

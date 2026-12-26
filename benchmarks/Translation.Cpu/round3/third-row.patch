@@ -1,0 +1,131 @@
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100DecoderBatch.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100DecoderBatch.cs
+@@ -36,8 +36,9 @@
+         }
+ 
+-        internal Row? Claim()
++        internal Row? Claim(out Row? third)
+         {
+             lock (owner._waiting)
+             {
++                third = null;
+                 if (Status != Stage.Queued) return null;
+                 owner._waiting.Remove(this);
+@@ -47,4 +48,10 @@
+                 owner._waiting.RemoveAt(0);
+                 peer.Status = Stage.Computing;
++                if (owner._waiting.Count > 0)
++                {
++                    third = owner._waiting[0];
++                    owner._waiting.RemoveAt(0);
++                    third.Status = Stage.Computing;
++                }
+                 return peer;
+             }
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
+@@ -25,5 +25,5 @@
+             return Decode(token, position, null, vocabulary);
+         }
+-        var peer = row.Claim();
++        var peer = row.Claim(out var third);
+         if (peer is not null)
+         {
+@@ -31,21 +31,27 @@
+             try
+             {
+-                var hidden = buffers.Hidden(HiddenBuffer.Hidden, 2);
++                int rows = third is null ? 2 : 3;
++                var hidden = buffers.Hidden(HiddenBuffer.Hidden, rows);
+                 row.Hidden.CopyTo(hidden);
+                 lock (peer) peer.Hidden.CopyTo(hidden[HiddenSize..]);
++                if (third is not null)
++                    lock (third) third.Hidden.CopyTo(hidden[(2 * HiddenSize)..]);
+                 for (int i = 0; i < weights.Decoder.Length; i++)
+                 {
+                     var layer = weights.Decoder[i];
+-                    AttendPair(layer.Self, i, row, peer, true);
+-                    AttendPair(layer.Cross!, i, row, peer, false);
+-                    FeedForward(layer, 2);
++                    AttendPair(layer.Self, i, row, peer, third, true);
++                    AttendPair(layer.Cross!, i, row, peer, third, false);
++                    FeedForward(layer, rows);
+                 }
+-                var normalized = buffers.Hidden(HiddenBuffer.Normalized, 2);
+-                Normalize(weights.DecoderNorm, hidden, normalized, 2);
++                var normalized = buffers.Hidden(HiddenBuffer.Normalized, rows);
++                Normalize(weights.DecoderNorm, hidden, normalized, rows);
+                 normalized[..HiddenSize].CopyTo(row.Hidden);
+                 lock (peer)
+                 {
+-                    if (peer.Status != Stage.Closed) normalized[HiddenSize..].CopyTo(peer.Hidden);
++                    if (peer.Status != Stage.Closed) normalized.Slice(HiddenSize, HiddenSize).CopyTo(peer.Hidden);
+                 }
++                if (third is not null)
++                    lock (third)
++                        if (third.Status != Stage.Closed) normalized[(2 * HiddenSize)..].CopyTo(third.Hidden);
+                 success = true;
+                 row.Status = Stage.Ready;
+@@ -55,4 +61,7 @@
+                 lock (peer)
+                     if (peer.Status != Stage.Closed) peer.Status = success ? Stage.Ready : Stage.Retry;
++                if (third is not null)
++                    lock (third)
++                        if (third.Status != Stage.Closed) third.Status = success ? Stage.Ready : Stage.Retry;
+             }
+         }
+@@ -76,20 +85,29 @@
+     }
+ 
+-    private void AttendPair(M2M100Weights.Attention attention, int layer, Row row, Row peer, bool self)
++    private void AttendPair(M2M100Weights.Attention attention, int layer, Row row, Row peer, Row? third, bool self)
+     {
+-        var normalized = PreNormalize(attention.Norm, 2);
++        int rows = third is null ? 2 : 3;
++        var normalized = PreNormalize(attention.Norm, rows);
+         if (self)
+         {
+-            Project(attention.Key, normalized, buffers.Hidden(HiddenBuffer.Key, 2), 2);
+-            Project(attention.Value, normalized, buffers.Hidden(HiddenBuffer.Value, 2), 2);
++            Project(attention.Key, normalized, buffers.Hidden(HiddenBuffer.Key, rows), rows);
++            Project(attention.Value, normalized, buffers.Hidden(HiddenBuffer.Value, rows), rows);
+         }
+-        Project(attention.Query, normalized, buffers.Hidden(HiddenBuffer.Query, 2), 2);
++        Project(attention.Query, normalized, buffers.Hidden(HiddenBuffer.Query, rows), rows);
+         AttendRow(row, layer, 0, self);
+         lock (peer)
+         {
+             if (peer.Status != Stage.Closed) AttendRow(peer, layer, 1, self);
+-            else buffers.Hidden(HiddenBuffer.Projected, 4)[(2 * HiddenSize)..][HiddenSize..].Clear();
++            else buffers.Hidden(HiddenBuffer.Projected, 6)[(3 * HiddenSize)..][HiddenSize..].Clear();
+         }
+-        ProjectResidual(attention.Output, buffers.Hidden(HiddenBuffer.Projected, 4)[(2 * HiddenSize)..], 2);
++        if (third is not null)
++        {
++            lock (third)
++            {
++                if (third.Status != Stage.Closed) AttendRow(third, layer, 2, self);
++                else buffers.Hidden(HiddenBuffer.Projected, 6)[(5 * HiddenSize)..].Clear();
++            }
++        }
++        ProjectResidual(attention.Output, buffers.Hidden(HiddenBuffer.Projected, 6).Slice(3 * HiddenSize, rows * HiddenSize), rows);
+     }
+ 
+@@ -97,6 +115,6 @@
+     {
+         int keys = self ? row.Position + 1 : row.Source;
+-        var query = buffers.Hidden(HiddenBuffer.Query, 2).Slice(index * HiddenSize, HiddenSize);
+-        var result = buffers.Hidden(HiddenBuffer.Projected, 4)[(2 * HiddenSize)..].Slice(index * HiddenSize, HiddenSize);
++        var query = buffers.Hidden(HiddenBuffer.Query, 3).Slice(index * HiddenSize, HiddenSize);
++        var result = buffers.Hidden(HiddenBuffer.Projected, 6)[(3 * HiddenSize)..].Slice(index * HiddenSize, HiddenSize);
+         Span<float> scores = stackalloc float[MaximumSourceTokens];
+         if (self)
+@@ -104,6 +122,6 @@
+             var k = row.Self(layer, 0);
+             var v = row.Self(layer, 1);
+-            buffers.Hidden(HiddenBuffer.Key, 2).Slice(index * HiddenSize, HiddenSize).CopyTo(k[^HiddenSize..]);
+-            buffers.Hidden(HiddenBuffer.Value, 2).Slice(index * HiddenSize, HiddenSize).CopyTo(v[^HiddenSize..]);
++            buffers.Hidden(HiddenBuffer.Key, 3).Slice(index * HiddenSize, HiddenSize).CopyTo(k[^HiddenSize..]);
++            buffers.Hidden(HiddenBuffer.Value, 3).Slice(index * HiddenSize, HiddenSize).CopyTo(v[^HiddenSize..]);
+             var kh = buffers.Hidden(HiddenBuffer.HeadValue, keys);
+             var vh = buffers.Hidden(HiddenBuffer.HeadKey, keys);

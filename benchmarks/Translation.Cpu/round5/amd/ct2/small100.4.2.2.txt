@@ -1,0 +1,3 @@
+- Selected ISA: AVX2
+- SGEMM backend: DNNL (packed: false)
+- Selected compute type: float32

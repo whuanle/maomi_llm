@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Execution;
+using Maomi.LLM.Runtime.Inference;
 using Maomi.LLM.Runtime.Models.Translation.M2M100;
 using Maomi.LLM.Runtime.Models.Translation.Marian;
 
@@ -20,7 +21,8 @@ foreach (var (path, ids) in new (string, int[])[]
     bool marian = path.EndsWith(".gguf");
     bool batch = path.EndsWith("-f32.gguf");
     var adapter = batch ? MarianTranslationRuntime.BatchedAdapter
-        : marian ? MarianTranslationRuntime.PackedAdapter : M2M100TranslationRuntime.PackedAdapter;
+        : marian ? MarianTranslationRuntime.PackedAdapter : args.Contains("--batch-m2m")
+            ? M2M100TranslationRuntime.BatchedAdapter : M2M100TranslationRuntime.PackedAdapter;
     bool noFma = args.Contains("--no-fma");
     var loader = new ModelLoader(new() { MaxControlledBytes = 4L << 30, MaxCpuConcurrency = 2,
         CpuKernels = new() { Fma = noFma ? FmaMode.Disabled : FmaMode.Auto } },
@@ -33,7 +35,8 @@ foreach (var (path, ids) in new (string, int[])[]
         if (noFma && model.Kernels.UsesFma) throw new InvalidDataException("FMA policy ignored");
         if (args.Contains("--no-avx2") && model.Kernels.Mode != CpuKernelMode.Scalar)
             throw new InvalidDataException("Expected a scalar fallback");
-        using IDisposable session = marian ? model.CreateMarianTranslationSession() : model.CreateM2M100TranslationSession();
+        var options = new M2M100TranslationSessionOptions { MaxProjectionThreads = args.Contains("--batch-m2m") ? 1 : 4 };
+        using IDisposable session = marian ? model.CreateMarianTranslationSession() : model.CreateM2M100TranslationSession(options);
         IReadOnlyList<int> Translate(CancellationToken ct) => session is MarianTranslationSession opus
             ? opus.Run("Hello, world!", ct).TokenIds
             : ((M2M100TranslationSession)session).Run(new("Hello, world!"), ct).TokenIds;
@@ -45,6 +48,61 @@ foreach (var (path, ids) in new (string, int[])[]
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
         if (!Translate(default).SequenceEqual(ids)) throw new InvalidDataException("Token mismatch after cancellation");
+        if (!marian && args.Contains("--batch-m2m"))
+        {
+            var first = (M2M100TranslationSession)session;
+            using var second = model.CreateM2M100TranslationSession(options);
+            var reverse = new M2M100TranslationRequest("请勿删除备份。", "zh", "en");
+            var expected = second.Run(reverse);
+            using var start = new Barrier(2);
+            Task<M2M100TranslationResult> Submit(M2M100TranslationSession target, M2M100TranslationRequest input) =>
+                Task.Factory.StartNew(() =>
+                {
+                    start.SignalAndWait();
+                    return target.Run(input);
+                }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            var pair = await Task.WhenAll(Submit(first, new("Hello, world!")), Submit(second, reverse));
+            if (!pair[0].TokenIds.SequenceEqual(ids) || !pair[1].TokenIds.SequenceEqual(expected.TokenIds) ||
+                pair[1].Text != expected.Text || pair[1].ReachedTokenLimit != expected.ReachedTokenLimit)
+                throw new InvalidDataException("Mixed-direction outputs differ from serial references");
+            using var limited = model.CreateM2M100TranslationSession(new() { MaxNewTokens = 1 });
+            var stopped = limited.Run(reverse);
+            if (!stopped.ForcedEos || !stopped.TokenIds.SequenceEqual(new[] { 2, 2 }))
+                throw new InvalidDataException("Forced EOS did not take precedence");
+            Console.WriteLine("PASS concurrent mixed directions, exact IDs and forced EOS");
+            if (args.Contains("--lifecycle"))
+            {
+                // One FIFO worker interleaves all three requests across yield boundaries.
+                var program = new M2M100TranslationProgram(model, options);
+                await using var shared = model.CreateInferenceRuntime(new()
+                {
+                    WorkerCount = 1, MaxSessions = 3, MaxQueuedTasks = 3,
+                    MaxOperationStateBytes = program.OperationStateBytes, MaxWorkspaceBytes = program.WorkspaceBytes
+                });
+                await using var left = shared.CreateM2M100TranslationSession(model, options);
+                await using var middle = shared.CreateM2M100TranslationSession(model, options);
+                await using var right = shared.CreateM2M100TranslationSession(model, options);
+                var en = left.Submit(new("Hello, world!"), new() { Streaming = true });
+                var interrupted = middle.Submit(new("The client must not delete the backup before the transfer completes."),
+                    new() { Streaming = true });
+                var zh = right.Submit(reverse);
+                int received = 0;
+                await foreach (var item in interrupted.Events)
+                    if (item.Delta is not null && ++received == 2 && !interrupted.Cancel())
+                        throw new InvalidDataException("Expected mid-generation cancellation");
+                var streamed = new List<int>();
+                await foreach (var item in en.Events)
+                    if (item.Delta is not null) streamed.Add(int.Parse(item.Delta));
+                if ((await interrupted.Completion).Status != InferenceTaskStatus.Cancelled ||
+                    middle.Snapshot.CachedTokenCount != 0 || !streamed.SequenceEqual(ids.Skip(1)) ||
+                    !(await en.Completion).Output!.TokenIds.SequenceEqual(ids) ||
+                    !(await zh.Completion).Output!.TokenIds.SequenceEqual(expected.TokenIds))
+                    throw new InvalidDataException("Cancellation leaked across decoder rows");
+                if (!(await middle.Submit(new("Hello, world!")).Completion).Output!.TokenIds.SequenceEqual(ids))
+                    throw new InvalidDataException("Cancelled session lost its clean retry");
+                Console.WriteLine("PASS three sessions, streamed IDs, partial cancellation, rollback and retry");
+            }
+        }
         if (batch)
         {
             var first = (MarianTranslationSession)session;
@@ -62,6 +120,7 @@ foreach (var (path, ids) in new (string, int[])[]
             if (!outputs[0].TokenIds.SequenceEqual(ids) || !outputs[1].TokenIds.SequenceEqual(reference.TokenIds))
                 throw new InvalidDataException("Concurrent translation differs from the serial IDs");
             Console.WriteLine("PASS F32 concurrent requests match serial IDs");
+            await CheckMarianDecoder(model, ids, sentence, reference);
         }
     }
     if (loader.Budget.ReservedBytes != 0 || loader.Budget.ActiveSessions != 0 || loader.CpuScheduler.ActiveCompute != 0)
@@ -69,7 +128,131 @@ foreach (var (path, ids) in new (string, int[])[]
     loader.CpuScheduler.Dispose();
     Console.WriteLine("PASS cancellation, exact IDs, release");
     if (args.Contains("--lifecycle"))
+    {
         CheckLifetime(adapter, Path.Combine(args[0], path), resident);
+        if (batch || (!marian && args.Contains("--batch-m2m")))
+            await CheckWorkerPool(adapter, Path.Combine(args[0], path), marian);
+    }
+}
+
+static async Task CheckWorkerPool(ModelAdapter adapter, string path, bool marian)
+{
+    var loader = new ModelLoader(new() { MaxControlledBytes = 8L << 30, MaxCpuConcurrency = 4 },
+        adapters: new ModelAdapterRegistry(adapter));
+    using var scheduler = loader.CpuScheduler;
+    using (var model = loader.Load(path))
+    {
+        await using var runtime = model.CreateInferenceRuntime(new()
+        {
+            WorkerCount = 4, MaxSessions = 8, MaxQueuedTasks = 8,
+            MaxOperationStateBytes = 96L << 20, UseDedicatedWorkers = true
+        });
+        string[] inputs =
+        {
+            "Hello, world!", "The server uses TCP port 8080.", "The train is late.",
+            "The client must not delete the backup before the transfer completes.",
+            "Please close the window.", "The price is 23 dollars.", "My order arrived yesterday.",
+            "How many tickets do you need?"
+        };
+        if (marian)
+            await CheckRows(() => runtime.CreateMarianTranslationSession(model, new() { MaxProjectionThreads = 1 }),
+                (session, index, options) => session.Submit(inputs[index], options),
+                session => session.Snapshot.CachedTokenCount,
+                result => (result.Text, result.TokenIds, result.ReachedTokenLimit));
+        else
+        {
+            var requests = inputs.Select(text => new M2M100TranslationRequest(text)).ToArray();
+            requests[1] = new("请勿删除备份。", "zh", "en");
+            requests[6] = new("我的订单昨天到了。", "zh", "en");
+            await CheckRows(() => runtime.CreateM2M100TranslationSession(model, new() { MaxProjectionThreads = 1 }),
+                (session, index, options) => session.Submit(requests[index], options),
+                session => session.Snapshot.CachedTokenCount,
+                result => (result.Text, result.TokenIds, result.ReachedTokenLimit));
+        }
+    }
+    if (loader.Budget.ReservedBytes != 0 || loader.Budget.ActiveSessions != 0 || scheduler.ActiveCompute != 0)
+        throw new InvalidOperationException("Shared runtime leaked a reservation, session or permit");
+    Console.WriteLine("PASS four dedicated workers, eight sessions, isolation, cancellation, rollback, retry and release");
+}
+
+static async Task CheckRows<TSession, TResult>(Func<TSession> create,
+    Func<TSession, int, InferenceSubmissionOptions, InferenceTask<TResult>> submit,
+    Func<TSession, int> cachedTokens,
+    Func<TResult, (string Text, IReadOnlyList<int> Ids, bool Limit)> read)
+    where TSession : IAsyncDisposable where TResult : class
+{
+    var sessions = new List<TSession>();
+    try
+    {
+        const int interrupted = 3;
+        var references = new (string Text, IReadOnlyList<int> Ids, bool Limit)[8];
+        for (int i = 0; i < references.Length; i++)
+        {
+            sessions.Add(create());
+            var serial = await submit(sessions[0], i, new()).Completion;
+            references[i] = read(serial.Output ?? throw new InvalidDataException($"Serial row {i}: {serial.Error}"));
+        }
+        var rows = sessions.Select((session, index) =>
+            submit(session, index, new() { Streaming = index == interrupted })).ToArray();
+        int received = 0;
+        await foreach (var item in rows[interrupted].Events)
+            if (item.Delta is not null && ++received == 2 && !rows[interrupted].Cancel())
+                throw new InvalidDataException("Expected cancellation during shared decoding");
+        var cancelled = await rows[interrupted].Completion;
+        if (received < 2 || cancelled.Status != InferenceTaskStatus.Cancelled ||
+            cancelled.Output is not null || cachedTokens(sessions[interrupted]) != 0)
+            throw new InvalidDataException("Shared runtime failed to roll back the cancelled row");
+        rows[interrupted] = submit(sessions[interrupted], interrupted, new());
+        var completed = await Task.WhenAll(rows.Select(row => row.Completion));
+        for (int i = 0; i < completed.Length; i++)
+        {
+            var actual = read(completed[i].Output ?? throw new InvalidDataException($"Shared row {i}: {completed[i].Error}"));
+            var expected = references[i];
+            if (actual.Text != expected.Text || actual.Limit != expected.Limit || !actual.Ids.SequenceEqual(expected.Ids))
+                throw new InvalidDataException($"Shared row {i} differs from its serial translation");
+        }
+    }
+    finally
+    {
+        foreach (var session in sessions) await session.DisposeAsync();
+    }
+}
+
+static async Task CheckMarianDecoder(LoadedModel model, int[] ids, string sentence, MarianTranslationResult reference)
+{
+    // Three active rows exceed the model's two permits. Cancelling one drops back to individual decoding.
+    var options = new MarianTranslationSessionOptions { MaxProjectionThreads = 1 };
+    var program = new MarianTranslationProgram(model, options);
+    await using var runtime = model.CreateInferenceRuntime(new()
+    {
+        WorkerCount = 1, MaxSessions = 3, MaxQueuedTasks = 3,
+        MaxOperationStateBytes = program.OperationStateBytes, MaxWorkspaceBytes = program.WorkspaceBytes
+    });
+    await using var left = runtime.CreateMarianTranslationSession(model, options);
+    await using var middle = runtime.CreateMarianTranslationSession(model, options);
+    await using var right = runtime.CreateMarianTranslationSession(model, options);
+    var greeting = left.Submit("Hello, world!", new() { Streaming = true });
+    var interrupted = middle.Submit("The client must not delete the backup before the transfer completes.",
+        new() { Streaming = true });
+    var server = right.Submit(sentence);
+    int received = 0;
+    await foreach (var item in interrupted.Events)
+        if (item.Delta is not null && ++received == 2 && !interrupted.Cancel())
+            throw new InvalidDataException("Expected Marian cancellation during generation");
+    var streamed = new List<int>();
+    await foreach (var item in greeting.Events)
+        if (item.Delta is not null) streamed.Add(int.Parse(item.Delta));
+    if (received < 2 || (await interrupted.Completion).Status != InferenceTaskStatus.Cancelled ||
+        middle.Snapshot.CachedTokenCount != 0)
+        throw new InvalidDataException("Cancelled Marian row retained partial KV state");
+    var completed = (await server.Completion).Output;
+    if (!streamed.SequenceEqual(ids.Skip(1)) || !(await greeting.Completion).Output!.TokenIds.SequenceEqual(ids) ||
+        completed is null || !completed.TokenIds.SequenceEqual(reference.TokenIds) || completed.Text != reference.Text ||
+        completed.ReachedTokenLimit != reference.ReachedTokenLimit)
+        throw new InvalidDataException("Marian outputs diverged after crossing the CPU permit threshold");
+    if (!(await middle.Submit("Hello, world!").Completion).Output!.TokenIds.SequenceEqual(ids))
+        throw new InvalidDataException("Marian session retry differs from serial IDs");
+    Console.WriteLine("PASS Marian three sessions, streamed IDs, partial cancellation, rollback and retry");
 }
 
 static void CheckLifetime(ModelAdapter adapter, string path, long resident)

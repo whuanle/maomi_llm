@@ -48,6 +48,70 @@ foreach (string target in new[] { "en", "ja", "fr" })
 
 The loader reserves an additional 334.5 MiB for SMALL-100 or 586.7 MiB for M2M100-418M before building the copy. A budget shortfall raises `EngineError.BudgetExceeded`. The shared embedding and eligible decoder matrices use interleaved 16-bit codes only when every value converts back to its original F32 bits. The remaining matrices use their mapped weights. On CPUs without AVX2 or with FMA disabled the adapter uses the mapped path and skips the additional reservation. The default `Adapter` and `Load` use the mapped layout. Each session owns its translation state and only the immutable weights are shared.
 
+## Sharing vocabulary reads across sessions
+
+For concurrent SMALL-100 or M2M100-418M requests, register `M2M100TranslationRuntime.BatchedAdapter` when loading the model. On AVX2 with FMA, this adapter builds the same lossless decoder layout as `PackedAdapter` and reserves another 44,928 bytes per model and 4,608 bytes per operation for vocabulary batching. If the shared vocabulary cannot be represented exactly, the model uses its mapped vocabulary. Other CPU paths use the original layout.
+
+The following example shares four dedicated workers across eight sessions on one loaded model. Each session takes the next available request as soon as its current one completes. The output array restores input order. Ready decoder rows can share a scan of the vocabulary across language directions. The source sentence, generated IDs, stop condition and KV state belong to each request.
+
+```csharp
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Maomi.LLM.Runtime.Inference;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Translation.M2M100;
+
+var loader = new ModelLoader(
+    new() { MaxControlledBytes = 4L << 30, MaxCpuConcurrency = 4 },
+    adapters: new ModelAdapterRegistry(M2M100TranslationRuntime.BatchedAdapter));
+using var scheduler = loader.CpuScheduler;
+using var model = loader.Load(args[0]);
+await using var runtime = model.CreateInferenceRuntime(new()
+{
+    WorkerCount = 4, UseDedicatedWorkers = true,
+    MaxSessions = 8, MaxQueuedTasks = 8, MaxOperationStateBytes = 96L << 20
+});
+M2M100TranslationRequest[] inputs =
+{
+    new("The server uses TCP port 8080."), new("请勿删除备份。", "zh", "en"),
+    new("Check the order number."), new("请关闭窗口。", "zh", "en"),
+    new("The next train arrives in five minutes."), new("明天见。", "zh", "en"),
+    new("Send the invoice by Friday."), new("您的订单已经发货。", "zh", "en"),
+    new("Keep the receipt."), new("请检查文件大小。", "zh", "en")
+};
+var outputs = new string[inputs.Length];
+int next = -1;
+await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => TranslateAsync()));
+foreach (var text in outputs) Console.WriteLine(text);
+
+async Task TranslateAsync()
+{
+    await using var session = runtime.CreateM2M100TranslationSession(
+        model, new() { MaxProjectionThreads = 1 });
+    while (true)
+    {
+        int i = Interlocked.Increment(ref next);
+        if (i >= inputs.Length) return;
+        var result = await session.Submit(inputs[i]).Completion;
+        if (result.Status != InferenceTaskStatus.Completed ||
+            result.Output is not { ReachedTokenLimit: false } output)
+            throw new InvalidOperationException($"Row {i} failed or reached its limit ({result.Status})");
+        outputs[i] = output.Text;
+    }
+}
+```
+
+For the first two inputs on .NET 11, SMALL-100 returned “服务器使用 TCP 8080 端口。” and `Please do not delete the backup.` The 418M model returned “服务器使用 TCP 端口 8080。” and the same English text.
+
+Check meaning independently of concurrency. Both models translated `Keep the receipt.` as “保持接收。” The intended instruction is “请保留收据。”
+
+With one projection thread per session, up to three ready rows share a decoder step when active vocabulary requests exceed the model’s CPU permits. With four permits the eight sessions above can share internal projections as well as a vocabulary scan. An operation already in a group completes its step even when another request finishes. Each row uses its own source length, target position and attention history. The owner appends its new keys and values to its own transaction. A separate queue combines up to eight rows for the final vocabulary scan. Both queues take ready rows immediately. A lone active decoder runs independently.
+
+The single-threaded batch path reserves another 3.75 MiB for SMALL-100 or 15 MiB for 418M, plus 5,120 bytes per operation. It allocates the temporary self-attention mirror in 16-token blocks and reads back only missing steps after a forced token or a single-row step. For a manually configured runtime, use the bound program’s `OperationStateBytes` to size the allowance. The example below budgets 96 MiB, enough for the 418M batch path.
+
 ## Running an independent translation
 
 ```csharp
@@ -56,7 +120,7 @@ using Maomi.LLM.Runtime.Models.Translation.M2M100;
 // model is a LoadedModel opened through the registered adapter.
 await using var runtime = model.CreateInferenceRuntime(new()
 {
-    MaxOperationStateBytes = 80L * 1024 * 1024
+    MaxOperationStateBytes = 96L * 1024 * 1024
 });
 await using var session = runtime.CreateM2M100TranslationSession(model);
 var task = session.Submit(new("Hello, world!", "en", "zh"));
@@ -69,7 +133,7 @@ Each session admits one independent request at a time, including queued work. `E
 
 Prefer the family factory for the profile's exact cache layout. If you supply `M2M100TranslationProgram` directly to Core's `CreateSession`, set `KvCacheLayout` to token-major `Float32`, with 12 decoder layers for M2M100-418M or 3 for SMALL-100, 16 heads, head width 64 and a capacity of 160 tokens. The inference context exposes cache operations without exposing the configured layout for inspection. Start with an empty sequence and call `ResetSession()` while idle before submitting the next independent source.
 
-Each admitted task claims 4,194,304 bytes of Core scratch capacity until it completes, including queued time and decoder yields. Core allocates backing arrays lazily, rents and clears their contents per step, and can retain completed arrays for reuse. A shared runtime can retain more arrays than workers; size the budget for admitted tasks rather than worker count alone. At maximum source length the retained cross-attention keys and values take 48 MiB for M2M100-418M and 12 MiB for SMALL-100. The operation allowance also covers 32 MiB of tokenizer and managed state, for totals of 80 MiB and 44 MiB respectively. For a shared runtime, set `MaxOperationStateBytes` to at least the relevant total. Core's 64 MiB default admits SMALL-100. Set the loader's controlled-memory budget to accommodate the loaded model, admitted tasks, session caches and scratch capacity.
+Each admitted task claims 4,194,304 bytes of Core scratch capacity until it completes, including queued time and decoder yields. Core allocates backing arrays lazily, rents and clears their contents per step, and can retain completed arrays for reuse. A shared runtime can retain more arrays than workers; size the budget for admitted tasks rather than worker count alone. At maximum source length the retained cross-attention keys and values take 48 MiB for M2M100-418M and 12 MiB for SMALL-100. The operation allowance also covers 32 MiB of tokenizer and managed state, for base totals of 80 MiB and 44 MiB respectively, plus the applicable batch allowances above. For a shared runtime, set `MaxOperationStateBytes` to at least the relevant total. Core's 64 MiB default admits SMALL-100. Set the loader's controlled-memory budget to accommodate the loaded model, admitted tasks, session caches and scratch capacity.
 
 The worker runs the encoder and all cross projections in one scheduling step. Cancellation is checked within layers and projection kernels. Other ready tasks can run after this step and after each complete decoder token. A separate publication step decodes the text. Each step returns its scratch to Core for clearing. The encoder uses the operation’s cross KV array for temporary matrices until the final normalization. It then projects through the expired hidden-state buffer and writes the persistent cross KV. The decoder uses Core scratch, and Core owns the sole persistent self KV in its token-major transactional cache. Returned text and read-only token snapshots remain usable after disposal of the task resources, session, runtime and model.
 

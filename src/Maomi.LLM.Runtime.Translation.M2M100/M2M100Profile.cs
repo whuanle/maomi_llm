@@ -19,12 +19,17 @@ internal sealed class M2M100Profile : ValidatedModelProfile
     private readonly ExportIdentity _identity;
     private readonly Dictionary<string, int> _slots;
 
+    // Eight hidden rows and block winners, plus the queue, row references and array headers.
+    internal static readonly ulong VocabularyReservation = VocabularyBatch.StorageBytes(HiddenSize, VocabularySize);
     internal bool PackDecoder { get; }
-    internal bool UsesPackedAdapter { get; private init; }
-    private M2M100Profile(ExportIdentity identity, GgufTensorInfo[] tensors, bool packDecoder)
-        : base(tensors, ConstantAllowance + (packDecoder ? M2M100PackedProjection.Reservation(tensors) : 0), 0)
+    internal bool BatchVocabulary { get; }
+    internal required M2M100Adapter Adapter { get; init; }
+    private M2M100Profile(ExportIdentity identity, GgufTensorInfo[] tensors, bool packDecoder, bool batchVocabulary)
+        : base(tensors, ConstantAllowance + (packDecoder ? M2M100PackedProjection.Reservation(tensors) : 0) +
+            (batchVocabulary ? VocabularyReservation : 0), 0)
     {
         PackDecoder = packDecoder;
+        BatchVocabulary = batchVocabulary;
         _identity = identity;
         _slots = new(tensors.Length, StringComparer.Ordinal);
         for (int index = 0; index < tensors.Length; index++)
@@ -71,7 +76,8 @@ internal sealed class M2M100Profile : ValidatedModelProfile
         new("maomi.tokenizer.vocab_json", "I8", [(ulong)VocabularyFile.Bytes], VocabularyFile.Sha256)
     ];
 
-    internal static M2M100Profile? Validate(ModelValidationContext context, CancellationToken ct, bool packDecoder = false)
+    internal static M2M100Profile? Validate(ModelValidationContext context, CancellationToken ct,
+        M2M100Adapter adapter, bool packDecoder, bool batchVocabulary)
     {
         try
         {
@@ -116,7 +122,7 @@ internal sealed class M2M100Profile : ValidatedModelProfile
                 context.VerifyFileSha256(Small.SourceDigest, ct);
             }
             bool compact = packDecoder && context.Kernels.Mode == Execution.CpuKernelMode.Avx2 && context.Kernels.UsesFma;
-            return new(identity, bindings, compact) { IsOriginal = original, UsesPackedAdapter = packDecoder };
+            return new(identity, bindings, compact, compact && batchVocabulary) { IsOriginal = original, Adapter = adapter };
         }
         catch (EngineException error)
         {

@@ -1,0 +1,65 @@
+{
+  "marian": {
+    "version": "4.9.3",
+    "backend": [
+      "MKL_VERBOSE oneMKL 2025 Update 3 Product build 20251007 for Intel(R) 64 architecture Intel(R) Advanced Vector Extensions 2 (Intel(R) AVX-2) with support of Intel(R) Deep Learning Boost (Intel(R) DL Boost), Win 5.07GHz cdecl intel_thread",
+      "- Selected ISA: AVX2",
+      "- SGEMM backend: MKL (packed: true)",
+      "- Selected compute type: float32"
+    ],
+    "calls": {
+      "SGEMM_COMPUTE(P,N,1536,24,512) threads=4": 6,
+      "SGEMM_COMPUTE(P,N,512,24,512) threads=4": 6,
+      "SGEMM_COMPUTE(P,N,2048,24,512) threads=4": 6,
+      "SGEMM_COMPUTE(P,N,512,24,2048) threads=4": 6,
+      "SGEMM_COMPUTE(P,N,1536,8,512) threads=4": 18,
+      "SGEMM_COMPUTE(P,N,512,8,512) threads=4": 54,
+      "SGEMM_COMPUTE(P,N,1024,24,512) threads=4": 6,
+      "SGEMM_COMPUTE(P,N,2048,8,512) threads=4": 18,
+      "SGEMM_COMPUTE(P,N,512,8,2048) threads=4": 18,
+      "SGEMM(T,N,65000,8,512) threads=4": 3
+    }
+  },
+  "small100": {
+    "version": "4.9.3",
+    "backend": [
+      "MKL_VERBOSE oneMKL 2025 Update 3 Product build 20251007 for Intel(R) 64 architecture Intel(R) Advanced Vector Extensions 2 (Intel(R) AVX-2) with support of Intel(R) Deep Learning Boost (Intel(R) DL Boost), Win 5.07GHz cdecl intel_thread",
+      "- Selected ISA: AVX2",
+      "- SGEMM backend: MKL (packed: true)",
+      "- Selected compute type: float32"
+    ],
+    "calls": {
+      "SGEMM_COMPUTE(P,N,3072,24,1024) threads=4": 12,
+      "SGEMM_COMPUTE(P,N,1024,24,1024) threads=4": 12,
+      "SGEMM_COMPUTE(P,N,4096,24,1024) threads=4": 12,
+      "SGEMM_COMPUTE(P,N,1024,24,4096) threads=4": 12,
+      "SGEMM_COMPUTE(P,N,3072,8,1024) threads=4": 9,
+      "SGEMM_COMPUTE(P,N,1024,8,1024) threads=4": 27,
+      "SGEMM_COMPUTE(P,N,2048,24,1024) threads=4": 3,
+      "SGEMM_COMPUTE(P,N,4096,8,1024) threads=4": 9,
+      "SGEMM_COMPUTE(P,N,1024,8,4096) threads=4": 9,
+      "SGEMM(T,N,128112,8,1024) threads=4": 3
+    }
+  },
+  "m2m100": {
+    "version": "4.9.3",
+    "backend": [
+      "MKL_VERBOSE oneMKL 2025 Update 3 Product build 20251007 for Intel(R) 64 architecture Intel(R) Advanced Vector Extensions 2 (Intel(R) AVX-2) with support of Intel(R) Deep Learning Boost (Intel(R) DL Boost), Win 5.07GHz cdecl intel_thread",
+      "- Selected ISA: AVX2",
+      "- SGEMM backend: MKL (packed: true)",
+      "- Selected compute type: float32"
+    ],
+    "calls": {
+      "SGEMM_COMPUTE(P,N,3072,24,1024) threads=4": 12,
+      "SGEMM_COMPUTE(P,N,1024,24,1024) threads=4": 12,
+      "SGEMM_COMPUTE(P,N,4096,24,1024) threads=4": 12,
+      "SGEMM_COMPUTE(P,N,1024,24,4096) threads=4": 12,
+      "SGEMM_COMPUTE(P,N,3072,8,1024) threads=4": 36,
+      "SGEMM_COMPUTE(P,N,1024,8,1024) threads=4": 108,
+      "SGEMM_COMPUTE(P,N,2048,24,1024) threads=4": 12,
+      "SGEMM_COMPUTE(P,N,4096,8,1024) threads=4": 36,
+      "SGEMM_COMPUTE(P,N,1024,8,4096) threads=4": 36,
+      "SGEMM(T,N,128112,8,1024) threads=4": 3
+    }
+  }
+}

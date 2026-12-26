@@ -7,7 +7,7 @@ public static class MarianTranslationRuntime
     public static ModelAdapter Adapter => Instance;
     /// <summary>Reserve an interleaved F16 decoder copy on AVX2/FMA. Register instead of Adapter.</summary>
     public static ModelAdapter PackedAdapter { get; } = new MarianAdapter(packDecoder: true);
-    /// <summary>Share F32 vocabulary projections across active translations on AVX2. Other layouts use mapped weights.</summary>
+    /// <summary>Share F32 vocabulary projections on AVX2 and group decoder steps with one projection thread when active requests exceed CPU permits.</summary>
     public static ModelAdapter BatchedAdapter { get; } = new MarianAdapter(batchVocabulary: true);
     public static MarianTranslator Load(string path, CancellationToken cancellationToken = default)
         => new(ModelHandle<MarianTranslationSession>.Load(path, new() { MaxControlledBytes = 1L << 30 },

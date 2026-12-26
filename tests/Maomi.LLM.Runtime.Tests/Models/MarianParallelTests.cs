@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels;
 using Maomi.LLM.Runtime.Kernels.Scalar;
+using Maomi.LLM.Runtime.Models;
 using Maomi.LLM.Runtime.Models.Translation.Marian;
 
 namespace Maomi.LLM.Runtime.Tests.Models;
@@ -54,6 +55,7 @@ internal static class MarianParallelTests
 
     internal static void Vocabulary(TestContext context)
     {
+        DecoderQueue();
         var batch = new MarianVocabularyBatch();
         float[] hidden = new float[512];
         using var first = batch.Open();
@@ -105,7 +107,7 @@ internal static class MarianParallelTests
             for (int col = batch.ClaimColumn(); col < MarianVocabularyBatch.Columns; col = batch.ClaimColumn())
             {
                 int width = Math.Min(MarianVocabularyBatch.Chunk, MarianVocabularyBatch.Columns - col);
-                var tile = batch.Tile(col, width);
+                var tile = new float[width * batch.Rows].AsSpan();
                 tile.Fill(-10);
                 if (col == 0) tile[3] = 2;
                 if (col == MarianVocabularyBatch.Chunk) tile[0] = 2;
@@ -114,7 +116,89 @@ internal static class MarianParallelTests
                     tile[width - 1] = 100;
                     if (batch.Rows > 1) tile[2 * width - 2] = 3;
                 }
+                batch.Reduce(col, width, tile);
             }
         }
+    }
+
+    private static void DecoderQueue()
+    {
+        const int width = MarianVocabularyBatch.HiddenSize;
+        const int permits = 2;
+        var vocabulary = new MarianVocabularyBatch();
+        using var first = vocabulary.Open();
+        using var second = vocabulary.Open();
+        AssertEx.True(!vocabulary.HasBacklog(permits));
+        using var third = vocabulary.Open();
+        AssertEx.True(vocabulary.HasBacklog(permits));
+
+        var queue = new DecoderBatch();
+        using var leader = new DecoderBatch.Row(queue, new float[12 * width], 1, 6);
+        using var cancelled = new DecoderBatch.Row(queue, new float[24 * width], 2, 6);
+        using var peer = new DecoderBatch.Row(queue, new float[36 * width], 3, 6);
+        leader.Prepare(15);
+        leader.Self(5, 1, 0, 15).Clear();
+        leader.Self(5, 1, 15, 1).Fill(7);
+        cancelled.Prepare(0);
+        peer.Prepare(1);
+        AssertEx.True(leader.Submit() && cancelled.Submit() && peer.Submit());
+        int rows = leader.Claim().Length;
+        AssertEx.Equal(3, rows);
+        AssertEx.True(peer.Claim().IsEmpty);
+        AssertEx.Equal(DecoderBatch.Stage.Computing, peer.Status);
+
+        // Losing a peer drops demand to the permit count while the remaining rows are in flight.
+        var abandoned = cancelled.Hidden;
+        abandoned[0] = 19;
+        cancelled.Dispose();
+        second.Dispose();
+        AssertEx.True(!vocabulary.HasBacklog(permits));
+        var output = new float[rows * width];
+        output[0] = 11;
+        output[width] = 22;
+        output[2 * width] = 33;
+        leader.Publish(rows, output);
+        AssertEx.Equal(DecoderBatch.Stage.Closed, cancelled.Status);
+        AssertEx.Equal(0f, abandoned[0]);
+        AssertEx.Equal(0, cancelled.Hidden.Length);
+        AssertEx.Equal(DecoderBatch.Stage.Ready, leader.Status);
+        AssertEx.Equal(DecoderBatch.Stage.Ready, peer.Status);
+        AssertEx.Equal(11f, leader.Hidden[0]);
+        AssertEx.Equal(33f, peer.Hidden[0]);
+        leader.Commit();
+        peer.Commit();
+        AssertEx.Equal(16, leader.Synced);
+
+        // Re-enter after individual steps and check the last head across all ten KV blocks.
+        using var replacement = vocabulary.Open();
+        AssertEx.True(vocabulary.HasBacklog(permits));
+        leader.Prepare(159);
+        for (int position = 16; position < 159; position++)
+            leader.Self(5, 1, position, 1).Fill(position);
+        var heads = new float[160 * width];
+        DecoderBatch.Gather(leader, 5, 1, Enumerable.Range(0, width).Select(i => (float)i).ToArray(), heads);
+        AssertEx.Equal(7f, heads[(7 * 160 + 15) * 64]);
+        AssertEx.Equal(16f, heads[(7 * 160 + 16) * 64]);
+        AssertEx.Equal(158f, heads[(7 * 160 + 158) * 64]);
+        AssertEx.Equal(511f, heads[^1]);
+
+        using var retry = new DecoderBatch.Row(queue, new float[12 * width], 1, 6);
+        retry.Prepare(0);
+        AssertEx.True(leader.Submit() && retry.Submit());
+        rows = retry.Claim().Length;
+        AssertEx.Equal(2, rows);
+        retry.Publish(rows, default);
+        AssertEx.Equal(DecoderBatch.Stage.Retry, leader.Status);
+        AssertEx.Equal(DecoderBatch.Stage.Retry, retry.Status);
+        AssertEx.Equal(16, leader.Synced);
+
+        // A cancelled waiter must leave the other row free to replay on its own.
+        using var waiter = new DecoderBatch.Row(queue, new float[12 * width], 1, 6);
+        waiter.Prepare(0);
+        peer.Prepare(2);
+        AssertEx.True(peer.Submit() && waiter.Submit());
+        waiter.Dispose();
+        AssertEx.True(peer.Claim().IsEmpty);
+        AssertEx.Equal(DecoderBatch.Stage.Retry, peer.Status);
     }
 }

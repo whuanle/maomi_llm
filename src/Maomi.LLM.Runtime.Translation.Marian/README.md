@@ -28,11 +28,13 @@ if (result.Status == InferenceTaskStatus.Completed) Console.WriteLine(result.Out
 
 Each submission is an independent translation. The facade checks Busy and the caller's current revision, then resets the idle sequence and submits with its new revision. Busy/stale submissions do not reset the cache. Reset followed by an admission failure still changes the sequence/revision; read Snapshot again before retry. A successful request advances revision twice (reset + commit). Core owns the only session lease, CPU admission, scratch and transactional self KV. `MarianTranslationProgram` also supports direct Core sessions with an explicitly matching F32 layout and idle Reset before each source.
 
-Encoder and source-bound cross projections execute in one cooperative fragment; one decoder input token executes per subsequent fragment and yields. Final output publication is separate. Encoder kernels check cancellation, but the encoder cannot be preempted for fairness mid-fragment. Cross KV is bounded operation state; encoder output and layer temporaries are scratch; persistent self KV is exclusively Core token-major storage.
+Encoder and source-bound cross projections execute in one cooperative fragment; each later fragment advances at most one decoder token. A batched token may span several fragments. Final output publication is separate. Encoder kernels check cancellation, but the encoder cannot be preempted for fairness mid-fragment. Cross KV is bounded operation state; encoder output and layer temporaries are scratch; persistent self KV is exclusively Core token-major storage.
 
 ## CPU and memory
 
-The program declares 1 MiB of worker scratch. Its 28 MiB operation allowance includes up to 12 MiB of source-dependent K/V. Before those projections are written, the encoder borrows that same operation buffer for temporary activations. Each source K/V matrix is stored in head order once and reused until disposal. No cross-request cache is kept.
+The program declares 1 MiB of worker scratch. Its base 28 MiB operation allowance includes up to 12 MiB of source-dependent K/V. Before those projections are written, the encoder borrows that same operation buffer for temporary activations. Each source K/V matrix is stored in head order once and reused until disposal. No cross-request cache is kept.
+
+F32 projections with AVX2 and FMA reuse the same weights across three rows of four output columns, or compute eight output columns together for a single row. Each parallel partition respects the original row stride. The accumulation order matches the mapped F32 kernel.
 
 On AVX2, raise `EngineOptions.MaxCpuConcurrency` above its default of 1 to let a translation borrow spare CPU permits for large F32 projections and single-row F16/Q8_0 projections. The default `MarianTranslationSessionOptions.MaxProjectionThreads` is 4 including the caller. Set it to 1 when assigning one CPU per session.
 
@@ -93,7 +95,19 @@ foreach (var result in results)
 
 `BatchedAdapter` groups up to eight ready decoder rows for the final vocabulary projection on AVX2. It uses the selected FMA policy. A single active decoder and a full waiting queue both take the ordinary single-row path. There is no timer to fill a batch. F16, Q8_0 and scalar kernels use the mapped implementation.
 
-The F32 AVX2 model reserves an additional 2,112 KiB at load time. Each active translation needs 2,560 extra bytes of operation state. If you set `MaxOperationStateBytes` explicitly, allow at least 28 MiB plus 2,560 bytes per operation. Each request keeps its own KV, cancellation and output stream. When a participant stops during a projection, the remaining rows can retry separately.
+The F32 AVX2 model reserves an additional 24,576 bytes at load time. Participants reduce their own 1,024-column tiles, then merge winners in vocabulary order. Each active translation needs 2,560 extra bytes of operation state for the vocabulary.
+
+With one effective projection thread per session, the adapter also reserves 3.75 MiB plus 3,072 bytes per request. Set an explicit `MaxOperationStateBytes` to at least 31.75 MiB plus 5,632 bytes, or use the bound program’s `OperationStateBytes`. The additional K/V mirror grows in blocks of 16 tokens. An operation can join a group of up to three rows for all six decoder layers when active vocabulary requests exceed the model’s CPU permits. With two permits, the two sessions above can share the vocabulary scan. Add a third concurrent session to exercise decoder batching. Each request keeps its own KV, cancellation and output stream. When a participant stops during a projection, the remaining rows can retry separately.
+
+To run eight sessions under a four-core budget, set the loader’s `MaxCpuConcurrency` to 4 and each session’s `MaxProjectionThreads` to 1. Create all eight sessions through the same runtime. Keep each session until its current submission finishes, then refill that slot with the next sentence.
+
+```csharp
+await using var runtime = model.CreateInferenceRuntime(new()
+{
+    WorkerCount = 4, UseDedicatedWorkers = true,
+    MaxSessions = 8, MaxQueuedTasks = 8, MaxOperationStateBytes = 96L << 20
+});
+```
 
 ## Synchronous compatibility
 

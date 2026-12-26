@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);TOKEN_BUDGET</DefineConstants>
+    <IsPackable>false</IsPackable>
+    <IsAotCompatible>false</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Documents/TokenBudget.cs" Link="TokenBudget.cs" />
+    <ProjectReference Include="../../../../src/Maomi.LLM.Runtime.Translation.QingYi/Maomi.LLM.Runtime.Translation.QingYi.csproj" />
+  </ItemGroup>
+</Project>

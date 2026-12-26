@@ -2,7 +2,7 @@
 
 2026-12-23，Windows 11 10.0.26300、Core i5-13600KF、64 GiB、.NET 11.0.100 SDK、11.0.0 Release JIT。独立工作树 `G:\maomi-translation`，分支 `codex/translation-cpu-20261223`。原版从 `7217dedb8350288895d013a9f70288f622d6910c` 分离到 `G:\maomi-translation-base`。两份树使用相同固定配置，原版三个 closed-config.json 需按 Git 对象的 LF 检出，CRLF 会使摘要校验失败。主工作区原有工作不参与构建。
 
-[实测结果](RESULTS.md) · [四核八路配置和倍率](capacity.csv) · [留出集质量与签名](quality.csv) · [构建摘要](validation/builds.csv) · [逐轮数据](rounds.csv) · [各档中位数及范围](summary.csv) · [逐句对照](equivalence.csv) · [阶段耗时](stages.csv) · [按长度分组](lengths.csv) · [阶段调用、CPU 和分配](resources/totals.csv) · [流式事件](stream.csv)
+[第五轮 AMD 共享工作线程与 CT2](round5/README.md) · [第四轮 Marian F32 与低并发调度](round4/README.md) · [第三轮解码合批与 CTranslate2 对照](round3/README.md) · [实测结果](RESULTS.md) · [四核八路配置和倍率](capacity.csv) · [留出集质量与签名](quality.csv) · [构建摘要](validation/builds.csv) · [逐轮数据](rounds.csv) · [各档中位数及范围](summary.csv) · [逐句对照](equivalence.csv) · [阶段耗时](stages.csv) · [按长度分组](lengths.csv) · [阶段调用、CPU 和分配](resources/totals.csv) · [流式事件](stream.csv)
 
 ## 选择入口和权重
 

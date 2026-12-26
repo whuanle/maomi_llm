@@ -1,0 +1,108 @@
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100Model.Batch.cs
+@@ -43,15 +43,17 @@
+             case Stage.Retry:
+                 row.Status = Stage.New;
+                 return Decode(token, position, null, vocabulary);
++            case Stage.Projecting:
+             case Stage.Ready:
+                 break;
+             default:
+                 throw new InvalidOperationException("Invalid batched decoder state.");
+         }
+ 
++        bool submitted = row.Status == Stage.Projecting;
+         row.Append(context, id, ct);
+         row.Commit();
+-        if (vocabulary.TrySubmit(row.Hidden)) return VocabularyBatch.Pending;
++        if (submitted) return VocabularyBatch.Pending;
+         Multiply(weights.Shared, row.Hidden, buffers.Logits, 1);
+         return Select(buffers.Logits);
+     }
+diff --git a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
+--- a/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
++++ b/src/Maomi.LLM.Runtime.Translation.M2M100/M2M100TranslationProgram.cs
+@@ -153,7 +153,7 @@
+             else if (program.CanBatchDecoder && !forced.HasValue && _vocabulary is not null &&
+                 (_vocabulary.Owner.HasBacklog(program._scheduler.MaxConcurrency) || _row is { Status: not DecoderBatch.Stage.New }))
+             {
+-                _row ??= new(constants.Decoder!, _cross!, _sourceCount, program.DecoderLayers);
++                _row ??= new(constants.Decoder!, _cross!, _sourceCount, program.DecoderLayers, _vocabulary);
+                 next = decoder.DecodeBatch(_row, _generated[^1], position, _vocabulary);
+             }
+             else
+diff --git a/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.Batch.cs b/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.Batch.cs
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.Batch.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianModel.Batch.cs
+@@ -45,10 +45,13 @@
+             case Stage.Retry:
+                 row.Status = Stage.New;
+                 return Decode(arena, token, position, row.Source, null, ct, vocabulary);
++            case Stage.Projecting:
+             case Stage.Ready:
++                bool submitted = row.Status == Stage.Projecting;
+                 row.Append(context, id, ct);
+                 row.Commit();
+-                return SelectToken(row.Hidden, work, position, null, vocabulary, ct);
++                if (submitted) return MarianVocabularyBatch.Pending;
++                return SelectToken(row.Hidden, work, position, null, null, ct);
+             default:
+                 throw new InvalidOperationException("Invalid batched decoder state.");
+         }
+diff --git a/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationProgram.cs b/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationProgram.cs
+--- a/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationProgram.cs
++++ b/src/Maomi.LLM.Runtime.Translation.Marian/MarianTranslationProgram.cs
+@@ -103,7 +103,7 @@
+                         else if (s.Program.BatchDecoder && (operation._vocabulary!.Owner.HasBacklog(s.Program._scheduler.MaxConcurrency) ||
+                             operation._row is { Status: not DecoderBatch.Stage.New }))
+                         {
+-                            operation._row ??= new(inner.Constants.Decoder!, operation._cross!, operation._source!.Length, 6);
++                            operation._row ??= new(inner.Constants.Decoder!, operation._cross!, operation._source!.Length, 6, operation._vocabulary);
+                             next = math.DecodeBatch(arena, operation._row, operation._generated[^1], step, operation._vocabulary, s.Ct);
+                             if (next == DecoderBatch.Pending)
+                             {
+diff --git a/src/ModelKernels/DecoderBatch.cs b/src/ModelKernels/DecoderBatch.cs
+--- a/src/ModelKernels/DecoderBatch.cs
++++ b/src/ModelKernels/DecoderBatch.cs
+@@ -16,12 +16,14 @@
+     internal static long RequestBytes(int layers) =>
+         (1L + 2L * layers * MaximumNewTokens) * HiddenSize * sizeof(float) + 1024;
+ 
+-    internal enum Stage { New, Queued, Computing, Ready, Retry, Closed }
++    internal enum Stage { New, Queued, Computing, Ready, Projecting, Retry, Closed }
+ 
+-    internal sealed class Row(DecoderBatch owner, float[] cross, int source, int layers) : IDisposable
++    internal sealed class Row(DecoderBatch owner, float[] cross, int source, int layers,
++        VocabularyBatch.Request? vocabulary = null) : IDisposable
+     {
+         private readonly float[]?[] _blocks = new float[MaximumNewTokens / BlockTokens][];
+         private readonly Row?[] _group = new Row?[Capacity];
++        private readonly VocabularyBatch.Request? _vocabulary = vocabulary;
+         private float[] _cross = cross;
+         internal float[] Hidden { get; private set; } = new float[HiddenSize];
+         internal int Source => source;
+@@ -116,8 +118,21 @@
+                 lock (row)
+                 {
+                     if (row.Status == Stage.Closed) continue;
+-                    if (!output.IsEmpty) output.Slice(i * HiddenSize, HiddenSize).CopyTo(row.Hidden);
+-                    row.Status = output.IsEmpty ? Stage.Retry : Stage.Ready;
++                    if (output.IsEmpty)
++                    {
++                        row.Status = Stage.Retry;
++                        continue;
++                    }
++                    var hidden = output.Slice(i * HiddenSize, HiddenSize);
++                    // Offer each completed row immediately. Its owner will still append
++                    // its own K/V before observing the vocabulary result.
++                    if (row._vocabulary?.TrySubmit(hidden) == true)
++                        row.Status = Stage.Projecting;
++                    else
++                    {
++                        hidden.CopyTo(row.Hidden);
++                        row.Status = Stage.Ready;
++                    }
+                 }
+             }
+         }
