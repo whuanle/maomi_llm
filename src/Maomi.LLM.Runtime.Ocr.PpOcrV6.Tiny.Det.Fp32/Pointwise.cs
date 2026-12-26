@@ -11,7 +11,7 @@ internal sealed class Pointwise
 
     internal Pointwise(int inputs, int outputs, int width, ReadOnlySpan<float> weights, ReadOnlySpan<float> bias, bool relu)
     {
-        if (inputs is not (16 or 32 or 48 or 64) || outputs is not (16 or 32 or 64) || width is not (80 or 160))
+        if (inputs is not (16 or 24 or 32 or 48 or 64 or 96) || outputs is not (16 or 24 or 32 or 48 or 64 or 96) || width is not (80 or 160))
             throw new ArgumentException("Unexpected pyramid projection.");
         _inputs = inputs;
         _outputs = outputs;

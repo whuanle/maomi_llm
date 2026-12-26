@@ -4,17 +4,18 @@ using System.Runtime.Intrinsics.X86;
 
 namespace Maomi.LLM.Runtime.Models.Ocr.PpOcrV6.Tiny.Det.Fp32;
 
-// Two stride-two 3x3 stages produce 16 NCHW planes. A 24-pixel
+// Two stride-two 3x3 stages produce 16 or 24 NCHW planes. A 24-pixel
 // patch is consumed in OIHW order, including zero taps on the border.
 internal sealed class Spatial
 {
-    private readonly int _channels;
+    private readonly int _channels, _outputs;
     private readonly float[] _weights;
 
     internal Spatial(int channels, ReadOnlySpan<float> weights, ReadOnlySpan<float> bias)
     {
         _channels = channels;
-        _weights = Tile24.Pack(weights, bias, channels * 9, 16);
+        _outputs = bias.Length;
+        _weights = Tile24.Pack(weights, bias, channels * 9, _outputs);
     }
 
     private unsafe bool Same(float* src, int width, int top, int offset, int stride)
@@ -40,7 +41,8 @@ internal sealed class Spatial
         int plane = side * side;
         const int stride = 2;
         int width = side * stride;
-        if (_channels is not (3 or 32) || x.Length != _channels * width * width || y.Length != 16 * plane ||
+        if (_channels is not (3 or 32 or 48) || _outputs is not (16 or 24) ||
+            x.Length != _channels * width * width || y.Length != _outputs * plane ||
             start < 0 || start >= end || end > side) throw new ArgumentException("Invalid spatial activation.");
         float* patch = stackalloc float[24 * 9 * _channels];
         fixed (float* src = x, dst = y, weights = _weights)
@@ -56,7 +58,7 @@ internal sealed class Spatial
                     if (row > start && top >= stride && top + 2 < width &&
                         Same(src, width, top, offset, stride))
                     {
-                        for (int i = 0; i < 16; i++)
+                        for (int i = 0; i < _outputs; i++)
                         {
                             float* q = dst + row * side + left + i * plane;
                             Avx.Store(q, Avx.LoadVector256(q - side));
@@ -89,7 +91,7 @@ internal sealed class Spatial
                                 Vector256.Create(7,0,1,2,3,4,5,6)).WithElement(0, at < 0 ? 0f : line[at]));
                         }
                     }
-                    Tile24.Project(patch, weights, dst + row * side + left, 9 * _channels, 16, plane, true);
+                    Tile24.Project(patch, weights, dst + row * side + left, 9 * _channels, _outputs, plane, true);
                 }
             }
         }

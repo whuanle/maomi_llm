@@ -7,7 +7,6 @@ namespace Maomi.LLM.Runtime.Models.Ocr.Pleias;
 internal sealed class PleiasPythonWorker : IDisposable
 {
     private const string WorkerScript = """
-import base64
 import json
 import sys
 from pathlib import Path
@@ -21,7 +20,8 @@ except Exception as exc:
     sys.exit(2)
 
 try:
-    config = json.loads(sys.stdin.readline())
+    pipe = sys.stdin.buffer
+    config = json.loads(pipe.readline())
     engine = PleiasOCR(
         Path(config["bundle"]),
         threads=int(config["threads"]),
@@ -41,13 +41,21 @@ try:
         "bundle": engine.manifest.get("name", "pleias-ocr"),
     }, ensure_ascii=False), flush=True)
 
-    for line in sys.stdin:
+    # A metadata line followed by exactly width*height*channels bytes.
+    # Framing errors are fatal. Model errors can be reported and retried.
+    for line in pipe:
+        request = json.loads(line)
+        width = int(request["width"])
+        height = int(request["height"])
+        channels = int(request["channels"])
+        pixels = np.empty(width * height * channels, dtype=np.uint8)
+        remaining = memoryview(pixels)
+        while remaining:
+            n = pipe.readinto(remaining)
+            if not n:
+                raise EOFError("incomplete Pleias image")
+            remaining = remaining[n:]
         try:
-            request = json.loads(line)
-            width = int(request["width"])
-            height = int(request["height"])
-            channels = int(request["channels"])
-            pixels = np.frombuffer(base64.b64decode(request["pixels"]), dtype=np.uint8)
             image = pixels.reshape((height, width, channels))
             if channels == 1:
                 image = image[:, :, 0]
@@ -151,7 +159,6 @@ except BaseException as exc:
                 writer.WriteNumber("width", width);
                 writer.WriteNumber("height", height);
                 writer.WriteNumber("channels", channels);
-                writer.WriteString("pixels", Convert.ToBase64String(pixels));
                 writer.WriteString("page_id", pageId);
                 writer.WriteBoolean("include_furniture", options.IncludeFurniture);
                 writer.WriteString("script", options.Script.Trim().ToLowerInvariant());
@@ -159,8 +166,13 @@ except BaseException as exc:
                 WriteAutoBoolean(writer, "single_line", options.SingleLine);
                 writer.WriteEndObject();
             }
-            _process.StandardInput.WriteLine(Encoding.UTF8.GetString(stream.ToArray()));
-            _process.StandardInput.Flush();
+            // Configuration was flushed before the ready response. Keep the header and
+            // raw payload under the same gate so concurrent requests cannot interleave.
+            var pipe = _process.StandardInput.BaseStream;
+            stream.WriteByte((byte)'\n');
+            stream.WriteTo(pipe);
+            pipe.Write(pixels);
+            pipe.Flush();
             using JsonDocument response = ReadResponse(_options.RequestTimeout, timeout.Token);
             JsonElement root = response.RootElement;
             if (root.TryGetProperty("id", out JsonElement responseId) && responseId.GetInt64() != id)

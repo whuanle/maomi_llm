@@ -61,6 +61,14 @@ public sealed class PpOcrV6Detector : IDisposable
                 ? Tiny.Det.Fp32.TinyDetectorFp32.Load(_loader, path, ct)
                 : _loader.LoadOnnx(path, [1, 3, side, side], ct);
             if (_model.Output.Elements != _map.Length) throw new InvalidDataException("Unexpected text score map.");
+            if (profile.Size == "small" && side == 640 && _loader.Kernels.UsesFp32Fma &&
+                System.Runtime.Intrinsics.X86.Avx2.IsSupported && System.Runtime.Intrinsics.X86.Fma.IsSupported &&
+                _model.Graph.Steps.Count == 242)
+            {
+                // The loader has verified the exact Small image digest. Other profiles retain the generic graph.
+                _model.Specialize(4 << 20, BindSmall);
+                ct.ThrowIfCancellationRequested();
+            }
             _session = _model.CreateSession();
         }
         catch
@@ -68,6 +76,35 @@ public sealed class PpOcrV6Detector : IDisposable
             _model?.Dispose();
             _loader.CpuScheduler.Dispose();
             throw;
+        }
+    }
+
+    private static void BindSmall(CompiledGraph plan)
+    {
+        ReadOnlySpan<float> Weight(int index, int arg = 1) => plan.Constant(plan.At(index).Inputs[arg]);
+        plan.BindRange(0, 1, 320, new Tiny.Det.Fp32.Spatial(3, Weight(0), Weight(0, 2)).Run);
+        plan.BindRange(8, 9, 160, new Tiny.Det.Fp32.Spatial(48, Weight(8), Weight(8, 2)).Run);
+        plan.BindRange(234, 235, 160, new Tiny.Det.Fp32.Sliding(Weight(234), Weight(234, 2)).Run);
+        plan.BindRange(212, 212, 96, new SmallDepthwise(80, Weight(212), Weight(212, 2)).Run);
+        plan.BindRange(221, 221, 96, new SmallDepthwise(160, Weight(221), Weight(221, 2)).Run);
+        foreach (int i in new[] { 10, 172, 180, 213, 222 })
+        {
+            var n = plan.At(i);
+            var kernel = new Tiny.Det.Fp32.Pointwise(n.Inputs[0].Shape[1], n.Shape[1], n.Shape[3],
+                Weight(i), n.Inputs.Length == 3 ? Weight(i, 2) : default, i == 10);
+            plan.BindRange(i, i == 10 ? 11 : i, n.Shape[2], kernel.Run);
+        }
+        // The last three pairs use 384 output channels and exceed the bounded tile workspace.
+        foreach (int i in new[] { 19, 28, 37, 51, 60, 69, 83, 92, 107, 116 })
+        {
+            var n = plan.At(i);
+            int plane = n.Shape[2] * n.Shape[3];
+            var pair = new Tiny.Det.Fp32.GatedProjection(n.Inputs[0].Shape[1], n.Shape[1],
+                plan.At(i + 6).Shape[1], plane, Weight(i), Weight(i, 2), Weight(i + 6), Weight(i + 6, 2),
+                Weight(i + 1)[0], Weight(i + 3)[0], Weight(i + 5)[0]);
+            int units = (plane + 23) / 24;
+            if (i is not (37 or 69) && plan.BindRange(i, i + 7, units, pair.RunResidual)) continue;
+            plan.BindRange(i, i + 6, units, pair.Run);
         }
     }
 

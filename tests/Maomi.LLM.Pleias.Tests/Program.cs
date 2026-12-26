@@ -61,6 +61,17 @@ class PleiasOCR:
         h, w = image.shape[:2]
         if image.ndim != 2:
             raise ValueError("expected grayscale image")
+        if w == 1024 and h == 1024:
+            if image.tobytes() != bytes(range(256)) * 4096:
+                raise ValueError("corrupt frame")
+        if w == 3:
+            raise ValueError("test request failure")
+        if w == 4:
+            import time
+            time.sleep(15)
+        if w == 5:
+            import os
+            os._exit(7)
         return {
             "model": "fake-pleias",
             "page": page_id,
@@ -93,6 +104,55 @@ class PleiasOCR:
     PleiasOcrResult grayResult = reader.Recognize(in grayImage, new() { Script = "latin" });
     if (grayResult.Markdown != "fixture:2x1:latin")
         throw new InvalidOperationException("Pleias worker did not normalize Gray8 input.");
+    // Includes NUL, CR/LF, quotes and non-UTF8 bytes. Padding must never enter the next frame.
+    byte[] padded = new byte[1024 * 1025];
+    for (int row = 0; row < 1024; row++)
+        for (int col = 0; col < 1024; col++) padded[row * 1025 + col] = (byte)col;
+    var large = new Maomi.LLM.Runtime.Models.Ocr.ImageView(padded, 1024, 1024, 1025,
+        Maomi.LLM.Runtime.Models.Ocr.ImagePixelFormat.Gray8);
+    long before = GC.GetAllocatedBytesForCurrentThread();
+    if (reader.Recognize(large).Markdown != "fixture:1024x1024:auto")
+        throw new InvalidOperationException("Binary frame lost pixels.");
+    if (GC.GetAllocatedBytesForCurrentThread() - before > 2L * 1024 * 1024)
+        throw new InvalidOperationException("Frame transport allocated more than twice the packed payload.");
+    try
+    {
+        reader.Recognize(new Maomi.LLM.Runtime.Models.Ocr.ImageView(rgb, 3, 1, 3,
+            Maomi.LLM.Runtime.Models.Ocr.ImagePixelFormat.Gray8));
+        throw new InvalidOperationException("Worker failure was ignored.");
+    }
+    catch (PleiasOcrException error) when (error.Message.Contains("test request failure")) { }
+    if (reader.Recognize(grayImage).Markdown != "fixture:2x1:auto")
+        throw new InvalidOperationException("Worker lost synchronization after a failed request.");
+    PleiasReader OpenWorker() => PleiasRuntime.Load(bundle, new()
+    {
+        PythonExecutable = FindPython(), PythonModulePath = module,
+        RequestTimeout = TimeSpan.FromSeconds(1)
+    });
+    using (var hung = OpenWorker())
+    {
+        try
+        {
+            hung.Recognize(new Maomi.LLM.Runtime.Models.Ocr.ImageView(rgb, 4, 1, 4,
+                Maomi.LLM.Runtime.Models.Ocr.ImagePixelFormat.Gray8));
+            throw new InvalidOperationException("The request timeout was ignored.");
+        }
+        catch (OperationCanceledException) { }
+        catch (TimeoutException) { }
+    }
+    using (var crashed = OpenWorker())
+    {
+        try
+        {
+            crashed.Recognize(new Maomi.LLM.Runtime.Models.Ocr.ImageView(rgb, 5, 1, 5,
+                Maomi.LLM.Runtime.Models.Ocr.ImagePixelFormat.Gray8));
+            throw new InvalidOperationException("The worker exit was ignored.");
+        }
+        catch (PleiasOcrException) { }
+    }
+    using var fresh = OpenWorker();
+    if (fresh.Recognize(grayImage).Markdown != "fixture:2x1:auto")
+        throw new InvalidOperationException("Reopening a worker failed.");
     Console.WriteLine("PASS Pleias runtime process protocol and structured result.");
 }
 finally
