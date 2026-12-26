@@ -91,6 +91,12 @@ def exercise(args):
         require(send(short).result()["text"] == expected["text"], "reloaded")
         print("PASS disable, six old requests rejected, reload", flush=True)
 
+        for end, status in ((180, 400), (151, 422)):
+            text = "Order IDs: " + ", ".join(f"AB-{x:03d}" for x in range(100, end))
+            code, _, body = server.request("/v1/translations", dict(model=MODEL, input=text, source="en", target="zh"))
+            require(code == status and (status != 422 or "生成上限" in body["message"]), "prompt or output limit")
+        print("PASS oversized input and generation limit", flush=True)
+
     # The queued foreign model prevents any later IndexTranslate job jumping the line.
     with host(args, 1, ids, queue=1, timeout=600) as server, concurrent.futures.ThreadPoolExecutor(3) as pool:
         require(server.translate((MODEL, short))["status"] == 200, "warmup")

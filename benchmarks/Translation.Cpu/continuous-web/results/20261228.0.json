@@ -1,0 +1,244 @@
+{
+  "clients": 8,
+  "hz": 0,
+  "seconds": 26.489132900002005,
+  "cpuMs": 95484.375,
+  "peak": 4219543552,
+  "success": 25,
+  "rate": 0.9437832523388529,
+  "results": [
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0193.en-zh",
+      "status": 200,
+      "ms": 2490.5190999998013,
+      "text": "被困在过山车上任何时间都会非常不舒服，至少需要一小时才能把第一个人从车上弄下来。",
+      "queueMs": 2.535,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0056.en-zh",
+      "status": 200,
+      "ms": 2489.443599999504,
+      "text": "科斯特洛先生表示，当核能发电在经济上具有可行性时，澳大利亚应该推进其应用。",
+      "queueMs": 3.171,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0738.en-zh",
+      "status": 200,
+      "ms": 2489.4234999992477,
+      "text": "国家公园管理局（MINAE）不会在预计抵达前超过一个月发放公园许可证。",
+      "queueMs": 0.012,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0733.en-zh",
+      "status": 200,
+      "ms": 5079.6143999978085,
+      "text": "惠斯勒（距离温哥华1.5小时车程）虽然价格昂贵，但因2010年冬季奥运会而闻名。",
+      "queueMs": 2487.73,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0653.en-zh",
+      "status": 200,
+      "ms": 7304.03650000153,
+      "text": "虽然你可能会听到格陵兰原住民使用这个词，但外国人应避免使用。",
+      "queueMs": 5071.964,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0746.en-zh",
+      "status": 200,
+      "ms": 5078.659400001925,
+      "text": "在高端市场中，民宿显然主要围绕两个核心方面展开竞争：住宿和早餐。",
+      "queueMs": 2488.759,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0524.en-zh",
+      "status": 200,
+      "ms": 7302.530400000251,
+      "text": "这简直就像每隔二十或三十分钟就醒来看一次电视一样累人。",
+      "queueMs": 5070.112,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0252.en-zh",
+      "status": 200,
+      "ms": 5078.6809000019275,
+      "text": "死亡人数至少为15人，预计还会增加。",
+      "queueMs": 2488.794,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0008.en-zh",
+      "status": 200,
+      "ms": 8450.303400000848,
+      "text": "抗议活动于当地时间（UTC+1）上午11点左右在白金汉路开始，地点正对首相官邸——唐宁街，该街道由警察严加守卫。",
+      "queueMs": 4812.825,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0565.en-zh",
+      "status": 200,
+      "ms": 4814.836999998079,
+      "text": "只有灾难化思维的影响，而非抑郁和恐惧，才与每周定期进行的结构化运动训练有关。",
+      "queueMs": 2591.175,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0070.en-zh",
+      "status": 200,
+      "ms": 8448.638400001073,
+      "text": "该乐队取消了在毛伊阿伊战争纪念体育场举行的演出，原计划有9000人参加，并向粉丝道歉。",
+      "queueMs": 4815.119,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0243.en-zh",
+      "status": 200,
+      "ms": 5859.48880000069,
+      "text": "除了携带三件重要的科学仪器外，这颗月球探测器还携带了印国国旗的图像，国旗被绘制在探测器所有表面。",
+      "queueMs": 2225.726,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0784.en-zh",
+      "status": 200,
+      "ms": 8845.411599999352,
+      "text": "野生动物摄影通常需要长焦镜头，不过像鸟群或微小生物之类的场景则需要其他类型的镜头。",
+      "queueMs": 5857.397,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0138.en-zh",
+      "status": 200,
+      "ms": 8844.002500001807,
+      "text": "由于水中毒素浓度过高，鱼常常死亡。",
+      "queueMs": 5859.393,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0097.en-zh",
+      "status": 200,
+      "ms": 6621.026200002234,
+      "text": "自20世纪70年代以来，伊尔-76一直是俄罗斯和苏联军队的重要装备，上个月俄罗斯已经发生过一起严重事故。",
+      "queueMs": 3635.946,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0021.en-zh",
+      "status": 200,
+      "ms": 11690.574000000197,
+      "text": "选举期间，Hsieh暗示Ma可能在危机时期逃离该国。",
+      "queueMs": 6620.833,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0126.en-zh",
+      "status": 200,
+      "ms": 11689.68329999916,
+      "text": "自创刊以来，《洋葱报》已发展成一个真正的新闻讽刺帝国，拥有纸质版、一个在10月份吸引了500万独立访问者的网站、个人广告、24小时新闻网络、播客，以及最近推出的《我们的愚蠢世界》世界地图。",
+      "queueMs": 6618.646,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0167.en-zh",
+      "status": 200,
+      "ms": 8056.649399997696,
+      "text": "大卫·赫德利的情报搜集和侦察工作，为巴基斯坦武装组织“拉什卡尔-艾塔伊巴”的10名枪手执行此次行动提供了帮助。",
+      "queueMs": 2986.761,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0254.en-zh",
+      "status": 200,
+      "ms": 11453.55489999929,
+      "text": "1965年3月18日，他进行了首次载人出舱活动（EVA），也就是“太空漫步”，独自待在航天器外超过十二分钟。",
+      "queueMs": 8053.857,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0957.en-zh",
+      "status": 200,
+      "ms": 11453.020600001764,
+      "text": "别忘了为非洲以外的所有地方增加额外签证费用、离境税、地面交通费等开销。",
+      "queueMs": 8055.844,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0204.en-zh",
+      "status": 200,
+      "ms": 8468.477200000052,
+      "text": "部分降雨伴随着雷暴和频繁的闪电。",
+      "queueMs": 5071.115,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0058.en-zh",
+      "status": 200,
+      "ms": 11382.724600000074,
+      "text": "据安萨称，“警方对两名高层人物遇袭感到担忧，他们担心此举可能会引发一场全面的继承战争。”",
+      "queueMs": 8466.793,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0395.en-zh",
+      "status": 200,
+      "ms": 11382.085799999913,
+      "text": "但皇家海军仍然远强于德国海军（“Kriegsmarine”），能够摧毁任何穿越英吉利海峡的入侵舰队。",
+      "queueMs": 8468.267,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0774.en-zh",
+      "status": 200,
+      "ms": 6312.933699999121,
+      "text": "参赛国家在国家展馆上展示艺术和教育活动，以展现全球议题或本国文化历史。",
+      "queueMs": 3399.286,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0536.en-zh",
+      "status": 200,
+      "ms": 7493.5178000014275,
+      "text": "这就是人们去一个与日常截然不同的地方放松和享受乐趣的时候。",
+      "queueMs": 6311.305,
+      "batch": 1
+    }
+  ],
+  "seed": 20261228,
+  "enabled": 0,
+  "mask": 85,
+  "assemblies": {
+    "Maomi.LLM.Web.dll": "4e7bd522e32cd80d3d10ae6050ebe0681061b8c4a139be7c5b0d5b9c1c5cfa4f",
+    "Maomi.LLM.Runtime.dll": "19b48dc480afb3ee218a6d74c9d7a411e68848b2d90cc446ed690c66871b5125",
+    "Maomi.LLM.Runtime.Translation.IndexTranslate.dll": "ac0339237f79c0533ca6d3b796b5e96547244a3e4bdbd897b933af10812f06e0"
+  }
+}

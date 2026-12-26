@@ -1,0 +1,244 @@
+{
+  "clients": 8,
+  "hz": 0,
+  "seconds": 24.891900200000237,
+  "cpuMs": 89843.75,
+  "peak": 4061073408,
+  "success": 25,
+  "rate": 1.0043427701031744,
+  "results": [
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0155.en-zh",
+      "status": 200,
+      "ms": 3253.856799998175,
+      "text": "在已知坠落到地球的约24000颗陨石中，只有大约34颗被证实源自火星。",
+      "queueMs": 304.956,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0289.en-zh",
+      "status": 200,
+      "ms": 2541.6454000005615,
+      "text": "央视无疑会向那些与动物共事的人们发出强烈信号，表明动物的福祉是重中之重。",
+      "queueMs": 7.701,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0945.en-zh",
+      "status": 200,
+      "ms": 7026.173099999141,
+      "text": "这也可以是一种有效节省预算的方式，从而让人能够更长时间地待在某地，因为许多志愿者工作都提供住宿和餐食，其中一些还会支付少量工资。",
+      "queueMs": 3241.192,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0004.en-zh",
+      "status": 200,
+      "ms": 8648.485500001698,
+      "text": "该飞行员被确认为迪洛克里特·帕塔维少尉。",
+      "queueMs": 7009.53,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0373.en-zh",
+      "status": 200,
+      "ms": 4516.832900000736,
+      "text": "其他科学家认为，这些植物非常有毒，因此几乎不可能有恐龙食用它们，尽管如今树懒和其他动物（如鹦鹉——恐龙的后代）可以吃有毒的叶子或果实。",
+      "queueMs": 677.373,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0728.en-zh",
+      "status": 200,
+      "ms": 5763.617299999169,
+      "text": "Callejon del Beso（亲吻小巷）。两条仅以69厘米为间隔的阳台，承载着一个古老的爱情传说。",
+      "queueMs": 2529.484,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0886.en-zh",
+      "status": 200,
+      "ms": 7606.770099999267,
+      "text": "超过2名乘客需要支付额外费用，因此这个选项可能比必要情况更昂贵。",
+      "queueMs": 5748.275,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0126.en-zh",
+      "status": 200,
+      "ms": 10812.28540000302,
+      "text": "自创刊以来，《洋葱报》已发展成一个真正的新闻讽刺帝国，拥有纸质版、一个在10月份吸引了500万独立访问者的网站、个人广告、24小时新闻网络、播客，以及最近推出的《我们的愚蠢世界》世界地图。",
+      "queueMs": 4504.249,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0653.en-zh",
+      "status": 200,
+      "ms": 6633.986600001663,
+      "text": "虽然你可能会听到格陵兰原住民使用这个词，但外国人应避免使用。",
+      "queueMs": 5067.113,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0605.en-zh",
+      "status": 200,
+      "ms": 6799.201999998331,
+      "text": "尽管其物理状态可能会发生变化，但其化学状态保持不变。",
+      "queueMs": 5396.068,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0256.en-zh",
+      "status": 200,
+      "ms": 7004.448899999261,
+      "text": "十年后，他领导了阿波罗–联盟任务中的苏联部分，象征着太空竞赛已经结束。",
+      "queueMs": 4648.688,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0058.en-zh",
+      "status": 200,
+      "ms": 6932.60200000077,
+      "text": "据安萨称，“警方对两名高层人物遇袭感到担忧，他们担心此举可能会引发一场全面的继承战争。”",
+      "queueMs": 4287.389,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0453.en-zh",
+      "status": 200,
+      "ms": 6409.917100001621,
+      "text": "互动式设计要求你重新评估自己对媒体制作的假设，并学会以非线性的方式思考。",
+      "queueMs": 3788.07,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0230.en-zh",
+      "status": 200,
+      "ms": 5090.115999999398,
+      "text": "该理论驳斥了月球完全没有任何地质活动这一说法。",
+      "queueMs": 3900.312,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0784.en-zh",
+      "status": 200,
+      "ms": 6748.410300002433,
+      "text": "野生动物摄影通常需要长焦镜头，不过像鸟群或微小生物之类的场景则需要其他类型的镜头。",
+      "queueMs": 4049.455,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0892.en-zh",
+      "status": 200,
+      "ms": 7226.206399998773,
+      "text": "南极穿越路线（或称“公路”）是一条1600公里长的步道，从罗斯海的麦克默多站一直延伸至南极极点。",
+      "queueMs": 3842.791,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0536.en-zh",
+      "status": 200,
+      "ms": 4662.301799999113,
+      "text": "这就是人们去一个与日常截然不同的地方放松和享受乐趣的时候。",
+      "queueMs": 3384.128,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0812.en-zh",
+      "status": 200,
+      "ms": 5656.305699998484,
+      "text": "徒步旅行是一种在自然环境中行走的活动，通常是在徒步小径上进行。",
+      "queueMs": 3899.936,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0828.en-zh",
+      "status": 200,
+      "ms": 6109.986100000242,
+      "text": "对于那些愿意牺牲舒适、时间和可预测性，将支出降至接近零的人，可以看看最低预算旅行。",
+      "queueMs": 3852.228,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0270.en-zh",
+      "status": 200,
+      "ms": 6968.190600000526,
+      "text": "21岁的耶稣于2017年1月从巴西球队帕尔梅拉斯转会至曼彻斯特城，据报转会费为2700万英镑。",
+      "queueMs": 3703.423,
+      "batch": 2
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0634.en-zh",
+      "status": 200,
+      "ms": 6716.925700002321,
+      "text": "如果他丢失了车钥匙，而试图闯入的正是自己的车，那么他就会被以不同的方式评判。",
+      "queueMs": 4122.222,
+      "batch": 2
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0417.en-zh",
+      "status": 200,
+      "ms": 8186.446899999282,
+      "text": "关于说印地语的人数，不同估算各不相同。据估计，印地语是全球第二到第四种最普遍的语言。",
+      "queueMs": 4527.589,
+      "batch": 1
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0138.en-zh",
+      "status": 200,
+      "ms": 8544.739700002538,
+      "text": "由于水中毒素浓度过高，鱼常常死亡。",
+      "queueMs": 5306.799,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0952.en-zh",
+      "status": 200,
+      "ms": 7794.841400002042,
+      "text": "你应该仔细选择联盟中的常旅客航空公司。",
+      "queueMs": 6480.552,
+      "batch": 3
+    },
+    {
+      "model": "index-translate-2b",
+      "id": "flores200.dev.0254.en-zh",
+      "status": 200,
+      "ms": 8489.299500000925,
+      "text": "1965年3月18日，他进行了首次载人出舱活动（EVA），也就是“太空漫步”，独自待在航天器外超过十二分钟。",
+      "queueMs": 5721.078,
+      "batch": 3
+    }
+  ],
+  "seed": 20261227,
+  "enabled": 1,
+  "mask": 85,
+  "assemblies": {
+    "Maomi.LLM.Web.dll": "4e7bd522e32cd80d3d10ae6050ebe0681061b8c4a139be7c5b0d5b9c1c5cfa4f",
+    "Maomi.LLM.Runtime.dll": "19b48dc480afb3ee218a6d74c9d7a411e68848b2d90cc446ed690c66871b5125",
+    "Maomi.LLM.Runtime.Translation.IndexTranslate.dll": "ac0339237f79c0533ca6d3b796b5e96547244a3e4bdbd897b933af10812f06e0"
+  }
+}
