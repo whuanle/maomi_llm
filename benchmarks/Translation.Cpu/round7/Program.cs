@@ -6,14 +6,14 @@ using Maomi.LLM.Runtime.Inference;
 using Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
 using static Maomi.LLM.Runtime.Models.Translation.IndexTranslate.IndexTranslateTranslationProgram;
 
-if (args.Length != 5) throw new ArgumentException("weights manifest warmup fifo|rolling|test clients");
+if (args.Length != 5) throw new ArgumentException("weights manifest warmup fifo|rolling|compact|test clients");
 var json = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 Sample[] Read(string path) => File.ReadLines(path).Select(line => JsonSerializer.Deserialize<Sample>(line, json)!).ToArray();
 var data = Read(args[1]);
 var warmup = Read(args[2]);
 var policy = args[3];
 int clients = int.Parse(args[4]);
-if (policy is not ("fifo" or "rolling" or "test") || clients is < 1 or > 32 ||
+if (policy is not ("fifo" or "rolling" or "compact" or "test") || clients is < 1 or > 32 ||
     data.Length < clients || data.Select(x => x.Id).Distinct().Count() != data.Length ||
     data.Select(x => x.Text).Intersect(warmup.Select(x => x.Text)).Any() ||
     data.Concat(warmup).Any(x => string.IsNullOrWhiteSpace(x.Text) || x.Text.Length > 65536))
@@ -30,8 +30,10 @@ using (var model = loader.Load(args[0]))
     });
     await using var single = runtime.CreateIndexTranslateTranslationSession(model);
     await using var batch = runtime.CreateIndexTranslateTranslationBatchSession(model);
-    var program = new IndexTranslateTranslationProgram(model);
-    var rolling = new Rolling(program);
+    bool compact = policy == "compact";
+    var program = new IndexTranslateTranslationProgram(model,
+        compact ? new() { ReuseLinearState = true, MaxRetainedLinearStates = 3 } : null);
+    var rolling = new Rolling(program, compact ? 3 * program.CacheCapacity : null);
     await using var stream = runtime.CreateSession(model, IndexTranslateRuntime.Adapter, rolling,
         new() { KvCacheLayout = new(6, 2, 256, 3 * program.CacheCapacity, Maomi.LLM.Runtime.State.KvCacheElementType.Float32) });
     static async Task<T> Value<T>(InferenceTask<T> task)
@@ -90,7 +92,7 @@ using (var model = loader.Load(args[0]))
             Task completion = Complete();
             while (await queue.Reader.WaitToReadAsync())
             {
-                if (policy == "rolling")
+                if (policy is "rolling" or "compact")
                 {
                     stream.ResetSession(0);
                     await Value(stream.Submit(queue.Reader));

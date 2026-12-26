@@ -1,0 +1,2 @@
+# Keep hashes independent of checkout defaults.
+results/*.json text eol=lf

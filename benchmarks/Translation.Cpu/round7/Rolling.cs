@@ -5,6 +5,7 @@ using System.Threading.Channels;
 using Maomi.LLM.Runtime.Inference;
 
 [assembly: InternalsVisibleTo("Round7")]
+[assembly: InternalsVisibleTo("Round8")]
 
 namespace Maomi.LLM.Runtime.Models.Translation.IndexTranslate;
 
@@ -21,9 +22,10 @@ public sealed partial class IndexTranslateTranslationProgram
         internal long Admitted;
         internal int Window, Neighbours;
         internal Action? AfterPrefill { get; init; }
+        internal Action? AfterDecode { get; init; }
     }
 
-    internal sealed class Rolling(IndexTranslateTranslationProgram program)
+    internal sealed class Rolling(IndexTranslateTranslationProgram program, int? exactCapacity = null)
         : InferenceProgram<ChannelReader<Job>, int>
     {
         public override int WorkspaceBytes => program.WorkspaceBytes;
@@ -32,6 +34,10 @@ public sealed partial class IndexTranslateTranslationProgram
         // Three resident requests, each bounded to 65536 UTF-16 units at ingress.
         public override long GetInputBytes(ChannelReader<Job> input) => 512 << 10;
         internal int Windows, Steps, Refills;
+        // Null preserves the original full-prompt reservation. A smaller physical
+        // layout is useful for driving the exact-capacity boundary in tests.
+        internal readonly bool Exact = exactCapacity.HasValue;
+        internal readonly int Capacity = exactCapacity ?? 3 * program.CacheCapacity;
         public override InferenceOperation<int> CreateOperation(ChannelReader<Job> input)
             => new Window(program, this, input, ++Windows);
     }
@@ -48,6 +54,7 @@ public sealed partial class IndexTranslateTranslationProgram
         private readonly IndexTranslateLinearState[] _states = new IndexTranslateLinearState[3];
         private int _count, _total;
         private bool _complete;
+        private int _deferredTokens;
 
         private readonly ref struct Step(Window op, InferenceContext context, CancellationToken token, Span<byte> arena)
         {
@@ -70,6 +77,38 @@ public sealed partial class IndexTranslateTranslationProgram
             return _complete ? InferenceStep<int>.Complete(_total) : InferenceStep<int>.Yield();
         }
 
+        private IndexTranslateEncodedInput Prepare(Job job, IndexTranslateConstants constants, CancellationToken ct)
+        {
+            var request = job.Request;
+            p.GetInputBytes(request);
+            return constants.Tokenizer.Prepare(request.Source, request.SourceLanguage, request.TargetLanguage, p._maxTokens, ct);
+        }
+
+        // This window is the sole reader. A deferred head stays in the FIFO so
+        // it survives a reset. Keep only its length while other rows decode.
+        private bool Fits(int free, IndexTranslateConstants constants, CancellationToken ct,
+            out IndexTranslateEncodedInput? prepared)
+        {
+            prepared = null;
+            if (free >= p.CacheCapacity) return true;
+            if (!owner.Exact || !queue.TryPeek(out var head)) return false;
+            if (head.Token.IsCancellationRequested) return true;
+            if (_deferredTokens > 0) return free >= _deferredTokens;
+            try { prepared = Prepare(head, constants, ct); }
+            catch (Exception error) when (error is ArgumentException or EngineException)
+            {
+                // Consume and report the rejected request through the ordinary path.
+                return true;
+            }
+            int required = prepared.PromptIds.Length + p._maxTokens - 1;
+            if (required > owner.Capacity)
+                throw new InvalidOperationException("Test cache is too small for one request.");
+            if (required <= free) return true;
+            _deferredTokens = required;
+            prepared = null;
+            return false;
+        }
+
         private void Run(InferenceContext context, IndexTranslateConstants constants,
             IndexTranslateBuffers buffers, CancellationToken ct)
         {
@@ -83,7 +122,7 @@ public sealed partial class IndexTranslateTranslationProgram
             }
             _count = keep;
             // Cache writes are append-only. Reserve room for every remaining
-            // decode input and a full new prompt, otherwise drain and reset.
+            // decode input before admitting a new prompt.
             int start = context.Cache.ValidTokenCount;
             int remaining = 0;
             for (int i = 0; i < _count; i++)
@@ -91,9 +130,10 @@ public sealed partial class IndexTranslateTranslationProgram
                 var row = _active[i];
                 remaining += p._maxTokens - (row.History.Count - row.InputCount);
             }
-            if (_count < 3 && start + remaining + p.CacheCapacity <= 3 * p.CacheCapacity &&
+            if (_count < 3 && Fits(owner.Capacity - start - remaining, constants, ct, out var prepared) &&
                 queue.TryRead(out var next))
             {
+                _deferredTokens = 0;
                 int slot = Array.IndexOf(_jobs, null);
                 _jobs[slot] = next;
                 next.Admitted = Stopwatch.GetTimestamp();
@@ -106,9 +146,8 @@ public sealed partial class IndexTranslateTranslationProgram
                     Release(slot);
                     return;
                 }
-                var request = next.Request;
                 IndexTranslateEncodedInput input;
-                try { input = constants.Tokenizer.Prepare(request.Source, request.SourceLanguage, request.TargetLanguage, p._maxTokens, ct); }
+                try { input = prepared ?? Prepare(next, constants, ct); }
                 catch (Exception error) when (error is ArgumentException or EngineException)
                 {
                     next.Reply.TrySetException(error);
@@ -116,7 +155,7 @@ public sealed partial class IndexTranslateTranslationProgram
                     return;
                 }
                 var row = new BatchRow(slot, start, input.SourceIds.Length, input.PromptIds);
-                _states[slot] = new();
+                _states[slot] = new(p._stateRetention > 0 ? constants.StatePool : null, p._stateRetention);
                 var model = new IndexTranslateModel(context, p._kernels, p._weights, constants, buffers,
                     _states[slot], null, ct, _projection, _heads, _attention, null);
                 model.Prefill(input, start);
@@ -138,6 +177,7 @@ public sealed partial class IndexTranslateTranslationProgram
             for (int i = 0; i < _count; i++)
             {
                 var row = _active[i];
+                _jobs[row.Index]!.AfterDecode?.Invoke();
                 if (Advance(row, logits.Slice(i * width, width), constants, ct)) _active[keep++] = row;
             }
             _count = keep;
