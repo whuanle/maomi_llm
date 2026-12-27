@@ -12,7 +12,7 @@ internal readonly ref partial struct M2M100Model
         {
             Embed(id, position, row.Hidden);
             row.Prepare(context, position, ct);
-            if (row.Submit()) return Pending;
+            if (row.Submit(vocabulary)) return Pending;
             return Decode(token, position, null, vocabulary);
         }
 
@@ -51,7 +51,7 @@ internal readonly ref partial struct M2M100Model
 
         row.Append(context, id, ct);
         row.Commit();
-        if (vocabulary.TrySubmit(row.Hidden)) return VocabularyBatch.Pending;
+        if (row.Submitted || vocabulary.TrySubmit(row.Hidden)) return VocabularyBatch.Pending;
         Multiply(weights.Shared, row.Hidden, buffers.Logits, 1);
         return Select(buffers.Logits);
     }

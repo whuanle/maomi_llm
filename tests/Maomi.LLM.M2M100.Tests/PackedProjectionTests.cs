@@ -148,6 +148,31 @@ static partial class Suite
         Check.Equal(true, first.Status == DecoderBatch.Stage.Retry && peer.Status == first.Status,
             "failed leader releases both rows for individual retry");
         Check.Equal(16, first.Synced, "failed computation did not advance the mirror");
+        // The vocabulary batch may complete before a peer resumes its transaction.
+        var batch = new VocabularyBatch(width, 4, 4);
+        using var left = batch.Open();
+        using var right = batch.Open();
+        Check.Equal(true, first.Submit(left) && peer.Submit(right), "queue decoder with vocabulary");
+        count = first.Claim().Length;
+        first.Publish(count, results.AsSpan(0, count * width));
+        Check.Equal(true, first.Submitted && peer.Submitted && batch.TryJoin(left), "submit peers together");
+        Check.Equal(2, batch.Rows, "one vocabulary batch");
+        Check.Equal(12f, batch.Inputs[0], "first hidden row");
+        Check.Equal(0f, batch.Inputs[width], "peer hidden row");
+        batch.Reduce(0, 4, new float[] { 0, 1, 0, 0, 0, 0, 2, 2 });
+        batch.Leave(true);
+        Check.Equal(1, left.Result, "first token");
+        Check.Equal(2, right.Result, "peer token ready before append");
+        Check.Equal(16, first.Synced, "only the original caller can commit KV");
+        first.Commit();
+        peer.Commit();
+        Check.Equal(true, first.Submit(left) && peer.Submit(right), "queue another decoder group");
+        count = first.Claim().Length;
+        peer.Dispose();
+        right.Dispose();
+        first.Publish(count, results.AsSpan(0, count * width));
+        Check.Equal(false, first.Submitted, "lone survivor can fall back to its own hidden state");
+        Check.Equal(12f, first.Hidden[0], "fallback input after cancellation");
         Console.WriteLine("PASS decoder cancellation, isolation, retry and KV block bounds");
     }
 }

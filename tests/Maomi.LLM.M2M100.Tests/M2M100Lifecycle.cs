@@ -11,14 +11,25 @@ static partial class Suite
 
     internal static async Task Filtered(string path)
     {
+        var options = new M2M100TranslationSessionOptions { MaxProjectionThreads = 1 };
+        var baseline = new ModelLoader(new() { MaxControlledBytes = 6L << 30, MaxCpuConcurrency = 2 },
+            adapters: new(M2M100TranslationRuntime.BatchedAdapter));
+        M2M100TranslationResult reference;
+        using (baseline.CpuScheduler)
+        using (var model = baseline.Load(path))
+        using (var direct = model.CreateM2M100TranslationSession(options))
+            reference = direct.Run(Hello);
+        Check.Equal(0L, baseline.Budget.ReservedBytes, "baseline unload");
+
         var loader = new ModelLoader(new() { MaxControlledBytes = 6L << 30, MaxCpuConcurrency = 2 },
             adapters: new(M2M100TranslationRuntime.FilteredAdapter));
         using var scheduler = loader.CpuScheduler;
         using (var model = loader.Load(path))
         {
-            var options = new M2M100TranslationSessionOptions { MaxProjectionThreads = 1 };
             using var direct = model.CreateM2M100TranslationSession(options);
-            var reference = direct.Run(Hello);
+            var single = direct.Run(Hello);
+            Check.Equal(reference.Text, single.Text, "filtered single-row text");
+            Check.Equal(true, reference.TokenIds.SequenceEqual(single.TokenIds), "filtered single-row IDs");
             await using var runtime = model.CreateInferenceRuntime(new()
             {
                 WorkerCount = 2, MaxQueuedTasks = 8, MaxOperationStateBytes = 96L << 20

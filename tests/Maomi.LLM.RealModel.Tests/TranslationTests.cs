@@ -120,8 +120,11 @@ internal static class TranslationTests
             context.Output.WriteLine($"PASS translation source rejected without claiming inference support: {source}");
         }
         CheckPackedDecoder(context, manifest.RootElement.GetProperty("precisions").GetProperty("f16"));
-        CheckBatchedVocabulary(context, MarianTranslationRuntime.BatchedAdapter).GetAwaiter().GetResult();
-        CheckBatchedVocabulary(context, MarianTranslationRuntime.FilteredAdapter).GetAwaiter().GetResult();
+        var full = CheckBatchedVocabulary(context, MarianTranslationRuntime.BatchedAdapter).GetAwaiter().GetResult();
+        var filtered = CheckBatchedVocabulary(context, MarianTranslationRuntime.FilteredAdapter).GetAwaiter().GetResult();
+        for (int i = 0; i < full.Length; i++)
+            Require(full[i].Text == filtered[i].Text && full[i].TokenIds.SequenceEqual(filtered[i].TokenIds),
+                $"Filtered Marian single-row translation {i} changed.");
         CorruptTokenizerBlobs(context);
         // The former failure budget now admits Q8 with the smaller scratch.
         var compact = ModuleComposition.CreateLoader(new() { MaxControlledBytes = 160L * 1024 * 1024 });
@@ -147,8 +150,10 @@ internal static class TranslationTests
         }
         Require(boundedLoader.Budget.ReservedBytes == 0, "Budget rejection/unload leak."); boundedLoader.CpuScheduler.Dispose();
     }
-    private static async Task CheckBatchedVocabulary(RealAssetContext context, Maomi.LLM.Runtime.Extensibility.ModelAdapter adapter)
+    private static async Task<MarianTranslationResult[]> CheckBatchedVocabulary(
+        RealAssetContext context, Maomi.LLM.Runtime.Extensibility.ModelAdapter adapter)
     {
+        MarianTranslationResult[] baseline = [];
         var loader = new ModelLoader(new() { MaxControlledBytes = 1L << 30, MaxCpuConcurrency = 2 },
             adapters: new Maomi.LLM.Runtime.Extensibility.ModelAdapterRegistry(adapter));
         using var scheduler = loader.CpuScheduler;
@@ -171,7 +176,7 @@ internal static class TranslationTests
                 "Keep the original settings when you restart the computer.", "Hello, world!",
                 "Have you ever been to Canada?", "The train will arrive at 19:40 on Friday."
             ];
-            var baseline = texts.Select(text => direct.Run(text)).ToArray();
+            baseline = texts.Select(text => direct.Run(text)).ToArray();
             await using var runtime = model.CreateInferenceRuntime(new() { WorkerCount = 2, MaxQueuedTasks = 16 });
             var sessions = texts.Select((_, i) => runtime.CreateMarianTranslationSession(model,
                 new() { MaxProjectionThreads = 1, MaxNewTokens = i == 7 ? 2 : 160 })).ToArray();
@@ -213,6 +218,8 @@ internal static class TranslationTests
         Require(loader.Budget.ReservedBytes == 0 && loader.Budget.ActiveSessions == 0 &&
             scheduler.ActiveCompute == 0 && scheduler.HighWaterCompute <= 2, "Batched admission or unload leaked resources.");
         context.Output.WriteLine("PASS Marian batched vocabulary: layout fallback, 8 sessions, mixed lengths, streamed IDs, cancellation, EOS, timeout, retry, unload");
+        Require(baseline.Length == 8, "Missing Marian F32 reference rows.");
+        return baseline;
     }
 
     private static void CheckMarianQ8(RealAssetContext context)

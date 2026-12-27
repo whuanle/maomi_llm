@@ -15,7 +15,7 @@ internal readonly ref partial struct MarianModel
         {
             Embed(id, 112, position, row.Hidden, ct);
             row.Prepare(context, position, ct);
-            if (row.Submit()) return DecoderBatch.Pending;
+            if (row.Submit(vocabulary)) return DecoderBatch.Pending;
             return Decode(arena, token, position, row.Source, null, ct, vocabulary);
         }
 
@@ -48,6 +48,7 @@ internal readonly ref partial struct MarianModel
             case Stage.Ready:
                 row.Append(context, id, ct);
                 row.Commit();
+                if (row.Submitted) return VocabularyBatch.Pending;
                 return SelectToken(row.Hidden, work, position, null, vocabulary, ct);
             default:
                 throw new InvalidOperationException("Invalid batched decoder state.");
