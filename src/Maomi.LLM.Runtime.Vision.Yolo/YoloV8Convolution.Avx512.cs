@@ -92,8 +92,8 @@ internal sealed partial class YoloV8Convolution
         sum9.Store(output + 9 * stride);
     }
 
-    // One transform coordinate covers six Winograd tiles. Input expands by
-    // six rows and weights by sixteen lanes per channel on each iteration.
+    // Five Winograd tiles cover ten pixels without an overlapping tail.
+    // Keep the six-tile scratch pitch for the common transform helpers.
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe void Multiply512(float* patch, float* weights, float* product, int inputs)
     {
@@ -104,12 +104,10 @@ internal sealed partial class YoloV8Convolution
             var sum2 = sum0;
             var sum3 = sum0;
             var sum4 = sum0;
-            var sum5 = sum0;
             float* p1 = patch + inputs;
             float* p2 = p1 + inputs;
             float* p3 = p2 + inputs;
             float* p4 = p3 + inputs;
-            float* p5 = p4 + inputs;
             for (int i = 0; i < inputs; i++, weights += 16)
             {
                 var w = Vector512.Load(weights);
@@ -118,14 +116,12 @@ internal sealed partial class YoloV8Convolution
                 sum2 = Avx512F.FusedMultiplyAdd(w, Vector512.Create(p2[i]), sum2);
                 sum3 = Avx512F.FusedMultiplyAdd(w, Vector512.Create(p3[i]), sum3);
                 sum4 = Avx512F.FusedMultiplyAdd(w, Vector512.Create(p4[i]), sum4);
-                sum5 = Avx512F.FusedMultiplyAdd(w, Vector512.Create(p5[i]), sum5);
             }
             sum0.Store(product);
             sum1.Store(product + 16);
             sum2.Store(product + 32);
             sum3.Store(product + 48);
             sum4.Store(product + 64);
-            sum5.Store(product + 80);
         }
     }
 }

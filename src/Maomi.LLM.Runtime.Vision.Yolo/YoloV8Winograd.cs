@@ -5,12 +5,12 @@ using static Maomi.LLM.Runtime.Models.Vision.Yolo.YoloV8Plan;
 
 namespace Maomi.LLM.Runtime.Models.Vision.Yolo;
 
-// F(2x2, 3x3). Five adjacent 4x4 tiles produce two rows of ten pixels on AVX2.
+// F(2x2, 3x3). Five adjacent 4x4 tiles produce two rows of ten pixels on AVX2 and AVX-512.
 // Scratch keeps the six-tile pitch shared with SSE2 and AVX-512, so all three
 // kernels use the same transform offsets and weight layout.
 internal sealed partial class YoloV8Convolution
 {
-    private int WinogradTiles => Avx2.IsSupported && Fma.IsSupported && !UsesAvx512 ? 5 : 6;
+    private int WinogradTiles => Avx2.IsSupported && Fma.IsSupported ? 5 : 6;
     internal int WinogradUnits { get; }
     internal int ScratchElements { get; }
     internal int ScratchOffset { get; set; }
@@ -69,13 +69,14 @@ internal sealed partial class YoloV8Convolution
                 float* product = patch + 16 * 6 * inputs;
                 float* row = arena + source.Start + (pair * 2 - 1) * source.Row + (offset - 1) * source.Pixel;
                 float* dest = arena + target.Start + pair * 2 * target.Row + offset * target.Pixel;
-                if (pair > first && width >= 80 && step.Extra is null &&
-                    target.Pixel == target.Channels && source.Pixel == source.Channels &&
-                    SameRows(row, 2 * source.Row, 4 * source.Row))
+                float* skip = step.Extra is { } residual
+                    ? arena + residual.Start + pair * 2 * residual.Row + offset * residual.Pixel : null;
+                if (unit > first && width >= 80 &&
+                    SameWindow(row, source, width + 2, 4, 2) &&
+                    (step.Extra is null || SameWindow(skip, step.Extra, width, 2, 2)))
                 {
-                    int count = width * target.Pixel;
-                    new ReadOnlySpan<float>(dest - 2 * target.Row, count).CopyTo(new Span<float>(dest, count));
-                    new ReadOnlySpan<float>(dest - target.Row, count).CopyTo(new Span<float>(dest + target.Row, count));
+                    CopyRow(dest, target, 2);
+                    CopyRow(dest + target.Row, target, 2);
                     continue;
                 }
                 for (int col = 0; col < width; col += 2 * tiles)
@@ -94,8 +95,6 @@ internal sealed partial class YoloV8Convolution
                             target.Row, target.Pixel, tiles);
                     }
                 }
-                float* skip = step.Extra is { } residual
-                    ? arena + residual.Start + pair * 2 * residual.Row + offset * residual.Pixel : null;
                 Activate(dest, skip, width, target.Pixel, target.Channels);
                 Activate(dest + target.Row, skip == null ? null : skip + target.Row, width, target.Pixel, target.Channels);
             }
@@ -174,7 +173,7 @@ internal sealed partial class YoloV8Convolution
             float* c = b + inputs;
             float* d = c + inputs;
             float* e = d + inputs;
-            for (int i = 0; i < inputs; i++, weights += 16)
+            for (nint i = 0; i < inputs; i++, weights += 16)
             {
                 var lo = Avx.LoadVector256(weights);
                 var hi = Avx.LoadVector256(weights + 8);

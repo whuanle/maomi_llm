@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using System.Security.Cryptography;
@@ -8,6 +9,7 @@ using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Memory;
 using Maomi.LLM.Runtime.Models.Vision.Yolo;
+using static Maomi.LLM.Runtime.Models.Vision.Yolo.YoloV8Plan;
 
 internal static class YoloKernelTests
 {
@@ -40,6 +42,62 @@ internal static class YoloKernelTests
             }
         }
         Console.WriteLine("PASS YOLOv8 exponential normal range, subnormals and overflow.");
+    }
+
+    internal static void RepeatedRows()
+    {
+        if (!Sse2.IsSupported) return;
+        CheckRows(1, 1, winograd: false, slicedOutput: true);
+        CheckRows(3, 2, winograd: false);
+        foreach (bool winograd in new[] { false, true })
+        {
+            CheckRows(3, 1, winograd, slicedInput: true);
+            CheckRows(3, 1, winograd, slicedOutput: true, addResidual: true);
+        }
+        Console.WriteLine("PASS YOLOv8 repeated sliced rows and residuals.");
+    }
+
+    private static void CheckRows(int kernel, int stride, bool winograd, bool slicedInput = false,
+        bool slicedOutput = false, bool addResidual = false)
+    {
+        const int size = 80;
+        const int channels = 32;
+        var input = new Storage(size * stride, slicedInput ? 3 * channels : channels, 0);
+        var source = new Map(input, slicedInput ? channels : 0, channels);
+        var output = new Storage(size, slicedOutput ? 3 * channels : channels, 0)
+        {
+            Offset = (input.Size + 2) * input.Row
+        };
+        var residual = addResidual ? new Map(output, channels, channels) : null;
+        var target = new Map(output, slicedOutput ? 2 * channels : 0, channels);
+        int extent = output.Offset + (size + 2) * output.Row;
+        var weights = new float[channels * channels * kernel * kernel];
+        weights.AsSpan().Fill(0.001f);
+        var convolution = new YoloV8Convolution(source, target, kernel, stride, true, winograd, true,
+            weights, new float[channels]) { ScratchOffset = extent };
+        var step = new Step("test", Operation.Conv, source, target, residual, convolution);
+        var expected = new float[extent + convolution.ScratchElements];
+        expected.AsSpan(0, output.Offset).Fill(0.5f);
+        if (slicedOutput)
+        {
+            // Adjacent slices are distinct even on repeated rows.
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                expected[output.Offset + (y + 1) * output.Row + (x + 1) * output.Channels] = y;
+        }
+        if (residual is not null)
+            expected[residual.Start + 5 * residual.Row + (size - 1) * residual.Pixel] = 2;
+        expected[source.Start + 9 * source.Row + (source.Size - 1) * source.Pixel + channels - 1] = 3;
+        var actual = (float[])expected.Clone();
+        int units = winograd ? convolution.WinogradUnits : size;
+        // Each singleton must recompute its output. Longer parallel ranges may
+        // reuse only their own previous result, including the last padded tap.
+        for (int i = 0; i < units; i++)
+            convolution.Run(expected, step, i, i + 1);
+        Parallel.For(0, 3, worker =>
+            convolution.Run(actual, step, worker * units / 3, (worker + 1) * units / 3));
+        Check(MemoryMarshal.AsBytes(actual.AsSpan(0, extent)).SequenceEqual(
+            MemoryMarshal.AsBytes(expected.AsSpan(0, extent))), "C2f window and residual reuse.");
     }
 
     internal static void Run(string directory)
