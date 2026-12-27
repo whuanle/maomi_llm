@@ -4,7 +4,7 @@ using System.Runtime.Intrinsics.X86;
 
 namespace Maomi.LLM.Runtime.Models.Ocr.PpOcrV6.Tiny.Det.Fp32;
 
-// Two stride-two 3x3 stages produce 16 NCHW planes. A 24-pixel
+// Two stride-two 3x3 stages produce 16 or 24 NCHW planes. A 24-pixel
 // patch is consumed in OIHW order, including zero taps on the border.
 internal sealed class Spatial
 {
@@ -23,15 +23,15 @@ internal sealed class Spatial
     {
         int first = Math.Max(0, offset);
         int length = Math.Min(width, offset + 23 * stride + 3) - first;
-        int plane = _channels == 3 ? width * width : Stem.RingPlane;
+        int plane = _channels == 32 ? Stem.RingPlane : width * width;
         float* p = src + first;
         for (int c = 0; c < _channels; c++, p += plane)
         for (int r = 0; r < 3; r++)
         {
             int row = top + r;
             int previous = row - stride;
-            float* line = p + (_channels == 3 ? row : row % Stem.RingRows) * width;
-            float* prior = p + (_channels == 3 ? previous : previous % Stem.RingRows) * width;
+            float* line = p + (_channels == 32 ? row % Stem.RingRows : row) * width;
+            float* prior = p + (_channels == 32 ? previous % Stem.RingRows : previous) * width;
             if (!new ReadOnlySpan<int>(line, length).SequenceEqual(new ReadOnlySpan<int>(prior, length)))
                 return false;
         }
@@ -52,8 +52,11 @@ internal sealed class Spatial
         int plane = side * side;
         const int stride = 2;
         int width = side * stride;
-        int sourcePlane = _channels == 3 ? width * width : Stem.RingPlane;
-        if (_channels is not (3 or 32) || _outputs != 16 ||
+        // Only the Tiny stem supplies five rows. Small supplies complete
+        // planes at both stages, including its 48-channel second input.
+        bool ring = _channels == 32;
+        int sourcePlane = ring ? Stem.RingPlane : width * width;
+        if (_channels is not (3 or 32 or 48) || _outputs is not (16 or 24) ||
             x.Length != _channels * sourcePlane || y.Length != _outputs * plane ||
             start < 0 || start >= end || end > side) throw new ArgumentException("Invalid spatial activation.");
         float* patch = stackalloc float[24 * 9 * _channels];
@@ -72,9 +75,9 @@ internal sealed class Spatial
                     continue;
                 }
                 int top = row * stride - 1;
-                int line0 = (_channels == 3 ? top : top % Stem.RingRows) * width;
-                int line1 = (_channels == 3 ? top + 1 : (top + 1) % Stem.RingRows) * width;
-                int line2 = (_channels == 3 ? top + 2 : (top + 2) % Stem.RingRows) * width;
+                int line0 = (ring ? top % Stem.RingRows : top) * width;
+                int line1 = (ring ? (top + 1) % Stem.RingRows : top + 1) * width;
+                int line2 = (ring ? (top + 2) % Stem.RingRows : top + 2) * width;
                 for (int col = 0; col < side; col += 24)
                 {
                     int left = Math.Min(col, side - 24);
