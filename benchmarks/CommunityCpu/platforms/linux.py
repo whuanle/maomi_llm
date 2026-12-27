@@ -23,6 +23,12 @@ os.environ.update(DOTNET_PROCESSOR_COUNT="4", DOTNET_TieredCompilation="0",
 sys.path.insert(0, str(ROOT / "embedding"))
 from run import models
 
+TRANSLATIONS = {
+    "marian": ("marian-f32.gguf", "pool"),
+    "small100": ("small100/model.safetensors", "default"),
+    "m2m100": ("m2m100-418m/maomi-m2m100-f32/model.safetensors", "default"),
+}
+
 
 def setup():
     for wheel in sorted(Path("wheels").glob("*.whl")):
@@ -94,17 +100,18 @@ def ort(model, turn, dest, workers=1, inputs=Path("queries")):
 
 def run(task, revision, turn, dest, filtered_base=False, queries=1, inputs=Path("queries")):
     app = Path("base" if revision in ("ct2", "ort") else revision)
-    if task == "marian":
+    if task in TRANSLATIONS:
         if revision == "ct2":
-            command = [sys.executable, "-B", "translation/converted_batch.py", "--model", "marian",
+            command = [sys.executable, "-B", "translation/converted_batch.py", "--model", task,
                        "--split", "dev", "--config", 8, 1, 4, "--cycle", turn, "--out", dest,
                        "--weights", ROOT, "--converted", ROOT, "--lock", ROOT / "ct2.lock"]
         else:
             rows = Path("translation/data/dev.en-zh.jsonl").read_bytes().splitlines()
             random.Random(20261223 + turn).shuffle(rows)
             (dest / "input.jsonl").write_bytes(b"\n".join(rows)+b"\n")
-            command = [app / "mt/Runner", "marian", ROOT / "marian-f32.gguf", dest / "input.jsonl",
-                       "translation/data/warmup.en-zh.jsonl", dest / "results.json", 8, 8, 85, 1, 4, "pool"]
+            weights, layout = TRANSLATIONS[task]
+            command = [app / "mt/Runner", task, ROOT / weights, dest / "input.jsonl",
+                       "translation/data/warmup.en-zh.jsonl", dest / "results.json", 8, 8, 85, 1, 4, layout]
     elif task == "yolo":
         command = [app / "vision/Maomi.LLM.VisionCpu", "yolov8n", "coco", f"test{turn}.txt", dest,
                    "ort" if revision == "ort" else "managed", 4, 1, 100, .25, .45, "skia"]
@@ -118,7 +125,7 @@ def run(task, revision, turn, dest, filtered_base=False, queries=1, inputs=Path(
         env["DOTNET_ReadyToRun"] = "0"
     with (dest / ("time.csv" if task in models and revision != "ort" else "run.log")).open("w") as log:
         subprocess.run(list(map(str, command)), check=True, env=env, stdout=log)
-    if task == "marian" and revision != "ct2":
+    if task in TRANSLATIONS and revision != "ct2":
         summary = json.loads((dest / "results.json").read_bytes())["summary"]
         if summary["adapter"] != ("BatchedAdapter" if revision == "base" and not filtered_base else "FilteredAdapter"):
             raise ValueError(summary["adapter"])
@@ -126,7 +133,7 @@ def run(task, revision, turn, dest, filtered_base=False, queries=1, inputs=Path(
 
 def measure(args):
     for task in args.tasks:
-        reference = "ct2" if task == "marian" else "ort"
+        reference = "ct2" if task in TRANSLATIONS else "ort"
         versions = ["base", reference]
         if args.candidate:
             versions.append(args.candidate)

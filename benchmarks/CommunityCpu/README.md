@@ -1,5 +1,7 @@
 # 19 款模型的 CPU 成本与延迟
 
+[12 月 27 日第七轮 Tiny、翻译与 YOLO 复测](round7/README.md)覆盖两台机器的 12 组配置。相较同期社区引擎，吞吐和单条 CPU 时间领先 12 组，P95 领先 10 组，峰值内存领先 9 组。Windows 默认 Tiny 达到 150.42 页/s，YOLOv8n 达到 60.78 FPS。Windows 三款翻译模型加载加快，热态吞吐均低于旧版。
+
 [12 月 27 日第六轮向量优化与复测](round6/README.md)覆盖六款模型的 24 组 CPU 查询配置。NativeAOT 在全部 24 组的吞吐、P95、每条 CPU 时间、峰值和三种启动时间均领先社区对照。开启分层编译的 JIT 在 24 组中吞吐均领先，P95 领先 23 组。AMD Linux 四路 MiniLM 的 NativeAOT 短测 P95 由 5.43 降到 3.86 ms，ORT 为 4.60 ms。
 
 [12 月 27 日第五轮向量启动与热态复测](round5/README.md)比较同配置新旧 JIT、混合预编译和 NativeAOT。Windows 和 AMD Linux 的 24 组短查询中，NativeAOT 的吞吐、单条 CPU 时间、峰值内存、模型加载到首条均领先，P95 领先 23 组。AMD 四路 MiniLM 的短测 P95 落后 0.34 ms，加长至每轮 1,000 条后领先 0.77 ms。

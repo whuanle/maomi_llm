@@ -16,9 +16,9 @@ from replay import FAMILIES, build, run
 ENGINES = ("previous", "filtered", "ct2")
 
 
-def measure(args, family, turn):
+def measure(args, family, turn, *, reverse=False, destination=None):
     lock = args.lab / "formal.lock"
-    folder = args.out / f"{family}-{turn}"
+    folder = (destination or args.out) / f"{family}-{turn}"
     while True:
         try:
             lock.mkdir()
@@ -26,7 +26,8 @@ def measure(args, family, turn):
         except FileExistsError:
             time.sleep(0.25)
     try:
-        for engine in ENGINES[turn:] + ENGINES[:turn]:
+        order = ENGINES[turn:] + ENGINES[:turn]
+        for engine in reversed(order) if reverse else order:
             binary = args.old if engine == "previous" else args.out
             run(args.lab, folder / engine, binary, family, turn, "ct2" if engine == "ct2" else "filtered")
             print(family, turn, engine, flush=True)
