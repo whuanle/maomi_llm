@@ -55,7 +55,7 @@ internal class VocabularyBatch(int hiddenSize, int columns, int selectableColumn
         {
             lock (owner._waiting)
             {
-                if (owner._active < 2 || owner._waiting.Count == Capacity) return false;
+                if ((owner._active < 2 && owner._filter is null) || owner._waiting.Count == Capacity) return false;
                 hidden.CopyTo(Hidden);
                 Result = Pending;
                 owner._waiting.Add(this);

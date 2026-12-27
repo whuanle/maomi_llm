@@ -75,11 +75,16 @@ internal sealed partial class DecoderBatch
         internal ReadOnlySpan<float> Cross(int layer, int side) =>
             _cross.AsSpan((layer * 2 + side) * source * HiddenSize, source * HiddenSize);
 
-        internal bool Submit()
+        private VocabularyBatch.Request? _vocabulary;
+        internal bool Submitted { get; private set; }
+
+        internal bool Submit(VocabularyBatch.Request? vocabulary = null)
         {
             lock (owner._waiting)
             {
                 if (owner._waiting.Count == VocabularyBatch.Capacity) return false;
+                _vocabulary = vocabulary;
+                Submitted = false;
                 Status = Stage.Queued;
                 owner._waiting.Add(this);
                 return true;
@@ -116,7 +121,15 @@ internal sealed partial class DecoderBatch
                 lock (row)
                 {
                     if (row.Status == Stage.Closed) continue;
-                    if (!output.IsEmpty) output.Slice(i * HiddenSize, HiddenSize).CopyTo(row.Hidden);
+                    if (!output.IsEmpty)
+                    {
+                        var state = output.Slice(i * HiddenSize, HiddenSize);
+                        // Submit each row early to improve batching. Another worker can
+                        // claim between rows. Each peer still appends its own KV
+                        // before consuming its result.
+                        row.Submitted = row._vocabulary?.TrySubmit(state) == true;
+                        if (!row.Submitted) state.CopyTo(row.Hidden);
+                    }
                     row.Status = output.IsEmpty ? Stage.Retry : Stage.Ready;
                 }
             }
@@ -136,6 +149,7 @@ internal sealed partial class DecoderBatch
             lock (this)
             {
                 Status = Stage.Closed;
+                _vocabulary = null;
                 Array.Clear(Hidden);
                 foreach (var block in _blocks)
                     if (block is not null) Array.Clear(block);

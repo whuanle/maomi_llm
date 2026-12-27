@@ -63,6 +63,7 @@ internal sealed class VocabularyFilter
     private readonly Estimate[] _estimates = new Estimate[VocabularyBatch.Capacity];
     private float _centerNorm;
     private bool _ready;
+    private readonly float[] _lower = new float[VocabularyBatch.Capacity];
 
     private VocabularyFilter(int slot, int width, int columns)
     {
@@ -84,21 +85,47 @@ internal sealed class VocabularyFilter
 
     private static Estimate Quantize(ReadOnlySpan<float> vector, Span<sbyte> codes, ReadOnlySpan<float> center = default)
     {
-        float max = 1e-15f;
-        for (int i = 0; i < vector.Length; i++)
-            max = MathF.Max(max, MathF.Abs(vector[i] - (center.IsEmpty ? 0 : center[i])));
-        if (!(max <= 65536)) return default;
-        float scale = max / 127;
-        double norm = 0, error = 0;
-        for (int i = 0; i < vector.Length; i++)
+        // The supported hidden widths (512 and 1024) are multiples of eight.
+        ref float values = ref MemoryMarshal.GetReference(vector);
+        ref float offsets = ref MemoryMarshal.GetReference(center);
+        var max = Vector256.Create(1e-15f);
+        for (nuint i = 0; i < (nuint)vector.Length; i += 8)
         {
-            double value = (double)vector[i] - (center.IsEmpty ? 0 : center[i]);
-            norm += value * value;
-            codes[i] = (sbyte)MathF.Round((float)value / scale);
-            double delta = value - codes[i] * (double)scale;
-            error += delta * delta;
+            var value = Vector256.LoadUnsafe(ref values, i);
+            if (!center.IsEmpty) value -= Vector256.LoadUnsafe(ref offsets, i);
+            // Max on unsigned bits retains NaN and infinity for the range check.
+            max = Vector256.Max(max.AsUInt32(), Vector256.Abs(value).AsUInt32()).AsSingle();
         }
-        return new(scale, (float)Math.Sqrt(norm), (float)Math.Sqrt(error));
+        float largest = 0;
+        for (int i = 0; i < 8; i++) largest = MathF.Max(largest, max.GetElement(i));
+        if (!(largest <= 65536)) return default;
+
+        float scale = largest / 127;
+        Vector256<double> norm = default, error = default;
+        for (nuint i = 0; i < (nuint)vector.Length; i += 8)
+        {
+            var value = Vector256.LoadUnsafe(ref values, i);
+            var shift = center.IsEmpty ? Vector256<float>.Zero : Vector256.LoadUnsafe(ref offsets, i);
+            var rounded = Avx.RoundToNearestInteger((value - shift) / scale);
+            var ints = Avx.ConvertToVector256Int32WithTruncation(rounded);
+            var shorts = Sse2.PackSignedSaturate(ints.GetLower(), ints.GetUpper());
+            Sse2.PackSignedSaturate(shorts, shorts).GetLower().StoreUnsafe(ref MemoryMarshal.GetReference(codes), i);
+
+            Accumulate(value.GetLower(), shift.GetLower(), rounded.GetLower(), scale, ref norm, ref error);
+            Accumulate(value.GetUpper(), shift.GetUpper(), rounded.GetUpper(), scale, ref norm, ref error);
+        }
+        return new(scale, (float)Math.Sqrt(Vector256.Sum(norm)), (float)Math.Sqrt(Vector256.Sum(error)));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Accumulate(Vector128<float> value, Vector128<float> center, Vector128<float> code,
+        double scale, ref Vector256<double> norm, ref Vector256<double> error)
+    {
+        // Subtract in double precision so the residual includes centering roundoff.
+        var actual = Avx.ConvertToVector256Double(value) - Avx.ConvertToVector256Double(center);
+        var delta = actual - Avx.ConvertToVector256Double(code) * scale;
+        norm = Fma.MultiplyAdd(actual, actual, norm);
+        error = Fma.MultiplyAdd(delta, delta, error);
     }
 
     private void Pack(ReadOnlySpan<float> weights, bool centerWeights, CancellationToken ct)
@@ -146,11 +173,13 @@ internal sealed class VocabularyFilter
             _estimates[row] = estimate with { Shift = Dot(input, _center), Margin = estimate.Norm * _centerNorm * 0.0001f };
             for (int k = 0; k < target.Length; k++) target[k] ^= -128;
         }
+        Array.Fill(_lower, float.NegativeInfinity);
         _ready = true;
     }
 
     internal void Clear()
     {
+        Array.Clear(_lower);
         Array.Clear(_activations);
         Array.Clear(_estimates);
         _ready = false;
@@ -163,36 +192,109 @@ internal sealed class VocabularyFilter
         Span<int> winners = stackalloc int[batch.Rows];
         best.Fill(float.NegativeInfinity);
         var words = MemoryMarshal.Cast<sbyte, int>(_activations.AsSpan());
+        Span<uint> masks = stackalloc uint[2];
         for (int start = batch.ClaimColumn(); start < count; start = batch.ClaimColumn())
         {
             ct.ThrowIfCancellationRequested();
             int end = Math.Min(start + VocabularyBatch.Chunk, count);
+            for (int row = 0; row < batch.Rows; row++)
+                best[row] = MathF.Max(best[row], Volatile.Read(ref _lower[row]));
             scores.Fill(float.NegativeInfinity);
             winners.Clear();
             // Reuse each 16/32 KiB tile before advancing to the next weight block.
             for (int col = start; col < end; col += 32)
-            for (int row = 0; row < batch.Rows; row++)
+            for (int first = 0; first < batch.Rows; first += 2)
             {
-                var activation = words.Slice(row * (_width / 4), _width / 4);
-                uint mask = Candidates(col, activation, _estimates[row], best[row]);
-                if (mask == 0) continue;
-                var x = batch.Inputs.Slice(row * _width, _width);
-                while (mask != 0)
+                int rows = Math.Min(batch.Rows - first, 2);
+                var activation = words.Slice(first * (_width / 4), rows * (_width / 4));
+                if (rows == 2)
+                    Candidates<Pair>(col, activation, first, best, masks);
+                else
+                    Candidates<Single>(col, activation, first, best, masks);
+                for (int i = 0; i < rows; i++)
                 {
-                    int token = col + System.Numerics.BitOperations.TrailingZeroCount(mask);
-                    if (token >= end) break;
-                    mask &= mask - 1;
-                    float exact = Dot(x, weights.Slice(token * _width, _width)) + _bias[token];
-                    if (exact > best[row])
+                    uint mask = masks[i];
+                    if (mask == 0) continue;
+                    int row = first + i;
+                    var x = batch.Inputs.Slice(row * _width, _width);
+                    if (end - col < 32) mask &= (1u << (end - col)) - 1;
+                    while (System.Numerics.BitOperations.PopCount(mask) >= 4)
                     {
-                        scores[row] = best[row] = exact;
-                        winners[row] = token;
+                        int t0 = Take(ref mask, col);
+                        int t1 = Take(ref mask, col);
+                        int t2 = Take(ref mask, col);
+                        int t3 = Take(ref mask, col);
+                        var values = DotFour(x, weights, t0, t1, t2, t3);
+                        Update(t0, values.GetElement(0), ref best[row], ref scores[row], ref winners[row]);
+                        Update(t1, values.GetElement(1), ref best[row], ref scores[row], ref winners[row]);
+                        Update(t2, values.GetElement(2), ref best[row], ref scores[row], ref winners[row]);
+                        Update(t3, values.GetElement(3), ref best[row], ref scores[row], ref winners[row]);
+                    }
+                    while (mask != 0)
+                    {
+                        int token = Take(ref mask, col);
+                        float dot = Dot(x, weights.Slice(token * _width, _width));
+                        Update(token, dot, ref best[row], ref scores[row], ref winners[row]);
                     }
                 }
             }
             for (int row = 0; row < batch.Rows; row++)
+            {
                 batch.Record(start, row, scores[row], winners[row]);
+                // A stale bound only costs more exact evaluations. Equal scores
+                // must survive to allow a lower token ID in an earlier chunk.
+                if (scores[row] > Volatile.Read(ref _lower[row]))
+                    Volatile.Write(ref _lower[row], scores[row]);
+            }
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int Take(ref uint mask, int col)
+    {
+        int token = col + System.Numerics.BitOperations.TrailingZeroCount(mask);
+        mask &= mask - 1;
+        return token;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Update(int token, float dot, ref float best, ref float score, ref int winner)
+    {
+        float exact = dot + _bias[token];
+        if (exact >= best && exact > score)
+        {
+            score = best = exact;
+            winner = token;
+        }
+    }
+
+    // Interleave independent FMA chains without changing any one logit's reduction order.
+    private static Vector128<float> DotFour(ReadOnlySpan<float> input, ReadOnlySpan<float> weights,
+        int t0, int t1, int t2, int t3)
+    {
+        ref float w0 = ref Unsafe.AsRef(in weights[t0 * input.Length]);
+        ref float w1 = ref Unsafe.AsRef(in weights[t1 * input.Length]);
+        ref float w2 = ref Unsafe.AsRef(in weights[t2 * input.Length]);
+        ref float w3 = ref Unsafe.AsRef(in weights[t3 * input.Length]);
+        Vector256<float> a = default, b = default, c = default, d = default;
+        for (nuint k = 0; k < (nuint)input.Length; k += 8)
+        {
+            var x = Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(input), k);
+            a = Fma.MultiplyAdd(x, Vector256.LoadUnsafe(ref w0, k), a);
+            b = Fma.MultiplyAdd(x, Vector256.LoadUnsafe(ref w1, k), b);
+            c = Fma.MultiplyAdd(x, Vector256.LoadUnsafe(ref w2, k), c);
+            d = Fma.MultiplyAdd(x, Vector256.LoadUnsafe(ref w3, k), d);
+        }
+        var abLow = Avx.UnpackLow(a, b);
+        var abHigh = Avx.UnpackHigh(a, b);
+        var cdLow = Avx.UnpackLow(c, d);
+        var cdHigh = Avx.UnpackHigh(c, d);
+        var lane04 = Avx.Shuffle(abLow, cdLow, 0x44);
+        var lane15 = Avx.Shuffle(abLow, cdLow, 0xee);
+        var lane26 = Avx.Shuffle(abHigh, cdHigh, 0x44);
+        var lane37 = Avx.Shuffle(abHigh, cdHigh, 0xee);
+        return Vector128<float>.Zero + lane04.GetLower() + lane15.GetLower() + lane26.GetLower() + lane37.GetLower()
+            + lane04.GetUpper() + lane15.GetUpper() + lane26.GetUpper() + lane37.GetUpper();
     }
 
     private static float Dot(ReadOnlySpan<float> input, ReadOnlySpan<float> weights)
@@ -206,22 +308,46 @@ internal sealed class VocabularyFilter
         return value;
     }
 
-    private uint Candidates(int col, ReadOnlySpan<int> activation, Estimate input, float best)
+    private readonly struct Single;
+    private readonly struct Pair;
+
+    private void Candidates<TRows>(int col, ReadOnlySpan<int> activation, int row, ReadOnlySpan<float> best,
+        Span<uint> masks) where TRows : struct
     {
+        bool pair = typeof(TRows) == typeof(Pair);
         ref sbyte weights = ref _codes[col * _width];
         Vector256<int> a = default, b = default, c = default, d = default;
-        for (int i = 0; i < activation.Length; i++)
+        Vector256<int> e = default, f = default, g = default, h = default;
+        int width = _width / 4;
+        for (int i = 0; i < width; i++)
         {
             var x = Vector256.Create(activation[i]).AsByte();
+            var y = pair ? Vector256.Create(activation[width + i]).AsByte() : default;
             nuint k = (nuint)i * 128;
-            a = AvxVnni.MultiplyWideningAndAdd(a, x, Vector256.LoadUnsafe(ref weights, k));
-            b = AvxVnni.MultiplyWideningAndAdd(b, x, Vector256.LoadUnsafe(ref weights, k + 32));
-            c = AvxVnni.MultiplyWideningAndAdd(c, x, Vector256.LoadUnsafe(ref weights, k + 64));
-            d = AvxVnni.MultiplyWideningAndAdd(d, x, Vector256.LoadUnsafe(ref weights, k + 96));
+            var w0 = Vector256.LoadUnsafe(ref weights, k);
+            var w1 = Vector256.LoadUnsafe(ref weights, k + 32);
+            var w2 = Vector256.LoadUnsafe(ref weights, k + 64);
+            var w3 = Vector256.LoadUnsafe(ref weights, k + 96);
+            a = AvxVnni.MultiplyWideningAndAdd(a, x, w0);
+            b = AvxVnni.MultiplyWideningAndAdd(b, x, w1);
+            c = AvxVnni.MultiplyWideningAndAdd(c, x, w2);
+            d = AvxVnni.MultiplyWideningAndAdd(d, x, w3);
+            if (pair)
+            {
+                e = AvxVnni.MultiplyWideningAndAdd(e, y, w0);
+                f = AvxVnni.MultiplyWideningAndAdd(f, y, w1);
+                g = AvxVnni.MultiplyWideningAndAdd(g, y, w2);
+                h = AvxVnni.MultiplyWideningAndAdd(h, y, w3);
+            }
         }
-        return Mask(col, a, input, best) | Mask(col + 8, b, input, best) << 8 |
-            Mask(col + 16, c, input, best) << 16 | Mask(col + 24, d, input, best) << 24;
+        masks[0] = Mask32(col, a, b, c, d, _estimates[row], best[row]);
+        if (pair) masks[1] = Mask32(col, e, f, g, h, _estimates[row + 1], best[row + 1]);
     }
+
+    private uint Mask32(int col, Vector256<int> a, Vector256<int> b, Vector256<int> c, Vector256<int> d,
+        Estimate input, float best) =>
+        Mask(col, a, input, best) | Mask(col + 8, b, input, best) << 8 |
+        Mask(col + 16, c, input, best) << 16 | Mask(col + 24, d, input, best) << 24;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private uint Mask(int col, Vector256<int> sum, Estimate input, float best)
