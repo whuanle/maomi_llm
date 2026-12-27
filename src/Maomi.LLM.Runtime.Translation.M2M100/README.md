@@ -110,7 +110,7 @@ Check meaning independently of concurrency. Both models translated `Keep the rec
 
 With one projection thread per session, up to three ready rows share a decoder step when active vocabulary requests exceed the model’s CPU permits. With four permits the eight sessions above can share internal projections as well as a vocabulary scan. An operation already in a group completes its step even when another request finishes. Each row uses its own source length, target position and attention history. The owner appends its new keys and values to its own transaction. A separate queue combines up to eight rows for the final vocabulary scan. Both queues take ready rows immediately. A lone active decoder runs independently.
 
-The single-threaded batch path reserves another 3.75 MiB for SMALL-100 or 15 MiB for 418M, plus 5,120 bytes per operation. It allocates the temporary self-attention mirror in 16-token blocks and reads back only missing steps after a forced token or a single-row step. For a manually configured runtime, use the bound program’s `OperationStateBytes` to size the allowance. The example below budgets 96 MiB, enough for the 418M batch path.
+The single-threaded batch path reserves another 3.75 MiB for SMALL-100 or 15 MiB for 418M, plus 5,120 bytes per operation. It allocates the temporary self-attention mirror in 8-token blocks and reads back only missing steps after a forced token or a single-row step. For a manually configured runtime, use the bound program’s `OperationStateBytes` to size the allowance. The example below budgets 96 MiB, enough for the 418M batch path.
 
 ## Running an independent translation
 

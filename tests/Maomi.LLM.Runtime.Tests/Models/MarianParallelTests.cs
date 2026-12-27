@@ -137,7 +137,8 @@ internal static class MarianParallelTests
         using var cancelled = new DecoderBatch.Row(queue, new float[24 * width], 2, 6);
         using var peer = new DecoderBatch.Row(queue, new float[36 * width], 3, 6);
         leader.Prepare(15);
-        leader.Self(5, 1, 0, 15).Clear();
+        for (int position = 0; position < 15; position++)
+            leader.Self(5, 1, position, 1).Fill(position);
         leader.Self(5, 1, 15, 1).Fill(7);
         cancelled.Prepare(0);
         peer.Prepare(1);
@@ -169,7 +170,7 @@ internal static class MarianParallelTests
         peer.Commit();
         AssertEx.Equal(16, leader.Synced);
 
-        // Re-enter after individual steps and check the last head across all ten KV blocks.
+        // Re-enter after individual steps and check the last head across all KV blocks.
         using var replacement = vocabulary.Open();
         AssertEx.True(vocabulary.HasBacklog(permits));
         leader.Prepare(159);
@@ -177,6 +178,8 @@ internal static class MarianParallelTests
             leader.Self(5, 1, position, 1).Fill(position);
         var heads = new float[160 * width];
         DecoderBatch.Gather(leader, 5, 1, Enumerable.Range(0, width).Select(i => (float)i).ToArray(), heads);
+        AssertEx.Equal(7f, heads[(7 * 160 + 7) * 64]);
+        AssertEx.Equal(8f, heads[(7 * 160 + 8) * 64]);
         AssertEx.Equal(7f, heads[(7 * 160 + 15) * 64]);
         AssertEx.Equal(16f, heads[(7 * 160 + 16) * 64]);
         AssertEx.Equal(158f, heads[(7 * 160 + 158) * 64]);

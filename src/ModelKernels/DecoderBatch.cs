@@ -9,10 +9,10 @@ internal sealed partial class DecoderBatch
 {
     internal const int Capacity = 3;
     internal const int Pending = -3;
-    internal const int BlockTokens = 16;
+    internal const int BlockTokens = 8;
     private readonly List<Row> _waiting = new(VocabularyBatch.Capacity);
 
-    // One embedding, a bounded K/V mirror, ten block headers and queue state.
+    // One embedding, a bounded K/V mirror, twenty block headers and queue state.
     internal static long RequestBytes(int layers) =>
         (1L + 2L * layers * MaximumNewTokens) * HiddenSize * sizeof(float) + 1024;
 
