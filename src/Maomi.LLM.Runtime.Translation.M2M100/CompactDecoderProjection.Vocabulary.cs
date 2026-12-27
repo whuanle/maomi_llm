@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -109,21 +108,5 @@ internal sealed partial class CompactDecoderProjection
         Sum(a0, a1, a2, a3).StoreUnsafe(ref destination);
         Sum(b0, b1, b2, b3).StoreUnsafe(ref destination, (nuint)stride);
         Sum(c0, c1, c2, c3).StoreUnsafe(ref destination, (nuint)(2 * stride));
-    }
-
-    // Transpose four independent results so each lane follows MappedLinear's 0..7 sum order.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector128<float> Sum(Vector256<float> a, Vector256<float> b, Vector256<float> c, Vector256<float> d)
-    {
-        var abLow = Avx.UnpackLow(a, b);
-        var abHigh = Avx.UnpackHigh(a, b);
-        var cdLow = Avx.UnpackLow(c, d);
-        var cdHigh = Avx.UnpackHigh(c, d);
-        var lane04 = Avx.Shuffle(abLow, cdLow, 0x44);
-        var lane15 = Avx.Shuffle(abLow, cdLow, 0xee);
-        var lane26 = Avx.Shuffle(abHigh, cdHigh, 0x44);
-        var lane37 = Avx.Shuffle(abHigh, cdHigh, 0xee);
-        return Vector128<float>.Zero + lane04.GetLower() + lane15.GetLower() + lane26.GetLower() + lane37.GetLower()
-            + lane04.GetUpper() + lane15.GetUpper() + lane26.GetUpper() + lane37.GetUpper();
     }
 }

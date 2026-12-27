@@ -104,13 +104,22 @@ internal sealed partial class CompactDecoderProjection(CpuScheduler scheduler, i
             c = Fma.MultiplyAdd(Expand<T>(Vector128.LoadUnsafe(ref row, offset + 16)), x, c);
             d = Fma.MultiplyAdd(Expand<T>(Vector128.LoadUnsafe(ref row, offset + 24)), x, d);
         }
-        output[0] = Sum(a);
-        output[1] = Sum(b);
-        output[2] = Sum(c);
-        output[3] = Sum(d);
+        Sum(a, b, c, d).CopyTo(output);
     }
 
-    private static float Sum(Vector256<float> value) =>
-        0f + value.GetElement(0) + value.GetElement(1) + value.GetElement(2) + value.GetElement(3)
-        + value.GetElement(4) + value.GetElement(5) + value.GetElement(6) + value.GetElement(7);
+    // Transpose four independent results so each lane follows MappedLinear's 0..7 sum order.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector128<float> Sum(Vector256<float> a, Vector256<float> b, Vector256<float> c, Vector256<float> d)
+    {
+        var abLow = Avx.UnpackLow(a, b);
+        var abHigh = Avx.UnpackHigh(a, b);
+        var cdLow = Avx.UnpackLow(c, d);
+        var cdHigh = Avx.UnpackHigh(c, d);
+        var lane04 = Avx.Shuffle(abLow, cdLow, 0x44);
+        var lane15 = Avx.Shuffle(abLow, cdLow, 0xee);
+        var lane26 = Avx.Shuffle(abHigh, cdHigh, 0x44);
+        var lane37 = Avx.Shuffle(abHigh, cdHigh, 0xee);
+        return Vector128<float>.Zero + lane04.GetLower() + lane15.GetLower() + lane26.GetLower() + lane37.GetLower()
+            + lane04.GetUpper() + lane15.GetUpper() + lane26.GetUpper() + lane37.GetUpper();
+    }
 }
