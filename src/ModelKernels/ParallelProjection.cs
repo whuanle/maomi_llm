@@ -7,8 +7,8 @@ namespace Maomi.LLM.Runtime.Models;
 // Only the owner touches the inference context, transaction and tensor lease.
 // Workers read immutable inputs and write disjoint columns before the borrow ends.
 internal abstract class ParallelProjection(CpuScheduler scheduler, int threads,
-    Func<IThreadPoolWorkItem, bool>? queueOverride = null)
-    : SpareCpuWork(scheduler, threads, queueOverride)
+    Func<IThreadPoolWorkItem, bool>? queueOverride = null, bool shortJoin = false)
+    : SpareCpuWork(scheduler, threads, queueOverride, shortJoin)
 {
     private CancellationToken _token;
     private nint _weights, _input, _output;
@@ -96,15 +96,17 @@ internal abstract class SpareCpuWork : IThreadPoolWorkItem
     private readonly int _threads;
     private readonly Action _drain;
     private readonly Func<IThreadPoolWorkItem, bool>? _queueOverride;
+    private readonly bool _shortJoin;
     private int _busy, _pending, _slots;
     private ExceptionDispatchInfo? _failure;
     protected SpareCpuWork(CpuScheduler scheduler, int threads,
-        Func<IThreadPoolWorkItem, bool>? queueOverride = null)
+        Func<IThreadPoolWorkItem, bool>? queueOverride = null, bool shortJoin = false)
     {
         _scheduler = scheduler;
         _threads = threads;
         _drain = Drain;
         _queueOverride = queueOverride;
+        _shortJoin = shortJoin && queueOverride != null;
     }
 
     protected int AvailableWorkers => _scheduler.IsExecutingOnCurrentThread
@@ -141,6 +143,13 @@ internal abstract class SpareCpuWork : IThreadPoolWorkItem
             // the negated number of borrowers still inside this fixed scope.
             // Never wait for pending callbacks that have not acquired a slot.
             Interlocked.Add(ref _slots, -helpers);
+            // A short final chunk often completes before a full spin and a
+            // scheduler yield. Check for the last borrower more frequently.
+            if (_shortJoin)
+            {
+                for (int i = 0; i < 64 && Volatile.Read(ref _slots) != 0; i++)
+                    Thread.SpinWait(4);
+            }
             while (Volatile.Read(ref _slots) != 0)
             {
                 Thread.SpinWait(64);

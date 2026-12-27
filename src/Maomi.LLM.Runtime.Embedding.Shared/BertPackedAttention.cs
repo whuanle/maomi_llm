@@ -9,7 +9,7 @@ namespace Maomi.LLM.Runtime.Models.Embedding;
 // escapes into the workspace. Q, K and V contain one unpadded sentence.
 internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads,
     Func<IThreadPoolWorkItem, bool>? queue)
-    : SpareCpuWork(scheduler, threads, queue)
+    : SpareCpuWork(scheduler, threads, queue, shortJoin: true)
 {
     private nint _q, _k, _v, _output;
     private int _next, _heads, _keys, _queries, _width;
