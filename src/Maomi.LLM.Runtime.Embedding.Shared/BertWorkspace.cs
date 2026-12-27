@@ -265,6 +265,8 @@ internal static class BertWorkspace
         }
     }
 
+    // Packing FP16 weights expands the entire matrix on the first inference.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void ExpandHalf(ReadOnlySpan<ushort> source, Span<float> destination, bool vectorize)
     {
         if (source.Length != destination.Length) throw new ArgumentException("Inconsistent half row.");
