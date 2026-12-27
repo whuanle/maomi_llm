@@ -40,11 +40,11 @@ internal readonly ref struct BertModel
         {
             int length = lengths.IsEmpty ? n : lengths[i];
             var segment = new Range(start * Width, (start + length) * Width);
-            Embedding(2, ids.Slice(start, length), hidden[segment], tmp[segment], 1, ct);
+            Embedding(2, ids.Slice(start, length), hidden[segment], q[segment], 1, ct);
             start += length;
         }
-        Embedding(3, ids, tmp, residual, 2, ct);
-        Norm(1, 0, residual, hidden, n, ct);
+        Embedding(3, ids, q, k, 2, ct);
+        Norm(1, 0, k, hidden, n, ct);
         trace?.Hidden(-1, hidden, n, Width);
         for (int layer = 0; layer < Definition.Layers; layer++)
         {

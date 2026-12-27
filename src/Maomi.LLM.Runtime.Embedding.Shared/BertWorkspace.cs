@@ -54,16 +54,21 @@ internal static class BertWorkspace
         int h = checked(tokens * width), f = checked(tokens * intermediate);
         static BufferLifetime Slot(string name, int elements, int first, int last)
             => new(name, checked(elements * sizeof(float)), 64, first, last);
-        // One layer repeats phases 2..7. Only hidden crosses the back edge.
+        // One layer repeats phases 2..8. Embedding borrows Q and K before
+        // the first projection. Phases 3..5 run in sentence order: attention
+        // and merge may overwrite consumed Q/K rows, including when compacting
+        // CLS toward the front. Scores always start at row zero, so keep them
+        // outside all sentence slices. Place the projection and decode buffers
+        // first to leave a contiguous four-width gap for the FFN.
         return BufferLifetimePlanner.Plan(
-            ["tokenize", "embedding", "qkv", "split", "attention", "merge", "output", "ffn", "pool"],
+            ["tokenize", "embedding", "qkv", "split", "attention", "merge", "output", "norm", "ffn", "pool"],
             [
-                Slot("hidden", h, 1, 8), Slot("tmp", h, 1, 7), Slot("residual", h, 1, 7),
-                Slot("q", h, 2, 3), Slot("k", h, 2, 3), Slot("v", h, 2, 3),
+                Slot("hidden", h, 1, 9), Slot("tmp", h, 6, 8), Slot("residual", h, 7, 8),
+                Slot("q", h, 1, 3), Slot("k", h, 1, 3), Slot("v", h, 2, 3),
                 Slot("qh", h, 3, 4), Slot("kh", h, 3, 4), Slot("vh", h, 3, 4),
-                Slot("ah", h, 4, 5), Slot("merged", h, 5, 6), Slot("projection", h, 2, 7),
-                Slot("ff", f, 7, 7), Slot("decode", Panel * intermediate, 2, 7),
-                Slot("scores", tokens, 4, 4), Slot("tokens", Math.Max(tokens, tokenCapacity), 0, 1), Slot("pooled", width, 8, 8)
+                Slot("ah", h, 4, 5), Slot("merged", h, 5, 6), Slot("projection", h, 0, 8),
+                Slot("ff", f, 8, 8), Slot("decode", Panel * intermediate, 0, 8),
+                Slot("scores", tokens, 0, 4), Slot("tokens", Math.Max(tokens, tokenCapacity), 0, 1), Slot("pooled", width, 9, 9)
             ]);
     }
 
