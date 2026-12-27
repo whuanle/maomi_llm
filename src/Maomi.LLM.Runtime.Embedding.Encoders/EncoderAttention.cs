@@ -154,6 +154,7 @@ internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch
 
     // The same dot, MathF.Exp and ordered double sum as the general path.
     // Reuse the last complete four keys for a partial tail before scaling.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void ShortAttention(ReadOnlySpan<float> query, ReadOnlySpan<float> keys,
         ReadOnlySpan<float> values, Span<float> scores, Span<float> output, float scale)
     {
@@ -205,6 +206,7 @@ internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch
             + x0.GetUpper() + x1.GetUpper() + x2.GetUpper() + x3.GetUpper();
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Weighted(ReadOnlySpan<float> values, ReadOnlySpan<float> scores,
         Span<float> output, int width, int lo, int hi, double sum)
     {

@@ -52,6 +52,7 @@ internal static class BertFloatMath
     }
 
     // The caller has already checked the full row and bias dimensions.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static bool TryActivate(Span<float> row, ReadOnlySpan<float> bias, CancellationToken ct)
     {
         for (int i = 0; i < row.Length; i += 8)

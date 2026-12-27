@@ -13,6 +13,8 @@ internal static class PackedProjection
     internal static bool Supported(CpuKernelDispatch cpu) =>
         cpu.Mode == CpuKernelMode.Avx2 && cpu.UsesFma && Avx2.IsSupported && Fma.IsSupported;
 
+    // The first request packs every matrix before tiering can optimize the transpose loop.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Pack(ReadOnlySpan<float> weights, Span<float> packed, int width, CancellationToken ct)
     {
         if (width <= 0 || weights.Length == 0 || weights.Length % (16L * width) != 0 ||
@@ -297,6 +299,8 @@ internal static class PackedProjection
         Store(a5, b5, ref y, 5 * stride);
     }
 
+    // Short sequences spend much of their time in the non-inlined remainder kernels.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Five(ref float w, ref float x, ref float y, nint width, int stride)
     {
         Vector256<float> a0 = default, b0 = default, a1 = default, b1 = default;
@@ -323,6 +327,7 @@ internal static class PackedProjection
         Store(a4, b4, ref y, 4 * stride);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Four(ref float w, ref float x, ref float y, nint width, int stride)
     {
         Vector256<float> a0 = default, b0 = default, a1 = default, b1 = default;
@@ -346,6 +351,7 @@ internal static class PackedProjection
         Store(a3, b3, ref y, 3 * stride);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Three(ref float w, ref float x, ref float y, nint width, int stride)
     {
         Vector256<float> a0 = default, b0 = default, a1 = default, b1 = default, a2 = default, b2 = default;
@@ -364,6 +370,7 @@ internal static class PackedProjection
         Store(a2, b2, ref y, 2 * stride);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Two(ref float w, ref float x, ref float y, nint width, int stride)
     {
         Vector256<float> a0 = default, b0 = default, a1 = default, b1 = default;
@@ -380,6 +387,7 @@ internal static class PackedProjection
         Store(a1, b1, ref y, stride);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void One(ref float w, ref float x, ref float y, int width)
     {
         Vector256<float> a = default, b = default;

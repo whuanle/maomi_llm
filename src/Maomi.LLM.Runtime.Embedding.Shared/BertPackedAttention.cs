@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using Maomi.LLM.Runtime.Execution;
@@ -15,6 +16,7 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads,
     private int _next, _heads, _keys, _queries, _width;
     private CancellationToken _token;
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Run(BertPackedAttention? work, ReadOnlySpan<float> q,
         ReadOnlySpan<float> nativeK, ReadOnlySpan<float> nativeV, Span<float> k, Span<float> v,
         Span<float> output, int heads, int queries, int keys, int width, CancellationToken ct)
@@ -57,6 +59,7 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads,
         for (int i = 0; i < heads; i++) Head(q, k, v, output, i, queries, keys, width, ct);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Head(ReadOnlySpan<float> q, ReadOnlySpan<float> k, ReadOnlySpan<float> v,
         Span<float> output, int head, int queries, int keys, int width, CancellationToken ct)
     {
@@ -92,6 +95,7 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads,
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Normalize(Span<float> row, float scale)
     {
         var max = Vector256.Create(float.NegativeInfinity);

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using Maomi.LLM.Runtime.Execution;
@@ -74,6 +75,7 @@ internal static class BertWorkspace
 
     // After the projection releases the decode panel, borrow it for bias
     // addition and put the activated values back into the same FFN rows.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Activate(CpuKernelDispatch cpu, Span<float> ff, ReadOnlySpan<float> bias,
         Span<float> panel, int rows, CancellationToken ct, bool fastGelu = false)
     {
@@ -105,6 +107,7 @@ internal static class BertWorkspace
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void AddBias(CpuKernelDispatch cpu, ReadOnlySpan<float> input, ReadOnlySpan<float> bias,
         Span<float> output, int rows, CancellationToken ct)
     {
@@ -135,6 +138,7 @@ internal static class BertWorkspace
         ct.ThrowIfCancellationRequested();
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Residual(ReadOnlySpan<float> left, ReadOnlySpan<float> right, Span<float> output,
         CancellationToken ct, bool fast)
     {
@@ -157,6 +161,7 @@ internal static class BertWorkspace
 
     // Preserve double reductions even in fast mode. Every approved hidden
     // size is a multiple of 32 and gamma/beta are read-only for the call.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void LayerNorm(bool fast, ReadOnlySpan<float> input, ReadOnlySpan<float> gamma,
         ReadOnlySpan<float> beta, Span<float> output, int rows, int width, float epsilon, CancellationToken ct)
     {

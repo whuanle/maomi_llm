@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using Maomi.LLM.Runtime.Kernels;
@@ -164,18 +165,26 @@ internal readonly ref struct EncoderMath
                             s.Rows, s.Ct, fastGelu: true);
                     return;
                 }
-                for (int r = 0; r < s.Rows; r++)
-                {
-                    s.Ct.ThrowIfCancellationRequested();
-                    var row = s.Output.Slice(r * s.Out, s.Out);
-                    int c = 0;
-                    if (s.Math.kernels.UsesFp32Fma)
-                        for (; c <= row.Length - 8; c += 8)
-                            (Vector256.Create(row[c..]) + Vector256.Create(bias[c..])).CopyTo(row[c..]);
-                    for (; c < row.Length; c++) row[c] += bias[c];
-                }
+                AddBiasInPlace(s.Output, bias, s.Rows, s.Math.kernels.UsesFp32Fma, s.Ct);
             },state);
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void AddBiasInPlace(Span<float> output, ReadOnlySpan<float> bias, int rows,
+        bool vectorize, CancellationToken ct)
+    {
+        for (int r = 0; r < rows; r++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var row = output.Slice(r * bias.Length, bias.Length);
+            int c = 0;
+            if (vectorize)
+                for (; c <= row.Length - 8; c += 8)
+                    (Vector256.Create(row[c..]) + Vector256.Create(bias[c..])).CopyTo(row[c..]);
+            for (; c < row.Length; c++) row[c] += bias[c];
+        }
+    }
+
     private CpuKernelDispatch Kernels=>kernels;
     private void Norm(EncoderWeights slots,ReadOnlySpan<float> input,Span<float> output,int rows)
     {
@@ -239,6 +248,7 @@ internal readonly ref struct EncoderMath
             x[pos + half] = right * c + left * s;
         }
     }
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Heads(ReadOnlySpan<float> input,Span<float> output,int n,bool merge)
     {
         int head=D.HiddenSize/D.Heads;
