@@ -43,9 +43,9 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
         BertWordPieceTokenizer.ValidateInput(input, ct);
         return string.Concat(_prefix, input);
     }
-    internal BertParallelProjection? Parallel(int count) =>
-        _threads > 1 && count >= 8 && _scheduler.ActiveCompute < _scheduler.MaxConcurrency
-            ? new BertParallelProjection(_scheduler, _kernels, _threads, Definition) : null;
+    internal BertParallelProjection? Parallel(int count, bool packed = false) =>
+        BertHelpers.TryCreateForInput(_scheduler, _kernels, _threads, count, packed, out var queue)
+            ? new BertParallelProjection(_scheduler, _kernels, _threads, Definition, queue) : null;
 
     private readonly ExecutionPlan _fullPlan, _shortPlan;
     private ExecutionPlan SelectPlan(string input) =>
@@ -75,7 +75,8 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
                     int count = constants.Tokenizer.Encode(run.Input, ids, run.Program._options.RejectTruncation, out bool truncated, run.Ct);
                     run.Program._observer?.Tokens(ids[..count], truncated);
                     var program = run.Program;
-                    BertModel math = new(run.Context, program._kernels, constants.Packed, program.Parallel(count));
+                    BertModel math = new(run.Context, program._kernels, constants.Packed,
+                        program.Parallel(count, constants.Packed is not null));
                     math.Forward(bytes, ids[..count], run.Program._observer, run.Plan, run.Ct);
                     var snapshot = new EmbeddingResult(math.Buffer(bytes, run.Plan, 16, run.Program.Definition.HiddenSize), count, truncated);
                     run.Ct.ThrowIfCancellationRequested(); run.Output = snapshot;

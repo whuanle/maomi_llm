@@ -9,11 +9,31 @@ internal sealed class BertHelpers
 {
     private readonly Worker[] _workers;
     private int _next;
+    private CpuScheduler? _deferUntilSpare;
 
     private BertHelpers(int count)
     {
         _workers = new Worker[count];
         for (int i = 0; i < count; i++) _workers[i] = new Worker();
+    }
+
+    internal static bool TryCreateForInput(CpuScheduler scheduler, CpuKernelDispatch cpu,
+        int threads, int tokens, bool packed, out Func<IThreadPoolWorkItem, bool>? queue)
+    {
+        queue = null;
+        if (threads < 2 || tokens < 8) return false;
+        // A long forward can outlive the other requests in a shared budget.
+        // Keep its dispatcher even at saturation. Each operator still checks
+        // AvailableWorkers and a callback must acquire a spare CPU permit.
+        if (packed && cpu.UsesFp32Fma && threads <= 4 && tokens >= 128)
+        {
+            var helpers = new BertHelpers(threads - 1) { _deferUntilSpare = scheduler };
+            queue = helpers.Queue;
+            return true;
+        }
+        if (scheduler.ActiveCompute >= scheduler.MaxConcurrency) return false;
+        queue = Create(scheduler, cpu, threads);
+        return true;
     }
 
     internal static Func<IThreadPoolWorkItem, bool>? Create(CpuScheduler scheduler,
@@ -29,6 +49,12 @@ internal sealed class BertHelpers
 
     private bool Queue(IThreadPoolWorkItem item)
     {
+        // Wait past isolated gaps between two requests before the first post.
+        if (_deferUntilSpare is { } scheduler)
+        {
+            if (scheduler.ActiveCompute > scheduler.MaxConcurrency / 2) return false;
+            _deferUntilSpare = null;
+        }
         for (int i = 0; i < _workers.Length; i++)
         {
             var worker = _workers[_next];

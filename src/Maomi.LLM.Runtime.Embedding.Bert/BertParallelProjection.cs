@@ -9,9 +9,6 @@ internal sealed class BertParallelProjection(CpuScheduler scheduler, CpuKernelDi
     Func<IThreadPoolWorkItem, bool>? queue)
     : ParallelProjection(scheduler, threads)
 {
-    internal BertParallelProjection(CpuScheduler scheduler, CpuKernelDispatch cpu, int threads, BertEmbeddingDefinition definition)
-        : this(scheduler, cpu, threads, definition, BertHelpers.Create(scheduler, cpu, threads)) { }
-
     internal BertPackedProjection Packed { get; } = new(scheduler, threads, queue);
     internal BertPackedAttention PackedAttention { get; } = new(scheduler, threads, queue);
     internal BertParallelActivation Activation { get; } = new(scheduler, cpu, threads, queue);
