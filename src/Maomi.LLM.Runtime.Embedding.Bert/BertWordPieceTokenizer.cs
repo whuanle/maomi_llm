@@ -8,18 +8,13 @@ namespace Maomi.LLM.Runtime.Models.Embedding.Bert;
 /// <summary>Reusable WordPiece tokenizer for a fixed vocabulary and BERT definition.</summary>
 public sealed class BertWordPieceTokenizer : IDisposable
 {
-    private readonly IReadOnlyList<string> _vocabulary;
-    private int[]? _sorted;
+    private WordPieceIndex? _index;
     private readonly bool _lowerCase, _stripAccents;
     internal BertWordPieceTokenizer(IReadOnlyList<string> vocabulary, bool lowerCase, bool stripAccents, CancellationToken ct)
     {
-        _vocabulary = vocabulary; _lowerCase = lowerCase; _stripAccents = stripAccents;
-        int[] sorted = new int[vocabulary.Count];
-        for (int i = 0; i < sorted.Length; i++) { if ((i & 511) == 0) ct.ThrowIfCancellationRequested(); sorted[i] = i; }
-        Array.Sort(sorted, (a, b) => string.CompareOrdinal(vocabulary[a], vocabulary[b]));
-        ct.ThrowIfCancellationRequested();
-        for (int i = 1; i < sorted.Length; i++) if (vocabulary[sorted[i - 1]] == vocabulary[sorted[i]]) throw new EngineException(EngineError.InvalidModelSchema, "Duplicate WordPiece vocabulary token.", "tokenizer.ggml.tokens");
-        _sorted = sorted;
+        _lowerCase = lowerCase;
+        _stripAccents = stripAccents;
+        _index = new(vocabulary.Count, i => vocabulary[i], ct);
     }
     /// <summary>Decode the pinned UTF-8 vocab.txt once. No model weights are required.</summary>
     public static BertWordPieceTokenizer Create(BertEmbeddingDefinition definition, ReadOnlySpan<byte> vocabulary,
@@ -46,7 +41,7 @@ public sealed class BertWordPieceTokenizer : IDisposable
     /// <summary>Encode into 512 or more slots. The returned count includes CLS and SEP.</summary>
     public int Encode(string input, Span<int> ids, bool rejectTruncation, out bool truncated, CancellationToken ct = default)
     {
-        ObjectDisposedException.ThrowIf(_sorted == null, this);
+        ObjectDisposedException.ThrowIf(_index == null, this);
         ArgumentNullException.ThrowIfNull(input);
         if (ids.Length < 512) throw new ArgumentException("Token destination requires 512 slots.");
         ValidateInput(input, ct);
@@ -172,10 +167,8 @@ public sealed class BertWordPieceTokenizer : IDisposable
     }
     private int Find(ReadOnlySpan<char> candidate)
     {
-        var sorted = _sorted ?? throw new ObjectDisposedException(nameof(BertWordPieceTokenizer));
-        int lo = 0, hi = sorted.Length - 1;
-        while (lo <= hi) { int mid = lo + ((hi - lo) >> 1); int compare = candidate.SequenceCompareTo(_vocabulary[sorted[mid]].AsSpan()); if (compare == 0) return sorted[mid]; if (compare < 0) hi = mid - 1; else lo = mid + 1; }
-        return -1;
+        var index = _index ?? throw new ObjectDisposedException(nameof(BertWordPieceTokenizer));
+        return index.Find(candidate);
     }
     internal static void ValidateInput(string value, CancellationToken ct)
     {
@@ -204,7 +197,7 @@ public sealed class BertWordPieceTokenizer : IDisposable
     }
     private static bool Chinese(int c) => c is >= 0x4e00 and <= 0x9fff or >= 0x3400 and <= 0x4dbf or >= 0x20000 and <= 0x2a6df or >= 0x2a700 and <= 0x2b73f or >= 0x2b740 and <= 0x2b81f or >= 0x2b820 and <= 0x2ceaf or >= 0xf900 and <= 0xfaff or >= 0x2f800 and <= 0x2fa1f;
     private static bool Punctuation(Rune rune) => rune.Value is >= 33 and <= 47 or >= 58 and <= 64 or >= 91 and <= 96 or >= 123 and <= 126 || Rune.GetUnicodeCategory(rune) is UnicodeCategory.ConnectorPunctuation or UnicodeCategory.DashPunctuation or UnicodeCategory.OpenPunctuation or UnicodeCategory.ClosePunctuation or UnicodeCategory.InitialQuotePunctuation or UnicodeCategory.FinalQuotePunctuation or UnicodeCategory.OtherPunctuation;
-    public void Dispose() => _sorted = null;
+    public void Dispose() => _index = null;
     private ref struct TokenWriter
     {
         private readonly Span<int> _ids;
