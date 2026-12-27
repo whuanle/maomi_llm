@@ -83,5 +83,7 @@ public static class TinyDetectorFp32
             plan.BindRange(node, node, plan.At(node).Shape[1] / 8, ChannelMean.Average);
         var up = new Upsample(Weight(236), Weight(237), Weight(239), Weight(240)[0]);
         plan.BindRange(236, 240, 160, up.Run);
+        plan.BindInPlaceResiduals(186, 192, 221);
+        plan.CompactImageWorkspace();
     }
 }

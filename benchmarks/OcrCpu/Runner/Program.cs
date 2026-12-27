@@ -41,10 +41,21 @@ Directory.CreateDirectory(output);
 foreach (var item in inputs)
 {
     item.Path = Path.GetFullPath(item.Path, root);
+    if (network)
+    {
+        using var file = File.OpenRead(item.Path);
+        if (file.Length % sizeof(float) != 0) throw new InvalidDataException(item.Id);
+        var tensor = GC.AllocateUninitializedArray<float>(checked((int)(file.Length / sizeof(float))));
+        var bytes = MemoryMarshal.AsBytes(tensor.AsSpan());
+        file.ReadExactly(bytes);
+        if (!Convert.ToHexString(SHA256.HashData(bytes)).Equals(item.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException(item.Id);
+        item.Tensor = tensor;
+        continue;
+    }
     byte[] raw = File.ReadAllBytes(item.Path);
     if (!Convert.ToHexString(SHA256.HashData(raw)).Equals(item.Sha256, StringComparison.OrdinalIgnoreCase))
         throw new InvalidDataException(item.Id);
-    if (network) item.Tensor = MemoryMarshal.Cast<byte, float>(raw).ToArray();
     if (mode is "pixels" or "crop") item.Image = OcrImage.Load(raw);
 }
 var warm = inputs.Where(s => s.Split == "warm").ToArray();

@@ -109,6 +109,7 @@ internal static class V6PageTests
         using var scheduler = loader.CpuScheduler;
         Expect<ArgumentOutOfRangeException>(() => PpOcrV6Runtime.LoadTinyDetectorSessions(loader, path, 3));
         var sessions = PpOcrV6Runtime.LoadTinyDetectorSessions(loader, path, 2);
+        long pairBytes = loader.Budget.ReservedBytes;
         try
         {
             if (loader.Budget.ActiveSessions != 2) throw new InvalidOperationException("Missing shared leases.");
@@ -133,10 +134,11 @@ internal static class V6PageTests
         if (loader.Budget.ActiveSessions != 0 || loader.Budget.ReservedBytes != 0 || scheduler.HighWaterCompute > 2)
             throw new InvalidOperationException("Shared detector budget mismatch.");
 
-        // A second arena exceeds this budget. The first lease must roll back.
+        // Use the measured size on this CPU. A budget one byte below the
+        // pair admits one detector and forces rollback on the second.
         var small = new ModelLoader(new()
         {
-            MaxSessions = 2, MaxCpuConcurrency = 2, MaxControlledBytes = 80L << 20,
+            MaxSessions = 2, MaxCpuConcurrency = 2, MaxControlledBytes = pairBytes - 1,
             CpuKernels = new() { AllowFp32Accumulation = true }
         });
         using var smallScheduler = small.CpuScheduler;

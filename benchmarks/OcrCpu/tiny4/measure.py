@@ -21,7 +21,7 @@ def run(build, mode, turn, dump=False):
     if mode == "ov":
         cmd[cmd.index("--out") + 1] = str(dest)
     else:
-        cmd[1] = str(args.runner if build == "new" else lab / "p2/win-ocr/Runner.dll")
+        cmd[1] = str(runners[build])
         cmd[5] = str(dest)
         enabled = str(int(mode == "stock"))
         env.update(OCR_DET_PERMITS="4", OCR_DUMP=str(int(dump)),
@@ -60,13 +60,19 @@ parser = argparse.ArgumentParser()
 parser.add_argument("runner", type=Path)
 parser.add_argument("out", type=Path)
 parser.add_argument("--lab", type=Path, default=Path("G:/community-cpu-1227"))
+parser.add_argument("--base", type=Path, help="Previous model with the same benchmark runner")
+parser.add_argument("--legacy", type=Path, help="Optional control with the previous input loader")
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=False)
 lab = args.lab
+runners = {"base": args.base or lab / "p2/win-ocr/Runner.dll",
+           "new": args.runner, "legacy": args.legacy}
 lock = lab / "formal.lock"
 psutil.Process().cpu_affinity([0, 2, 4, 6])
 jobs = [("base", "stock"), ("new", "stock"), ("base", "jit"), ("new", "jit")]
 jobs.append(("reference", "ov"))
+if args.legacy:
+    jobs.append(("legacy", "jit"))
 records = []
 for turn in range(3):
     while True:
@@ -80,7 +86,7 @@ for turn in range(3):
             records.append(run(build, mode, turn))
     finally:
         lock.rmdir()
-    time.sleep(.6)
+    time.sleep(1.2)
 psutil.Process().cpu_affinity([8, 10])
 for mode in ("stock", "jit"):
     run("new", mode, 3, True)

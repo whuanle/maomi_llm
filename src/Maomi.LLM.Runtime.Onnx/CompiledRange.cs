@@ -11,6 +11,11 @@ internal sealed class CompiledRange(int input, int inputLength, int output, int 
 {
     internal int Last => last;
     internal int Units => units;
+    internal int EndBytes => checked(Math.Max(input + inputLength, output + outputLength) * sizeof(float));
+    internal CompiledRange WithInput(int source) =>
+        new(source, inputLength, output, outputLength, last, units, run);
+    internal CompiledRange WithOutput(int destination) =>
+        new(input, inputLength, destination, outputLength, last, units, run);
     internal CompiledRange WithScratch(int elements) =>
         new(input, inputLength, output, checked(outputLength + elements), last, units, run);
 
@@ -50,18 +55,36 @@ internal sealed partial class CompiledGraph
 
         int output = code[last].Output;
         long end = graph.Offsets[output] + ((long)graph.Tensors[output].Elements + scratchElements) * sizeof(float);
-        if (end > graph.Offsets[boundary] || !BindRange(first, last, units, kernel)) return false;
-        _ranges[first] = _ranges[first]!.WithScratch(scratchElements);
+        // Move the private boundary down to the first aligned position
+        // beyond both the original input and the stripe destination.
+        long inputEnd = graph.Offsets[0] + (long)graph.Tensors[0].Elements * sizeof(float);
+        long aligned = (Math.Max(end, inputEnd) + 63) & ~63L;
+        if (aligned > graph.Offsets[boundary] || !BindRange(first, last, units, kernel)) return false;
+        int source = (int)aligned / sizeof(float);
+        _ranges[0] = prefix.WithOutput(source);
+        _ranges[first] = _ranges[first]!.WithInput(source).WithScratch(scratchElements);
+        return true;
+    }
 
-        int peak = 0;
-        foreach (var buffer in graph.Plan.Buffers)
+    // Account for actual range endpoints (including private scratch) and
+    // every ordinary operation. The original graph stays available for inspection.
+    internal void CompactImageWorkspace()
+    {
+        if (_ranges == null || graph.Steps.Any(s => s.IsView) ||
+            graph.Tensors.Count(t => t.Source == Execution.TensorSource.Input) != 1) return;
+        int peak = graph.Offsets[0] + graph.Tensors[0].Elements * sizeof(float);
+        for (int i = 0; i < code.Length; i++)
         {
-            if (buffer.Lifetime.FirstOperation > 0 && buffer.Lifetime.FirstOperation < last &&
-                buffer.Lifetime.FirstOperation != prefix.Last) continue;
-            peak = Math.Max(peak, checked(buffer.Offset + buffer.Lifetime.ByteLength));
+            if (_ranges[i] is { } range)
+            {
+                peak = Math.Max(peak, range.EndBytes);
+                i = range.Last;
+                continue;
+            }
+            int slot = code[i].Output;
+            peak = Math.Max(peak, graph.Offsets[slot] + graph.Tensors[slot].Elements * sizeof(float));
         }
         ImageWorkspaceBytes = peak;
-        return true;
     }
 
     internal bool BindRange(int first, int last, int units, RangeKernel kernel)
