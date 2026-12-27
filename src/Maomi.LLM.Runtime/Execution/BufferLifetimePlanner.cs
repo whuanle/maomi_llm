@@ -20,23 +20,42 @@ public static class BufferLifetimePlanner
             if (life.FirstOperation < 0 || life.LastOperation < life.FirstOperation || life.LastOperation >= ops.Length) throw new ArgumentException("Invalid inclusive operation lifetime.", nameof(lifetimes));
             alignment = Math.Max(alignment, life.Alignment);
         }
-        PlannedBuffer[] result = new PlannedBuffer[inputs.Length]; List<PlannedBuffer> active = []; int peak = 0;
-        foreach (int index in Enumerable.Range(0, inputs.Length).OrderBy(i => inputs[i].FirstOperation).ThenBy(i => i))
+        // Preserve input order for lifetimes beginning at the same operation.
+        int[] order = new int[inputs.Length];
+        for (int i = 0; i < order.Length; i++) order[i] = i;
+        Array.Sort(order, (left, right) =>
         {
-            BufferLifetime life = inputs[index]; active.RemoveAll(p => p.Lifetime.LastOperation < life.FirstOperation);
-            int offset = 0;
-            if (life.ByteLength > 0)
+            int first = inputs[left].FirstOperation.CompareTo(inputs[right].FirstOperation);
+            return first != 0 ? first : left.CompareTo(right);
+        });
+
+        PlannedBuffer[] result = new PlannedBuffer[inputs.Length];
+        List<PlannedBuffer> active = [];
+        int peak = 0;
+        foreach (int index in order)
+        {
+            BufferLifetime life = inputs[index];
+            if (life.ByteLength == 0)
             {
-                foreach (PlannedBuffer other in active.OrderBy(p => p.Offset))
-                {
-                    offset = Align(offset, life.Alignment);
-                    if (life.ByteLength <= other.Offset - offset) break;
-                    offset = Math.Max(offset, checked(other.Offset + other.Lifetime.ByteLength));
-                }
-                offset = Align(offset, life.Alignment); peak = Math.Max(peak, checked(offset + life.ByteLength));
+                result[index] = new(life, 0);
+                continue;
             }
-            PlannedBuffer placed = new(life, offset); result[index] = placed;
-            if (life.ByteLength > 0) active.Add(placed);
+            // Removal preserves offset order. Insert directly at the first fitting
+            // gap so subsequent placements never need to sort the active list.
+            active.RemoveAll(p => p.Lifetime.LastOperation < life.FirstOperation);
+            int offset = 0;
+            int slot = 0;
+            for (; slot < active.Count; slot++)
+            {
+                PlannedBuffer other = active[slot];
+                offset = Align(offset, life.Alignment);
+                if (life.ByteLength <= other.Offset - offset) break;
+                offset = Math.Max(offset, checked(other.Offset + other.Lifetime.ByteLength));
+            }
+            offset = Align(offset, life.Alignment);
+            peak = Math.Max(peak, checked(offset + life.ByteLength));
+            result[index] = new(life, offset);
+            active.Insert(slot, result[index]);
         }
         return new(ops, result, peak, alignment);
     }

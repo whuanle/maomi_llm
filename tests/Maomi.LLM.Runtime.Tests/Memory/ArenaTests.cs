@@ -5,7 +5,11 @@ namespace Maomi.LLM.Runtime.Tests.Memory;
 
 internal static class ArenaTests
 {
-    internal static IReadOnlyList<TestCase> All { get; } = [new("aligned-budget-and-release", Budget), new("static-lifetime-reuse-preserves-live-values", Reuse), new("invalid-lifetimes-and-overflow", Invalid)];
+    internal static IReadOnlyList<TestCase> All { get; } = [
+        new("aligned-budget-and-release", Budget),
+        new("static-lifetime-reuse-preserves-live-values", Reuse),
+        new("stable-first-fit-with-multiple-gap-insertions", GapInsertions),
+        new("invalid-lifetimes-and-overflow", Invalid)];
     private static unsafe void Budget(TestContext _)
     {
         MemoryBudget budget = new(95, 1);
@@ -45,6 +49,21 @@ internal static class ArenaTests
         AssertEx.True(intact); AssertEx.Equal(0L, allocated);
         AssertEx.Equal(47L, budget.HighWaterBytes);
         AssertEx.Throws<OperationCanceledException>(() => plan.CreateWorkspace(budget, new CancellationToken(true)));
+    }
+    private static void GapInsertions(TestContext _)
+    {
+        // B replaces the expired first buffer with two live buffers in input order.
+        // C can use the padding between them while both are still live.
+        ExecutionPlan plan = BufferLifetimePlanner.Plan(["A", "B", "C"], [
+            new("small", 3, 1, 1, 2),
+            new("expired", 16, 16, 0, 0),
+            new("empty", 0, 32, 1, 1),
+            new("aligned", 8, 8, 1, 2),
+            new("tail", 16, 16, 0, 2),
+            new("padding", 4, 4, 2, 2)]);
+        AssertEx.Equal(32, plan.PeakWorkspaceBytes);
+        AssertEx.Equal(32, plan.Alignment);
+        AssertEx.True(plan.Buffers.Select(buffer => buffer.Offset).SequenceEqual([0, 0, 0, 8, 16, 4]));
     }
     private static void Invalid(TestContext _)
     {
