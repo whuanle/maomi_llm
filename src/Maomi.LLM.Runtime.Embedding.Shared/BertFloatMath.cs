@@ -46,16 +46,36 @@ internal static class BertFloatMath
                 TransformerKernels.GeluErf(input, output, ct);
                 return;
             }
-            var z = Vector256.Abs(x) * .7071067811865475f;
-            var t = Vector256.Create(1f) / Fma.MultiplyAdd(z, Vector256.Create(.3275911f), Vector256.Create(1f));
-            var p = Fma.MultiplyAdd(t, Vector256.Create(1.061405429f), Vector256.Create(-1.453152027f));
-            p = Fma.MultiplyAdd(t, p, Vector256.Create(1.421413741f));
-            p = Fma.MultiplyAdd(t, p, Vector256.Create(-.284496736f));
-            p = Fma.MultiplyAdd(t, p, Vector256.Create(.254829592f));
-            var erfc = t * p * ExpNegative(-z * z);
-            var factor = Avx.BlendVariable(Vector256.Create(2f) - erfc, erfc, x);
-            (x * .5f * factor).CopyTo(output[i..]);
+            Gelu(x).CopyTo(output[i..]);
         }
         ct.ThrowIfCancellationRequested();
+    }
+
+    // The caller has already checked the full row and bias dimensions.
+    internal static bool TryActivate(Span<float> row, ReadOnlySpan<float> bias, CancellationToken ct)
+    {
+        for (int i = 0; i < row.Length; i += 8)
+        {
+            if ((i & 1023) == 0) ct.ThrowIfCancellationRequested();
+            var x = Vector256.Create(row[i..]) + Vector256.Create(bias[i..]);
+            if (!Vector256.LessThanOrEqualAll(Vector256.Abs(x), Vector256.Create(float.MaxValue)))
+                return false;
+            Gelu(x).CopyTo(row[i..]);
+        }
+        return true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<float> Gelu(Vector256<float> x)
+    {
+        var z = Vector256.Abs(x) * .7071067811865475f;
+        var t = Vector256.Create(1f) / Fma.MultiplyAdd(z, Vector256.Create(.3275911f), Vector256.Create(1f));
+        var p = Fma.MultiplyAdd(t, Vector256.Create(1.061405429f), Vector256.Create(-1.453152027f));
+        p = Fma.MultiplyAdd(t, p, Vector256.Create(1.421413741f));
+        p = Fma.MultiplyAdd(t, p, Vector256.Create(-.284496736f));
+        p = Fma.MultiplyAdd(t, p, Vector256.Create(.254829592f));
+        var erfc = t * p * ExpNegative(-z * z);
+        var factor = Avx.BlendVariable(Vector256.Create(2f) - erfc, erfc, x);
+        return x * .5f * factor;
     }
 }

@@ -172,7 +172,7 @@ internal static class LifecycleTests
         {
             var session = runtime.CreateSession(model, Adapter(id), program); long idle = budget.ReservedBytes;
             long task = 2048 + program.OperationStateBytes + 24 + "hello".Length * 2;
-            using (var pressure = budget.Reserve(budget.CapacityBytes - idle - task - program.WorkspaceBytes - 128 + 1))
+            using (var pressure = budget.Reserve(budget.CapacityBytes - idle - task - program.GetWorkspaceBytes("hello") - 128 + 1))
             {
                 long reserved = budget.ReservedBytes;
                 Code(() => session.Submit("hello"), EngineError.BudgetExceeded);

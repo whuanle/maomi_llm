@@ -2,6 +2,23 @@ using Maomi.LLM.Runtime.Execution;
 
 namespace Maomi.LLM.Runtime.Models.Embedding;
 
+// The two AVX2 loads of each 16-float weight row share one cache line.
+// Allocate up to 60 bytes of padding per matrix within the panel budget.
+internal sealed class AlignedPanels
+{
+    internal Memory<float> Values { get; }
+
+    internal unsafe AlignedPanels(int length)
+    {
+        var storage = GC.AllocateUninitializedArray<float>(checked(length + 15), pinned: true);
+        fixed (float* start = storage)
+        {
+            int offset = (int)((64 - ((nuint)start & 63)) & 63) / sizeof(float);
+            Values = storage.AsMemory(offset, length);
+        }
+    }
+}
+
 // Only the first borrower packs a tensor. Hold both spans until all
 // participating workers join, including on cancellation and failure.
 internal sealed class BertPanelPacker(CpuScheduler scheduler, int threads)

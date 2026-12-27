@@ -6,8 +6,9 @@ using Maomi.LLM.Runtime.Execution;
 
 namespace Maomi.LLM.Runtime.Models.Embedding.Encoders;
 
-internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch cpu)
-    : SpareCpuWork(scheduler, Math.Min(4, scheduler.MaxConcurrency))
+internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch cpu,
+    Func<IThreadPoolWorkItem, bool>? queue)
+    : SpareCpuWork(scheduler, Math.Min(4, scheduler.MaxConcurrency), queue)
 {
     private nint _q, _k, _v, _output, _bias;
     private int _total, _heads, _width, _next;
@@ -107,6 +108,11 @@ internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch
                 int hi = local ? Math.Min(total, row + 65) : total;
                 int start = (head * queries + row) * width;
                 var query = q.Slice(start, width);
+                if (cpu.UsesFp32Fma && width == 32 && total is >= 4 and < 32 && !local && bias.IsEmpty)
+                {
+                    ShortAttention(query, keys, values, scores[..total], output.Slice(start, width), scale);
+                    continue;
+                }
                 int j = lo;
                 if (vector && cpu.UsesFma && Fma.IsSupported)
                 {
@@ -146,8 +152,34 @@ internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch
         }
     }
 
+    // The same dot, MathF.Exp and ordered double sum as the general path.
+    // Reuse the last complete four keys for a partial tail before scaling.
+    private static void ShortAttention(ReadOnlySpan<float> query, ReadOnlySpan<float> keys,
+        ReadOnlySpan<float> values, Span<float> scores, Span<float> output, float scale)
+    {
+        int total = scores.Length;
+        var peak = Vector128.Create(float.NegativeInfinity);
+        for (int i = 0; i < total; i += 4)
+        {
+            int start = Math.Min(i, total - 4);
+            var logits = Four(query, keys.Slice(start * 32, 4 * 32), 32) * scale;
+            logits.CopyTo(scores[start..]);
+            peak = Sse.Max(peak, logits);
+        }
+        peak = Sse.Max(peak, Sse.Shuffle(peak, peak, 0x4e));
+        float max = Sse.Max(peak, Sse.Shuffle(peak, peak, 0xb1)).ToScalar();
+        double sum = 0;
+        for (int i = 0; i < total; i++)
+        {
+            scores[i] = MathF.Exp(scores[i] - max);
+            sum += scores[i];
+        }
+        Weighted(values, scores, output, 32, 0, total, sum);
+    }
+
     // Exactly the dispatcher's eight-lane dot order, horizontally reduced
     // across four contiguous keys instead of extracting 32 individual lanes.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector128<float> Four(ReadOnlySpan<float> query, ReadOnlySpan<float> keys, int width)
     {
         ref float q = ref MemoryMarshal.GetReference(query);

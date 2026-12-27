@@ -86,9 +86,9 @@ public sealed class EncoderConstants : LoadedModelConstants
 internal static class EncoderBuffers
 {
     internal const int BFloatPanel = 4;
-    internal static ExecutionPlan Plan(EncoderDefinition d)
+    internal static ExecutionPlan Plan(EncoderDefinition d, int? tokens = null)
     {
-        int n = d.MaxTokens, h = n * d.HiddenSize, f = n * d.IntermediateSize;
+        int n = tokens ?? d.MaxTokens, h = n * d.HiddenSize, f = n * d.IntermediateSize;
         int gate = d.Family is "granite" or "nomic" ? f : 0;
         int tile = d.Family == "granite" ? BFloatPanel * d.IntermediateSize : 0;
         static BufferLifetime Slot(string name, int elements, int first, int last)
@@ -102,7 +102,7 @@ internal static class EncoderBuffers
                 Slot("qh", h, 3, 4), Slot("kh", h, 3, 4), Slot("vh", h, 3, 4),
                 Slot("ah", h, 4, 5), Slot("merged", h, 5, 6), Slot("projection", h, 6, 7),
                 Slot("ff", f, 7, 7), Slot("gate", gate, 7, 7), Slot("activation", d.Family == "granite" ? 0 : f, 7, 7),
-                Slot("scores", n, 4, 4), Slot("tokens", n, 0, 1), Slot("pooled", d.HiddenSize, 8, 8),
+                Slot("scores", n, 4, 4), Slot("tokens", d.MaxTokens, 0, 1), Slot("pooled", d.HiddenSize, 8, 8),
                 Slot("bf16", tile, 2, 7)
             ]);
     }

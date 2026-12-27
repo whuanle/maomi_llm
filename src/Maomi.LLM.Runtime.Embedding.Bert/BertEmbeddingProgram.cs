@@ -29,7 +29,9 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
         if (!Enum.IsDefined(_options.Role)) throw new ArgumentOutOfRangeException(nameof(options));
         if (prefix.Length > 256) throw new ArgumentException("Prefix exceeds the bounded family instruction size.", nameof(prefix));
         _prefix = prefix; _observer = observer; _kernels = model.Kernels; _modelId = model.InstanceId;
-        Definition = profile.Definition; WorkspaceBytes = profile.Plan.PeakWorkspaceBytes;
+        Definition = profile.Definition;
+        _fullPlan = profile.Plan;
+        _shortPlan = BertWorkspace.Plan(128, Definition.HiddenSize, Definition.IntermediateSize, BertEmbeddingDefinition.MaxTokens);
     }
     internal ModelInstanceId ModelId => _modelId;
     internal CpuKernelDispatch Kernels => _kernels;
@@ -45,7 +47,11 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
         _threads > 1 && count >= 8 && _scheduler.ActiveCompute < _scheduler.MaxConcurrency
             ? new BertParallelProjection(_scheduler, _kernels, _threads, Definition) : null;
 
-    public override int WorkspaceBytes { get; }
+    private readonly ExecutionPlan _fullPlan, _shortPlan;
+    private ExecutionPlan SelectPlan(string input) =>
+        BertWorkspace.FitsShortInput(input, _prefix, 128) ? _shortPlan : _fullPlan;
+    public override int GetWorkspaceBytes(string input) => SelectPlan(input).PeakWorkspaceBytes;
+    public override int WorkspaceBytes => _fullPlan.PeakWorkspaceBytes;
     public override long OperationStateBytes => 16 * 1024 * 1024;
     public override long GetInputBytes(string input)
     { ArgumentNullException.ThrowIfNull(input); return checked(24L + input.Length * 2L); }
@@ -60,18 +66,18 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
                 throw new EngineException(EngineError.UnsupportedProfile, "Program requires its model instance and no KV cache.", "inference");
             string text = program.Render(input, cancellationToken);
             EmbeddingResult? output = null;
-            var state = new RunState(context, program, text, cancellationToken, ref output);
+            var state = new RunState(context, program, program.SelectPlan(input), text, cancellationToken, ref output);
             context.WithConstants(static (BertEmbeddingConstants constants, RunState s) =>
-                s.Context.WithWorkspace(0, s.Program.WorkspaceBytes, static (bytes, inner) =>
+                s.Context.WithWorkspace(0, s.Plan.PeakWorkspaceBytes, static (bytes, inner) =>
                 {
                     var run = inner.Run; var constants = inner.Constants;
-                    Span<int> ids = MemoryMarshal.Cast<byte, int>(bytes.Slice(constants.Plan.Buffers[15].Offset, 512 * 4));
+                    Span<int> ids = MemoryMarshal.Cast<byte, int>(bytes.Slice(run.Plan.Buffers[15].Offset, 512 * 4));
                     int count = constants.Tokenizer.Encode(run.Input, ids, run.Program._options.RejectTruncation, out bool truncated, run.Ct);
                     run.Program._observer?.Tokens(ids[..count], truncated);
                     var program = run.Program;
                     BertModel math = new(run.Context, program._kernels, constants.Packed, program.Parallel(count));
-                    math.Forward(bytes, ids[..count], run.Program._observer, constants.Plan, run.Ct);
-                    var snapshot = new EmbeddingResult(math.Buffer(bytes, constants.Plan, 16, run.Program.Definition.HiddenSize), count, truncated);
+                    math.Forward(bytes, ids[..count], run.Program._observer, run.Plan, run.Ct);
+                    var snapshot = new EmbeddingResult(math.Buffer(bytes, run.Plan, 16, run.Program.Definition.HiddenSize), count, truncated);
                     run.Ct.ThrowIfCancellationRequested(); run.Output = snapshot;
                 }, new ConstantState(constants, s)), state);
             return InferenceStep<EmbeddingResult>.Complete(output ?? throw new InvalidOperationException("No embedding output."));
@@ -79,9 +85,10 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
     }
     internal readonly ref struct ConstantState(BertEmbeddingConstants constants, RunState run)
     { internal readonly BertEmbeddingConstants Constants = constants; internal readonly RunState Run = run; }
-    internal readonly ref struct RunState(InferenceContext context, BertEmbeddingProgram program, string input,
+    internal readonly ref struct RunState(InferenceContext context, BertEmbeddingProgram program, ExecutionPlan plan, string input,
         CancellationToken ct, ref EmbeddingResult? output)
     {
+        internal readonly ExecutionPlan Plan = plan;
         internal readonly InferenceContext Context = context;
         internal readonly BertEmbeddingProgram Program = program;
         internal readonly string Input = input;

@@ -29,6 +29,10 @@ public sealed class MiniLmEmbeddingProgram : InferenceProgram<string, EmbeddingR
             _scheduler = model.CpuScheduler;
     }
 
+    private static readonly ExecutionPlan ShortPlan = BertWorkspace.Plan(96, 384, 1536, BertProfile.MaxTokens);
+    private static ExecutionPlan SelectPlan(string input) =>
+        BertWorkspace.FitsShortInput(input, "", 96) ? ShortPlan : BertBuffers.Plan;
+    public override int GetWorkspaceBytes(string input) => SelectPlan(input).PeakWorkspaceBytes;
     public override int WorkspaceBytes => BertBuffers.CapacityBytes;
     // Preserve the former conservative 16 MiB tokenizer/managed temporary allowance, including
     // operation headers and the pending owned vector. This is transient task state, not idle session memory.
@@ -54,18 +58,18 @@ public sealed class MiniLmEmbeddingProgram : InferenceProgram<string, EmbeddingR
             EmbeddingResult? output = null;
             var state = new RunState(context, program, input, cancellationToken, ref output);
             context.WithConstants(static (BertConstants constants, RunState s) =>
-                s.Context.WithWorkspace(0, BertBuffers.CapacityBytes, static (bytes, inner) =>
+                s.Context.WithWorkspace(0, s.Plan.PeakWorkspaceBytes, static (bytes, inner) =>
                 {
                     var run = inner.Run; var constants = inner.Constants;
-                    Span<int> ids = MemoryMarshal.Cast<byte, int>(bytes.Slice(constants.Plan.Buffers[15].Offset, 256 * 4));
+                    Span<int> ids = MemoryMarshal.Cast<byte, int>(bytes.Slice(run.Plan.Buffers[15].Offset, 256 * 4));
                     int count = constants.Tokenizer.Encode(run.Input, ids, run.Program._options.RejectTruncation, out bool truncated, run.Ct);
                     run.Program._trace?.Tokens(ids[..count], truncated);
                     var cpu = run.Program._scheduler;
                     var parallel = count >= 8 && cpu != null && cpu.ActiveCompute < cpu.MaxConcurrency
                         ? new MiniLmParallelProjection(cpu, run.Program._kernels) : null;
                     BertModel math = new(run.Context, run.Program._kernels, constants.Packed, parallel);
-                    math.Forward(bytes, ids[..count], run.Program._trace, constants.Plan, run.Ct);
-                    var snapshot = new EmbeddingResult(math.Buffer(bytes, constants.Plan, 16, 384), count, truncated);
+                    math.Forward(bytes, ids[..count], run.Program._trace, run.Plan, run.Ct);
+                    var snapshot = new EmbeddingResult(math.Buffer(bytes, run.Plan, 16, 384), count, truncated);
                     run.Program._checkpoint?.Visit(EmbeddingCheckpoint.BeforePublish);
                     run.Ct.ThrowIfCancellationRequested(); run.Output = snapshot;
                 }, new ConstantState(constants, s)), state);
@@ -77,6 +81,7 @@ public sealed class MiniLmEmbeddingProgram : InferenceProgram<string, EmbeddingR
     internal readonly ref struct RunState(InferenceContext context, MiniLmEmbeddingProgram program, string input,
         CancellationToken ct, ref EmbeddingResult? output)
     {
+        internal readonly ExecutionPlan Plan = SelectPlan(input);
         internal readonly InferenceContext Context = context;
         internal readonly MiniLmEmbeddingProgram Program = program;
         internal readonly string Input = input;

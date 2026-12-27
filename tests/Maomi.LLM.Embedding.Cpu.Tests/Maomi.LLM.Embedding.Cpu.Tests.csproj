@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFramework>$(MaomiAppFramework)</TargetFramework>
     <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>

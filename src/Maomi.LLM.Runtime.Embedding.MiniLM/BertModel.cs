@@ -24,8 +24,8 @@ internal readonly ref struct BertModel
         Span<float> hidden = Buffer(arena, plan, 0, count), tmp = Buffer(arena, plan, 1, count), residual = Buffer(arena, plan, 2, count);
         Span<float> q = Buffer(arena, plan, 3, count), k = Buffer(arena, plan, 4, count), v = Buffer(arena, plan, 5, count);
         Span<float> qh = Buffer(arena, plan, 6, count), kh = Buffer(arena, plan, 7, count), vh = Buffer(arena, plan, 8, count);
-        Span<float> ah = Buffer(arena, plan, 9, count), merged = Buffer(arena, plan, 10, count), projection = Buffer(arena, plan, 11, count);
-        Span<float> ff = Buffer(arena, plan, 12, n * 1536), scores = Buffer(arena, plan, 14, n);
+        Span<float> ah = Buffer(arena, plan, 9, count), merged = Buffer(arena, plan, 10, count), projection = BertWorkspace.ProjectionBuffer(arena, plan, 11, count);
+        Span<float> ff = BertWorkspace.ProjectionBuffer(arena, plan, 12, n * 1536), scores = Buffer(arena, plan, 14, n);
         var decode = plan.Buffers[BertWorkspace.DecodeSlot];
         var tile = MemoryMarshal.Cast<byte, float>(arena.Slice(decode.Offset, decode.Lifetime.ByteLength));
         Embedding(4, ids, default, hidden, 0, ct);

@@ -26,9 +26,9 @@ internal readonly ref struct EncoderMath
     {
         int n=ids.Length,h=D.HiddenSize,i=D.IntermediateSize,count=n*h;
         bool bert=D.ModelType=="bert",mpnet=D.Family=="mpnet",nomic=D.Family=="nomic",modern=D.Family=="granite";
-        Span<float> hidden=Buffer(0,count),tmp=Buffer(1,count),residual=Buffer(2,count),q=Buffer(3,count),k=Buffer(4,count),v=Buffer(5,count);
-        Span<float> qh=Buffer(6,count),kh=Buffer(7,count),vh=Buffer(8,count),ah=Buffer(9,count),merged=Buffer(10,count),projection=Buffer(11,count);
-        Span<float> ff=Buffer(12,n*i),gate=Buffer(13,modern||nomic?n*i:0),activated=modern?ff:Buffer(14,n*i);
+        Span<float> hidden=Buffer(0,count),tmp=Buffer(1,count),residual=Buffer(2,count),q=BertWorkspace.ProjectionBuffer(arena,plan,3,count),k=BertWorkspace.ProjectionBuffer(arena,plan,4,count),v=BertWorkspace.ProjectionBuffer(arena,plan,5,count);
+        Span<float> qh=Buffer(6,count),kh=Buffer(7,count),vh=Buffer(8,count),ah=Buffer(9,count),merged=Buffer(10,count),projection=BertWorkspace.ProjectionBuffer(arena,plan,11,count);
+        Span<float> ff=BertWorkspace.ProjectionBuffer(arena,plan,12,n*i),gate=Buffer(13,modern||nomic?n*i:0),activated=modern?ff:Buffer(14,n*i);
         Embedding(modern?"embeddings.tok_embeddings.weight":"embeddings.word_embeddings.weight",ids,default,hidden,0);
         if(bert||mpnet)
         {

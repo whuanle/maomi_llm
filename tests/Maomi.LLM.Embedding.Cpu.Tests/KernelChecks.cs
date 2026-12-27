@@ -98,7 +98,8 @@ internal static class KernelChecks
     {
         var random = new Random(1021);
         int cases = 0;
-        foreach (var cpu in new[] { CpuKernelDispatch.Prepare(), CpuKernelDispatch.Prepare(new() { Mode = CpuKernelMode.Scalar }) })
+        foreach (var cpu in new[] { CpuKernelDispatch.Prepare(new() { AllowFp32Accumulation = true }), CpuKernelDispatch.Prepare(new() { Mode = CpuKernelMode.Scalar }) })
+        foreach (bool fast in cpu.UsesFp32Fma ? new[] { false, true } : new[] { false })
         foreach (int width in new[] { 15, 1536, 2048 })
         foreach (int rows in new[] { 1, 2, 3, 4, 5, 11 })
         {
@@ -107,22 +108,23 @@ internal static class KernelChecks
             float[] tmp = new float[actual.Length], expected = new float[actual.Length], panel = new float[Math.Min(rows, 4) * width];
             try
             {
-                BertWorkspace.Activate(cpu, actual, bias, panel.AsSpan(1), rows, default);
+                BertWorkspace.Activate(cpu, actual, bias, panel.AsSpan(1), rows, default, fast);
                 throw new InvalidDataException("Undersized FFN panel accepted.");
             }
             catch (ArgumentException) { }
             TensorOps.AddBiasRows(actual, bias, tmp, rows, width);
-            TransformerKernels.GeluErf(tmp, expected);
-            BertWorkspace.Activate(cpu, actual, bias, panel, rows, default);
+            if (fast) BertFloatMath.Gelu(tmp, expected, default);
+            else TransformerKernels.GeluErf(tmp, expected);
+            BertWorkspace.Activate(cpu, actual, bias, panel, rows, default, fast);
             if (!MemoryMarshal.AsBytes(actual.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())))
                 throw new InvalidDataException("FFN activation differs.");
-            try { BertWorkspace.Activate(cpu, actual, bias, panel, rows, new(true)); throw new InvalidDataException("Missing cancellation."); }
+            try { BertWorkspace.Activate(cpu, actual, bias, panel, rows, new(true), fast); throw new InvalidDataException("Missing cancellation."); }
             catch (OperationCanceledException) { }
             actual[^1] = float.NaN;
-            try { BertWorkspace.Activate(cpu, actual, bias, panel, rows, default); throw new InvalidDataException("NaN accepted."); }
+            try { BertWorkspace.Activate(cpu, actual, bias, panel, rows, default, fast); throw new InvalidDataException("NaN accepted."); }
             catch (ArgumentException) { }
             actual[^1] = bias[^1] = float.MaxValue;
-            try { BertWorkspace.Activate(cpu, actual, bias, panel, rows, default); throw new InvalidDataException("Overflow accepted."); }
+            try { BertWorkspace.Activate(cpu, actual, bias, panel, rows, default, fast); throw new InvalidDataException("Overflow accepted."); }
             catch (ArithmeticException) { }
             cases++;
         }

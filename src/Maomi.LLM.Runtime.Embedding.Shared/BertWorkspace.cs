@@ -13,7 +13,41 @@ internal static class BertWorkspace
     private const int Panel = 4;
     internal const int DecodeSlot = 13;
 
-    internal static ExecutionPlan Plan(int tokens, int width, int intermediate)
+    // Each ASCII or basic Han character can yield at most one WordPiece.
+    // Include both special tokens and the role prefix in the admission bound.
+    // Other scripts may expand during normalization and use the full plan.
+    internal static bool FitsShortInput(string input, string prefix, int capacity)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        // A UTF-16 code unit needs at least one UTF-8 byte. Inputs beyond
+        // the 64 KiB limit fail validation before any matrix is used.
+        return input.Length > 65536 ||
+            (input.Length <= capacity - prefix.Length - 2 && Simple(prefix) && Simple(input));
+
+        static bool Simple(string text)
+        {
+            foreach (char c in text)
+                if (c > 127 && c is not (>= '\u4e00' and <= '\u9fff' or '\u3002' or '\uff0c' or '\uff1a' or '\uff1f'))
+                    return false;
+            return true;
+        }
+    }
+
+    // Avoid false sharing where adjacent 16-channel tiles are written by
+    // different workers. Only use slack within this buffer's own lifetime.
+    internal static unsafe Span<float> ProjectionBuffer(Span<byte> arena, ExecutionPlan plan, int slot, int count)
+    {
+        var buffer = plan.Buffers[slot];
+        var bytes = arena.Slice(buffer.Offset, buffer.Lifetime.ByteLength);
+        int length = checked(count * sizeof(float));
+        fixed (byte* start = bytes)
+        {
+            int padding = (int)((64 - ((nuint)start & 63)) & 63);
+            return MemoryMarshal.Cast<byte, float>(bytes.Slice(bytes.Length - length >= padding ? padding : 0, length));
+        }
+    }
+
+    internal static ExecutionPlan Plan(int tokens, int width, int intermediate, int tokenCapacity = 0)
     {
         int h = checked(tokens * width), f = checked(tokens * intermediate);
         static BufferLifetime Slot(string name, int elements, int first, int last)
@@ -27,7 +61,7 @@ internal static class BertWorkspace
                 Slot("qh", h, 3, 4), Slot("kh", h, 3, 4), Slot("vh", h, 3, 4),
                 Slot("ah", h, 4, 5), Slot("merged", h, 5, 6), Slot("projection", h, 2, 7),
                 Slot("ff", f, 7, 7), Slot("decode", Panel * intermediate, 2, 7),
-                Slot("scores", tokens, 4, 4), Slot("tokens", tokens, 0, 1), Slot("pooled", width, 8, 8)
+                Slot("scores", tokens, 4, 4), Slot("tokens", Math.Max(tokens, tokenCapacity), 0, 1), Slot("pooled", width, 8, 8)
             ]);
     }
 
@@ -41,6 +75,18 @@ internal static class BertWorkspace
             panel.Length < (long)Math.Min(rows, Panel) * width ||
             ff.Overlaps(panel) || bias.Overlaps(panel) || bias.Overlaps(ff))
             throw new ArgumentException("Invalid FFN activation storage.");
+        if (fastGelu && width % 8 == 0)
+        {
+            for (int r = 0; r < rows; r++)
+            {
+                var row = ff.Slice(r * width, width);
+                // A non-finite sum must raise the original bias-add diagnostic.
+                if (!BertFloatMath.TryActivate(row, bias, ct))
+                    TensorOps.AddBiasRows(row, bias, panel[..width], 1, width, ct);
+            }
+            ct.ThrowIfCancellationRequested();
+            return;
+        }
         for (int r = 0; r < rows; r += Panel)
         {
             int count = Math.Min(rows - r, Panel);

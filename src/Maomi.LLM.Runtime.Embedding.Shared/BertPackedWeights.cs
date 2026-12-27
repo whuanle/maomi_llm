@@ -10,7 +10,7 @@ namespace Maomi.LLM.Runtime.Models.Embedding;
 // tensor and constants leases. Never retain read-only mapping spans.
 internal sealed class BertPackedWeights(int layers)
 {
-    private readonly float[]?[] _slots = new float[5 + 16 * layers][];
+    private readonly AlignedPanels?[] _slots = new AlignedPanels[5 + 16 * layers];
     private readonly object _gate = new();
     private float[]? _decode;
 
@@ -21,13 +21,14 @@ internal sealed class BertPackedWeights(int layers)
     internal ReadOnlySpan<float> Get(int slot, ReadOnlySpan<byte> bytes, WeightEncoding encoding,
         int width, int columns, CpuKernelDispatch cpu, CancellationToken ct, BertPackedProjection? projection)
     {
-        if (Volatile.Read(ref _slots[slot]) is { } ready) return ready;
+        if (Volatile.Read(ref _slots[slot]) is { } ready) return ready.Values.Span;
         while (!Monitor.TryEnter(_gate, 2)) ct.ThrowIfCancellationRequested();
         try
         {
             ct.ThrowIfCancellationRequested();
-            if (_slots[slot] is { } existing) return existing;
-            var packed = GC.AllocateUninitializedArray<float>(checked(width * columns));
+            if (_slots[slot] is { } existing) return existing.Values.Span;
+            var panels = new AlignedPanels(checked(width * columns));
+            var packed = panels.Values.Span;
             if (encoding == WeightEncoding.F32)
                 BertPanelPacker.Pack(projection?.Packer, MemoryMarshal.Cast<byte, float>(bytes), packed, width, ct);
             else
@@ -44,11 +45,11 @@ internal sealed class BertPackedWeights(int layers)
                     else if (encoding == WeightEncoding.Q8_0)
                         CpuWeightTiles.DecodeQ8(cpu, panel, decoded, ct);
                     else throw new ArgumentException("Unsupported packed BERT precision.");
-                    PackedProjection.Pack(decoded, packed.AsSpan(c * width, 16 * width), width, ct);
+                    PackedProjection.Pack(decoded, packed.Slice(c * width, 16 * width), width, ct);
                 }
             }
             ct.ThrowIfCancellationRequested();
-            Volatile.Write(ref _slots[slot], packed);
+            Volatile.Write(ref _slots[slot], panels);
             return packed;
         }
         finally { Monitor.Exit(_gate); }
@@ -63,8 +64,9 @@ internal sealed class BertPackedWeights(int layers)
 
 // ParallelProjection partitions at multiples of 16 output channels. Its
 // synchronous join keeps all panel references within their constants lease.
-internal sealed class BertPackedProjection(CpuScheduler scheduler, int threads)
-    : ParallelProjection(scheduler, threads)
+internal sealed class BertPackedProjection(CpuScheduler scheduler, int threads,
+    Func<IThreadPoolWorkItem, bool>? queue)
+    : ParallelProjection(scheduler, threads, queue)
 {
     private readonly CpuScheduler _scheduler = scheduler;
     private readonly int _threads = threads;
