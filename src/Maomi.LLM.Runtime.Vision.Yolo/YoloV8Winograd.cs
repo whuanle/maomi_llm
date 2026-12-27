@@ -14,7 +14,8 @@ internal sealed partial class YoloV8Convolution
     internal int WinogradUnits { get; }
     internal int ScratchElements { get; }
     internal int ScratchOffset { get; set; }
-    private static int ScratchPerRow(int channels) => 16 * 6 * (channels + 16);
+    private const int ProductElements = 16 * 6 * 16;
+    private static int ScratchPerRow(int channels) => 16 * 6 * channels + 2 * ProductElements;
 
     private static Memory<float> TransformWeights(ReadOnlySpan<float> weights, int inputs, int outputs)
     {
@@ -85,12 +86,21 @@ internal sealed partial class YoloV8Convolution
                     for (int t = 0; t < tiles; t++)
                         TransformInput(row + (x + 2 * t) * source.Pixel, source.Row, source.Pixel,
                             patch + t * inputs, inputs);
-                    for (int block = 0; block < target.Channels; block += 16)
+                    int block = 0;
+                    if (Avx512F.IsSupported && UsesAvx512)
                     {
-                        if (Avx512F.IsSupported && UsesAvx512)
-                            Multiply512(patch, weights + 16 * block * inputs, product, inputs);
-                        else
-                            Multiply(patch, weights + 16 * block * inputs, product, inputs);
+                        for (; block + 32 <= target.Channels; block += 32)
+                        {
+                            MultiplyPair512(patch, weights + 16 * block * inputs, product, inputs);
+                            float* output = dest + x * target.Pixel + block;
+                            TransformOutput(product, bias + block, output, target.Row, target.Pixel, tiles);
+                            TransformOutput(product + ProductElements, bias + block + 16, output + 16,
+                                target.Row, target.Pixel, tiles);
+                        }
+                    }
+                    for (; block < target.Channels; block += 16)
+                    {
+                        Multiply(patch, weights + 16 * block * inputs, product, inputs);
                         TransformOutput(product, bias + block, dest + x * target.Pixel + block,
                             target.Row, target.Pixel, tiles);
                     }

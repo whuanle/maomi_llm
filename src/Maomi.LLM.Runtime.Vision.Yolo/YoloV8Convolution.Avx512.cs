@@ -92,11 +92,12 @@ internal sealed partial class YoloV8Convolution
         sum9.Store(output + 9 * stride);
     }
 
-    // Five Winograd tiles cover ten pixels without an overlapping tail.
-    // Keep the six-tile scratch pitch for the common transform helpers.
+    // Broadcast each transformed input once for two independent output panels.
+    // Ten accumulators retain the input reduction order for both groups.
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static unsafe void Multiply512(float* patch, float* weights, float* product, int inputs)
+    private static unsafe void MultiplyPair512(float* patch, float* weights, float* product, int inputs)
     {
+        float* nextWeights = weights + 16 * 16 * inputs;
         for (int k = 0; k < 16; k++, patch += inputs * 6, product += 96)
         {
             var sum0 = Vector512<float>.Zero;
@@ -104,24 +105,45 @@ internal sealed partial class YoloV8Convolution
             var sum2 = sum0;
             var sum3 = sum0;
             var sum4 = sum0;
+            var next0 = sum0;
+            var next1 = sum0;
+            var next2 = sum0;
+            var next3 = sum0;
+            var next4 = sum0;
             float* p1 = patch + inputs;
             float* p2 = p1 + inputs;
             float* p3 = p2 + inputs;
             float* p4 = p3 + inputs;
-            for (int i = 0; i < inputs; i++, weights += 16)
+            for (nint i = 0; i < inputs; i++, weights += 16, nextWeights += 16)
             {
                 var w = Vector512.Load(weights);
-                sum0 = Avx512F.FusedMultiplyAdd(w, Vector512.Create(patch[i]), sum0);
-                sum1 = Avx512F.FusedMultiplyAdd(w, Vector512.Create(p1[i]), sum1);
-                sum2 = Avx512F.FusedMultiplyAdd(w, Vector512.Create(p2[i]), sum2);
-                sum3 = Avx512F.FusedMultiplyAdd(w, Vector512.Create(p3[i]), sum3);
-                sum4 = Avx512F.FusedMultiplyAdd(w, Vector512.Create(p4[i]), sum4);
+                var next = Vector512.Load(nextWeights);
+                var v = Vector512.Create(patch[i]);
+                sum0 = Avx512F.FusedMultiplyAdd(w, v, sum0);
+                next0 = Avx512F.FusedMultiplyAdd(next, v, next0);
+                v = Vector512.Create(p1[i]);
+                sum1 = Avx512F.FusedMultiplyAdd(w, v, sum1);
+                next1 = Avx512F.FusedMultiplyAdd(next, v, next1);
+                v = Vector512.Create(p2[i]);
+                sum2 = Avx512F.FusedMultiplyAdd(w, v, sum2);
+                next2 = Avx512F.FusedMultiplyAdd(next, v, next2);
+                v = Vector512.Create(p3[i]);
+                sum3 = Avx512F.FusedMultiplyAdd(w, v, sum3);
+                next3 = Avx512F.FusedMultiplyAdd(next, v, next3);
+                v = Vector512.Create(p4[i]);
+                sum4 = Avx512F.FusedMultiplyAdd(w, v, sum4);
+                next4 = Avx512F.FusedMultiplyAdd(next, v, next4);
             }
             sum0.Store(product);
             sum1.Store(product + 16);
             sum2.Store(product + 32);
             sum3.Store(product + 48);
             sum4.Store(product + 64);
+            next0.Store(product + ProductElements);
+            next1.Store(product + ProductElements + 16);
+            next2.Store(product + ProductElements + 32);
+            next3.Store(product + ProductElements + 48);
+            next4.Store(product + ProductElements + 64);
         }
     }
 }
