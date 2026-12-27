@@ -1,0 +1,109 @@
+{
+  "yolo-0": {
+    "images": 100,
+    "count_changes": 0,
+    "unmatched_old": 0,
+    "unmatched_new": 0,
+    "matched": 545,
+    "min_iou": 0.999988944810147,
+    "max_xywh": 0.00043000000005122274,
+    "max_confidence": 2.8400000000039505e-06,
+    "mean_iou": 0.9999995286443778
+  },
+  "yolo-1": {
+    "images": 100,
+    "count_changes": 0,
+    "unmatched_old": 0,
+    "unmatched_new": 0,
+    "matched": 469,
+    "min_iou": 0.9999941238996647,
+    "max_xywh": 0.00015000000007603376,
+    "max_confidence": 1.6999999999933735e-06,
+    "mean_iou": 0.9999995312848491
+  },
+  "yolo-2": {
+    "images": 100,
+    "count_changes": 0,
+    "unmatched_old": 0,
+    "unmatched_new": 0,
+    "matched": 513,
+    "min_iou": 0.9999942743380182,
+    "max_xywh": 0.0003399999999942338,
+    "max_confidence": 2.5999999999637424e-06,
+    "mean_iou": 0.9999995765960389
+  },
+  "rec": {
+    "samples": 1000,
+    "elements": 265000000,
+    "frozen_rec_sha256": 1000,
+    "vs_stock": {
+      "maomi": {
+        "identical": 1000,
+        "max_abs": 0.0,
+        "changed": 0,
+        "mean_abs": 0.0
+      },
+      "jit": {
+        "identical": 1000,
+        "max_abs": 0.0,
+        "changed": 0,
+        "mean_abs": 0.0
+      },
+      "ort": {
+        "identical": 0,
+        "max_abs": 0.0003546476364135742,
+        "changed": 0,
+        "mean_abs": 2.892504118378308e-10
+      },
+      "ov": {
+        "identical": 0,
+        "max_abs": 0.0005307793617248535,
+        "changed": 0,
+        "mean_abs": 1.7704026108193175e-10
+      },
+      "paddle": {
+        "identical": 0,
+        "max_abs": 0.0005894899368286133,
+        "changed": 0,
+        "mean_abs": 2.92465057371216e-10
+      }
+    }
+  },
+  "det": {
+    "samples": 100,
+    "elements": 40960000,
+    "frozen_rec_sha256": 0,
+    "vs_stock": {
+      "maomi": {
+        "identical": 100,
+        "max_abs": 0.0,
+        "changed": 0,
+        "mean_abs": 0.0
+      },
+      "jit": {
+        "identical": 100,
+        "max_abs": 0.0,
+        "changed": 0,
+        "mean_abs": 0.0
+      },
+      "ort": {
+        "identical": 0,
+        "max_abs": 0.0008165836334228516,
+        "changed": 3,
+        "mean_abs": 8.335055407121549e-08
+      },
+      "ov": {
+        "identical": 0,
+        "max_abs": 0.0009381771087646484,
+        "changed": 8,
+        "mean_abs": 1.384749143643154e-07
+      },
+      "paddle": {
+        "identical": 0,
+        "max_abs": 0.0019726455211639404,
+        "changed": 16,
+        "mean_abs": 2.812724151015681e-07
+      }
+    }
+  }
+}

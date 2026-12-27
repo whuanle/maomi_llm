@@ -58,10 +58,12 @@ def run(mode, tiered, ready, turn, build):
     command[5] = str(dest)
     dump = turn == 3
     env = dict(os.environ, DOTNET_PROCESSOR_COUNT="4", DOTNET_TieredCompilation=str(tiered),
-               DOTNET_ReadyToRun=str(ready), OCR_DUMP=str(int(dump)), OCR_MIN_WORKERS="1")
+               DOTNET_ReadyToRun=str(ready), OCR_DUMP=str(int(dump)), OCR_MIN_WORKERS="1", OCR_DET_PERMITS="4")
     with (dest / "run.log").open("wb") as log:
         subprocess.run(command, env=env, check=True, stdout=log, stderr=subprocess.STDOUT)
     info = json.loads((dest / "summary.json").read_bytes())
+    if mode == "det" and (info["permits"], info["workers"]) != (4, 4):
+        raise ValueError(dest)
     times, compared = check(mode, source, dest, dump)
     if len(times) != 100 or info.get("remaining", 0) != 0:
         raise ValueError(dest)

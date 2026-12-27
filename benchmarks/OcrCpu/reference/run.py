@@ -229,8 +229,12 @@ def measure(a, calls, jobs, warm, proc):
         wall = (tic() - start) * 1000
         cpu = cpu_ms(proc) - cpu
         mem = proc.memory_info()
+    peak = getattr(mem, "peak_wset", None)
+    if platform.system() == "Linux":
+        import resource
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
     return results, start, dict(first_ms=first_ms, wall_ms=wall, cpu_ms=cpu, cores=cpu / wall,
-                                ready_rss=rss, end_rss=mem.rss, peak_rss=getattr(mem, "peak_wset", None))
+                                ready_rss=rss, end_rss=mem.rss, peak_rss=peak)
 
 
 def decode(x, chars, np):

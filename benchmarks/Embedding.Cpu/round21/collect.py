@@ -3,7 +3,7 @@ import argparse
 import csv
 from pathlib import Path
 
-from measure import HERE, summarize, write
+from measure import HERE, models, summarize, write
 
 
 def read(path):
@@ -19,8 +19,19 @@ def validate(rows):
         if row["version"] in versions or not float(row["max_abs"]) < 1e-5:
             raise ValueError(row)
         versions[row["version"]] = row
+    expected = {(series, name, work, str(turn))
+                for series in ("formal", "replay")
+                for name in models[:6]
+                for work in (("query1", "query4", "doc4") if series == "formal" else ("query1",))
+                for turn in range(3)}
+    if pairs.keys() != expected:
+        raise ValueError(pairs.keys() ^ expected)
     for key, versions in pairs.items():
-        if len(versions) != (3 if key[2] == "query1" else 2):
+        engines = {"base", "new"}
+        if key[2] == "query1":
+            engines.add("ov" if key[1] == "bge-small-en-v1.5" else "ort")
+        count = 32 if key[2] == "doc4" else 100
+        if versions.keys() != engines or any(int(v["count"]) != count for v in versions.values()):
             raise ValueError(key)
         if versions["base"]["sha256"] != versions["new"]["sha256"]:
             raise ValueError(key)
