@@ -10,6 +10,7 @@ internal static class InferenceRuntimeTests
     internal static IReadOnlyList<TestCase> All =>
     [
         new("identities-budget-adapter-and-lightweight-session", Identities),
+        new("caller-worker-yield-cancel-reuse-and-close", CallerWorker),
         new("dedicated-workers-overlap-reuse-and-join", DedicatedWorkers),
         new("single-writer-queued-and-running", Busy),
         new("independent-session-overlap-and-cache-isolation", Overlap),
@@ -258,6 +259,57 @@ internal static class InferenceRuntimeTests
     private static async Task<List<InferenceEvent>> Collect(IAsyncEnumerable<InferenceEvent> events)
     {
         List<InferenceEvent> result = []; await foreach (var item in events) result.Add(item); return result;
+    }
+
+    private static void CallerWorker(TestContext test)
+    {
+        var options = new InferenceRuntimeOptions { RunOnCallingThread = true, MaxSessions = 1, MaxQueuedTasks = 0 };
+        using Host host = new(test, options);
+        AssertEx.Throws<ArgumentException>(() => new InferenceRuntime(host.Budget, options with { WorkerCount = 2 }));
+        AssertEx.Throws<ArgumentException>(() => new InferenceRuntime(host.Budget, options with { MaxQueuedTasks = 1 }));
+        AssertEx.Throws<ArgumentException>(() => new InferenceRuntime(host.Budget, options with { UseDedicatedWorkers = true }));
+        using var entered = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        using var stop = new CancellationTokenSource();
+        var program = new Program(input =>
+        {
+            int step = 0;
+            return new Operation((_, token) =>
+            {
+                AssertEx.True(host.Budget.CpuScheduler.IsExecutingOnCurrentThread);
+                if (input == 1) stop.Cancel();
+                if (input == 2)
+                {
+                    entered.Set();
+                    AssertEx.True(token.WaitHandle.WaitOne(Watchdog));
+                    Wait(release);
+                }
+                token.ThrowIfCancellationRequested();
+                return ++step == 1 ? InferenceStep<int>.Yield() : InferenceStep<int>.Complete(Environment.CurrentManagedThreadId);
+            });
+        });
+        var session = host.Runtime.CreateSession(host.Model, host.Adapter, program);
+        AssertEx.Throws<ArgumentException>(() => session.Submit(0, new() { Streaming = true }));
+        host.Budget.CpuScheduler.Execute(_ => AssertEx.Throws<InvalidOperationException>(() => session.Submit(0)));
+        Done(session.Submit(1, cancellationToken: stop.Token), InferenceTaskStatus.Cancelled);
+        var result = session.Submit(0);
+        AssertEx.True(result.Completion.IsCompleted);
+        AssertEx.Equal(Environment.CurrentManagedThreadId, Done(result).Output);
+        AssertEx.Equal(1L, session.Snapshot.Revision);
+        var running = Task.Run(() => session.Submit(2));
+        Wait(entered);
+        Task closed;
+        try
+        {
+            Code(() => session.Submit(0), EngineError.SessionBusy);
+            closed = host.Runtime.DisposeAsync().AsTask();
+            AssertEx.True(SpinWait.SpinUntil(() => session.Snapshot.Closing, Watchdog));
+            AssertEx.True(!closed.IsCompleted);
+        }
+        finally { release.Set(); }
+        Done(Join(running), InferenceTaskStatus.Cancelled);
+        Join(closed);
+        AssertEx.Equal(3, program.Releases);
     }
 
     private static void DedicatedWorkers(TestContext test)

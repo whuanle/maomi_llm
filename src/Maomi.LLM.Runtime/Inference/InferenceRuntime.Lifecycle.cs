@@ -123,8 +123,8 @@ public sealed partial class InferenceRuntime
     }
     private async Task BeginDispose(TaskCompletionSource completion)
     {
-        // Yield ensures cancellation callbacks and session/model disposal never run under DisposeAsync's lock.
-        await Task.Yield();
+        // Leave the disposal lock without posting back to a synchronous caller's context.
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         Exception? failure = null;
         try
         {
@@ -140,6 +140,12 @@ public sealed partial class InferenceRuntime
             foreach (var session in sessions) { try { await session.Closed.Task.ConfigureAwait(false); } catch (Exception error) { failure ??= error; } }
             for (int i = 0; i < _workers.Length; i++) SignalWorker();
             await Task.WhenAll(_workers).ConfigureAwait(false);
+            lock (Gate)
+            {
+                if (_callerTasks > 0)
+                    _callerDrain = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            }
+            if (_callerDrain is not null) await _callerDrain.Task.ConfigureAwait(false);
         }
         catch (Exception error) { failure ??= error; }
         finally

@@ -29,6 +29,10 @@ public sealed record InferenceRuntimeOptions
     /// <summary>Run the fixed CPU workers on dedicated threads. Idle workers block until signalled.
     /// Thread stacks are managed by the OS outside the controlled tensor budget. Default uses the shared pool.</summary>
     public bool UseDedicatedWorkers { get; init; }
+    /// <summary>Execute admitted work synchronously in Submit, including cooperative yields.
+    /// Requires a single worker and session, zero queue capacity and non-streaming input.
+    /// The caller supplies the worker thread and can cancel through the submission token.</summary>
+    public bool RunOnCallingThread { get; init; }
     public int MaxQueuedTasks { get; init; } = 128;
     public int MaxSessions { get; init; } = 128;
     public long MaxRetainedInputBytes { get; init; } = 16 * 1024 * 1024;
@@ -46,6 +50,8 @@ public sealed record InferenceRuntimeOptions
 
     internal void Validate()
     {
+        if (RunOnCallingThread && (WorkerCount != 1 || MaxSessions != 1 || MaxQueuedTasks != 0 || UseDedicatedWorkers))
+            throw new ArgumentException("Caller execution requires one session and worker without a queue or dedicated thread.");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(WorkerCount);
         ArgumentOutOfRangeException.ThrowIfNegative(MaxQueuedTasks);
         ArgumentOutOfRangeException.ThrowIfNegative(MaxSessions);

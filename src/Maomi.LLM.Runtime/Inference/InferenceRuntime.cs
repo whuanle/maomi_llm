@@ -21,6 +21,10 @@ public sealed partial class InferenceRuntime : IAsyncDisposable
     private readonly InferenceScratch[] _scratch;
     private bool _closing;
     private long _retainedInputBytes;
+    // A closing session releases its model lease just before publishing
+    // completion. Caller-owned work has no background worker to join there.
+    private int _callerTasks;
+    private TaskCompletionSource? _callerDrain;
     private Task? _disposeTask;
     internal static readonly AsyncLocal<InferenceWork?> Executing = new();
     private sealed record TerminalRecord(InferenceTaskSnapshot Snapshot, DateTimeOffset FinishedAt);
@@ -38,7 +42,7 @@ public sealed partial class InferenceRuntime : IAsyncDisposable
         {
             _sessions = new(options.MaxSessions); _tasks = new(admitted); _terminal = new(options.MaxTerminalRecords);
             _ready = new(); _terminalOrder = new(); _wake = new(0, options.WorkerCount);
-            _workers = new Task[options.WorkerCount]; _scratch = new InferenceScratch[admitted];
+            _workers = options.RunOnCallingThread ? [] : new Task[options.WorkerCount]; _scratch = new InferenceScratch[admitted];
             for (int i = 0; i < _scratch.Length; i++) _scratch[i] = new();
             // Only the fixed worker set is launched. No per-request tasks or global ThreadPool overrides.
             for (int i = 0; i < _workers.Length; i++)
@@ -92,6 +96,10 @@ public sealed partial class InferenceRuntime : IAsyncDisposable
     internal InferenceTask<TOutput> Submit<TInput, TOutput>(InferenceSession<TInput, TOutput> session, TInput input,
         InferenceSubmissionOptions options, CancellationToken cancellationToken)
     {
+        if (Options.RunOnCallingThread && (Executing.Value is { Finished: false } || Budget.CpuScheduler.IsExecutingOnCurrentThread))
+            throw new InvalidOperationException("Cannot start synchronous inference inside another compute callback.");
+        if (Options.RunOnCallingThread && options.Streaming)
+            throw new ArgumentException("Streaming requires a background worker.", nameof(options));
         ValidateCorrelation(options.RequestId); InferenceRuntimeOptions.ValidateTtl(options.Timeout);
         if (options.Timeout > TimeSpan.FromMilliseconds(uint.MaxValue - 1)) throw new ArgumentOutOfRangeException(nameof(options), "Timeout exceeds the timer range.");
         // These trusted user declarations run outside every metadata lock. Admission precedes CreateOperation.
@@ -142,6 +150,7 @@ public sealed partial class InferenceRuntime : IAsyncDisposable
                     _tasks.Add(work.TaskId, work);
                     session.Writer = work; session.LastActivity = submittedAt;
                     _retainedInputBytes = checked(_retainedInputBytes + inputBytes);
+                    if (Options.RunOnCallingThread) _callerTasks++;
                 }
                 catch
                 {
@@ -171,7 +180,9 @@ public sealed partial class InferenceRuntime : IAsyncDisposable
             if (finish) work.Finishing = true;
             else work.QueueNode = _ready.AddLast(work);
         }
-        if (finish) Finish(work, false, attachmentFailure); else SignalWorker();
+        if (finish) Finish(work, false, attachmentFailure);
+        else if (Options.RunOnCallingThread) WorkerLoop(work).GetAwaiter().GetResult();
+        else SignalWorker();
         return handle;
     }
 

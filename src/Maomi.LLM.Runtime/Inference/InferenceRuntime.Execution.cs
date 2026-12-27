@@ -9,7 +9,9 @@ public sealed partial class InferenceRuntime
         {
             if (work.DecisionMade || work.Finished) return false;
             if (!work.CancellationRequested) { work.CancellationRequested = true; work.CancellationReason = reason; }
-            if (work.QueueNode is { } node) { _ready.Remove(node); work.QueueNode = null; work.Finishing = true; finish = true; }
+            // The synchronous owner must join cancellation callbacks and publish
+            // the terminal state before returning, even between yielded steps.
+            if (!Options.RunOnCallingThread && work.QueueNode is { } node) { _ready.Remove(node); work.QueueNode = null; work.Finishing = true; finish = true; }
         }
         SignalCancellation(work);
         if (finish) Finish(work, false, null);
@@ -22,13 +24,17 @@ public sealed partial class InferenceRuntime
         catch (AggregateException) { /* Caller callbacks cannot strand runtime cleanup. */ } catch (ObjectDisposedException) { }
         finally { Executing.Value = previous; }
     }
-    private async Task WorkerLoop()
+    private Task WorkerLoop() => WorkerLoop(null);
+
+    private async Task WorkerLoop(InferenceWork? callerWork)
     {
         while (true)
         {
             InferenceWork? work;
             lock (Gate)
             {
+                // After completion a newly admitted writer runs on its own caller.
+                if (callerWork is not null && _ready.First?.Value != callerWork) return;
                 if (_ready.First is null) { if (_closing) return; work = null; }
                 else { work = _ready.First.Value; _ready.RemoveFirst(); work.QueueNode = null; work.Status = InferenceTaskStatus.Running; }
             }
@@ -164,7 +170,17 @@ public sealed partial class InferenceRuntime
         }
         if (closeSession) ReleaseSession(session);
         try { lock (Gate) work.PublishTerminal(); }
-        finally { work.ResolveCompletion(); }
+        finally
+        {
+            work.ResolveCompletion();
+            if (Options.RunOnCallingThread)
+            {
+                lock (Gate)
+                {
+                    if (--_callerTasks == 0) _callerDrain?.TrySetResult();
+                }
+            }
+        }
     }
 
     private static InferenceFailure Classify(Exception error)
