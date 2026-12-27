@@ -66,7 +66,7 @@ internal sealed class BertPackedWeights(int layers)
 // synchronous join keeps all panel references within their constants lease.
 internal sealed class BertPackedProjection(CpuScheduler scheduler, CpuKernelDispatch cpu, int threads,
     Func<IThreadPoolWorkItem, bool>? queue)
-    : ParallelProjection(scheduler, threads, queue)
+    : ParallelProjection(scheduler, threads, queue, shortJoin: true)
 {
     private readonly CpuScheduler _scheduler = scheduler;
     private readonly int _threads = threads;
