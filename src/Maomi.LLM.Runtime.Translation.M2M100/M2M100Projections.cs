@@ -46,7 +46,7 @@ internal readonly ref partial struct M2M100Model
                 var row = s.Output.Slice(r * bias.Length, bias.Length);
                 int i = 0;
 #if NET9_0_OR_GREATER
-                if (Vector256.IsHardwareAccelerated)
+                if (s.Kernels.Mode != CpuKernelMode.Scalar && Vector256.IsHardwareAccelerated)
                 {
                     for (; i <= row.Length - 8; i += 8)
                     {
