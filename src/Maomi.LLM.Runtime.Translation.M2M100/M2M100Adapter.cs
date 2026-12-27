@@ -13,6 +13,10 @@ public static partial class M2M100TranslationRuntime
     /// <summary>Pack decoder weights and share vocabulary reads on AVX2/FMA. Single-threaded sessions can also share decoder projections under load.</summary>
     public static ModelAdapter BatchedAdapter { get; } = new M2M100Adapter(packDecoder: true, batchVocabulary: true);
 
+    /// <summary>Use batched translation with a bounded vocabulary search on AVX-VNNI/FMA (.NET 10+).
+    /// Reserves an additional 128 MiB for the index. Other platforms use the batched path.</summary>
+    public static ModelAdapter FilteredAdapter { get; } = new M2M100Adapter(packDecoder: true, batchVocabulary: true, filterVocabulary: true);
+
     public static ModelHandle<M2M100TranslationSession> Load(string path, CancellationToken cancellationToken = default)
         => ModelHandle<M2M100TranslationSession>.Load(path,
             new() { MaxControlledBytes = 4L << 30, MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount) },
@@ -23,8 +27,10 @@ public static partial class M2M100TranslationRuntime
         => translator.Session.Run(new(text, sourceLanguage, targetLanguage), cancellationToken).Text;
 }
 
-internal sealed class M2M100Adapter(bool packDecoder = false, bool batchVocabulary = false) : ModelAdapter<M2M100Profile, M2M100Constants>("maomim2m100", 1024 * 1024, 1)
+internal sealed class M2M100Adapter(bool packDecoder = false, bool batchVocabulary = false, bool filterVocabulary = false)
+    : ModelAdapter<M2M100Profile, M2M100Constants>("maomim2m100", 1024 * 1024, 1)
 {
+    internal bool FilterVocabulary => filterVocabulary;
     public override string SafetensorsModelType => "m2m_100";
 
     protected override M2M100Profile? Validate(ModelValidationContext context, CancellationToken cancellationToken) =>

@@ -11,6 +11,11 @@ using Maomi.LLM.Runtime.Models.Translation.M2M100;
 
 try
 {
+    if (args is ["--filtered", var weights])
+    {
+        await Suite.Filtered(weights);
+        return 0;
+    }
     if (args is ["--parallel"])
     {
         Suite.CheckParallelProjection();

@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Inference;
 
 namespace Maomi.LLM.Runtime.Models;
 
@@ -22,6 +24,20 @@ internal class VocabularyBatch(int hiddenSize, int columns, int selectableColumn
 
     internal static ulong StorageBytes(int hidden, int vocabulary) =>
         4096UL + Capacity * ((ulong)hidden * sizeof(float) + (ulong)((vocabulary + Chunk - 1) / Chunk) * 8);
+
+    private VocabularyFilter? _filter;
+
+    internal void PrepareFilter(ModelLoadContext context, int slot, int? bias, bool center, CancellationToken ct)
+    {
+        _filter = VocabularyFilter.Create(context, slot, bias, _hiddenSize, columns, center, ct);
+    }
+
+    internal bool TryFilter(InferenceContext context, CancellationToken ct) =>
+        _filter?.TrySearch(context, this, selectableColumns, ct) == true;
+
+    internal void Record(int column, int row, float score, int token) =>
+        _winners[column / Chunk * Rows + row] = new(score, token);
+
     private int _active, _participants, _cursor;
     private bool _failed, _publishing;
     internal int Rows { get; private set; }
@@ -86,6 +102,7 @@ internal class VocabularyBatch(int hiddenSize, int columns, int selectableColumn
                     pending.Hidden.CopyTo(_inputs.AsSpan(row * _hiddenSize, _hiddenSize));
                 }
                 _waiting.Clear();
+                _filter?.Prepare(Inputs);
                 _cursor = 0;
                 _failed = false;
             }
@@ -156,6 +173,7 @@ internal class VocabularyBatch(int hiddenSize, int columns, int selectableColumn
         finally
         {
             Array.Clear(_owners, 0, Rows);
+            _filter?.Clear();
             Array.Clear(_inputs, 0, Rows * _hiddenSize);
             Array.Clear(_winners, 0, Rows * ((columns + Chunk - 1) / Chunk));
             lock (_waiting) _publishing = false;

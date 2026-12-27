@@ -23,6 +23,8 @@ internal sealed class M2M100Constants : LoadedModelConstants
         {
             Decoder = new();
             Vocabulary = new(M2M100Profile.HiddenSize, M2M100Profile.VocabularySize, M2M100Profile.VocabularySize);
+            if (profile.FilterVocabulary)
+                Vocabulary.PrepareFilter(context, profile.Slot("model.shared.weight"), null, center: profile.DecoderLayers == 3, ct);
         }
         var positions = new float[M2M100Profile.PositionRows * M2M100Profile.HiddenSize];
         if (profile.IsOriginal)

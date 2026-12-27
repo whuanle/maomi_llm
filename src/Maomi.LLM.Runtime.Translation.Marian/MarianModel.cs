@@ -107,7 +107,8 @@ internal readonly ref partial struct MarianModel
             bool success = false;
             try
             {
-                for (int col = batch.ClaimColumn(); col < MarianVocabularyBatch.Columns; col = batch.ClaimColumn())
+                int start = kernels.UsesFma && batch.TryFilter(context, ct) ? MarianVocabularyBatch.Columns : batch.ClaimColumn();
+                for (int col = start; col < MarianVocabularyBatch.Columns; col = batch.ClaimColumn())
                 {
                     int width = Math.Min(MarianVocabularyBatch.Chunk, MarianVocabularyBatch.Columns - col);
                     var scores = MemoryMarshal.Cast<byte, float>(arena)[..(width * batch.Rows)];

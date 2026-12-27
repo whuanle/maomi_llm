@@ -9,6 +9,42 @@ static partial class Suite
     private static readonly M2M100TranslationRequest Hello = new("Hello, world!");
     private static readonly TimeSpan Deadline = TimeSpan.FromMinutes(2);
 
+    internal static async Task Filtered(string path)
+    {
+        var loader = new ModelLoader(new() { MaxControlledBytes = 6L << 30, MaxCpuConcurrency = 2 },
+            adapters: new(M2M100TranslationRuntime.FilteredAdapter));
+        using var scheduler = loader.CpuScheduler;
+        using (var model = loader.Load(path))
+        {
+            var options = new M2M100TranslationSessionOptions { MaxProjectionThreads = 1 };
+            using var direct = model.CreateM2M100TranslationSession(options);
+            var reference = direct.Run(Hello);
+            await using var runtime = model.CreateInferenceRuntime(new()
+            {
+                WorkerCount = 2, MaxQueuedTasks = 8, MaxOperationStateBytes = 96L << 20
+            });
+            await using var cancelled = runtime.CreateM2M100TranslationSession(model, options);
+            await using var sibling = runtime.CreateM2M100TranslationSession(model, options);
+            await using var limited = runtime.CreateM2M100TranslationSession(model, options with { MaxNewTokens = 3 });
+            var task = cancelled.Submit(new("Please save the changes before you restart the computer."), new() { Streaming = true });
+            var peer = sibling.Submit(Hello);
+            var shortTask = limited.Submit(Hello);
+            using var deadline = new CancellationTokenSource(Deadline);
+            await foreach (var item in task.Events.WithCancellation(deadline.Token))
+                if (!item.IsTerminal && int.TryParse(item.Delta, out _)) task.Cancel();
+            await Failure(task, cancelled, InferenceTaskStatus.Cancelled, InferenceFailureReason.Cancelled);
+            var output = await Success(peer);
+            Check.Equal(reference.Text, output.Text, "filtered sibling text");
+            Check.Equal(true, reference.GeneratedTokenIds.SequenceEqual(output.GeneratedTokenIds), "filtered sibling ids");
+            Check.Equal(true, (await Success(shortTask)).ReachedTokenLimit, "filtered forced EOS");
+            var retry = await Success(cancelled.Submit(Hello));
+            Check.Equal(true, reference.TokenIds.SequenceEqual(retry.TokenIds), "filtered retry");
+        }
+        Check.Equal(0L, loader.Budget.ReservedBytes, "filtered unload");
+        Check.Equal(0, scheduler.ActiveCompute, "filtered permits");
+        Console.WriteLine("PASS filtered vocabulary, cancellation, peer, forced EOS, retry and unload");
+    }
+
     internal static async Task Lifecycle(string models, string reference, string profile)
     {
         var sha = profile switch { "m2m100-418m" => LargeSha256, "small100" => SmallSha256, _ => throw new ArgumentException("profile") };
