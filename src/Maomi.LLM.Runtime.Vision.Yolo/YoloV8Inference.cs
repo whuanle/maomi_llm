@@ -52,7 +52,8 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
     private int _chunk;
 
     internal YoloV8InferenceSession(YoloV8Plan plan, CpuScheduler scheduler, MemoryReservation reservation)
-        : base(scheduler, scheduler.MaxConcurrency)
+        : base(scheduler, scheduler.MaxConcurrency,
+            static job => ThreadPool.UnsafeQueueUserWorkItem(job, preferLocal: false), shortJoin: true)
     {
         _scheduler = scheduler;
         _reservation = reservation;
@@ -85,8 +86,6 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
                 _counter = _activeTicks = 0;
                 _current = step;
                 _rows = step.Kernel is { WinogradUnits: > 0 } kernel ? kernel.WinogradUnits : step.Target.Size;
-                if (step.Kind != Operation.Decode && step.Target.Channel == 0)
-                    ClearBorder(step.Target.Storage);
                 int degree = AvailableWorkers;
                 _next = 0;
                 // Five chunks per worker evenly split 20, 40, 80, 160 and 320 rows on four cores.
@@ -107,13 +106,15 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
         }
     }
 
-    private void ClearBorder(Storage map)
+    private void ClearBorder(Storage map, int first, int last)
     {
         Span<float> workspace = _workspace.Span;
-        workspace.Slice(map.Offset, map.Row).Clear();
-        workspace.Slice(map.Offset + (map.Size + 1) * map.Row, map.Row).Clear();
-        // Right and left edges of adjacent rows form one contiguous strip.
-        for (int i = 1; i <= map.Size + 1; i++)
+        if (first == 0)
+            workspace.Slice(map.Offset, map.Row + map.Channels).Clear();
+        if (last == map.Size)
+            workspace.Slice(map.Offset + (map.Size + 1) * map.Row - map.Channels, map.Row + map.Channels).Clear();
+        // Own the right edge of this row and the left edge of the next.
+        for (int i = first + 2; i <= Math.Min(last + 1, map.Size); i++)
             workspace.Slice(map.Offset + i * map.Row - map.Channels, 2 * map.Channels).Clear();
     }
 
@@ -140,6 +141,11 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
             if (first >= _rows) return;
             _token.ThrowIfCancellationRequested();
             int last = Math.Min(_rows, first + _chunk);
+            if (step.Target.Storage.NeedsBorder && step.Target.Channel == 0)
+            {
+                int rowsPerUnit = step.Target.Size / _rows;
+                ClearBorder(step.Target.Storage, first * rowsPerUnit, last * rowsPerUnit);
+            }
             switch (step.Kind)
             {
                 case Operation.Input: Interleave(step.Target, first, last); break;

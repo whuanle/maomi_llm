@@ -94,6 +94,7 @@ internal sealed class YoloV8Plan
         internal readonly int Channels = channels;
         internal readonly int Row = (size + 2) * channels;
         internal readonly int First = first;
+        internal bool NeedsBorder;
         internal int Last = first;
         internal int Offset;
     }
@@ -183,6 +184,7 @@ internal sealed class YoloV8Plan
         {
             token.ThrowIfCancellationRequested();
             target ??= Allocate(input.Size / stride, channels);
+            if (kernel == 3) input.Storage.NeedsBorder = true;
             string key = activate ? $"model.{name}.conv" : $"model.{name}";
             var convolution = new YoloV8Convolution(input, target, kernel, stride, activate, winograd, allowAvx512,
                 MemoryMarshal.Cast<byte, float>(weights[key + ".weight"].Span),
