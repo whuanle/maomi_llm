@@ -1,0 +1,5 @@
+workload,engine,rate_wins,rate_ref,rate_vs_best,rate_vs_base,p95_ms_ref,p95_ms_vs_best,p95_ms_vs_base,cpu_ms_ref,cpu_ms_vs_best,cpu_ms_vs_base,peak_MiB_ref,peak_MiB_vs_best,peak_MiB_vs_base,model_ms_ref,model_ms_vs_best,model_ms_vs_base,engine_ms_ref,engine_ms_vs_best,engine_ms_vs_base,launch_ms_ref,launch_ms_vs_best,launch_ms_vs_base
+linux/query4/minilm-l6-v2,jit,6,ort,1.2561793,1.0215161,ort,0.7779064,0.9693063,ort,0.8407628,0.9813585,ort,0.7888226,0.9267835,ort,1.0413455,0.9682043,ort,0.9063645,0.9690898,ort,0.5642196,0.9740371
+linux/query4/minilm-l6-v2,jit-tiered,6,ort,1.1789866,1.1734803,ort,0.8478873,0.6911914,ort,0.8943819,0.8533857,ort,0.7752781,0.9250791,ort,0.8382159,1.1587336,ort,0.72977,1.1584754,ort,0.4328631,1.0284526
+win/query4/minilm-l6-v2,jit,6,ort,1.2067771,1.0111996,ort,0.8654373,0.9926885,ort,0.8752834,0.9897436,ort,0.6920116,0.9190236,ort,1.2746106,0.9749565,ort,0.8529035,0.9773459,ort,0.6421306,0.9751974
+win/query4/minilm-l6-v2,jit-tiered,6,ort,1.1380328,1.3768549,ort,0.9681288,0.4024407,ort,0.9092971,0.7109929,ort,0.677971,0.9007915,ort,0.9155794,0.9591937,ort,0.6191971,0.9628308,ort,0.4779512,0.9533943

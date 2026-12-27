@@ -29,12 +29,15 @@ else:
     ENV["PYTHONPATH"] = os.pathsep.join([str(ROOT / "env"), str(ROOT / "embedding")])
 
 ENV["DOTNET_ReadyToRun"] = "1"
-ENGINES = ["base", "ort", "hybrid", "aot", "jit"]
-if WINDOWS:
-    ENGINES.append("ov")
+ENGINES = {
+    None: ["base", "ort", "hybrid", "aot", "jit"],
+    "jit": ["base", "ort", "jit-tiered", "base-tiered", "jit"],
+    "aot": ["base-aot", "ort", "aot"],
+    "half": ["jit-tiered", "ort", "half-tiered"],
+}
 
 
-def prepare_inputs(model, turn, workers, repeat):
+def prepare_inputs(model, turn, workers, repeat, work=WORK):
     inputs = (LAB / "embedding" / model / f"query{workers}" / f"maomi-{turn}" / "input.tsv"
               if WINDOWS else ROOT / "queries" / f"{model}-{turn}.tsv")
     if repeat == 1:
@@ -44,7 +47,7 @@ def prepare_inputs(model, turn, workers, repeat):
     data = [line for line in rows if line[0] != "warm"]
     if len(warm) != 10 or len(data) != 100:
         raise ValueError(inputs)
-    target = WORK / f"{model}-query{workers}-{turn}-x{repeat}.tsv"
+    target = work / f"{model}-query{workers}-{turn}-x{repeat}.tsv"
     with target.open("w", encoding="ascii") as stream:
         for key, text in warm:
             print(key, text, sep="\t", file=stream)
@@ -54,12 +57,15 @@ def prepare_inputs(model, turn, workers, repeat):
     return target
 
 
-def execute(dest, model, version, turn, workers, inputs):
+def execute(dest, model, version, turn, workers, inputs, work=WORK):
+    tiered = version.endswith("-tiered")
+    version = version.removesuffix("-tiered")
+    env = ENV | {"DOTNET_TieredCompilation": "1" if tiered else "0"}
     dest.mkdir(parents=True, exist_ok=True)
     if version in ("ort", "ov"):
         cmd = [REFERENCE_PY, "-B", REFERENCE, "ref", dest, model, "query", turn, workers, version, inputs]
     else:
-        folder = WORK if WINDOWS or version == "aot" else WORK / "managed"
+        folder = work if WINDOWS or version.endswith("aot") else work / "managed"
         exe = folder / version / ("Embedding.Cpu.exe" if WINDOWS else "Embedding.Cpu")
         cmd = [exe, model, root / model / "model.safetensors", inputs, workers, workers,
                dest / "output", "55", "packed", "startup"]
@@ -68,18 +74,20 @@ def execute(dest, model, version, turn, workers, inputs):
     files = [inputs, Path(cmd[0])]
     if version in ("ort", "ov"):
         files.append(REFERENCE)
-    elif version != "aot":
+    elif not version.endswith("aot"):
         files.extend([folder / version / "Embedding.Cpu.dll", *(folder / version).glob("Maomi.*.dll")])
     identity = dict(args=cmd, sha256={file.name: hashlib.sha256(file.read_bytes()).hexdigest() for file in files})
+    if tiered:
+        identity["tiered"] = True
     if (dest / "done").exists():
         recorded = json.loads(receipt.read_bytes())
         if any(recorded.get(key) != value for key, value in identity.items()):
             raise ValueError(f"Run identity changed in {dest}, use a fresh output directory")
         return
-    print(dest.relative_to(WORK), flush=True)
+    print(dest.relative_to(work), flush=True)
     with (dest / "run.log").open("wb") as log:
         launch_ticks = time.time_ns() // 100
-        result = subprocess.run(cmd, env=ENV, stdout=log, stderr=subprocess.STDOUT)
+        result = subprocess.run(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
     if result.returncode:
         print((dest / "run.log").read_bytes()[-1600:].decode(errors="replace"), flush=True)
         result.check_returncode()
@@ -93,6 +101,7 @@ def execute(dest, model, version, turn, workers, inputs):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--pair", choices=("jit", "aot", "half"), help="Select a round 6 comparison")
     parser.add_argument("--indices", type=int, nargs="+", default=range(6))
     parser.add_argument("--turns", type=int, nargs="+", choices=range(6), default=range(6))
     parser.add_argument("--workers", type=int, nargs="+", choices=(1, 4), default=(4, 1))
@@ -101,15 +110,17 @@ def main():
     args = parser.parse_args()
     if args.repeat < 1 or (args.repeat > 1 and args.output == "results"):
         parser.error("Use a positive repeat count and a separate output directory for long runs")
+    work = LAB / "r6/win" if WINDOWS and args.pair else WORK
+    engines = ENGINES[args.pair] + (["ov"] if WINDOWS else [])
     for trial in args.turns:
         turn = trial % 3
         for workers in args.workers:
             for index in args.indices:
                 model = models[index]
-                inputs = prepare_inputs(model, turn, workers, args.repeat)
-                folder = WORK / args.output / f"query{workers}" / model
-                offset = (index + 2 * turn) % len(ENGINES)
-                order = ENGINES[offset:] + ENGINES[:offset]
+                inputs = prepare_inputs(model, turn, workers, args.repeat, work)
+                folder = work / args.output / f"query{workers}" / model
+                offset = (index + 2 * turn) % len(engines)
+                order = engines[offset:] + engines[:offset]
                 if trial >= 3:
                     order.reverse()
                 if WINDOWS:
@@ -122,7 +133,7 @@ def main():
                             time.sleep(.5)
                 try:
                     for engine in order:
-                        execute(folder / f"{engine}-{trial}", model, engine, turn, workers, inputs)
+                        execute(folder / f"{engine}-{trial}", model, engine, turn, workers, inputs, work)
                 finally:
                     if WINDOWS:
                         lock.rmdir()

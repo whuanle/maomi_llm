@@ -1,0 +1,5 @@
+workload,engine,rate_wins,rate_ref,rate_vs_best,rate_vs_base,p95_ms_ref,p95_ms_vs_best,p95_ms_vs_base,cpu_ms_ref,cpu_ms_vs_best,cpu_ms_vs_base,peak_MiB_ref,peak_MiB_vs_best,peak_MiB_vs_base,model_ms_ref,model_ms_vs_best,model_ms_vs_base,engine_ms_ref,engine_ms_vs_best,engine_ms_vs_base,launch_ms_ref,launch_ms_vs_best,launch_ms_vs_base
+linux/query1/gte-small,half-tiered,6,ort,1.3333703,1.0302958,ort,0.8388191,0.9203027,ort,0.7091799,0.9777188,ort,0.7718263,1.0063656,ort,0.6801548,0.8366721,ort,0.6223796,0.8415033,ort,0.4327805,0.8773374
+linux/query4/gte-small,half-tiered,6,ort,1.217042,1.0062981,ort,0.832678,0.9934438,ort,0.8481981,0.9910226,ort,0.7794782,1.0060145,ort,0.6588708,0.8127969,ort,0.6049379,0.817967,ort,0.4350653,0.8623255
+win/query1/gte-small,half-tiered,6,ort,1.2877242,1.1261111,ort,0.8591819,0.8746747,ov,0.7732558,0.9047619,ort,0.6947651,0.9951408,ort,0.805086,0.6726069,ort,0.5873482,0.6918699,ort,0.4907213,0.7751275
+win/query4/gte-small,half-tiered,6,ort,1.2164785,1.0076001,ort,0.8514711,0.9730737,ort,0.8627451,1.0114943,ort,0.7097251,1.0011154,ort,0.7993397,0.703574,ort,0.5869315,0.7188055,ort,0.5115312,0.8101132

@@ -31,13 +31,15 @@ def startup(folder, base, row, check, hashes, archived):
     _, expected, reference = first_output(base)
     error = float(np.max(np.abs(vector.astype("d") - reference)))
     exact = vector.tobytes() == reference.tobytes()
-    if meta != expected or error >= 1e-5 or (not exact and row["engine"] in MODES):
+    if meta != expected or error >= 1e-5 or (not exact and row["engine"] not in ("ort", "ov")):
         raise ValueError(f"First inference differs in {folder}: {error}")
     check.update(first_bitwise=int(exact), first_max_abs=f"{error:.12g}")
 
     receipt = json.loads((folder / "command.json").read_bytes())
     platform = row["workload"].split("/")[0]
     mode = row["engine"]
+    if receipt.get("tiered", False) != mode.endswith("-tiered"):
+        raise ValueError(f"Unexpected tiered compilation setting in {folder}")
     if mode not in REFERENCES[platform]:
         for name, digest in hashes[platform, mode].items():
             # Original runs predate per-process hashes. Use their independently
@@ -60,10 +62,12 @@ def startup(folder, base, row, check, hashes, archived):
     row.update(setup_ms=setup, sessions_ms=sessions, model_ms=model, engine_ms=engine, launch_ms=launch)
 
 
-def comparisons(rows, medians):
+def comparisons(rows, medians, baselines=None):
+    if baselines is None:
+        baselines = {mode: "base" for mode in MODES}
     for current in medians:
         mode = current["engine"]
-        if mode not in MODES:
+        if mode not in baselines:
             continue
         group = current["workload"]
         versions = {r["engine"]: r for r in medians if r["workload"] == group}
@@ -76,7 +80,7 @@ def comparisons(rows, medians):
             best = choose(refs, key=lambda name: versions[name][metric])
             pair[metric + "_ref"] = best
             pair[metric + "_vs_best"] = current[metric] / versions[best][metric]
-            pair[metric + "_vs_base"] = current[metric] / versions["base"][metric]
+            pair[metric + "_vs_base"] = current[metric] / versions[baselines[mode]][metric]
         yield pair
 
 
