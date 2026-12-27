@@ -32,10 +32,13 @@ internal sealed partial class YoloV8Convolution
         if (winograd && kernel == 3 && stride == 1 && source.Channels >= 32)
         {
             _weights = TransformWeights(weights, source.Channels, target.Channels);
-            ScratchElements = (target.Size / 2) * ScratchPerRow(source.Channels);
+            // Four workers divide the smallest map evenly when each row pair
+            // is split into two independent ten-pixel strips with private scratch.
+            WinogradUnits = target.Size == 20 && WinogradTiles == 5 ? 20 : target.Size / 2;
+            ScratchElements = WinogradUnits * ScratchPerRow(source.Channels);
             return;
         }
-        _weights = AllocatePanels(weights.Length);
+        _weights = AllocateAligned(weights.Length);
         Span<float> panels = _weights.Span;
 
         // OIHW -> [output block, kernel row, kernel column, input channel, 16].
@@ -48,11 +51,12 @@ internal sealed partial class YoloV8Convolution
             panels[packed++] = weights[(block + lane) * depth + input * kernel * kernel + tap];
     }
 
-    // A 16-lane panel fits in one cache line. Keep the alignment stable
-    // across collections, including for the small direct convolutions.
-    private static unsafe Memory<float> AllocatePanels(int length)
+    // A 16-lane panel fits in one cache line. Pin shared weights for stable
+    // alignment. Session scratch can move during LOH compaction, so all kernels
+    // support unaligned accesses even though the initial layout is aligned.
+    internal static unsafe Memory<float> AllocateAligned(int length, bool pinned = true)
     {
-        float[] storage = GC.AllocateUninitializedArray<float>(length + 15, pinned: true);
+        float[] storage = GC.AllocateUninitializedArray<float>(length + 15, pinned);
         fixed (float* p = storage)
         {
             int offset = (int)((64 - ((nuint)p & 63)) & 63) / sizeof(float);
@@ -61,7 +65,7 @@ internal sealed partial class YoloV8Convolution
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal unsafe void Run(float[] workspace, Step step, int first, int last)
+    internal unsafe void Run(Span<float> workspace, Step step, int first, int last)
     {
         if (ScratchElements != 0)
         {
@@ -73,7 +77,9 @@ internal sealed partial class YoloV8Convolution
         Map? residual = step.Extra;
         int pad = _kernel / 2;
         int width = target.Size;
-        int pixels = Avx512F.IsSupported && UsesAvx512 && width % 10 == 0 ? 10 : 6;
+        // Five positions exactly partition every AVX2 row, including the 20px head.
+        int pixels = Avx2.IsSupported && Fma.IsSupported ? 5 : 6;
+        if (Avx512F.IsSupported && UsesAvx512 && width % 10 == 0) pixels = 10;
         int blockLength = _kernel * _kernel * source.Channels;
         int inputStep = source.Pixel * _stride;
         int outputStep = target.Pixel;
@@ -140,7 +146,7 @@ internal sealed partial class YoloV8Convolution
     private static unsafe bool SameRows(float* current, int distance, int length) =>
         new ReadOnlySpan<int>(current, length).SequenceEqual(new ReadOnlySpan<int>(current - distance, length));
 
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe void Tile(float* input, int step, int row, int pixel, int channels,
         float* weights, float* bias, float* output, int stride, int kernel, int pixels)
     {
@@ -165,8 +171,6 @@ internal sealed partial class YoloV8Convolution
         var d1 = a1;
         var e0 = a0;
         var e1 = a1;
-        var f0 = a0;
-        var f1 = a1;
         int columns = pixel == channels ? 1 : kernel;
         int inner = pixel == channels ? kernel * channels : channels;
         for (int y = 0; y < kernel; y++)
@@ -177,7 +181,6 @@ internal sealed partial class YoloV8Convolution
             float* c = b + step;
             float* d = c + step;
             float* e = d + step;
-            float* f = e + step;
             for (int i = 0; i < inner; i++, weights += 16)
             {
                 var lo = Avx.LoadVector256(weights);
@@ -197,9 +200,6 @@ internal sealed partial class YoloV8Convolution
                 v = Avx.BroadcastScalarToVector256(e + i);
                 e0 = Fma.MultiplyAdd(lo, v, e0);
                 e1 = Fma.MultiplyAdd(hi, v, e1);
-                v = Avx.BroadcastScalarToVector256(f + i);
-                f0 = Fma.MultiplyAdd(lo, v, f0);
-                f1 = Fma.MultiplyAdd(hi, v, f1);
             }
         }
         if (bias == null)
@@ -215,8 +215,6 @@ internal sealed partial class YoloV8Convolution
             Avx.Store(output + 8, d1 + Avx.LoadVector256(output + 8));
             Avx.Store(output + stride, e0 + Avx.LoadVector256(output + stride));
             Avx.Store(output + stride + 8, e1 + Avx.LoadVector256(output + stride + 8));
-            Avx.Store(output + 2 * stride, f0 + Avx.LoadVector256(output + 2 * stride));
-            Avx.Store(output + 2 * stride + 8, f1 + Avx.LoadVector256(output + 2 * stride + 8));
             return;
         }
         var biasLo = Avx.LoadVector256(bias);
@@ -232,8 +230,6 @@ internal sealed partial class YoloV8Convolution
         Avx.Store(output + 8, d1 + biasHi);
         Avx.Store(output + stride, e0 + biasLo);
         Avx.Store(output + stride + 8, e1 + biasHi);
-        Avx.Store(output + 2 * stride, f0 + biasLo);
-        Avx.Store(output + 2 * stride + 8, f1 + biasHi);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -244,14 +240,38 @@ internal sealed partial class YoloV8Convolution
             Activate128(output, skip, width, stride, channels);
             return;
         }
+        // A full row is contiguous. Sliced C2f maps keep their per-pixel stride.
+        if (channels == stride)
+        {
+            channels *= width;
+            width = 1;
+        }
         for (int i = 0; i < width; i++, output += stride)
         {
-            for (int c = 0; c < channels; c += 8)
+            for (int c = 0; c < channels; c += 16)
             {
-                var x = Avx.LoadVector256(output + c);
-                var activated = x * Sigmoid(x);
-                if (skip != null) activated += Avx.LoadVector256(skip + c);
-                Avx.Store(output + c, activated);
+                var a = Avx.LoadVector256(output + c);
+                var b = Avx.LoadVector256(output + c + 8);
+                // Share the range check, retaining per-vector fallback on extreme inputs.
+                var extremeA = Avx.CompareGreaterThan(Vector256.Abs(a), Vector256.Create(87f));
+                var extremeB = Avx.CompareGreaterThan(Vector256.Abs(b), Vector256.Create(87f));
+                if (Avx.MoveMask(extremeA | extremeB) == 0)
+                {
+                    a *= Vector256<float>.One / (Vector256<float>.One + ExpNormal(-a));
+                    b *= Vector256<float>.One / (Vector256<float>.One + ExpNormal(-b));
+                }
+                else
+                {
+                    a *= Sigmoid(a);
+                    b *= Sigmoid(b);
+                }
+                if (skip != null)
+                {
+                    a += Avx.LoadVector256(skip + c);
+                    b += Avx.LoadVector256(skip + c + 8);
+                }
+                Avx.Store(output + c, a);
+                Avx.Store(output + c + 8, b);
             }
             if (skip != null) skip += stride;
         }
@@ -271,6 +291,12 @@ internal sealed partial class YoloV8Convolution
         // of two in the normal FP32 range, including extreme trained logits.
         if (Avx.MoveMask(Avx.CompareGreaterThan(Vector256.Abs(x), Vector256.Create(87f))) != 0)
             return ExpSlow(x);
+        return ExpNormal(x);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<float> ExpNormal(Vector256<float> x)
+    {
         var n = Avx.RoundToNearestInteger(x * Vector256.Create(1.4426950408889634f));
         var r = Fma.MultiplyAdd(n, Vector256.Create(-0.693145751953125f), x);
         r = Fma.MultiplyAdd(n, Vector256.Create(-1.428606765330187e-6f), r);

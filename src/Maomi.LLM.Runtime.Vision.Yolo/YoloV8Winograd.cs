@@ -5,18 +5,20 @@ using static Maomi.LLM.Runtime.Models.Vision.Yolo.YoloV8Plan;
 
 namespace Maomi.LLM.Runtime.Models.Vision.Yolo;
 
-// F(2x2, 3x3). Six adjacent 4x4 input tiles produce two rows of twelve pixels.
-// Each of the 16 transformed coordinates is a 6 x C by C x 16 product.
-// Scratch is planned only for this operation and split by output row pair.
+// F(2x2, 3x3). Five adjacent 4x4 tiles produce two rows of ten pixels on AVX2.
+// Scratch keeps the six-tile pitch shared with SSE2 and AVX-512, so all three
+// kernels use the same transform offsets and weight layout.
 internal sealed partial class YoloV8Convolution
 {
+    private int WinogradTiles => Avx2.IsSupported && Fma.IsSupported && !UsesAvx512 ? 5 : 6;
+    internal int WinogradUnits { get; }
     internal int ScratchElements { get; }
     internal int ScratchOffset { get; set; }
     private static int ScratchPerRow(int channels) => 16 * 6 * (channels + 16);
 
     private static Memory<float> TransformWeights(ReadOnlySpan<float> weights, int inputs, int outputs)
     {
-        var panels = AllocatePanels(16 * inputs * outputs);
+        var panels = AllocateAligned(16 * inputs * outputs);
         var packed = panels.Span;
         Span<double> middle = stackalloc double[12];
         for (int o = 0; o < outputs; o++)
@@ -49,20 +51,24 @@ internal sealed partial class YoloV8Convolution
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private unsafe void Winograd(float[] workspace, Step step, int first, int last)
+    private unsafe void Winograd(Span<float> workspace, Step step, int first, int last)
     {
         var source = step.Source;
         var target = step.Target;
         int inputs = source.Channels;
-        int width = source.Size;
+        bool split = WinogradUnits == source.Size;
+        int width = split ? 10 : source.Size;
+        int tiles = WinogradTiles;
         fixed (float* arena = workspace, weights = _weights.Span, bias = _bias)
         {
-            for (int pair = first; pair < last; pair++)
+            for (int unit = first; unit < last; unit++)
             {
-                float* patch = arena + ScratchOffset + pair * ScratchPerRow(inputs);
+                int pair = split ? unit / 2 : unit;
+                int offset = split ? (unit & 1) * width : 0;
+                float* patch = arena + ScratchOffset + unit * ScratchPerRow(inputs);
                 float* product = patch + 16 * 6 * inputs;
-                float* row = arena + source.Start + (pair * 2 - 1) * source.Row - source.Pixel;
-                float* dest = arena + target.Start + pair * 2 * target.Row;
+                float* row = arena + source.Start + (pair * 2 - 1) * source.Row + (offset - 1) * source.Pixel;
+                float* dest = arena + target.Start + pair * 2 * target.Row + offset * target.Pixel;
                 if (pair > first && width >= 80 && step.Extra is null &&
                     target.Pixel == target.Channels && source.Pixel == source.Channels &&
                     SameRows(row, 2 * source.Row, 4 * source.Row))
@@ -72,10 +78,10 @@ internal sealed partial class YoloV8Convolution
                     new ReadOnlySpan<float>(dest - target.Row, count).CopyTo(new Span<float>(dest + target.Row, count));
                     continue;
                 }
-                for (int col = 0; col < width; col += 12)
+                for (int col = 0; col < width; col += 2 * tiles)
                 {
-                    int x = Math.Min(col, width - 12);
-                    for (int t = 0; t < 6; t++)
+                    int x = Math.Min(col, width - 2 * tiles);
+                    for (int t = 0; t < tiles; t++)
                         TransformInput(row + (x + 2 * t) * source.Pixel, source.Row, source.Pixel,
                             patch + t * inputs, inputs);
                     for (int block = 0; block < target.Channels; block += 16)
@@ -84,12 +90,12 @@ internal sealed partial class YoloV8Convolution
                             Multiply512(patch, weights + 16 * block * inputs, product, inputs);
                         else
                             Multiply(patch, weights + 16 * block * inputs, product, inputs);
-                        for (int t = 0; t < 6; t++)
-                            TransformOutput(product + t * 16, bias + block,
-                                dest + (x + 2 * t) * target.Pixel + block, target.Row, target.Pixel);
+                        TransformOutput(product, bias + block, dest + x * target.Pixel + block,
+                            target.Row, target.Pixel, tiles);
                     }
                 }
-                float* skip = step.Extra is { } residual ? arena + residual.Start + pair * 2 * residual.Row : null;
+                float* skip = step.Extra is { } residual
+                    ? arena + residual.Start + pair * 2 * residual.Row + offset * residual.Pixel : null;
                 Activate(dest, skip, width, target.Pixel, target.Channels);
                 Activate(dest + target.Row, skip == null ? null : skip + target.Row, width, target.Pixel, target.Channels);
             }
@@ -164,13 +170,10 @@ internal sealed partial class YoloV8Convolution
             var d1 = a0;
             var e0 = a0;
             var e1 = a0;
-            var f0 = a0;
-            var f1 = a0;
             float* b = patch + inputs;
             float* c = b + inputs;
             float* d = c + inputs;
             float* e = d + inputs;
-            float* f = e + inputs;
             for (int i = 0; i < inputs; i++, weights += 16)
             {
                 var lo = Avx.LoadVector256(weights);
@@ -190,9 +193,6 @@ internal sealed partial class YoloV8Convolution
                 v = Avx.BroadcastScalarToVector256(e + i);
                 e0 = Fma.MultiplyAdd(lo, v, e0);
                 e1 = Fma.MultiplyAdd(hi, v, e1);
-                v = Avx.BroadcastScalarToVector256(f + i);
-                f0 = Fma.MultiplyAdd(lo, v, f0);
-                f1 = Fma.MultiplyAdd(hi, v, f1);
             }
             Avx.Store(product, a0);
             Avx.Store(product + 8, a1);
@@ -204,8 +204,6 @@ internal sealed partial class YoloV8Convolution
             Avx.Store(product + 56, d1);
             Avx.Store(product + 64, e0);
             Avx.Store(product + 72, e1);
-            Avx.Store(product + 80, f0);
-            Avx.Store(product + 88, f1);
         }
     }
 
@@ -221,8 +219,9 @@ internal sealed partial class YoloV8Convolution
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static unsafe void TransformOutput(float* p, float* bias, float* output, int row, int pixel)
+    private static unsafe void TransformOutput(float* p, float* bias, float* output, int row, int pixel, int tiles)
     {
+        for (int t = 0; t < tiles; t++, p += 16, output += 2 * pixel)
         for (int i = 0; i < 16; i += 8)
         {
             Reduce(p + i, out var a0, out var a1);
