@@ -292,6 +292,8 @@ internal static class InferenceRuntimeTests
         AssertEx.Throws<ArgumentException>(() => session.Submit(0, new() { Streaming = true }));
         host.Budget.CpuScheduler.Execute(_ => AssertEx.Throws<InvalidOperationException>(() => session.Submit(0)));
         Done(session.Submit(1, cancellationToken: stop.Token), InferenceTaskStatus.Cancelled);
+        // Only the already-cancelled submission returns its unclaimed input.
+        Done(session.Submit(0, cancellationToken: stop.Token), InferenceTaskStatus.Cancelled);
         var result = session.Submit(0);
         AssertEx.True(result.Completion.IsCompleted);
         AssertEx.Equal(Environment.CurrentManagedThreadId, Done(result).Output);
@@ -309,7 +311,8 @@ internal static class InferenceRuntimeTests
         finally { release.Set(); }
         Done(Join(running), InferenceTaskStatus.Cancelled);
         Join(closed);
-        AssertEx.Equal(3, program.Releases);
+        AssertEx.Equal(3, program.Creates);
+        AssertEx.Equal(1, program.Releases);
     }
 
     private static void DedicatedWorkers(TestContext test)
