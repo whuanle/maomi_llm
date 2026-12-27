@@ -15,10 +15,14 @@ static partial class Suite
         var baseline = new ModelLoader(new() { MaxControlledBytes = 6L << 30, MaxCpuConcurrency = 2 },
             adapters: new(M2M100TranslationRuntime.BatchedAdapter));
         M2M100TranslationResult reference;
+        long batchedBytes;
         using (baseline.CpuScheduler)
         using (var model = baseline.Load(path))
         using (var direct = model.CreateM2M100TranslationSession(options))
+        {
+            batchedBytes = model.ControlledBytes;
             reference = direct.Run(Hello);
+        }
         Check.Equal(0L, baseline.Budget.ReservedBytes, "baseline unload");
 
         var loader = new ModelLoader(new() { MaxControlledBytes = 6L << 30, MaxCpuConcurrency = 2 },
@@ -26,6 +30,13 @@ static partial class Suite
         using var scheduler = loader.CpuScheduler;
         using (var model = loader.Load(path))
         {
+            // AVX-VNNI replaces the 250 MiB shared panel with the smaller search index.
+            // Hosts without the filter must still have the full batched projection available.
+            var profile = (M2M100Profile)model.Descriptor.ValidatedProfile!;
+            if (profile.FilterVocabulary)
+                Check.Equal(true, batchedBytes - model.ControlledBytes >= 120L << 20, "single vocabulary representation");
+            else
+                Check.Equal(batchedBytes, model.ControlledBytes, "batched fallback reservation");
             using var direct = model.CreateM2M100TranslationSession(options);
             var single = direct.Run(Hello);
             Check.Equal(reference.Text, single.Text, "filtered single-row text");

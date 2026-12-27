@@ -14,7 +14,7 @@ public static partial class M2M100TranslationRuntime
     public static ModelAdapter BatchedAdapter { get; } = new M2M100Adapter(packDecoder: true, batchVocabulary: true);
 
     /// <summary>Use batched translation with a bounded vocabulary search on AVX-VNNI/FMA (.NET 10+).
-    /// Reserves an additional 128 MiB for the index. Other platforms use the batched path.</summary>
+    /// Uses a 128 MiB index in place of the packed shared matrix. Other platforms use the batched path.</summary>
     public static ModelAdapter FilteredAdapter { get; } = new M2M100Adapter(packDecoder: true, batchVocabulary: true, filterVocabulary: true);
 
     public static ModelHandle<M2M100TranslationSession> Load(string path, CancellationToken cancellationToken = default)

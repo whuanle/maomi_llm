@@ -6,17 +6,19 @@ namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
 
 internal static class M2M100PackedProjection
 {
-    private static bool Candidate(GgufTensorInfo tensor) =>
-        tensor.Name == "model.shared.weight" ||
+    // Filtered search reads exact candidates and individual retries from mapped FP32.
+    // Only the unfiltered path needs a second, interleaved copy of the shared matrix.
+    private static bool Candidate(GgufTensorInfo tensor, bool filterVocabulary) =>
+        (!filterVocabulary && tensor.Name == "model.shared.weight") ||
         (tensor.Dimensions.Count == 2 && tensor.Name.StartsWith("model.decoder.layers.", StringComparison.Ordinal) &&
             !tensor.Name.EndsWith(".encoder_attn.k_proj.weight", StringComparison.Ordinal) &&
             !tensor.Name.EndsWith(".encoder_attn.v_proj.weight", StringComparison.Ordinal));
 
-    internal static ulong Reservation(IReadOnlyList<GgufTensorInfo> tensors)
+    internal static ulong Reservation(IReadOnlyList<GgufTensorInfo> tensors, bool filterVocabulary)
     {
         ulong bytes = 64 + 8UL * (ulong)tensors.Count;
         foreach (var tensor in tensors)
-            if (Candidate(tensor))
+            if (Candidate(tensor, filterVocabulary))
                 bytes += tensor.ByteLength!.Value / 2 + tensor.Dimensions[1] * sizeof(ushort) + 64;
         return bytes;
     }
@@ -27,7 +29,7 @@ internal static class M2M100PackedProjection
         for (int i = 0; i < result.Length; i++)
         {
             var tensor = profile.Tensors[i];
-            if (!Candidate(tensor)) continue;
+            if (!Candidate(tensor, profile.FilterVocabulary)) continue;
             ct.ThrowIfCancellationRequested();
             int bytes = checked((int)tensor.ByteLength!.Value);
             context.WithTensorBytes(i, 0, bytes, static (data, state) =>

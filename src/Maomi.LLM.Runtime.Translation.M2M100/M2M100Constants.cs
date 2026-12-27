@@ -19,12 +19,18 @@ internal sealed class M2M100Constants : LoadedModelConstants
     {
         ct.ThrowIfCancellationRequested();
         if (profile.PackDecoder) Packed = M2M100PackedProjection.Pack(profile, context, ct);
-        if (profile.BatchVocabulary && Packed![profile.Slot("model.shared.weight")] is not null)
+        if (profile.BatchVocabulary)
         {
-            Decoder = new();
-            Vocabulary = new(M2M100Profile.HiddenSize, M2M100Profile.VocabularySize, M2M100Profile.VocabularySize);
-            if (profile.FilterVocabulary)
-                Vocabulary.PrepareFilter(context, profile.Slot("model.shared.weight"), null, center: profile.DecoderLayers == 3, ct);
+            int shared = profile.Slot("model.shared.weight");
+            var batch = new VocabularyBatch(M2M100Profile.HiddenSize, M2M100Profile.VocabularySize, M2M100Profile.VocabularySize);
+            bool ready = profile.FilterVocabulary
+                ? batch.PrepareFilter(context, shared, null, center: profile.DecoderLayers == 3, ct)
+                : Packed![shared] is not null;
+            if (ready)
+            {
+                Decoder = new();
+                Vocabulary = batch;
+            }
         }
         var positions = new float[M2M100Profile.PositionRows * M2M100Profile.HiddenSize];
         if (profile.IsOriginal)

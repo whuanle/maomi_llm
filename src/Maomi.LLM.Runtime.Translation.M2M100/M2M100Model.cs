@@ -74,17 +74,23 @@ internal readonly ref partial struct M2M100Model(
             bool success = false;
             try
             {
-                var matrix = constants.Packed![weights.Shared]!;
-                int start = batch.TryFilter(context, ct) ? VocabularySize : batch.ClaimColumn();
-                for (int col = start; col < VocabularySize; col = batch.ClaimColumn())
+                if (constants.Packed![weights.Shared] is { } matrix)
                 {
-                    int width = Math.Min(VocabularyBatch.Chunk, VocabularySize - col);
-                    var tile = matrix.AsSpan(col * (HiddenSize + 1), width * (HiddenSize + 1));
-                    var scores = buffers.Logits[..(width * batch.Rows)];
-                    CompactDecoderProjection.ProjectVocabulary(tile, batch.Inputs, scores, batch.Rows, ct);
-                    batch.Reduce(col, width, scores);
+                    for (int col = batch.ClaimColumn(); col < VocabularySize; col = batch.ClaimColumn())
+                    {
+                        int width = Math.Min(VocabularyBatch.Chunk, VocabularySize - col);
+                        var tile = matrix.AsSpan(col * (HiddenSize + 1), width * (HiddenSize + 1));
+                        var scores = buffers.Logits[..(width * batch.Rows)];
+                        CompactDecoderProjection.ProjectVocabulary(tile, batch.Inputs, scores, batch.Rows, ct);
+                        batch.Reduce(col, width, scores);
+                    }
+                    success = true;
                 }
-                success = true;
+                else
+                {
+                    // An out-of-range activation makes the whole tile retry on the original FP32 rows.
+                    success = batch.TryFilter(context, ct);
+                }
             }
             finally { batch.Leave(success); }
         }

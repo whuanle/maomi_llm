@@ -26,7 +26,7 @@ internal sealed class M2M100Profile : ValidatedModelProfile
     internal bool FilterVocabulary { get; }
     internal required M2M100Adapter Adapter { get; init; }
     private M2M100Profile(ExportIdentity identity, GgufTensorInfo[] tensors, bool packDecoder, bool batchVocabulary, bool filterVocabulary)
-        : base(tensors, ConstantAllowance + (packDecoder ? M2M100PackedProjection.Reservation(tensors) : 0) +
+        : base(tensors, ConstantAllowance + (packDecoder ? M2M100PackedProjection.Reservation(tensors, filterVocabulary) : 0) +
             (batchVocabulary ? VocabularyReservation : 0) +
             (filterVocabulary ? VocabularyFilter.StorageBytes(HiddenSize, VocabularySize) : 0), 0)
     {
@@ -125,7 +125,9 @@ internal sealed class M2M100Profile : ValidatedModelProfile
                 context.VerifyFileSha256(Small.SourceDigest, ct);
             }
             bool compact = packDecoder && context.Kernels.Mode == Execution.CpuKernelMode.Avx2 && context.Kernels.UsesFma;
-            return new(identity, bindings, compact, compact && batchVocabulary, compact && batchVocabulary && adapter.FilterVocabulary)
+            bool filter = compact && batchVocabulary && adapter.FilterVocabulary &&
+                VocabularyFilter.StorageBytes(HiddenSize, VocabularySize) != 0;
+            return new(identity, bindings, compact, compact && batchVocabulary, filter)
                 { IsOriginal = original, Adapter = adapter };
         }
         catch (EngineException error)
