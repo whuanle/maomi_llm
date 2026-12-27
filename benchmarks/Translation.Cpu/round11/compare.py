@@ -35,7 +35,7 @@ def measure(args, family, turn):
     time.sleep(1)
 
 
-def verify(args, family, turn):
+def verify(args, family, turn, *, extended=False):
     folder = args.out / f"{family}-{turn}"
     original = args.old / f"{family}-{turn}/filtered/results.json"
     previous = json.loads(original.read_bytes())
@@ -69,11 +69,18 @@ def verify(args, family, turn):
         if outputs != reference:
             raise ValueError(f"{report} changed translation or generated IDs")
         long_rows = [r["ms"] for r in rows if r["output"]["generated"] > 40]
-        yield dict(family=family, turn=turn, engine=engine, rate=s["rate"], p50=s["p50"], p95=s["p95"],
-                   cpu_ms=s["cpuMs"] / 100, peak_mib=s["peak"] / 2**20, load_ms=s["loadMs"],
-                   first_ms=s["firstMs"], success=s["success"], assembly=s["assembly"],
-                   long_count=len(long_rows), long_total_ms=sum(long_rows), budget_peak=s.get("budgetPeak"),
-                   outputs=sha256(json.dumps(outputs).encode()).hexdigest())
+        result = dict(family=family, turn=turn, engine=engine, rate=s["rate"], p50=s["p50"], p95=s["p95"],
+                      cpu_ms=s["cpuMs"] / 100, peak_mib=s["peak"] / 2**20, load_ms=s["loadMs"],
+                      first_ms=s["firstMs"], success=s["success"], assembly=s["assembly"],
+                      long_count=len(long_rows), long_total_ms=sum(long_rows), budget_peak=s.get("budgetPeak"),
+                      outputs=sha256(json.dumps(outputs).encode()).hexdigest())
+        if extended:
+            durations = sorted(row["ms"] for row in rows)
+            if durations[94] != s["p95"]:
+                raise ValueError(f"{report} has inconsistent P95")
+            result.update(p99=durations[98], allocated_bytes=s.get("allocatedBytes"),
+                          busy_cores=s["cpuMs"] / (1000 * s["seconds"]), runner=s.get("runner"))
+        yield result
 
 
 if __name__ == "__main__":
@@ -82,6 +89,7 @@ if __name__ == "__main__":
     parser.add_argument("--lab", type=Path, default=Path("G:/community-cpu-1227"))
     parser.add_argument("--old", type=Path, default=Path("G:/mt10/v2"))
     parser.add_argument("--mode", choices=("all", "build", "run", "verify"), default="all")
+    parser.add_argument("--extended", action="store_true", help="Include round-12 latency, allocation, CPU and runner fields")
     parser.add_argument("--turns", type=int, nargs="+", choices=range(3), default=range(3))
     parser.add_argument("--families", nargs="+", choices=FAMILIES, default=FAMILIES)
     args = parser.parse_args()
@@ -97,13 +105,14 @@ if __name__ == "__main__":
         psutil.Process().cpu_affinity([12, 13, 14, 15])
         build(args.out)
     if args.mode != "build":
-        psutil.Process().cpu_affinity([0, 2, 4, 6])
+        if args.mode != "verify":
+            psutil.Process().cpu_affinity([0, 2, 4, 6])
         rows = []
         for cycle in args.turns:
             for model in args.families:
                 if args.mode != "verify":
                     measure(args, model, cycle)
-                for row in verify(args, model, cycle):
+                for row in verify(args, model, cycle, extended=args.extended):
                     rows.append(row)
                     print(model, row["engine"], round(row["rate"], 2), round(row["p95"]), flush=True)
         if len(args.families) == len(FAMILIES) and len(args.turns) == 3:

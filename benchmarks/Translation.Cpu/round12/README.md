@@ -25,7 +25,7 @@
 
 - 四个及以上活跃词表请求时，未凑足三行的解码分组可让出计算许可。每个提交者最多让出六次，期间任意已排队的同伴都可以领走满组。活跃请求数回落到三个或更少时立即计算就绪行。达到上限后，两行可共同计算，单行回退到原始解码。加入队列时重置计数，取消、K/V 追加和结果提交沿用各会话事务。
 - 词表过滤复用每块 32 列的权重，三行时同时保留 12 个整数累加器和 3 个输入广播。实测 Windows x64 JIT 内循环用 YMM15 载入权重，YMM0–11 累积三行，YMM12–14 保存输入。末尾一行和两行分别进入原有分支。沿用[第 10 轮误差界](../round10/README.md)，候选仍用原 FP32 权重精算，同分选最小 ID。
-- 两个多语模型在 .NET 9 及以上有 256 位硬件加速时，按八个通道进行投影偏置相加和 ReLU。每 1024 个元素检查取消。标量分支覆盖其余环境和尾部。
+- 两个多语模型在 .NET 9 及以上有 256 位硬件加速且启用非标量内核时，按八个通道进行投影偏置相加和 ReLU。每 1024 个元素检查取消。显式指定 Scalar 时逐元素执行。
 - 每轮回放 FLORES-200 dev 英译中的 100 句乱序输入，另用 10 句预热。三引擎轮换启动顺序，同组串行，进程绑定逻辑处理器 0、2、4、6。八个闭环客户端，Maomi 两版均使用 FilteredAdapter，Marian 使用专用线程，多语模型八会话共享四个计算许可。CT2 单实例四线程，批次八句。均为贪心解码，最多生成 160 个词元。计时包括排队、分词、编码、解码和反分词，P95 按最近秩。
 - 27 个正式计时进程共 2700 次请求。900 次新版回放逐条对比历史记录、同期旧版与 CT2 的译文、生成 ID、输入词元数、源词元数、生成长度和触顶标记，均一致。两版计算许可峰值为四，卸载后剩余预留为零。计时外另在逻辑处理器 10、11 上对三款模型分别开关 AVX-VNNI，各取 8 句，48 次的译文和 ID 均与历史结果一致。
 - Marian、M2M100 模块均通过 .NET 8、9、10、11 Release 构建。Runtime 翻译组通过 10/10。Marian 真实模型与两款多语模型通过并发、取消、重试、EOS 和卸载检查。新增解码队列测试覆盖补满三行、等待次数上限、计数重置和活跃请求回落。
@@ -34,13 +34,13 @@
 
 从仓库根目录按[第 11 轮说明](../round11/README.md)准备模型、输入和历史结果。指定第 11 轮原始输出目录作为旧版，包含 bin 及每款模型三轮的 filtered/results.json。使用新目录复跑，三个进程一组共用 G:/community-cpu-1227/formal.lock。
 
-本轮 CSV 在第 11 轮脚本输出的列后追加 p99、allocated_bytes、busy_cores 和 runner，来自各进程的 results 或 summary。最后一条检查命令默认用逻辑处理器 8、10。
+传入 `--extended` 生成本轮 CSV。`p99` 取 100 个请求中按时长升序排列的第 99 个，`busy_cores` 用 CPU 时间除以墙钟时间。`allocated_bytes` 与 `runner` 分别取自 Maomi 摘要的累计托管分配量和驱动程序哈希，CT2 对应列留空。已有完整记录时可直接运行 `--mode verify` 命令重建 CSV。最后一条检查命令默认用逻辑处理器 8、10。
 
 ~~~powershell
 $out = "G:/mt12/reproduction"
 $env:UseSharedCompilation = "false"
 $bench = "benchmarks/Translation.Cpu/round11/compare.py"
-python -B $bench $out --old G:/mt11/v2
-python -B $bench $out --old G:/mt11/v2 --mode verify
+python -B $bench $out --old G:/mt11/v2 --extended
+python -B $bench $out --old G:/mt11/v2 --extended --mode verify
 python -B benchmarks/Translation.Cpu/round10/check_dispatch.py $out
 ~~~
