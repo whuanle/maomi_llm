@@ -40,6 +40,7 @@ internal readonly ref partial struct MarianModel
 
         switch (row.Status)
         {
+            case Stage.Queued:
             case Stage.Computing:
                 return DecoderBatch.Pending;
             case Stage.Retry:

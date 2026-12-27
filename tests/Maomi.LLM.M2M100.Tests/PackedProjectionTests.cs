@@ -10,6 +10,7 @@ static partial class Suite
     {
         CheckVocabularyQueue();
         CheckDecoderQueue();
+        CheckDecoderDeferral();
         var cpu = CpuKernelDispatch.Prepare();
         if (cpu.Mode != CpuKernelMode.Avx2 || !cpu.UsesFma)
         {
@@ -106,6 +107,39 @@ static partial class Suite
         batch.Leave(true);
         Check.Equal(3, first.Result, "ties retain earliest token regardless of completion order");
         Console.WriteLine("PASS vocabulary row ownership, cancellation, last column and failure isolation");
+    }
+
+    private static void CheckDecoderDeferral()
+    {
+        const int width = M2M100Profile.HiddenSize;
+        var queue = new DecoderBatch();
+        var vocabulary = new VocabularyBatch(width, 4, 4);
+        using var first = vocabulary.Open();
+        using var second = vocabulary.Open();
+        using var third = vocabulary.Open();
+        using var fourth = vocabulary.Open();
+        using var leader = new DecoderBatch.Row(queue, new float[6 * width], 1, 3);
+        using var peer = new DecoderBatch.Row(queue, new float[6 * width], 1, 3);
+        using var last = new DecoderBatch.Row(queue, new float[6 * width], 1, 3);
+        Check.Equal(true, leader.Submit(first) && peer.Submit(second), "partial group under load");
+        Check.Equal(true, leader.Claim().IsEmpty && leader.Status == DecoderBatch.Stage.Queued,
+            "leave a partial tile queued for a later scheduler turn");
+        Check.Equal(true, last.Submit(third), "fill the tile");
+        Check.Equal(3, peer.Claim().Length, "full tile starts immediately on any ready peer");
+        peer.Publish(3, default);
+
+        Check.Equal(true, leader.Submit(first), "retry with a single ready caller");
+        for (int attempt = 0; attempt < 8 && leader.Status == DecoderBatch.Stage.Queued; attempt++)
+            Check.Equal(true, leader.Claim().IsEmpty, "no peer");
+        Check.Equal(true, leader.Status == DecoderBatch.Stage.Retry, "bounded fallback despite active peers");
+
+        Check.Equal(true, leader.Submit(first) && peer.Submit(second), "resubmit after fallback");
+        Check.Equal(true, leader.Claim().IsEmpty && leader.Status == DecoderBatch.Stage.Queued,
+            "a new submission resets the deferral limit");
+        fourth.Dispose();
+        Check.Equal(2, leader.Claim().Length, "claim partial tile when demand drops");
+        leader.Publish(2, default);
+        Console.WriteLine("PASS bounded decoder deferral, group fill, reset and demand drop");
     }
 
     private static void CheckDecoderQueue()

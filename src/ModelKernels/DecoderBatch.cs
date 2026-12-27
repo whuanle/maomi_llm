@@ -76,6 +76,8 @@ internal sealed partial class DecoderBatch
             _cross.AsSpan((layer * 2 + side) * source * HiddenSize, source * HiddenSize);
 
         private VocabularyBatch.Request? _vocabulary;
+        private const int MaxDeferrals = 6;
+        private int _deferrals;
         internal bool Submitted { get; private set; }
 
         internal bool Submit(VocabularyBatch.Request? vocabulary = null)
@@ -84,6 +86,7 @@ internal sealed partial class DecoderBatch
             {
                 if (owner._waiting.Count == VocabularyBatch.Capacity) return false;
                 _vocabulary = vocabulary;
+                _deferrals = 0;
                 Submitted = false;
                 Status = Stage.Queued;
                 owner._waiting.Add(this);
@@ -96,6 +99,14 @@ internal sealed partial class DecoderBatch
             lock (owner._waiting)
             {
                 if (Status != Stage.Queued) return default;
+                // With enough concurrent requests, give other ready operations a bounded
+                // chance to fill this tile. Never wait while holding a compute permit.
+                if (owner._waiting.Count < Capacity && _deferrals < MaxDeferrals &&
+                    _vocabulary?.Owner.HasBacklog(Capacity) == true)
+                {
+                    _deferrals++;
+                    return default;
+                }
                 owner._waiting.Remove(this);
                 Status = Stage.Retry;
                 if (owner._waiting.Count == 0) return default;

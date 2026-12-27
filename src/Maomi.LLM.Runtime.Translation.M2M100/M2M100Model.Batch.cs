@@ -38,6 +38,7 @@ internal readonly ref partial struct M2M100Model
 
         switch (row.Status)
         {
+            case Stage.Queued:
             case Stage.Computing:
                 return Pending;
             case Stage.Retry:
