@@ -32,10 +32,10 @@ def vectors(path):
     return rows, meta, values
 
 
-def embedding(task, d, base, key, checks):
+def embedding(task, d, base, key, checks, input_turn=None):
     group, engine, turn = key
     rows, meta, values = vectors(d)
-    frozen = LAB / "embedding" / task / f"query1/maomi-{turn}"
+    frozen = LAB / "embedding" / task / f"query1/maomi-{turn if input_turn is None else input_turn}"
     _, original, _ = vectors(frozen)
     _, expected, ref = vectors(base)
     if meta != original or meta != expected:

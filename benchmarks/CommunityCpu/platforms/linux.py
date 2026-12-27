@@ -38,7 +38,7 @@ def setup():
             (ROOT / "candidate" / app).chmod(0o700)
 
 
-def ort(model, turn, dest):
+def ort(model, turn, dest, workers=1):
     from reference import Reference
     import numpy as np
 
@@ -49,23 +49,37 @@ def ort(model, turn, dest):
         (warm if key == "warm" else data).append(sample)
     now = time.perf_counter
     start = now()
-    ref = Reference(model, "ort", 4)
+    ref = Reference(model, "ort", 4 // workers)
     loaded = now()
     ref.infer([warm[0][1]])
     first = now()
-    for _, text in warm[1:]:
-        ref.infer([text])
-    vectors, rows = [], []
-    cpu = time.process_time()
-    start_run = now()
-    for key, text in data:
+
+    def one(item):
+        key, text = item
         begin = now()
         vector, ids, trunc = ref.infer([text])
         end = now()
-        rows.append([key, len(ids[0]), trunc[0], (begin-start_run)*1000, (end-start_run)*1000, vector.shape[1]])
-        vectors.append(vector[0])
-    ms = (now()-start_run)*1000
-    cpu_ms = (time.process_time()-cpu)*1000
+        row = [key, len(ids[0]), trunc[0], (begin-start_run)*1000, (end-start_run)*1000, vector.shape[1]]
+        return row, vector[0]
+
+    def measure_queries(dispatch):
+        nonlocal start_run
+        cpu = time.process_time()
+        start_run = now()
+        outputs = list(dispatch(one, data))
+        return outputs, (now()-start_run)*1000, (time.process_time()-cpu)*1000
+
+    start_run = first
+    if workers == 1:
+        for _, text in warm[1:]:
+            ref.infer([text])
+        outputs, ms, cpu_ms = measure_queries(map)
+    else:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            list(pool.map(one, warm))
+            outputs, ms, cpu_ms = measure_queries(pool.map)
+    rows, vectors = zip(*outputs)
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
     with (dest / "time.csv").open("w") as stream:
         writer = csv.writer(stream)
@@ -78,7 +92,7 @@ def ort(model, turn, dest):
     np.stack(vectors).astype("<f4").tofile(dest / "output.bin")
 
 
-def run(task, revision, turn, dest, filtered_base=False):
+def run(task, revision, turn, dest, filtered_base=False, queries=1):
     app = Path("base" if revision in ("ct2", "ort") else revision)
     if task == "marian":
         if revision == "ct2":
@@ -95,10 +109,10 @@ def run(task, revision, turn, dest, filtered_base=False):
         command = [app / "vision/Maomi.LLM.VisionCpu", "yolov8n", "coco", f"test{turn}.txt", dest,
                    "ort" if revision == "ort" else "managed", 4, 1, 100, .25, .45, "skia"]
     elif revision == "ort":
-        command = [sys.executable, "-B", __file__, "--ort", task, turn, dest]
+        command = [sys.executable, "-B", __file__, "--ort", task, turn, dest, "--queries", queries]
     else:
         command = [app / "embed/Embedding.Cpu", task, ROOT / "models" / task / "model.safetensors",
-                   f"queries/{task}-{turn}.tsv", 1, 1, dest / "output", "55", "packed"]
+                   f"queries/{task}-{turn}.tsv", queries, queries, dest / "output", "55", "packed"]
     env = os.environ.copy()
     if task in models:
         env["DOTNET_ReadyToRun"] = "0"
@@ -124,7 +138,7 @@ def measure(args):
                     continue
                 dest.mkdir(parents=True, exist_ok=True)
                 print(task, version, turn, flush=True)
-                run(task, version, turn, dest, args.filtered_base)
+                run(task, version, turn, dest, args.filtered_base, args.queries)
                 (dest / "done").touch()
 
 
@@ -133,6 +147,7 @@ if __name__ == "__main__":
     parser.add_argument("--setup", action="store_true")
     parser.add_argument("--ort", nargs=3)
     parser.add_argument("--candidate")
+    parser.add_argument("--queries", type=int, choices=(1, 4), default=1, help="Concurrent embedding requests")
     parser.add_argument("--filtered-base", action="store_true")
     parser.add_argument("--out", default="linux")
     parser.add_argument("--tasks", nargs="+", default=[*models[:6], "yolo", "marian"])
@@ -140,6 +155,6 @@ if __name__ == "__main__":
     if args.setup:
         setup()
     elif args.ort:
-        ort(args.ort[0], int(args.ort[1]), Path(args.ort[2]))
+        ort(args.ort[0], int(args.ort[1]), Path(args.ort[2]), args.queries)
     else:
         measure(args)

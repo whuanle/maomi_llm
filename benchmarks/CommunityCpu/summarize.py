@@ -129,13 +129,13 @@ def embedding(lab=LAB, checks="embedding-checks.csv"):
     save(checks, quality)
 
 
-def aggregate(rows):
+def aggregate(rows, turns="012"):
     groups = defaultdict(list)
     for row in rows:
         groups[row["workload"], row["engine"]].append(row)
     result = []
     for (name, engine), trials in sorted(groups.items()):
-        if sorted(row["turn"] for row in trials) != ["0", "1", "2"]:
+        if sorted(row["turn"] for row in trials) != sorted(turns):
             raise ValueError(f"Missing trial: {name}/{engine}")
         med = dict(workload=name, engine=engine)
         for key in list(trials[0])[3:]:

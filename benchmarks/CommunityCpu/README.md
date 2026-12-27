@@ -1,5 +1,7 @@
 # 19 款模型的 CPU 成本与延迟
 
+[12 月 27 日第三轮优化与复测](round3/README.md)增加了 Linux 四路查询和 Tiny 加载器对照。单条向量吞吐在两台机器上各领先 6/6，Windows 四路领先 6/6，Linux 四路领先 2/6。Tiny 四会话推理预留减少 50 MiB。
+
 [12 月 27 日第二轮优化与复测](round2/README.md)覆盖 11 款模型、两台四核 CPU 环境。Windows 和 AMD Linux 各有六款单条向量模型的吞吐、P95、单条 CPU 耗时与峰值内存均优于同期社区对照。Windows 四路查询吞吐领先 5/6，Tiny 完整 JIT 六轮中五轮超过 150 页/s，YOLO 六轮中一轮超过 60 FPS。
 
 ## 12 月 27 日第一轮优化后复测
