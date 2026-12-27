@@ -83,8 +83,14 @@ internal sealed class VocabularyFilter
 
     private readonly record struct Estimate(float Scale, float Norm, float Error, float Shift = 0, float Margin = 0);
 
-    private static Estimate Quantize(ReadOnlySpan<float> vector, Span<sbyte> codes, ReadOnlySpan<float> center = default)
+    private readonly struct Activation;
+    private readonly struct Weight;
+    private readonly struct CenteredWeight;
+
+    private static Estimate Quantize<T>(ReadOnlySpan<float> vector, Span<sbyte> codes, out int sum,
+        ReadOnlySpan<float> center = default) where T : struct
     {
+        sum = 0;
         // The supported hidden widths (512 and 1024) are multiples of eight.
         ref float values = ref MemoryMarshal.GetReference(vector);
         ref float offsets = ref MemoryMarshal.GetReference(center);
@@ -92,7 +98,7 @@ internal sealed class VocabularyFilter
         for (nuint i = 0; i < (nuint)vector.Length; i += 8)
         {
             var value = Vector256.LoadUnsafe(ref values, i);
-            if (!center.IsEmpty) value -= Vector256.LoadUnsafe(ref offsets, i);
+            if (typeof(T) == typeof(CenteredWeight)) value -= Vector256.LoadUnsafe(ref offsets, i);
             // Max on unsigned bits retains NaN and infinity for the range check.
             max = Vector256.Max(max.AsUInt32(), Vector256.Abs(value).AsUInt32()).AsSingle();
         }
@@ -102,18 +108,31 @@ internal sealed class VocabularyFilter
 
         float scale = largest / 127;
         Vector256<double> norm = default, error = default;
+        var totals = Vector256<int>.Zero;
         for (nuint i = 0; i < (nuint)vector.Length; i += 8)
         {
             var value = Vector256.LoadUnsafe(ref values, i);
-            var shift = center.IsEmpty ? Vector256<float>.Zero : Vector256.LoadUnsafe(ref offsets, i);
+            var shift = typeof(T) == typeof(CenteredWeight) ? Vector256.LoadUnsafe(ref offsets, i) : Vector256<float>.Zero;
             var rounded = Avx.RoundToNearestInteger((value - shift) / scale);
             var ints = Avx.ConvertToVector256Int32WithTruncation(rounded);
             var shorts = Sse2.PackSignedSaturate(ints.GetLower(), ints.GetUpper());
-            Sse2.PackSignedSaturate(shorts, shorts).GetLower().StoreUnsafe(ref MemoryMarshal.GetReference(codes), i);
+            var bytes = Sse2.PackSignedSaturate(shorts, shorts).GetLower();
+            if (typeof(T) == typeof(Activation))
+                bytes.StoreUnsafe(ref MemoryMarshal.GetReference(codes), i);
+            else
+            {
+                // Scatter two groups of four codes into successive 32-column VNNI panels.
+                totals += ints;
+                var words = MemoryMarshal.Cast<sbyte, int>(codes);
+                int offset = (int)i / 4 * 32;
+                words[offset] = bytes.AsInt32().GetElement(0);
+                words[offset + 32] = bytes.AsInt32().GetElement(1);
+            }
 
             Accumulate(value.GetLower(), shift.GetLower(), rounded.GetLower(), scale, ref norm, ref error);
             Accumulate(value.GetUpper(), shift.GetUpper(), rounded.GetUpper(), scale, ref norm, ref error);
         }
+        sum = Vector256.Sum(totals);
         return new(scale, (float)Math.Sqrt(Vector256.Sum(norm)), (float)Math.Sqrt(Vector256.Sum(error)));
     }
 
@@ -138,24 +157,22 @@ internal sealed class VocabularyFilter
             var row = weights.Slice((int)((long)sample * _columns / 256) * _width, _width);
             for (int i = 0; i < _width; i++) _center[i] += row[i] / 256;
         }
-        var center = Quantize(_center, codes);
+        var center = Quantize<Activation>(_center, codes, out _);
         if (center.Scale == 0) return;
         _centerNorm = center.Norm;
         for (int col = 0; col < _columns; col++)
         {
             if ((col & 31) == 0) ct.ThrowIfCancellationRequested();
-            var info = Quantize(weights.Slice(col * _width, _width), codes, _center);
+            var row = weights.Slice(col * _width, _width);
+            int offset = (col & ~31) * _width + (col & 31) * 4;
+            var target = _codes.AsSpan(offset);
+            var info = centerWeights
+                ? Quantize<CenteredWeight>(row, target, out int sum, _center)
+                : Quantize<Weight>(row, target, out sum);
             if (info.Scale == 0 || !(MathF.Abs(_bias[col]) <= 65536)) return;
             _norm[col] = info.Norm;
             _error[col] = info.Error;
             _scale[col] = info.Scale;
-            int offset = (col & ~31) * _width + (col & 31) * 4;
-            int sum = 0;
-            for (int k = 0; k < _width; k += 4)
-            {
-                codes.Slice(k, 4).CopyTo(_codes.AsSpan(offset + k * 32, 4));
-                sum += codes[k] + codes[k + 1] + codes[k + 2] + codes[k + 3];
-            }
             _offset[col] = sum * 128;
         }
         _valid = true;
@@ -168,7 +185,7 @@ internal sealed class VocabularyFilter
         {
             var target = _activations.AsSpan(row * _width, _width);
             var input = hidden.Slice(row * _width, _width);
-            var estimate = Quantize(input, target);
+            var estimate = Quantize<Activation>(input, target, out _);
             if (estimate.Scale == 0) return;
             _estimates[row] = estimate with { Shift = Dot(input, _center), Margin = estimate.Norm * _centerNorm * 0.0001f };
             for (int k = 0; k < target.Length; k++) target[k] ^= -128;
