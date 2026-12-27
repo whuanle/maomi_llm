@@ -43,11 +43,20 @@ def native(dest, model, mode, turn, workers, packed):
     run(dest, args, DOTNET_ReadyToRun="0")
 
 
-def reference(dest, model, mode, turn, workers, engine):
+def reference(dest, model, mode, turn, workers, engine, inputs=None):
     from reference import Reference, path
     import numpy as np
 
     threads = 4 // workers
+    if inputs is not None:
+        import importlib
+        warm, data = [], []
+        for line in inputs.read_text().splitlines():
+            key, text = line.split("\t")
+            (warm if key == "warm" else data).append((key, base64.b64decode(text).decode()))
+        start = time.perf_counter()
+        importlib.import_module({"ov": "openvino", "ort": "onnxruntime"}[engine])
+        setup_ms = 1000 * (time.perf_counter() - start)
     start = time.perf_counter()
     if engine == "ov":
         import openvino as ov
@@ -77,11 +86,15 @@ def reference(dest, model, mode, turn, workers, engine):
     else:
         encoder = Reference(model, engine, threads)
     load_ms = 1000 * (time.perf_counter() - start)
-    warm = read(model, "warm")
-    data = read(model, mode, turn)
+    if inputs is None:
+        warm = read(model, "warm")
+        data = read(model, mode, turn)
     start = time.perf_counter()
-    encoder.infer([warm[0][1]])
+    first_vector, first_tokens, first_truncated = encoder.infer([warm[0][1]])
     first_ms = 1000 * (time.perf_counter() - start)
+    if inputs is not None:
+        first_ticks = time.time_ns() // 100
+        warm = warm[1:]
 
     def one(item):
         key, text = item
@@ -113,8 +126,21 @@ def reference(dest, model, mode, turn, workers, engine):
             elapsed = 1000 * (time.perf_counter() - start)
             used = 1000 * (time.process_time() - cpu)
     mem = psutil.Process().memory_info()
+    if sys.platform == "linux":
+        import resource
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    else:
+        peak = mem.peak_wset / 2**20
+    if inputs is not None:
+        first_vector.astype("<f4").tofile(dest / "output.first.bin")
+        with (dest / "output.startup.csv").open("w", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(["setupMs", "loadMs", "sessionsMs", "first", "firstUtcTicks", "tokens", "truncated", "dim"])
+            # Reference constructs the tokenizer and the inference session in one call.
+            writer.writerow([setup_ms, load_ms, "", first_ms, first_ticks, len(first_tokens[0]),
+                             first_truncated[0], first_vector.shape[1]])
     (dest / "summary.json").write_text(json.dumps(dict(ms=elapsed, cpu=used, loadMs=load_ms,
-        first=first_ms, peak=mem.peak_wset / 2**20, steady=mem.rss / 2**20)))
+        first=first_ms, peak=peak, steady=mem.rss / 2**20)))
     with (dest / "output.csv").open("w", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(["key", "tokens", "truncated", "start", "end", "dim"])
@@ -150,8 +176,8 @@ def series(indices, batch=False):
 if __name__ == "__main__":
     psutil.Process().cpu_affinity(CPUS)
     if sys.argv[1] == "ref":
-        _, _, folder, name, workload, cycle, count, backend = sys.argv
-        reference(Path(folder), name, workload, int(cycle), int(count), backend)
+        _, _, folder, name, workload, cycle, count, backend, *inputs = sys.argv
+        reference(Path(folder), name, workload, int(cycle), int(count), backend, *map(Path, inputs))
     elif sys.argv[1] == "batch":
         series([0, 1, 2, 4, 5], batch=True)
     else:

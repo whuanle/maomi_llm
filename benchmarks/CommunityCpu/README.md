@@ -1,5 +1,7 @@
 # 19 款模型的 CPU 成本与延迟
 
+[12 月 27 日第五轮向量启动与热态复测](round5/README.md)比较同配置新旧 JIT、混合预编译和 NativeAOT。Windows 和 AMD Linux 的 24 组短查询中，NativeAOT 的吞吐、单条 CPU 时间、峰值内存、模型加载到首条均领先，P95 领先 23 组。AMD 四路 MiniLM 的短测 P95 落后 0.34 ms，加长至每轮 1,000 条后领先 0.77 ms。
+
 [12 月 27 日第四轮向量优化与复测](round4/README.md)覆盖 Windows 和 AMD Linux。6 款模型的 30 组查询与长段落配置中，吞吐、P95 和每条 CPU 时间均优于同组最快社区引擎，峰值内存领先 29 组，加载加首次推理领先 6 组。AMD Linux 四路查询吞吐领先的模型由 2 款增至 6 款。
 
 [12 月 27 日第三轮优化与复测](round3/README.md)增加了 Linux 四路查询和 Tiny 加载器对照。单条向量吞吐在两台机器上各领先 6/6，Windows 四路领先 6/6，Linux 四路领先 2/6。Tiny 四会话推理预留减少 50 MiB。

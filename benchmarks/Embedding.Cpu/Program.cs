@@ -24,6 +24,14 @@ double Rss(){proc.Refresh();return proc.WorkingSet64/1048576d;}
 var id=args[0];
 int workers=int.Parse(args[3]), clients=int.Parse(args[4]);
 var dest=args[5];
+var lines=File.ReadAllLines(args[2]).Select(x=>x.Split('\t')).Select(x=>(key:x[0],text:Encoding.UTF8.GetString(Convert.FromBase64String(x[1])))).ToArray();
+var rows=lines.Where(x=>x.key!="warm").ToArray();
+var warm=lines.Where(x=>x.key=="warm").ToArray();
+// The startup replay measures engine initialization after reading the same
+// input set in every host. Keep process probes outside each timed phase.
+bool startup = args.Contains("startup");
+var before = Rss();
+var sw = Stopwatch.StartNew();
 ModelAdapter adapter=id switch
 {
     "bge-small-en-v1.5" or "bge-small-zh-v1.5" => BgeEmbeddingRuntime.Adapter,
@@ -51,8 +59,8 @@ if (args.Contains("packed")) adapter=id switch
 #endif
 var loader=new ModelLoader(new(){MaxControlledBytes=(id.StartsWith("jev")?6L:2L)<<30,MaxCpuConcurrency=System.Numerics.BitOperations.PopCount(Convert.ToUInt32(args[6],16)),CpuKernels=new(){AllowFp32Accumulation=args.Contains("packed")}},adapters:new ModelAdapterRegistry(adapter));
 using var cpu=loader.CpuScheduler;
-var before=Rss();
-var sw=Stopwatch.StartNew();
+double setupMs = sw.Elapsed.TotalMilliseconds;
+sw.Restart();
 using var model=loader.Load(args[1]);
 double load=sw.Elapsed.TotalMilliseconds, loaded=Rss();
 IEmbeddingSession Create(bool reject=false)=>id switch
@@ -70,14 +78,15 @@ IEmbeddingSession Create(bool reject=false)=>id switch
     "jevembed-qwen3-0.6b" => model.CreateJevEmbedSession(new(){RejectTruncation=reject}),
     _=>throw new ArgumentException(id)
 };
-var sessions=Enumerable.Range(0,workers).Select(_=>Create()).ToArray();
-double session=Rss();
-var lines=File.ReadAllLines(args[2]).Select(x=>x.Split('\t')).Select(x=>(key:x[0],text:Encoding.UTF8.GetString(Convert.FromBase64String(x[1])))).ToArray();
-var rows=lines.Where(x=>x.key!="warm").ToArray();
-var warm=lines.Where(x=>x.key=="warm").ToArray();
 sw.Restart();
-sessions[0].Run(warm[0].text);
-double first=sw.Elapsed.TotalMilliseconds,firstRss=Rss();
+var sessions=Enumerable.Range(0,workers).Select(_=>Create()).ToArray();
+double sessionsMs = sw.Elapsed.TotalMilliseconds;
+double session=Rss();
+sw.Restart();
+var firstResult = sessions[0].Run(warm[0].text);
+double first = sw.Elapsed.TotalMilliseconds;
+long firstUtcTicks = DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks;
+double firstRss = Rss();
 for(int i=1;i<warm.Length;i++)sessions[i%workers].Run(warm[i].text);
 double warmMs=sw.Elapsed.TotalMilliseconds,hot=Rss();
 if(args.Contains("tokens")){
@@ -174,6 +183,14 @@ foreach(var s in sessions)s.Dispose();
 model.Dispose();
 GC.Collect();GC.WaitForPendingFinalizers();GC.Collect();
 var unloaded=Rss();if(loader.Budget.ReservedBytes!=0)throw new InvalidDataException("Reservation leak");
+if (startup)
+{
+    File.WriteAllText(dest + ".startup.csv",
+        "setupMs,loadMs,sessionsMs,first,firstUtcTicks,tokens,truncated,dim\n" +
+        $"{setupMs},{load},{sessionsMs},{first},{firstUtcTicks},{firstResult.TokenCount},{firstResult.Truncated},{firstResult.Vector.Count}\n");
+    using var firstFile = new BinaryWriter(File.Create(dest + ".first.bin"));
+    foreach (float value in firstResult.Vector) firstFile.Write(value);
+}
 using var file=new BinaryWriter(File.Create(dest+".bin"));
 using var log=new StreamWriter(dest+".csv");
 log.WriteLine("key,tokens,truncated,submit,start,end,dim");

@@ -32,12 +32,15 @@ def vectors(path, size=100):
     return rows, meta, values
 
 
-def embedding(task, d, base, key, checks, input_turn=None, workload="query1"):
+def embedding(task, d, base, key, checks, input_turn=None, workload="query1", repeat=1):
     group, engine, turn = key
-    size = 32 if workload == "doc4" else 100
+    count = 32 if workload == "doc4" else 100
+    size = count * repeat
     rows, meta, values = vectors(d, size)
     frozen = LAB / "embedding" / task / workload / f"maomi-{turn if input_turn is None else input_turn}"
-    _, original, _ = vectors(frozen, size)
+    _, original, _ = vectors(frozen, count)
+    if repeat > 1:
+        original = [(f"{i}-{k}", *fields) for i in range(repeat) for k, *fields in original]
     _, expected, ref = vectors(base, size)
     if meta != original or meta != expected:
         raise ValueError(f"Token counts, dimensions or input order changed in {d}")

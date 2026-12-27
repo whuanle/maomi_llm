@@ -13,4 +13,11 @@
     <ProjectReference Include="$(Tree)/src/Maomi.LLM.Runtime.Embedding.JevEmbed/Maomi.LLM.Runtime.Embedding.JevEmbed.csproj" />
     <ProjectReference Include="$(Tree)/src/Maomi.LLM.Runtime.Embedding.Encoders/Maomi.LLM.Runtime.Embedding.Encoders.csproj" />
   </ItemGroup>
+  <!-- Precompile the host and Core. Compile SIMD kernels for the executing CPU. -->
+  <ItemGroup Condition="'$(PrecompileHost)' == 'true'">
+    <PublishReadyToRunExclude Include="Maomi.LLM.Runtime.Embedding.Bert.dll" />
+    <PublishReadyToRunExclude Include="Maomi.LLM.Runtime.Embedding.MiniLM.dll" />
+    <PublishReadyToRunExclude Include="Maomi.LLM.Runtime.Embedding.Encoders.dll" />
+    <PublishReadyToRunExclude Include="Maomi.LLM.Runtime.Embedding.JevEmbed.dll" />
+  </ItemGroup>
 </Project>
