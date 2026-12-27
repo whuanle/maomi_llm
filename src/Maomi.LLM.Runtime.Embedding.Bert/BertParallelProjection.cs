@@ -9,7 +9,7 @@ internal sealed class BertParallelProjection(CpuScheduler scheduler, CpuKernelDi
     Func<IThreadPoolWorkItem, bool>? queue)
     : ParallelProjection(scheduler, threads)
 {
-    internal BertPackedProjection Packed { get; } = new(scheduler, threads, queue);
+    internal BertPackedProjection Packed { get; } = new(scheduler, cpu, threads, queue);
     internal BertPackedAttention PackedAttention { get; } = new(scheduler, threads, queue);
     internal BertParallelActivation Activation { get; } = new(scheduler, cpu, threads, queue);
     internal JevHeadWork Attention { get; } = new(scheduler, cpu,

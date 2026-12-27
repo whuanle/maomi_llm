@@ -11,7 +11,7 @@ internal sealed class MiniLmParallelProjection(CpuScheduler scheduler, CpuKernel
     internal MiniLmParallelProjection(CpuScheduler scheduler, CpuKernelDispatch cpu)
         : this(scheduler, cpu, BertHelpers.Create(scheduler, cpu, Math.Min(4, scheduler.MaxConcurrency))) { }
 
-    internal BertPackedProjection Packed { get; } = new(scheduler, Math.Min(4, scheduler.MaxConcurrency), queue);
+    internal BertPackedProjection Packed { get; } = new(scheduler, cpu, Math.Min(4, scheduler.MaxConcurrency), queue);
     internal BertPackedAttention PackedAttention { get; } = new(scheduler, Math.Min(4, scheduler.MaxConcurrency), queue);
     internal BertParallelActivation Activation { get; } = new(scheduler, cpu, Math.Min(4, scheduler.MaxConcurrency), queue);
     internal JevHeadWork Attention { get; } = new(scheduler, cpu, new(12, 12, 32, false));

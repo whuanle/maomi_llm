@@ -77,13 +77,18 @@ internal static class PackedProjection
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Project(ReadOnlySpan<float> packed, ReadOnlySpan<float> input,
-        Span<float> output, int rows, int width, int stride, CancellationToken ct)
+        Span<float> output, int rows, int width, int stride, CancellationToken ct, CpuKernelDispatch? cpu = null)
     {
         if (width <= 0 || rows <= 0 || packed.Length == 0 || packed.Length % (16L * width) != 0 ||
             stride < packed.Length / width || input.Length != (long)rows * width ||
             output.Length < (rows - 1L) * stride + packed.Length / width ||
             packed.Overlaps(output) || input.Overlaps(output))
             throw new ArgumentException("Invalid packed projection.");
+        if (Avx512F.IsSupported && rows >= 8 && width >= 384 && cpu?.UsesFp32Avx512 == true)
+        {
+            ProjectWide(packed, input, output, rows, width, stride, ct);
+            return;
+        }
         // Balance the last seven or eight rows over two tiles to keep
         // the FMA chains independent even for very short sequences.
         int fullRows = rows >= 7 && rows % 6 is 1 or 2 ? rows - 6 : rows;
@@ -123,6 +128,129 @@ internal static class PackedProjection
             }
         }
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void ProjectWide(ReadOnlySpan<float> packed, ReadOnlySpan<float> input,
+        Span<float> output, int rows, int width, int stride, CancellationToken ct)
+    {
+        const int maxRows = 23;
+        int columns = packed.Length / width;
+        for (int col = 0; col < columns; col += 16)
+        {
+            ref float w = ref Unsafe.AsRef(in packed[col * width]);
+            // When a single pass is sufficient, stream across panel boundaries.
+            if (col == 0 || rows > maxRows)
+                Prefetch(ref w);
+            int prefetch = rows <= maxRows && col + 16 < columns ? width : width - 32;
+            int start = 0;
+            while (start < rows)
+            {
+                ct.ThrowIfCancellationRequested();
+                // Leave at least eight independent FMA chains for the last pass.
+                int left = rows - start;
+                int count = left <= maxRows ? left : Math.Min(maxRows, left - 8);
+                Wide(ref w, ref Unsafe.AsRef(in input[start * width]), ref output[start * stride + col],
+                    width, stride, count, start == 0 ? prefetch : 0);
+                start += count;
+            }
+        }
+    }
+
+    // One accumulator per row. A fixed prefix and groups of eight, four,
+    // two and one consume 8..23 rows without padding or rereading the panel.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static unsafe void Wide(ref float w, ref float x, ref float y,
+        nint width, int stride, int rows, nint prefetch)
+    {
+        Vector512<float> a0 = default, a1 = default, a2 = default, a3 = default;
+        Vector512<float> a4 = default, a5 = default, a6 = default, a7 = default;
+        Vector512<float> b0 = default, b1 = default, b2 = default, b3 = default;
+        Vector512<float> b4 = default, b5 = default, b6 = default, b7 = default;
+        Vector512<float> c0 = default, c1 = default, c2 = default, c3 = default;
+        Vector512<float> d0 = default, d1 = default, last = default;
+        ref float row4 = ref Unsafe.Add(ref x, 4 * width);
+        ref float row8 = ref Unsafe.Add(ref x, 8 * width);
+        ref float row12 = ref Unsafe.Add(ref x, rows >= 16 ? 12 * width : 0);
+        int quad = rows & ~7;
+        int pair = rows & ~3;
+        ref float quadStart = ref Unsafe.Add(ref x, quad * width);
+        ref float pairStart = ref Unsafe.Add(ref x, pair * width);
+        ref float final = ref Unsafe.Add(ref x, (rows - 1) * width);
+        for (nint k = 0; k < width; k++)
+        {
+            if (k < prefetch)
+                Sse.Prefetch0(Unsafe.AsPointer(ref Unsafe.Add(ref w, 32 * 16)));
+            var weight = Vector512.LoadUnsafe(ref w);
+            AccumulateFour(weight, ref x, width, ref a0, ref a1, ref a2, ref a3);
+            AccumulateFour(weight, ref row4, width, ref a4, ref a5, ref a6, ref a7);
+            if (rows >= 16)
+            {
+                AccumulateFour(weight, ref row8, width, ref b0, ref b1, ref b2, ref b3);
+                AccumulateFour(weight, ref row12, width, ref b4, ref b5, ref b6, ref b7);
+                row8 = ref Unsafe.Add(ref row8, 1);
+                row12 = ref Unsafe.Add(ref row12, 1);
+            }
+            if ((rows & 4) != 0)
+            {
+                AccumulateFour(weight, ref quadStart, width, ref c0, ref c1, ref c2, ref c3);
+                quadStart = ref Unsafe.Add(ref quadStart, 1);
+            }
+            if ((rows & 2) != 0)
+            {
+                d0 = MultiplyAdd(weight, pairStart, d0);
+                d1 = MultiplyAdd(weight, Unsafe.Add(ref pairStart, width), d1);
+                pairStart = ref Unsafe.Add(ref pairStart, 1);
+            }
+            if ((rows & 1) != 0)
+            {
+                last = MultiplyAdd(weight, final, last);
+                final = ref Unsafe.Add(ref final, 1);
+            }
+            w = ref Unsafe.Add(ref w, 16);
+            x = ref Unsafe.Add(ref x, 1);
+            row4 = ref Unsafe.Add(ref row4, 1);
+        }
+        StoreFour(ref y, stride, a0, a1, a2, a3);
+        StoreFour(ref Unsafe.Add(ref y, 4 * stride), stride, a4, a5, a6, a7);
+        if (rows >= 16)
+        {
+            StoreFour(ref Unsafe.Add(ref y, 8 * stride), stride, b0, b1, b2, b3);
+            StoreFour(ref Unsafe.Add(ref y, 12 * stride), stride, b4, b5, b6, b7);
+        }
+        if ((rows & 4) != 0)
+            StoreFour(ref Unsafe.Add(ref y, quad * stride), stride, c0, c1, c2, c3);
+        if ((rows & 2) != 0)
+        {
+            d0.StoreUnsafe(ref y, (nuint)(pair * stride));
+            d1.StoreUnsafe(ref y, (nuint)((pair + 1) * stride));
+        }
+        if ((rows & 1) != 0)
+            last.StoreUnsafe(ref y, (nuint)((rows - 1) * stride));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void AccumulateFour(Vector512<float> weight, ref float x, nint width,
+        ref Vector512<float> a, ref Vector512<float> b, ref Vector512<float> c, ref Vector512<float> d)
+    {
+        a = MultiplyAdd(weight, x, a);
+        b = MultiplyAdd(weight, Unsafe.Add(ref x, width), b);
+        c = MultiplyAdd(weight, Unsafe.Add(ref x, 2 * width), c);
+        d = MultiplyAdd(weight, Unsafe.Add(ref x, 3 * width), d);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void StoreFour(ref float y, int stride,
+        Vector512<float> a, Vector512<float> b, Vector512<float> c, Vector512<float> d)
+    {
+        a.StoreUnsafe(ref y);
+        b.StoreUnsafe(ref y, (nuint)stride);
+        c.StoreUnsafe(ref y, (nuint)(2 * stride));
+        d.StoreUnsafe(ref y, (nuint)(3 * stride));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector512<float> MultiplyAdd(Vector512<float> weight, float input, Vector512<float> sum)
+        => Avx512F.FusedMultiplyAdd(weight, Vector512.Create(input), sum);
 
     // Help the hardware prefetcher on the transition to a cold panel.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

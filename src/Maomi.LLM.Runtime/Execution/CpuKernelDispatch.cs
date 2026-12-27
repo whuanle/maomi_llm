@@ -15,6 +15,8 @@ public sealed partial class CpuKernelDispatch
     }
     public bool AllowFp32Accumulation { get; }
     public bool UsesFp32Fma => AllowFp32Accumulation && UsesFma && Mode == CpuKernelMode.Avx2 && Avx2.IsSupported && Fma.IsSupported;
+    /// <summary>True when automatic dispatch permits AVX-512 kernels with FP32 FMA accumulation.</summary>
+    public bool UsesFp32Avx512 => UsesFp32Fma && AllowAvx512;
     public CpuKernelMode Mode { get; }
     public bool UsesFma { get; }
     internal bool AllowAvx512 { get; private init; }
