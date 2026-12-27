@@ -58,7 +58,7 @@ internal sealed class EncoderProjection(CpuScheduler scheduler, CpuKernelDispatc
         }
         var matrix = MemoryMarshal.Cast<byte, float>(weights);
         if (_packed)
-            PackedProjection.Project(matrix, input, output, rows, input.Length / rows, stride, ct);
+            PackedProjection.Project(matrix, input, output, rows, input.Length / rows, stride, ct, cpu);
         else
             EmbeddingProjection.Project(cpu, matrix, input, output, rows,
                 input.Length / rows, stride, 0, count, ct, encoder: true);

@@ -64,7 +64,7 @@ internal sealed class BertPackedWeights(int layers)
 
 // ParallelProjection partitions at multiples of 16 output channels. Its
 // synchronous join keeps all panel references within their constants lease.
-internal sealed class BertPackedProjection(CpuScheduler scheduler, int threads,
+internal sealed class BertPackedProjection(CpuScheduler scheduler, CpuKernelDispatch cpu, int threads,
     Func<IThreadPoolWorkItem, bool>? queue)
     : ParallelProjection(scheduler, threads, queue)
 {
@@ -81,5 +81,5 @@ internal sealed class BertPackedProjection(CpuScheduler scheduler, int threads,
     protected override void ProjectColumns(ReadOnlySpan<byte> weights, ReadOnlySpan<float> input,
         Span<float> output, int rows, int stride, int count, CancellationToken ct) =>
         PackedProjection.Project(MemoryMarshal.Cast<byte, float>(weights), input, output, rows,
-            input.Length / rows, stride, ct);
+            input.Length / rows, stride, ct, cpu);
 }

@@ -1,4 +1,5 @@
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels.Scalar;
 using Maomi.LLM.Runtime.Models.Embedding;
@@ -7,25 +8,33 @@ internal static class MathChecks
 {
     internal static void Run()
     {
-        var cpu = CpuKernelDispatch.Prepare();
+        var cpu = CpuKernelDispatch.Prepare(new() { AllowFp32Accumulation = true });
         if (!PackedProjection.Supported(cpu))
         {
             Console.WriteLine("Skipped AVX2/FMA fixtures on unsupported machine.");
             return;
         }
+        var avx2 = CpuKernelDispatch.Prepare(new() { Mode = CpuKernelMode.Avx2, AllowFp32Accumulation = true });
+        if (cpu.UsesFp32Avx512 != Avx512F.IsSupported || avx2.UsesFp32Avx512 ||
+            CpuKernelDispatch.Prepare(new() { AllowFp32Accumulation = true, Fma = FmaMode.Disabled }).UsesFp32Avx512 ||
+            CpuKernelDispatch.Prepare().UsesFp32Avx512)
+            throw new InvalidDataException("FP32 AVX-512 dispatch mismatch.");
         var rng = new Random(1226);
         int compared = 0;
-        foreach (int width in new[] { 1, 7, 32, 64, 384, 512, 1536, 2048 })
+        foreach (int width in new[] { 1, 7, 32, 64, 383, 384, 385, 512, 1536, 2048 })
         {
             const int columns = 32, stride = 37;
             var weights = Enumerable.Range(0, columns * width).Select(_ => rng.NextSingle() - .5f).ToArray();
             var packed = new float[weights.Length + 1].AsSpan(1);
             PackedProjection.Pack(weights, packed, width, default);
-            for (int rows = 1; rows <= 13; rows++)
+            // Include every tail, a second tile and a third pass over the panel.
+            for (int rows = 1; rows <= 47; rows++)
             {
                 var input = Enumerable.Range(0, rows * width + 1).Select(_ => rng.NextSingle() - .5f).ToArray().AsSpan(1);
                 var result = Enumerable.Repeat(-999f, rows * stride + 1).ToArray().AsSpan(1);
-                PackedProjection.Project(packed, input, result, rows, width, stride, default);
+                PackedProjection.Project(packed, input, result, rows, width, stride, default, cpu);
+                var narrow = Enumerable.Repeat(-999f, rows * stride).ToArray();
+                PackedProjection.Project(packed, input, narrow, rows, width, stride, default, avx2);
                 for (int r = 0; r < rows; r++)
                 for (int j = 0; j < stride; j++)
                 {
@@ -33,7 +42,10 @@ internal static class MathChecks
                     if (j < columns)
                         for (int k = 0; k < width; k++)
                             sum = MathF.FusedMultiplyAdd(weights[j * width + k], input[r * width + k], sum);
-                    if (sum != result[r * stride + j]) throw new InvalidDataException("Panel tail or stride mismatch.");
+                    int expected = BitConverter.SingleToInt32Bits(sum);
+                    if (expected != BitConverter.SingleToInt32Bits(result[r * stride + j]) ||
+                        expected != BitConverter.SingleToInt32Bits(narrow[r * stride + j]))
+                        throw new InvalidDataException($"Projection mismatch at width={width}, rows={rows}, row={r}, column={j}.");
                     compared++;
                 }
             }
