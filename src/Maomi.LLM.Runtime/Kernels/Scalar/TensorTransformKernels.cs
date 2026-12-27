@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -63,6 +64,7 @@ public static class TensorTransformKernels
         Span<float> y, ReadOnlySpan<int> sy, TensorBinaryOperation op, CancellationToken ct = default)
         => BinaryCore(a, sa, b, sb, y, sy, op, false, ct);
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void BinaryCore(ReadOnlySpan<float> a, ReadOnlySpan<int> sa, ReadOnlySpan<float> b, ReadOnlySpan<int> sb,
         Span<float> y, ReadOnlySpan<int> sy, TensorBinaryOperation op, bool vectorize, CancellationToken ct)
     {

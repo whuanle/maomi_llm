@@ -1,10 +1,12 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Maomi.LLM.Runtime.Kernels.Scalar;
 
 namespace Maomi.LLM.Runtime.Kernels;
 
 internal static class CpuArithmetic
 {
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void Plane(ReadOnlySpan<float> a, ReadOnlySpan<float> b, Span<float> y,
         TensorBinaryOperation op, bool scalarA, bool scalarB, bool vectorize, CancellationToken ct)
     {

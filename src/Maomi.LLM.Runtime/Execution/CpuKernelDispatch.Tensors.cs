@@ -55,6 +55,7 @@ public sealed partial class CpuKernelDispatch
     }
 
     /// <summary>Stable sigmoid using exp(-abs(x)) for both signs.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Sigmoid(ReadOnlySpan<float> x, Span<float> y, CancellationToken ct = default)
     {
         if (x.Length != y.Length) throw new ArgumentException("Sigmoid shape mismatch.");
