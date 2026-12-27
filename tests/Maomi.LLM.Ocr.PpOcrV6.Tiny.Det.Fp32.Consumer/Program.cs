@@ -31,7 +31,7 @@ finally { File.Delete(wrong); }
 Released(serial);
 
 string[] cases = serial.Kernels.UsesFp32Fma
-    ? ["random", "sparse", "repeated", "bottom-right", "tile-edges"]
+    ? ["random", "sparse", "repeated", "bottom-right", "tile-edges", "ring-wrap"]
     : ["random"];
 var inputs = cases.Select(Input).ToArray();
 var expected = cases.Select(_ => new float[Plane]).ToArray();
@@ -258,6 +258,20 @@ static float[] Input(string kind)
                 int edge = col / 4;
                 if (edge % 24 is 0 or 23 || edge is 95 or 96 or 135 or 136 or 159)
                     x[c * Plane + y * Side + col] = ((edge + y / 13 + c) % 2 == 0 ? 2f : -2f) / (c + 1);
+            }
+            break;
+        case "ring-wrap":
+            // Long equal runs fill all five slots. Break just one tile near
+            // each stripe halo and the 24-column overlap at the right edge.
+            for (int y = 0; y < Side; y++)
+            {
+                int band = y / 40;
+                int plane = (band % 3) * Plane;
+                if (y % 40 is 0 or 1 or 10 or 39)
+                {
+                    x[plane + y * Side + 48 * (band % 12)] = 1;
+                    x[plane + y * Side + 592] = (band + 1) * -.125f;
+                }
             }
             break;
         case "bottom-right":

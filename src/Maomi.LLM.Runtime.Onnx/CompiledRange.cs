@@ -11,10 +11,8 @@ internal sealed class CompiledRange(int input, int inputLength, int output, int 
 {
     internal int Last => last;
     internal int Units => units;
-    internal int Input => input;
-    internal int Output => output;
-    internal CompiledRange Relocate(int source, int destination) =>
-        new(source, inputLength, destination, outputLength, last, units, run);
+    internal CompiledRange WithScratch(int elements) =>
+        new(input, inputLength, output, checked(outputLength + elements), last, units, run);
 
     internal void Execute(float[] arena, int start, int end, CancellationToken ct) =>
         run(arena.AsSpan(input, inputLength), arena.AsSpan(output, outputLength), start, end, ct);
@@ -26,49 +24,44 @@ internal sealed partial class CompiledGraph
 
     internal int? ImageWorkspaceBytes { get; private set; }
 
-    // Three closed ranges form a linear prefix. Keep its input and final
-    // destination fixed. Only the two private boundaries can move, because
-    // no instructions outside these ranges can observe them.
-    internal void CompactImagePrefix(int middle, int tail)
+    // An immediately preceding closed range has only one live result.
+    // Its input is dead, so the following range can borrow arena space
+    // adjacent to its own output, up to the preceding result's address.
+    internal bool BindImageStripe(int first, int last, int units, int scratchElements, RangeKernel kernel)
     {
-        if (_ranges?[0] is not { } a || a.Last + 1 != middle ||
-            _ranges[middle] is not { } b || b.Last + 1 != tail ||
-            _ranges[tail] is not { } c || c.Last >= code.Length - 2 ||
-            code[0].Inputs[0].Slot != 0 || graph.Tensors.Count(t => t.Source == Execution.TensorSource.Input) != 1)
-            return;
+        if (_ranges?[0] is not { } prefix || prefix.Last + 1 != first ||
+            first > last || (uint)last >= code.Length - 2 || scratchElements <= 0 ||
+            code[0].Inputs[0].Slot != 0 || graph.Output == 0 ||
+            graph.Tensors.Count(t => t.Source == Execution.TensorSource.Input) != 1)
+            return false;
 
-        int x = code[a.Last].Output, y = code[b.Last].Output;
-        if (!UsedOnlyWithin(x, middle, b.Last) || !UsedOnlyWithin(y, tail, c.Last) ||
-            code[middle].Inputs[0].Slot != x || code[tail].Inputs[0].Slot != y ||
-            graph.Output == x || graph.Output == y) return;
+        int inputUses = graph.Consumers[0];
+        for (int i = 0; i <= prefix.Last; i++)
+            foreach (var arg in code[i].Inputs)
+                if (arg.Slot == 0) inputUses--;
+        if (inputUses != 0) return false;
+        int boundary = code[prefix.Last].Output;
+        if (code[first].Inputs[0].Slot != boundary || graph.Output == boundary) return false;
+        int remaining = graph.Consumers[boundary];
+        for (int i = first; i <= last; i++)
+            foreach (var arg in code[i].Inputs)
+                if (arg.Slot == boundary) remaining--;
+        if (remaining != 0) return false;
 
-        // Place x after the input. Place y after x and the final output.
-        // All quantities below are float offsets with 64-byte alignment.
-        static int Align(int n) => checked(n + 15) & ~15;
-        int first = Align(checked(a.Input + graph.Tensors[0].Elements));
-        int last = checked(c.Output + graph.Tensors[code[c.Last].Output].Elements);
-        int second = Align(Math.Max(checked(first + graph.Tensors[x].Elements), last));
-        int peak = checked((second + graph.Tensors[y].Elements) * sizeof(float));
+        int output = code[last].Output;
+        long end = graph.Offsets[output] + ((long)graph.Tensors[output].Elements + scratchElements) * sizeof(float);
+        if (end > graph.Offsets[boundary] || !BindRange(first, last, units, kernel)) return false;
+        _ranges[first] = _ranges[first]!.WithScratch(scratchElements);
+
+        int peak = 0;
         foreach (var buffer in graph.Plan.Buffers)
         {
-            if (buffer.Lifetime.FirstOperation < c.Last) continue;
+            if (buffer.Lifetime.FirstOperation > 0 && buffer.Lifetime.FirstOperation < last &&
+                buffer.Lifetime.FirstOperation != prefix.Last) continue;
             peak = Math.Max(peak, checked(buffer.Offset + buffer.Lifetime.ByteLength));
         }
-        if (peak >= graph.Plan.PeakWorkspaceBytes) return;
-
-        _ranges[0] = a.Relocate(a.Input, first);
-        _ranges[middle] = b.Relocate(first, second);
-        _ranges[tail] = c.Relocate(second, c.Output);
         ImageWorkspaceBytes = peak;
-
-        bool UsedOnlyWithin(int slot, int start, int end)
-        {
-            int remaining = graph.Consumers[slot];
-            for (int i = start; i <= end; i++)
-                foreach (var arg in code[i].Inputs)
-                    if (arg.Slot == slot) remaining--;
-            return remaining == 0;
-        }
+        return true;
     }
 
     internal bool BindRange(int first, int last, int units, RangeKernel kernel)

@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 
@@ -43,15 +44,27 @@ internal sealed class Depthwise5
                 new Span<float>(a, pitch * 2).Clear();
                 x.Slice(channel * plane, width).CopyTo(new Span<float>(c + 2, width));
                 x.Slice(channel * plane + width, width).CopyTo(new Span<float>(d + 2, width));
+                int identical = 0;
                 for (int r = 0; r < width; r++)
                 {
                     ct.ThrowIfCancellationRequested();
                     var bottom = new Span<float>(e + 2, width);
                     if (r < width - 2) x.Slice(channel * plane + (r + 2) * width, width).CopyTo(bottom);
                     else bottom.Clear();
+                    if (r < width - 2 && MemoryMarshal.Cast<float, int>(bottom)
+                        .SequenceEqual(new ReadOnlySpan<int>(d + 2, width)))
+                        identical++;
+                    else
+                        identical = 0;
+                    if (identical >= 5)
+                    {
+                        int pos = channel * plane + r * width;
+                        y.Slice(pos - width, width).CopyTo(y[pos..]);
+                    }
+                    int columns = identical >= 5 ? 0 : width;
                     // Both pyramid widths are multiples of 80. Ten independent
                     // vectors share each broadcast and preserve the 25-tap order.
-                    for (int col = 0; col < width; col += 80)
+                    for (int col = 0; col < columns; col += 80)
                     {
                         var t0 = bias; var t1 = bias; var t2 = bias; var t3 = bias; var t4 = bias;
                         var t5 = bias; var t6 = bias; var t7 = bias; var t8 = bias; var t9 = bias;

@@ -4,15 +4,25 @@ using System.Runtime.Intrinsics.X86;
 
 namespace Maomi.LLM.Runtime.Models.Ocr.PpOcrV6.Tiny.Det.Fp32;
 
-// Nodes 2..7. Two 2x2 SAME_UPPER convolutions share a ring of two rows.
-// The max-pool branch and the second ReLU write directly into Concat.
+// Nodes 2..9. Keep two rows for the second 2x2 convolution and five rows
+// of Concat for the current and preceding stride-two 3x3 windows.
 internal sealed class Stem
 {
     private const int Width = 320, Plane = Width * Width, Pitch = Width + 8;
+    internal const int Stripes = 16;
+    internal const int RingRows = 5;
+    internal const int RingPlane = RingRows * Width;
+    private const int LastTile = 1 << ((Width - 1) / 24);
+    internal const int AllTiles = (LastTile << 1) - 1;
+    private const int StripeSize = 32 * RingPlane;
+    internal const int Scratch = Stripes * StripeSize;
+    private const int ResultSize = 16 * 160 * 160;
+    private readonly Spatial _down;
     private readonly float[] _first, _second;
 
-    internal Stem(ReadOnlySpan<float> w1, ReadOnlySpan<float> b1, ReadOnlySpan<float> w2, ReadOnlySpan<float> b2)
+    internal Stem(ReadOnlySpan<float> w1, ReadOnlySpan<float> b1, ReadOnlySpan<float> w2, ReadOnlySpan<float> b2, Spatial down)
     {
+        _down = down;
         _first = Tile24.Pack(w1, b1, 64, 8);
         _second = Tile24.Pack(w2, b2, 32, 16);
     }
@@ -21,18 +31,25 @@ internal sealed class Stem
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal unsafe void Run(ReadOnlySpan<float> x, Span<float> y, int start, int end, CancellationToken ct)
     {
-        if (x.Length != 16 * Plane || y.Length != 32 * Plane || start < 0 || end > Width || start >= end)
+        if (x.Length != 16 * Plane || y.Length != ResultSize + Scratch || start < 0 || end > Stripes || start >= end)
             throw new ArgumentException("Unexpected detector stem shape.");
+        // A worker owns at least one stripe. For consecutive stripes it can
+        // keep its first ring and avoid recomputing the boundary rows.
+        Span<float> ring = y.Slice(ResultSize + start * StripeSize, StripeSize);
+        int first = start * (Width / Stripes);
+        int lastRow = end * (Width / Stripes);
+        int halo = Math.Max(0, first - 1);
         float* rows = stackalloc float[2 * Pitch * 8];
         float* patch = stackalloc float[64 * 24];
         new Span<float>(rows, 2 * Pitch * 8).Clear();
-        fixed (float* src = x, dst = y, w1 = _first, w2 = _second)
+        fixed (float* src = x, dst = ring, w1 = _first, w2 = _second)
         {
             float* a = rows;
             float* b = rows + Pitch * 8;
-            int prior = 0;
+            int prior = 0, previousPair = 0, previousRow = 0;
+            int identicalRows = 0;
             // Each stripe computes its own one-row halo; workers never read another worker's output.
-            for (int r = start; r <= end; r++)
+            for (int r = halo; r <= lastRow; r++)
             {
                 ct.ThrowIfCancellationRequested();
                 int repeated = 0;
@@ -40,20 +57,37 @@ internal sealed class Stem
                 else
                 {
                     float* top = src + r * Width;
-                    repeated = Conv(top, r == Width - 1 ? null : top + Width, Plane, 16, w1, patch, b, Pitch, 8, r > start ? a : null);
+                    repeated = Conv(top, r == Width - 1 ? null : top + Width, Plane, 16, w1, patch, b, Pitch, 8, r > halo ? a : null);
                 }
-                if (r > start)
+                if (r > halo)
                 {
-                    int offset = (r - 1) * Width;
+                    int offset = (r - 1) % RingRows * Width;
                     // Both source rows must match their predecessors. A 2x2
                     // tap also reads the next tile's first column, except at
                     // the padded right edge. Never borrow across a stripe.
-                    const int last = 1 << ((Width - 1) / 24);
                     int same = repeated & prior;
-                    int reuse = same & ((same >> 1) | last);
-                    float* output = dst + 16 * Plane + offset;
-                    Conv(a, b, Pitch, 8, w2, patch, output, Plane, 16, reuse == 0 ? null : output - Width, reuse);
-                    Pool(src + offset, dst + offset, r == Width);
+                    int reuse = same & ((same >> 1) | LastTile);
+                    // After five identical transitions the slot being overwritten
+                    // already holds the exact result, including the pooled branch.
+                    identicalRows = reuse == AllTiles ? identicalRows + 1 : 0;
+                    if (identicalRows < RingRows)
+                    {
+                        float* output = dst + 16 * RingPlane + offset;
+                        float* previous = offset == 0 ? output + (RingRows - 1) * Width : output - Width;
+                        Conv(a, b, Pitch, 8, w2, patch, output, RingPlane, 16, reuse == 0 ? null : previous, reuse);
+                        Pool(src + (r - 1) * Width, dst + offset, r == Width);
+                    }
+                    if ((r & 1) == 0 && r > first)
+                    {
+                        // Each reuse bit certifies identical output in both branches:
+                        // the pool uses a subset of the first 2x2 convolution's taps.
+                        // Four identical transitions cover the five rows needed
+                        // to compare this window to the preceding stride-two window.
+                        int pair = previousRow & reuse;
+                        _down.Downsample(ring, y[..ResultSize], r / 2 - 1, first / 2, pair & previousPair, ct);
+                        previousPair = pair;
+                    }
+                    previousRow = reuse;
                 }
                 prior = repeated;
                 float* tmp = a; a = b; b = tmp;
@@ -134,7 +168,7 @@ internal sealed class Stem
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe void Pool(float* src, float* dst, bool edge)
     {
-        for (int i = 0; i < 16; i++, src += Plane, dst += Plane)
+        for (int i = 0; i < 16; i++, src += Plane, dst += RingPlane)
         {
             float* next = edge ? src : src + Width;
             int c = 0;

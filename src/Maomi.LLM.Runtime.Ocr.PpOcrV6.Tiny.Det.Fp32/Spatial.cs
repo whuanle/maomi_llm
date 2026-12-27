@@ -4,7 +4,7 @@ using System.Runtime.Intrinsics.X86;
 
 namespace Maomi.LLM.Runtime.Models.Ocr.PpOcrV6.Tiny.Det.Fp32;
 
-// Two stride-two 3x3 stages produce 16 or 24 NCHW planes. A 24-pixel
+// Two stride-two 3x3 stages produce 16 NCHW planes. A 24-pixel
 // patch is consumed in OIHW order, including zero taps on the border.
 internal sealed class Spatial
 {
@@ -23,27 +23,38 @@ internal sealed class Spatial
     {
         int first = Math.Max(0, offset);
         int length = Math.Min(width, offset + 23 * stride + 3) - first;
-        float* p = src + top * width + first;
-        for (int c = 0; c < _channels; c++, p += width * width)
+        int plane = _channels == 3 ? width * width : Stem.RingPlane;
+        float* p = src + first;
+        for (int c = 0; c < _channels; c++, p += plane)
         for (int r = 0; r < 3; r++)
         {
-            float* line = p + r * width;
-            if (!new ReadOnlySpan<int>(line, length).SequenceEqual(new ReadOnlySpan<int>(line - stride * width, length)))
+            int row = top + r;
+            int previous = row - stride;
+            float* line = p + (_channels == 3 ? row : row % Stem.RingRows) * width;
+            float* prior = p + (_channels == 3 ? previous : previous % Stem.RingRows) * width;
+            if (!new ReadOnlySpan<int>(line, length).SequenceEqual(new ReadOnlySpan<int>(prior, length)))
                 return false;
         }
         return true;
     }
 
+    internal void Run(ReadOnlySpan<float> x, Span<float> y, int start, int end, CancellationToken ct) =>
+        Compute(x, y, start, end, start, 0, ct);
+
+    internal void Downsample(ReadOnlySpan<float> x, Span<float> y, int row, int first, int repeated, CancellationToken ct) =>
+        Compute(x, y, row, row + 1, first, repeated, ct);
+
     [SkipLocalsInit]
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal unsafe void Run(ReadOnlySpan<float> x, Span<float> y, int start, int end, CancellationToken ct)
+    private unsafe void Compute(ReadOnlySpan<float> x, Span<float> y, int start, int end, int first, int repeated, CancellationToken ct)
     {
         int side = _channels == 3 ? 320 : 160;
         int plane = side * side;
         const int stride = 2;
         int width = side * stride;
-        if (_channels is not (3 or 32 or 48) || _outputs is not (16 or 24) ||
-            x.Length != _channels * width * width || y.Length != _outputs * plane ||
+        int sourcePlane = _channels == 3 ? width * width : Stem.RingPlane;
+        if (_channels is not (3 or 32) || _outputs != 16 ||
+            x.Length != _channels * sourcePlane || y.Length != _outputs * plane ||
             start < 0 || start >= end || end > side) throw new ArgumentException("Invalid spatial activation.");
         float* patch = stackalloc float[24 * 9 * _channels];
         fixed (float* src = x, dst = y, weights = _weights)
@@ -51,13 +62,27 @@ internal sealed class Spatial
             for (int row = start; row < end; row++)
             {
                 ct.ThrowIfCancellationRequested();
+                if (repeated == Stem.AllTiles && row > first)
+                {
+                    for (int i = 0; i < _outputs; i++)
+                    {
+                        int dest = i * plane + row * side;
+                        y.Slice(dest - side, side).CopyTo(y[dest..]);
+                    }
+                    continue;
+                }
+                int top = row * stride - 1;
+                int line0 = (_channels == 3 ? top : top % Stem.RingRows) * width;
+                int line1 = (_channels == 3 ? top + 1 : (top + 1) % Stem.RingRows) * width;
+                int line2 = (_channels == 3 ? top + 2 : (top + 2) % Stem.RingRows) * width;
                 for (int col = 0; col < side; col += 24)
                 {
                     int left = Math.Min(col, side - 24);
                     int offset = left * stride - 1;
-                    int top = row * stride - 1;
-                    if (row > start && top >= stride && top + 2 < width &&
-                        Same(src, width, top, offset, stride))
+                    // The 49 source pixels fit in three 24-column tiles.
+                    int mask = 7 << (Math.Max(0, offset) / 24);
+                    if (row > first && top >= stride &&
+                        ((repeated & mask) == mask || Same(src, width, top, offset, stride)))
                     {
                         for (int i = 0; i < _outputs; i++)
                         {
@@ -78,7 +103,7 @@ internal sealed class Spatial
                             new Span<float>(p, 72).Clear();
                             continue;
                         }
-                        float* line = src + (channel * width + r) * width;
+                        float* line = src + channel * sourcePlane + (ky == 0 ? line0 : ky == 1 ? line1 : line2);
                         for (int j = 0; j < 24; j += 8)
                         {
                             int at = offset + j * 2;

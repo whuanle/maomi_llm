@@ -50,10 +50,9 @@ public static class TinyDetectorFp32
         plan.ImageWorkerLimit = static (capacity, active) => Math.Min(4, 1 + (capacity - 1) / active);
         ReadOnlySpan<float> Weight(int node, int arg = 1) => plan.Constant(plan.At(node).Inputs[arg]);
         plan.BindRange(0, 1, 320, new Spatial(3, Weight(0), Weight(0, 2)).Run);
-        var stem = new Stem(Weight(2), Weight(2, 2), Weight(4), Weight(4, 2));
-        plan.BindRange(2, 7, 320, stem.Run);
-        plan.BindRange(8, 9, 160, new Spatial(32, Weight(8), Weight(8, 2)).Run);
-        plan.CompactImagePrefix(2, 8);
+        var stem = new Stem(Weight(2), Weight(2, 2), Weight(4), Weight(4, 2),
+            new Spatial(32, Weight(8), Weight(8, 2)));
+        plan.BindImageStripe(2, 9, Stem.Stripes, Stem.Scratch, stem.Run);
         plan.BindRange(234, 235, 160, new Sliding(Weight(234), Weight(234, 2)).Run);
         plan.BindRange(212, 212, 64, new Depthwise5(80, Weight(212), Weight(212, 2)).Run);
         plan.BindRange(221, 221, 64, new Depthwise5(160, Weight(221), Weight(221, 2)).Run);
