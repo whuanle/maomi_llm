@@ -30,6 +30,7 @@ if (args is ["--onnx-probe", var graphPath, ..])
 
 var defaults = new YoloOptions();
 YoloKernelTests.Activation();
+YoloKernelTests.RepeatedRows();
 YoloBenchmark.RunStatisticsTests();
 YoloBenchmark.RunOptionParsingTests();
 YoloBenchmark.RunReportPathTests();

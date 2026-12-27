@@ -92,12 +92,12 @@ internal sealed partial class YoloV8Convolution
                 float* output = arena + target.Start + y * target.Row;
                 // Letterboxing repeats complete rows. Compare every source bit,
                 // including padded taps, and reuse only this worker's own result.
-                if (y > first && width >= 80 && residual is null &&
-                    target.Pixel == target.Channels && source.Pixel == source.Channels &&
-                    SameRows(row, source.Row * _stride, _kernel * source.Row - (1 - pad) * 2 * source.Pixel))
+                float* skip = residual is null ? null : arena + residual.Start + y * residual.Row;
+                if (y > first && width >= 80 &&
+                    SameWindow(row, source, source.Size + 2 * pad, _kernel, _stride) &&
+                    (residual is null || SameWindow(skip, residual, width, 1, 1)))
                 {
-                    int count = width * outputStep;
-                    new ReadOnlySpan<float>(output - target.Row, count).CopyTo(new Span<float>(output, count));
+                    CopyRow(output, target, 1);
                     continue;
                 }
                 for (int c = 0; c < target.Channels; c += 16)
@@ -135,12 +135,36 @@ internal sealed partial class YoloV8Convolution
                     }
                 }
                 if (_activate)
-                {
-                    float* skip = residual is null ? null : arena + residual.Start + y * residual.Row;
                     Activate(output, skip, width, outputStep, target.Channels);
-                }
             }
         }
+    }
+
+    // C2f branches read and write disjoint slices of the same NHWC pixel.
+    // Compare only initialized input lanes and preserve the sibling outputs.
+    private static unsafe bool SameWindow(float* row, Map source, int width, int height, int stride)
+    {
+        int distance = source.Row * stride;
+        if (source.Pixel == source.Channels && (height == 1 || width == source.Size + 2))
+            return SameRows(row, distance, (height - 1) * source.Row + width * source.Pixel);
+        for (int y = 0; y < height; y++, row += source.Row)
+        for (int x = 0; x < width; x++)
+            if (!SameRows(row + x * source.Pixel, distance, source.Channels))
+                return false;
+        return true;
+    }
+
+    private static unsafe void CopyRow(float* output, Map target, int stride)
+    {
+        int channels = target.Channels;
+        int width = target.Size;
+        if (target.Pixel == channels)
+        {
+            channels *= width;
+            width = 1;
+        }
+        for (int x = 0; x < width; x++, output += target.Pixel)
+            new ReadOnlySpan<float>(output - stride * target.Row, channels).CopyTo(new Span<float>(output, channels));
     }
 
     private static unsafe bool SameRows(float* current, int distance, int length) =>
@@ -181,7 +205,7 @@ internal sealed partial class YoloV8Convolution
             float* c = b + step;
             float* d = c + step;
             float* e = d + step;
-            for (int i = 0; i < inner; i++, weights += 16)
+            for (nint i = 0; i < inner; i++, weights += 16)
             {
                 var lo = Avx.LoadVector256(weights);
                 var hi = Avx.LoadVector256(weights + 8);
@@ -262,8 +286,8 @@ internal sealed partial class YoloV8Convolution
                 }
                 else
                 {
-                    a *= Sigmoid(a);
-                    b *= Sigmoid(b);
+                    a = ActivateExtreme(a);
+                    b = ActivateExtreme(b);
                 }
                 if (skip != null)
                 {
@@ -276,6 +300,9 @@ internal sealed partial class YoloV8Convolution
             if (skip != null) skip += stride;
         }
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Vector256<float> ActivateExtreme(Vector256<float> value) => value * Sigmoid(value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Vector256<float> Sigmoid(Vector256<float> x) =>
