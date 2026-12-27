@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <TieredCompilation>false</TieredCompilation>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants Condition="'$(Previous)' != ''">$(DefineConstants);WITH_PREVIOUS</DefineConstants>
+    <Source>../../../../src</Source>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(Source)/Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj" />
+    <Compile Include="$(Source)/ModelKernels/ParallelProjection.cs" Link="ParallelProjection.cs" />
+    <Compile Include="$(Source)/Maomi.LLM.Runtime.Embedding.Shared/PackedProjection.cs" Link="PackedProjection.cs" />
+    <Compile Include="$(Source)/Maomi.LLM.Runtime.Embedding.Shared/BertPanelPacker.cs" Link="BertPanelPacker.cs" />
+    <Compile Include="$(Previous)" Link="Previous.cs" Condition="'$(Previous)' != ''" />
+  </ItemGroup>
+</Project>

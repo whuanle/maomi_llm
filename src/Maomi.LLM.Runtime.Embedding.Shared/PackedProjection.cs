@@ -84,26 +84,35 @@ internal static class PackedProjection
             output.Length < (rows - 1L) * stride + packed.Length / width ||
             packed.Overlaps(output) || input.Overlaps(output))
             throw new ArgumentException("Invalid packed projection.");
+        // Balance the last seven or eight rows over two tiles to keep
+        // the FMA chains independent even for very short sequences.
+        int fullRows = rows >= 7 && rows % 6 is 1 or 2 ? rows - 6 : rows;
         for (int col = 0; col < packed.Length / width; col += 16)
         {
             ref float w = ref Unsafe.AsRef(in packed[col * width]);
             int r = 0;
-            for (; r <= rows - 6; r += 6)
+            for (; r <= fullRows - 6; r += 6)
             {
                 ct.ThrowIfCancellationRequested();
                 Six(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + col], width, stride);
             }
             if (r == rows) continue;
             ct.ThrowIfCancellationRequested();
-            if (r <= rows - 3)
+            if (rows - r >= 7)
             {
-                Three(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + col], width, stride);
-                r += 3;
+                Four(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + col], width, stride);
+                r += 4;
             }
-            if (r == rows - 2)
-                Two(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + col], width, stride);
-            else if (r == rows - 1)
-                One(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + col], width);
+            ref float x = ref Unsafe.AsRef(in input[r * width]);
+            ref float y = ref output[r * stride + col];
+            switch (rows - r)
+            {
+                case 5: Five(ref w, ref x, ref y, width, stride); break;
+                case 4: Four(ref w, ref x, ref y, width, stride); break;
+                case 3: Three(ref w, ref x, ref y, width, stride); break;
+                case 2: Two(ref w, ref x, ref y, width, stride); break;
+                case 1: One(ref w, ref x, ref y, width); break;
+            }
         }
     }
 
@@ -113,18 +122,20 @@ internal static class PackedProjection
         Vector256<float> a0 = default, b0 = default, a1 = default, b1 = default;
         Vector256<float> a2 = default, b2 = default, a3 = default, b3 = default;
         Vector256<float> a4 = default, b4 = default, a5 = default, b5 = default;
-        for (int k = 0; k < width; k++)
+        ref float row3 = ref Unsafe.Add(ref x, 3 * width);
+        for (nint k = 0; k < width; k++)
         {
             var lo = Vector256.LoadUnsafe(ref w);
             var hi = Vector256.LoadUnsafe(ref w, 8);
             Accumulate(ref a0, ref b0, lo, hi, x);
             Accumulate(ref a1, ref b1, lo, hi, Unsafe.Add(ref x, width));
             Accumulate(ref a2, ref b2, lo, hi, Unsafe.Add(ref x, 2 * width));
-            Accumulate(ref a3, ref b3, lo, hi, Unsafe.Add(ref x, 3 * width));
-            Accumulate(ref a4, ref b4, lo, hi, Unsafe.Add(ref x, 4 * width));
-            Accumulate(ref a5, ref b5, lo, hi, Unsafe.Add(ref x, 5 * width));
+            Accumulate(ref a3, ref b3, lo, hi, row3);
+            Accumulate(ref a4, ref b4, lo, hi, Unsafe.Add(ref row3, width));
+            Accumulate(ref a5, ref b5, lo, hi, Unsafe.Add(ref row3, 2 * width));
             w = ref Unsafe.Add(ref w, 16);
             x = ref Unsafe.Add(ref x, 1);
+            row3 = ref Unsafe.Add(ref row3, 1);
         }
         Store(a0, b0, ref y, 0);
         Store(a1, b1, ref y, stride);
@@ -132,6 +143,55 @@ internal static class PackedProjection
         Store(a3, b3, ref y, 3 * stride);
         Store(a4, b4, ref y, 4 * stride);
         Store(a5, b5, ref y, 5 * stride);
+    }
+
+    private static void Five(ref float w, ref float x, ref float y, nint width, int stride)
+    {
+        Vector256<float> a0 = default, b0 = default, a1 = default, b1 = default;
+        Vector256<float> a2 = default, b2 = default, a3 = default, b3 = default;
+        Vector256<float> a4 = default, b4 = default;
+        ref float row3 = ref Unsafe.Add(ref x, 3 * width);
+        for (nint k = 0; k < width; k++)
+        {
+            var lo = Vector256.LoadUnsafe(ref w);
+            var hi = Vector256.LoadUnsafe(ref w, 8);
+            Accumulate(ref a0, ref b0, lo, hi, x);
+            Accumulate(ref a1, ref b1, lo, hi, Unsafe.Add(ref x, width));
+            Accumulate(ref a2, ref b2, lo, hi, Unsafe.Add(ref x, 2 * width));
+            Accumulate(ref a3, ref b3, lo, hi, row3);
+            Accumulate(ref a4, ref b4, lo, hi, Unsafe.Add(ref row3, width));
+            w = ref Unsafe.Add(ref w, 16);
+            x = ref Unsafe.Add(ref x, 1);
+            row3 = ref Unsafe.Add(ref row3, 1);
+        }
+        Store(a0, b0, ref y, 0);
+        Store(a1, b1, ref y, stride);
+        Store(a2, b2, ref y, 2 * stride);
+        Store(a3, b3, ref y, 3 * stride);
+        Store(a4, b4, ref y, 4 * stride);
+    }
+
+    private static void Four(ref float w, ref float x, ref float y, nint width, int stride)
+    {
+        Vector256<float> a0 = default, b0 = default, a1 = default, b1 = default;
+        Vector256<float> a2 = default, b2 = default, a3 = default, b3 = default;
+        ref float row3 = ref Unsafe.Add(ref x, 3 * width);
+        for (nint k = 0; k < width; k++)
+        {
+            var lo = Vector256.LoadUnsafe(ref w);
+            var hi = Vector256.LoadUnsafe(ref w, 8);
+            Accumulate(ref a0, ref b0, lo, hi, x);
+            Accumulate(ref a1, ref b1, lo, hi, Unsafe.Add(ref x, width));
+            Accumulate(ref a2, ref b2, lo, hi, Unsafe.Add(ref x, 2 * width));
+            Accumulate(ref a3, ref b3, lo, hi, row3);
+            w = ref Unsafe.Add(ref w, 16);
+            x = ref Unsafe.Add(ref x, 1);
+            row3 = ref Unsafe.Add(ref row3, 1);
+        }
+        Store(a0, b0, ref y, 0);
+        Store(a1, b1, ref y, stride);
+        Store(a2, b2, ref y, 2 * stride);
+        Store(a3, b3, ref y, 3 * stride);
     }
 
     private static void Three(ref float w, ref float x, ref float y, nint width, int stride)

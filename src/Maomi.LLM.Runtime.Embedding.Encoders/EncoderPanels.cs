@@ -27,7 +27,7 @@ internal sealed class EncoderPanels
     internal bool Eligible(int slot) => _eligible[slot];
 
     internal ReadOnlySpan<float> Get(int slot, int offset, int width, bool bf,
-        ReadOnlySpan<byte> bytes, CancellationToken ct)
+        ReadOnlySpan<byte> bytes, CancellationToken ct, EncoderProjection projection)
     {
         int count = bytes.Length / (bf ? 2 : 4);
         // Fused Q/K/V and Wi slots are addressed by equal-size, aligned slices.
@@ -53,7 +53,7 @@ internal sealed class EncoderPanels
                         result[block + i * 16 + j] = BitConverter.Int32BitsToSingle(source[block + j * width + i] << 16);
                 }
             }
-            else PackedProjection.Pack(MemoryMarshal.Cast<byte, float>(bytes), result, width, ct);
+            else BertPanelPacker.Pack(projection.Packer, MemoryMarshal.Cast<byte, float>(bytes), result, width, ct);
             ct.ThrowIfCancellationRequested();
             Volatile.Write(ref _panels[index], result);
             return result;

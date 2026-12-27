@@ -11,6 +11,10 @@ internal sealed class EncoderProjection(CpuScheduler scheduler, CpuKernelDispatc
 {
     internal BertPackedAttention FullAttention { get; } = new(scheduler,Math.Min(4,scheduler.MaxConcurrency));
     internal EncoderAttention Attention { get; } = new(scheduler, cpu);
+    private readonly CpuScheduler _scheduler = scheduler;
+    private BertPanelPacker? _packer;
+    internal BertPanelPacker Packer => _packer ??= new(_scheduler, Math.Min(4, _scheduler.MaxConcurrency));
+    internal BertParallelActivation Activation { get; } = new(scheduler, cpu, Math.Min(4, scheduler.MaxConcurrency));
     private bool _packed, _bfloat;
 
     internal bool TryBFloat16(ReadOnlySpan<byte> weights, ReadOnlySpan<float> input, Span<float> output,
