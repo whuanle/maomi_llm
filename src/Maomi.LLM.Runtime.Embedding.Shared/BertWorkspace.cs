@@ -10,7 +10,7 @@ namespace Maomi.LLM.Runtime.Models.Embedding;
 
 internal static class BertWorkspace
 {
-    private const int Panel = 4;
+    internal const int Panel = 4;
     internal const int DecodeSlot = 13;
 
     // Each ASCII or basic Han character can yield at most one WordPiece.

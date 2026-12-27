@@ -22,13 +22,14 @@ internal readonly ref struct EncoderMath
     private EncoderProfile Profile=>(EncoderProfile)context.Profile;
     private EncoderDefinition D=>Profile.Definition;
     internal Span<float> Buffer(int slot,int count)=>MemoryMarshal.Cast<byte,float>(arena.Slice(plan.Buffers[slot].Offset,checked(count*4)));
-    internal void Forward(ReadOnlySpan<int> ids,IEncoderObserver? observer)
+    internal void Forward(ReadOnlySpan<int> ids,IEncoderObserver? observer, bool fusedGelu)
     {
         int n=ids.Length,h=D.HiddenSize,i=D.IntermediateSize,count=n*h;
         bool bert=D.ModelType=="bert",mpnet=D.Family=="mpnet",nomic=D.Family=="nomic",modern=D.Family=="granite";
         Span<float> hidden=Buffer(0,count),tmp=Buffer(1,count),residual=Buffer(2,count),q=BertWorkspace.ProjectionBuffer(arena,plan,3,count),k=BertWorkspace.ProjectionBuffer(arena,plan,4,count),v=BertWorkspace.ProjectionBuffer(arena,plan,5,count);
         Span<float> qh=Buffer(6,count),kh=Buffer(7,count),vh=Buffer(8,count),ah=Buffer(9,count),merged=Buffer(10,count),projection=BertWorkspace.ProjectionBuffer(arena,plan,11,count);
-        Span<float> ff=BertWorkspace.ProjectionBuffer(arena,plan,12,n*i),gate=Buffer(13,modern||nomic?n*i:0),activated=modern?ff:Buffer(14,n*i);
+        Span<float> ff=BertWorkspace.ProjectionBuffer(arena,plan,12,n*i),gate=Buffer(13,modern||nomic?n*i:0);
+        Span<float> activated = modern || fusedGelu ? ff : Buffer(14, n*i);
         Embedding(modern?"embeddings.tok_embeddings.weight":"embeddings.word_embeddings.weight",ids,default,hidden,0);
         if(bert||mpnet)
         {
@@ -82,7 +83,6 @@ internal readonly ref struct EncoderMath
             BertWorkspace.Residual(hidden,projection,residual,ct,kernels.UsesFp32Fma);
             if(modern)residual.CopyTo(hidden);else Norm(slots.AttentionNorm,residual,hidden,n);
             if (modern) Norm(slots.FeedForwardNorm,hidden,tmp,n);
-            bool fusedGelu = bert && kernels.UsesFp32Fma && slots.Up.Bias >= 0 && i == 1536;
             Linear(slots.Up,modern ? tmp : hidden,ff,n,h,i,activate: fusedGelu);
             if (modern || nomic) Linear(slots.Gate,modern ? tmp : hidden,gate,n,h,i,modern ? i : 0);
             if(nomic)
@@ -100,7 +100,7 @@ internal readonly ref struct EncoderMath
                 }
             }
             else if (!fusedGelu) Gelu(ff,activated);
-            Linear(slots.Down,fusedGelu ? ff : activated,projection,n,i,h);
+            Linear(slots.Down,activated,projection,n,i,h);
             BertWorkspace.Residual(hidden,projection,residual,ct,kernels.UsesFp32Fma);
             if(modern)residual.CopyTo(hidden);else Norm(slots.FeedForwardNorm,residual,hidden,n);
             observer?.Hidden(layer,hidden,n,h);
@@ -160,7 +160,7 @@ internal readonly ref struct EncoderMath
                 {
                     var math = s.Math;
                     if (!math.projectionWorker.Activation.TryRun(s.Output, bias, s.Rows, s.Ct, fastGelu: true))
-                        BertWorkspace.Activate(math.kernels, s.Output, bias, math.Buffer(14, s.Output.Length),
+                        BertWorkspace.Activate(math.kernels, s.Output, bias, math.Buffer(14, BertWorkspace.Panel * s.Out),
                             s.Rows, s.Ct, fastGelu: true);
                     return;
                 }
