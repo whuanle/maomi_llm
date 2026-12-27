@@ -115,7 +115,11 @@ public sealed class BertEmbeddingProfile : ValidatedModelProfile
         : this(definition, tensors, words, packed, BertWorkspace.Plan(BertEmbeddingDefinition.MaxTokens, definition.HiddenSize, definition.IntermediateSize)) { }
     private BertEmbeddingProfile(BertEmbeddingDefinition definition, GgufTensorInfo[] tensors, IReadOnlyList<string> words, bool packed, ExecutionPlan plan)
         : base(tensors, 16 * 1024 * 1024 + (packed ? BertPackedWeights.Reservation(definition.Layers, definition.HiddenSize) : 0UL), checked((ulong)plan.PeakWorkspaceBytes + 16 * 1024 * 1024))
-    { Definition = definition; Vocabulary = words; Plan = plan; Packed = packed; }
+    {
+        Definition = definition; Vocabulary = words; Plan = plan; Packed = packed;
+        if (definition.LowerCase) ContinuationPairs = BertWorkspace.ContinuationPairs(words);
+    }
+    internal uint[]? ContinuationPairs { get; }
     internal bool Packed { get; }
     internal ExecutionPlan Plan { get; }
     public BertEmbeddingDefinition Definition { get; }

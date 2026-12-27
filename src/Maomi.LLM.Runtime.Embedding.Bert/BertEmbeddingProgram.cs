@@ -13,6 +13,7 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
     private readonly ModelInstanceId _modelId;
     private readonly BertEmbeddingOptions _options;
     private readonly string _prefix;
+    private readonly uint[]? _continuationPairs;
     private readonly IBertEmbeddingObserver? _observer;
     public BertEmbeddingDefinition Definition { get; }
     protected BertEmbeddingProgram(LoadedModel model, string family, BertEmbeddingOptions? options,
@@ -30,6 +31,7 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
         if (prefix.Length > 256) throw new ArgumentException("Prefix exceeds the bounded family instruction size.", nameof(prefix));
         _prefix = prefix; _observer = observer; _kernels = model.Kernels; _modelId = model.InstanceId;
         Definition = profile.Definition;
+        _continuationPairs = profile.ContinuationPairs;
         _fullPlan = profile.Plan;
         _mediumPlan = BertWorkspace.Plan(256, Definition.HiddenSize, Definition.IntermediateSize, BertEmbeddingDefinition.MaxTokens);
         _queryPlan = BertWorkspace.Plan(192, Definition.HiddenSize, Definition.IntermediateSize, BertEmbeddingDefinition.MaxTokens);
@@ -52,9 +54,10 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
     private readonly ExecutionPlan _fullPlan, _mediumPlan, _queryPlan, _shortPlan;
     private ExecutionPlan SelectPlan(string input)
     {
-        if (BertWorkspace.FitsShortInput(input, _prefix, 128)) return _shortPlan;
-        if (BertWorkspace.FitsShortInput(input, _prefix, 192)) return _queryPlan;
-        return BertWorkspace.FitsShortInput(input, _prefix, 256) ? _mediumPlan : _fullPlan;
+        int bound = BertWorkspace.TokenUpperBound(input, _prefix, 256, _continuationPairs);
+        if (bound <= 128) return _shortPlan;
+        if (bound <= 192) return _queryPlan;
+        return bound <= 256 ? _mediumPlan : _fullPlan;
     }
     public override int GetWorkspaceBytes(string input) => SelectPlan(input).PeakWorkspaceBytes;
     public override int WorkspaceBytes => _fullPlan.PeakWorkspaceBytes;

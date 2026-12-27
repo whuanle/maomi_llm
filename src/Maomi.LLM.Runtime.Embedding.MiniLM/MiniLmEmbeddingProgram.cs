@@ -14,6 +14,7 @@ public sealed class MiniLmEmbeddingProgram : InferenceProgram<string, EmbeddingR
     private readonly EmbeddingSessionOptions _options;
     private readonly IEmbeddingTrace? _trace;
     private readonly IEmbeddingCheckpoint? _checkpoint;
+    private readonly uint[] _continuationPairs;
 
     public MiniLmEmbeddingProgram(LoadedModel model, EmbeddingSessionOptions? options = null)
         : this(model, options, null, null) { }
@@ -22,16 +23,17 @@ public sealed class MiniLmEmbeddingProgram : InferenceProgram<string, EmbeddingR
         IEmbeddingTrace? trace, IEmbeddingCheckpoint? checkpoint)
     {
         ArgumentNullException.ThrowIfNull(model);
-        if (model.Descriptor.ValidatedProfile is not BertProfile)
+        if (model.Descriptor.ValidatedProfile is not BertProfile profile)
             throw new EngineException(EngineError.UnsupportedProfile, "The loaded model belongs to another adapter.", "maomi.profile");
+        _continuationPairs = profile.ContinuationPairs;
         _modelId = model.InstanceId; _kernels = model.Kernels; _options = options ?? new(); _trace = trace; _checkpoint = checkpoint;
         if (_kernels.Mode == CpuKernelMode.Avx2 && model.CpuScheduler.MaxConcurrency > 1)
             _scheduler = model.CpuScheduler;
     }
 
     private static readonly ExecutionPlan ShortPlan = BertWorkspace.Plan(96, 384, 1536, BertProfile.MaxTokens);
-    private static ExecutionPlan SelectPlan(string input) =>
-        BertWorkspace.FitsShortInput(input, "", 96) ? ShortPlan : BertBuffers.Plan;
+    private ExecutionPlan SelectPlan(string input) =>
+        BertWorkspace.TokenUpperBound(input, "", 96, _continuationPairs) <= 96 ? ShortPlan : BertBuffers.Plan;
     public override int GetWorkspaceBytes(string input) => SelectPlan(input).PeakWorkspaceBytes;
     public override int WorkspaceBytes => BertBuffers.CapacityBytes;
     // Preserve the former conservative 16 MiB tokenizer/managed temporary allowance, including
@@ -82,7 +84,7 @@ public sealed class MiniLmEmbeddingProgram : InferenceProgram<string, EmbeddingR
     internal readonly ref struct RunState(InferenceContext context, MiniLmEmbeddingProgram program, string input,
         CancellationToken ct, ref EmbeddingResult? output)
     {
-        internal readonly ExecutionPlan Plan = SelectPlan(input);
+        internal readonly ExecutionPlan Plan = program.SelectPlan(input);
         internal readonly InferenceContext Context = context;
         internal readonly MiniLmEmbeddingProgram Program = program;
         internal readonly string Input = input;
