@@ -86,7 +86,7 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
             ? new(program._scheduler, program._projectionThreads) : null;
         private M2M100TranslationRequest? _request = request;
         private readonly List<int> _generated = new(program._maxTokens + 1) { DecoderStartId };
-        private float[]? _cross;
+        private TranslationKvBuffer? _cross;
         private int _sourceCount, _targetId;
         private Stage _stage;
         private bool _limit;
@@ -130,9 +130,9 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
                 program._trace?.Tokens(source);
                 ct.ThrowIfCancellationRequested();
                 _sourceCount = source.Length;
-                _cross = new float[checked(program.DecoderLayers * 2 * _sourceCount * HiddenSize)];
+                _cross = new(checked(program.DecoderLayers * 2 * _sourceCount * HiddenSize));
                 var encoder = new M2M100Model(step.Context, program._kernels, program._weights, constants,
-                    new(arena, _cross, _sourceCount), _cross, _sourceCount, program._trace, ct, _parallel, _packed);
+                    new(arena, _cross.Span, _sourceCount), _cross, _sourceCount, program._trace, ct, _parallel, _packed);
                 encoder.Encode(source);
                 Checkpoint(M2M100Checkpoint.AfterEncoder, 0, ct);
                 _stage = Stage.Decoder;
@@ -197,7 +197,7 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
             _row?.Dispose();
             _vocabulary?.Dispose();
             _request = null;
-            if (_cross is { } cross) Array.Clear(cross);
+            _cross?.Dispose();
             _cross = null;
             _generated.Clear();
             program._trace?.Checkpoint(M2M100Checkpoint.Disposed, 0);

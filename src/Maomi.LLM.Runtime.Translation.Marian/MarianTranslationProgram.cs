@@ -60,7 +60,7 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
         private DecoderBatch.Row? _row;
         private string? _input = input;
         private int[]? _source;
-        private float[]? _cross;
+        private TranslationKvBuffer? _cross;
         private readonly List<int> _generated = new(161) { 65000 };
         private Stage _stage;
         private bool _limit;
@@ -83,7 +83,7 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
                     {
                         operation._source = tokenizer.Encode(operation._input!, s.Ct); operation._input = null;
                         s.Program._trace?.Tokens(operation._source);
-                        operation._cross = new float[checked(operation._source.Length * 512 * 12)];
+                        operation._cross = new(checked(operation._source.Length * 512 * 12));
                         var math = new MarianModel(s.Context, s.Program._kernels, operation._cross, operation._parallel);
                         math.Encode(arena, operation._source, s.Program._trace, s.Ct);
                         s.Program._trace?.Checkpoint(MarianTranslationCheckpoint.AfterEncoder, 0);
@@ -144,7 +144,7 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
             _vocabulary?.Dispose();
             _vocabulary = null;
             _input = null; _source = null;
-            if (_cross is { } cross) Array.Clear(cross);
+            _cross?.Dispose();
             _cross = null; _generated.Clear(); _stage = Stage.Disposed;
             program._trace?.Checkpoint(MarianTranslationCheckpoint.Disposed, 0);
         }

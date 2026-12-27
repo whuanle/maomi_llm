@@ -118,9 +118,12 @@ static partial class Suite
         using var second = vocabulary.Open();
         using var third = vocabulary.Open();
         using var fourth = vocabulary.Open();
-        using var leader = new DecoderBatch.Row(queue, new float[6 * width], 1, 3);
-        using var peer = new DecoderBatch.Row(queue, new float[6 * width], 1, 3);
-        using var last = new DecoderBatch.Row(queue, new float[6 * width], 1, 3);
+        using var leaderCross = new TranslationKvBuffer(6 * width);
+        using var leader = new DecoderBatch.Row(queue, leaderCross, 1, 3);
+        using var peerCross = new TranslationKvBuffer(6 * width);
+        using var peer = new DecoderBatch.Row(queue, peerCross, 1, 3);
+        using var lastCross = new TranslationKvBuffer(6 * width);
+        using var last = new DecoderBatch.Row(queue, lastCross, 1, 3);
         Check.Equal(true, leader.Submit(first) && peer.Submit(second), "partial group under load");
         Check.Equal(true, leader.Claim().IsEmpty && leader.Status == DecoderBatch.Stage.Queued,
             "leave a partial tile queued for a later scheduler turn");
@@ -146,9 +149,12 @@ static partial class Suite
     {
         const int width = M2M100Profile.HiddenSize;
         var queue = new DecoderBatch();
-        using var first = new DecoderBatch.Row(queue, new float[6 * width], 1, 3);
-        using var cancelled = new DecoderBatch.Row(queue, new float[12 * width], 2, 3);
-        using var last = new DecoderBatch.Row(queue, new float[18 * width], 3, 3);
+        using var firstCross = new TranslationKvBuffer(6 * width);
+        using var first = new DecoderBatch.Row(queue, firstCross, 1, 3);
+        using var cancelledCross = new TranslationKvBuffer(12 * width);
+        using var cancelled = new DecoderBatch.Row(queue, cancelledCross, 2, 3);
+        using var lastCross = new TranslationKvBuffer(18 * width);
+        using var last = new DecoderBatch.Row(queue, lastCross, 3, 3);
         first.Prepare(15);
         first.Self(2, 1, 15, 1).Fill(1);
         last.Prepare(159);
@@ -159,7 +165,12 @@ static partial class Suite
         Check.Equal(true, last.Claim().IsEmpty, "in-flight row cannot lead twice");
         var hidden = cancelled.Hidden;
         hidden[0] = 10;
+        cancelledCross.Span[^1] = 45;
+        Check.Equal(45f, cancelled.Cross(2, 1)[^1], "last cross KV element");
         cancelled.Dispose();
+        Check.Equal(false, cancelledCross.IsClosed, "row borrows the operation's cross KV");
+        cancelledCross.Dispose();
+        Check.Throws<ObjectDisposedException>(() => _ = cancelledCross.Span.Length, "cross KV released");
         var results = new float[3 * width];
         results[0] = 12;
         results[2 * width] = 34;
@@ -174,7 +185,8 @@ static partial class Suite
         Check.Equal(16, first.Synced, "copy only missing tokens");
         first.Self(2, 1, 16, 1).Fill(3);
         Check.Equal(1f, first.Self(2, 1, 15, 1)[^1], "block boundary has distinct storage");
-        using var peer = new DecoderBatch.Row(queue, new float[6 * width], 1, 3);
+        using var peerCross = new TranslationKvBuffer(6 * width);
+        using var peer = new DecoderBatch.Row(queue, peerCross, 1, 3);
         Check.Equal(true, first.Submit() && peer.Submit(), "reuse batch after cancellation");
         int count = peer.Claim().Length;
         Check.Equal(2, count, "two ready rows");

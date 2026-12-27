@@ -8,7 +8,7 @@ namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
 
 internal readonly ref partial struct M2M100Model(
     InferenceContext borrowedContext, CpuKernelDispatch kernels, M2M100Weights weights, M2M100Constants constants,
-    M2M100Buffers borrowedBuffers, float[] cross, int sourceCount, IM2M100Trace? trace, CancellationToken ct,
+    M2M100Buffers borrowedBuffers, TranslationKvBuffer cross, int sourceCount, IM2M100Trace? trace, CancellationToken ct,
     Float32ParallelProjection? parallel, CompactDecoderProjection? packed)
 {
     private readonly InferenceContext context = borrowedContext;
@@ -16,7 +16,7 @@ internal readonly ref partial struct M2M100Model(
     private Span<float> Cross(int layer, bool value)
     {
         int stride = sourceCount * HiddenSize;
-        return cross.AsSpan((2 * layer + (value ? 1 : 0)) * stride, stride);
+        return cross.Span.Slice((2 * layer + (value ? 1 : 0)) * stride, stride);
     }
 
     internal void Encode(ReadOnlySpan<int> ids)

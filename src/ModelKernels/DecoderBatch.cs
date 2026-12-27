@@ -3,6 +3,42 @@ using Maomi.LLM.Runtime.Inference;
 
 namespace Maomi.LLM.Runtime.Models;
 
+// Per-operation K/V can reach 48 MiB for the source plus 15 MiB for a
+// decoder mirror. Release it at operation teardown, before Core returns the
+// allowance, instead of leaving a stream of short-lived large arrays on the LOH.
+// The operation owns cross K/V. Rows own mirror blocks and borrow cross K/V
+// only under the row lock, which also excludes a peer during cancellation.
+internal sealed unsafe class TranslationKvBuffer : SafeHandle
+{
+    private readonly int _length;
+
+    internal TranslationKvBuffer(int length) : base(IntPtr.Zero, ownsHandle: true)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(length);
+        _length = length;
+        SetHandle((nint)NativeMemory.Alloc((nuint)length, sizeof(float)));
+    }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    // Every slice is fully overwritten by the encoder or decoder before use.
+    internal Span<float> Span
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(IsClosed, this);
+            return new((void*)handle, _length);
+        }
+    }
+
+    protected override bool ReleaseHandle()
+    {
+        new Span<float>((void*)handle, _length).Clear();
+        NativeMemory.Free((void*)handle);
+        return true;
+    }
+}
+
 // The next permit holder takes up to three ready inputs. Peers keep their own
 // transactions and may resume or cancel at any point between compute slices.
 internal sealed partial class DecoderBatch
@@ -12,17 +48,19 @@ internal sealed partial class DecoderBatch
     internal const int BlockTokens = 8;
     private readonly List<Row> _waiting = new(VocabularyBatch.Capacity);
 
-    // One embedding, a bounded K/V mirror, twenty block headers and queue state.
+    // One embedding and the bounded K/V mirror. The extra KiB covers the
+    // twenty handles and references. Object and array headers are included
+    // in the program's managed state allowance.
     internal static long RequestBytes(int layers) =>
         (1L + 2L * layers * MaximumNewTokens) * HiddenSize * sizeof(float) + 1024;
 
     internal enum Stage { New, Queued, Computing, Ready, Retry, Closed }
 
-    internal sealed class Row(DecoderBatch owner, float[] cross, int source, int layers) : IDisposable
+    internal sealed class Row(DecoderBatch owner, TranslationKvBuffer cross, int source, int layers) : IDisposable
     {
-        private readonly float[]?[] _blocks = new float[MaximumNewTokens / BlockTokens][];
+        private readonly TranslationKvBuffer?[] _blocks = new TranslationKvBuffer[MaximumNewTokens / BlockTokens];
         private readonly Row?[] _group = new Row?[Capacity];
-        private float[] _cross = cross;
+        private TranslationKvBuffer? _cross = cross;
         internal float[] Hidden { get; private set; } = new float[HiddenSize];
         internal int Source => source;
         internal int Position { get; private set; }
@@ -33,7 +71,7 @@ internal sealed partial class DecoderBatch
         {
             Position = position;
             for (int i = Synced / BlockTokens; i <= position / BlockTokens; i++)
-                _blocks[i] ??= GC.AllocateUninitializedArray<float>(2 * layers * BlockTokens * HiddenSize);
+                _blocks[i] ??= new(checked(2 * layers * BlockTokens * HiddenSize));
         }
 
         internal void Prepare(InferenceContext context, int position, CancellationToken ct)
@@ -69,11 +107,11 @@ internal sealed partial class DecoderBatch
         internal Span<float> Self(int layer, int side, int start, int count)
         {
             int offset = (layer * 2 + side) * BlockTokens + start % BlockTokens;
-            return _blocks[start / BlockTokens].AsSpan(offset * HiddenSize, count * HiddenSize);
+            return _blocks[start / BlockTokens]!.Span.Slice(offset * HiddenSize, count * HiddenSize);
         }
 
         internal ReadOnlySpan<float> Cross(int layer, int side) =>
-            _cross.AsSpan((layer * 2 + side) * source * HiddenSize, source * HiddenSize);
+            _cross!.Span.Slice((layer * 2 + side) * source * HiddenSize, source * HiddenSize);
 
         private VocabularyBatch.Request? _vocabulary;
         private const int MaxDeferrals = 6;
@@ -156,16 +194,17 @@ internal sealed partial class DecoderBatch
         {
             lock (owner._waiting) owner._waiting.Remove(this);
             // A leader only reads a peer's storage under this peer's lock.
-            // Release arrays before the request's operation allowance is returned.
+            // Release storage before the request's operation allowance is returned.
             lock (this)
             {
                 Status = Stage.Closed;
                 _vocabulary = null;
                 Array.Clear(Hidden);
                 foreach (var block in _blocks)
-                    if (block is not null) Array.Clear(block);
+                    block?.Dispose();
                 Array.Clear(_blocks);
-                Hidden = _cross = Array.Empty<float>();
+                Hidden = Array.Empty<float>();
+                _cross = null;
             }
         }
     }

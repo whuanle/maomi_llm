@@ -20,11 +20,11 @@ internal readonly ref partial struct MarianModel
 {
     private readonly InferenceContext context;
     private readonly CpuKernelDispatch kernels;
-    private readonly float[] cross;
+    private readonly TranslationKvBuffer cross;
     private readonly MarianParallelProjection? parallel;
     private readonly CompactDecoderProjection? packed;
     private readonly ushort[]?[]? packedWeights;
-    internal MarianModel(InferenceContext context, CpuKernelDispatch kernels, float[] cross, MarianParallelProjection? parallel,
+    internal MarianModel(InferenceContext context, CpuKernelDispatch kernels, TranslationKvBuffer cross, MarianParallelProjection? parallel,
         CompactDecoderProjection? packed = null, ushort[]?[]? packedWeights = null)
     {
         this.context = context;
@@ -40,8 +40,8 @@ internal readonly ref partial struct MarianModel
         var work = MemoryMarshal.Cast<byte, float>(arena);
         // The final V slot is unused until the last cross projection has
         // finished reading hidden. Keep it separate from encoder scratch.
-        var hidden = cross.AsSpan(11 * count, count);
-        var scratch = cross.AsSpan(0, 10 * count);
+        var hidden = cross.Span.Slice(11 * count, count);
+        var scratch = cross.Span.Slice(0, 10 * count);
         Embed(ids, 15, 0, hidden, ct); trace?.Values("encoder-embedding-position", hidden);
         for (int layer = 0; layer < 6; layer++)
         {
@@ -58,7 +58,7 @@ internal readonly ref partial struct MarianModel
         {
             int weight = 113 + slot / 2 * 26 + 12 + (slot % 2) * 2;
             Affine(weight, weight + 1, hidden, projected, n, 512, 512, ct);
-            Heads(projected, cross.AsSpan(slot * count, count), n, false, ct);
+            Heads(projected, cross.Span.Slice(slot * count, count), n, false, ct);
         }
     }
     internal int Decode(Span<byte> arena, int token, int position, int sourceCount, ITranslationTrace? trace, CancellationToken ct,
@@ -161,8 +161,8 @@ internal readonly ref partial struct MarianModel
         int layer = (cache - 16) / 4;
         if (cache >= 0 && position < 0)
         {
-            var kh = cross.AsSpan(layer * 2 * keyCount, keyCount);
-            var vh = cross.AsSpan((layer * 2 + 1) * keyCount, keyCount);
+            var kh = cross.Span.Slice(layer * 2 * keyCount, keyCount);
+            var vh = cross.Span.Slice((layer * 2 + 1) * keyCount, keyCount);
             DenseHeadAttention.Run(kernels, qh, kh, vh, attended, scores, 8, queries, keys, 64, false, .125f, ct);
         }
         else
