@@ -20,15 +20,15 @@ def completed(path):
     return path
 
 
-def vectors(checks, name, model, series, engines):
+def vectors(checks, name, model, series, engines, data_root=root, workload="query1"):
     for repeat, source in enumerate(series):
-        data = root / source / model
+        data = data_root / source / model
         for turn in range(3):
             base = completed(data / f"base-{turn}")
             for engine in engines:
                 dest = completed(data / f"{engine}-{turn}")
                 key = f"{name}/{model}", engine, str(turn + 3 * repeat)
-                yield embedding(model, dest, base, key, checks, input_turn=turn)
+                yield embedding(model, dest, base, key, checks, input_turn=turn, workload=workload)
 
 
 def compare(name, task, reference, audit, checks):

@@ -38,12 +38,12 @@ def setup():
             (ROOT / "candidate" / app).chmod(0o700)
 
 
-def ort(model, turn, dest, workers=1):
+def ort(model, turn, dest, workers=1, inputs=Path("queries")):
     from reference import Reference
     import numpy as np
 
     warm, data = [], []
-    for line in Path(f"queries/{model}-{turn}.tsv").read_text().splitlines():
+    for line in (inputs / f"{model}-{turn}.tsv").read_text().splitlines():
         key, encoded = line.split("\t")
         sample = key, base64.b64decode(encoded).decode()
         (warm if key == "warm" else data).append(sample)
@@ -92,7 +92,7 @@ def ort(model, turn, dest, workers=1):
     np.stack(vectors).astype("<f4").tofile(dest / "output.bin")
 
 
-def run(task, revision, turn, dest, filtered_base=False, queries=1):
+def run(task, revision, turn, dest, filtered_base=False, queries=1, inputs=Path("queries")):
     app = Path("base" if revision in ("ct2", "ort") else revision)
     if task == "marian":
         if revision == "ct2":
@@ -109,10 +109,10 @@ def run(task, revision, turn, dest, filtered_base=False, queries=1):
         command = [app / "vision/Maomi.LLM.VisionCpu", "yolov8n", "coco", f"test{turn}.txt", dest,
                    "ort" if revision == "ort" else "managed", 4, 1, 100, .25, .45, "skia"]
     elif revision == "ort":
-        command = [sys.executable, "-B", __file__, "--ort", task, turn, dest, "--queries", queries]
+        command = [sys.executable, "-B", __file__, "--ort", task, turn, dest, "--queries", queries, "--inputs", inputs]
     else:
         command = [app / "embed/Embedding.Cpu", task, ROOT / "models" / task / "model.safetensors",
-                   f"queries/{task}-{turn}.tsv", queries, queries, dest / "output", "55", "packed"]
+                   inputs / f"{task}-{turn}.tsv", queries, queries, dest / "output", "55", "packed"]
     env = os.environ.copy()
     if task in models:
         env["DOTNET_ReadyToRun"] = "0"
@@ -132,13 +132,16 @@ def measure(args):
             versions.append(args.candidate)
         for turn in range(3):
             offset = turn % len(versions)
-            for version in versions[offset:] + versions[:offset]:
+            order = versions[offset:] + versions[:offset]
+            if args.reverse:
+                order.reverse()
+            for version in order:
                 dest = Path(args.out) / task / f"{version}-{turn}"
                 if (dest / "done").exists():
                     continue
                 dest.mkdir(parents=True, exist_ok=True)
                 print(task, version, turn, flush=True)
-                run(task, version, turn, dest, args.filtered_base, args.queries)
+                run(task, version, turn, dest, args.filtered_base, args.queries, args.inputs)
                 (dest / "done").touch()
 
 
@@ -147,14 +150,16 @@ if __name__ == "__main__":
     parser.add_argument("--setup", action="store_true")
     parser.add_argument("--ort", nargs=3)
     parser.add_argument("--candidate")
+    parser.add_argument("--reverse", action="store_true", help="Reverse the rotated order within each turn.")
     parser.add_argument("--queries", type=int, choices=(1, 4), default=1, help="Concurrent embedding requests")
     parser.add_argument("--filtered-base", action="store_true")
+    parser.add_argument("--inputs", type=Path, default=Path("queries"), help="Directory of embedding TSVs.")
     parser.add_argument("--out", default="linux")
     parser.add_argument("--tasks", nargs="+", default=[*models[:6], "yolo", "marian"])
     args = parser.parse_args()
     if args.setup:
         setup()
     elif args.ort:
-        ort(args.ort[0], int(args.ort[1]), Path(args.ort[2]), args.queries)
+        ort(args.ort[0], int(args.ort[1]), Path(args.ort[2]), args.queries, args.inputs)
     else:
         measure(args)

@@ -23,21 +23,22 @@ experiments = {
 }
 
 
-def vectors(path):
+def vectors(path, size=100):
     rows = read_csv(path / "output.csv")
-    if len(rows) != 100 or len({r["key"] for r in rows}) != 100:
+    if len(rows) != size or len({r["key"] for r in rows}) != size:
         raise ValueError(path)
     meta = [(r["key"], r["tokens"], r["truncated"].lower(), r["dim"]) for r in rows]
-    values = np.fromfile(path / "output.bin", "<f4").reshape(100, int(rows[0]["dim"]))
+    values = np.fromfile(path / "output.bin", "<f4").reshape(size, int(rows[0]["dim"]))
     return rows, meta, values
 
 
-def embedding(task, d, base, key, checks, input_turn=None):
+def embedding(task, d, base, key, checks, input_turn=None, workload="query1"):
     group, engine, turn = key
-    rows, meta, values = vectors(d)
-    frozen = LAB / "embedding" / task / f"query1/maomi-{turn if input_turn is None else input_turn}"
-    _, original, _ = vectors(frozen)
-    _, expected, ref = vectors(base)
+    size = 32 if workload == "doc4" else 100
+    rows, meta, values = vectors(d, size)
+    frozen = LAB / "embedding" / task / workload / f"maomi-{turn if input_turn is None else input_turn}"
+    _, original, _ = vectors(frozen, size)
+    _, expected, ref = vectors(base, size)
     if meta != original or meta != expected:
         raise ValueError(f"Token counts, dimensions or input order changed in {d}")
     a, b = values.astype("d"), ref.astype("d")
@@ -55,7 +56,7 @@ def embedding(task, d, base, key, checks, input_turn=None):
         row, = read_csv(d / ("time.csv" if (d / "time.csv").exists() else "run.log"))
         s = {k: float(v) for k, v in row.items()}
     times = [float(r["end"])-float(r["start"]) for r in rows]
-    return metrics(*key, times, s["ms"]/1000, s["cpu"], s["peak"]*2**20, s["loadMs"], s["first"], 100)
+    return metrics(*key, times, s["ms"]/1000, s["cpu"], s["peak"]*2**20, s["loadMs"], s["first"], size)
 
 
 def yolo(d, base, key, checks):
