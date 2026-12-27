@@ -14,9 +14,10 @@ internal sealed partial class YoloV8Convolution
     internal int ScratchOffset { get; set; }
     private static int ScratchPerRow(int channels) => 16 * 6 * (channels + 16);
 
-    private static float[] TransformWeights(ReadOnlySpan<float> weights, int inputs, int outputs)
+    private static Memory<float> TransformWeights(ReadOnlySpan<float> weights, int inputs, int outputs)
     {
-        var packed = GC.AllocateUninitializedArray<float>(16 * inputs * outputs);
+        var panels = AllocatePanels(16 * inputs * outputs);
+        var packed = panels.Span;
         Span<double> middle = stackalloc double[12];
         for (int o = 0; o < outputs; o++)
         for (int i = 0; i < inputs; i++)
@@ -44,16 +45,17 @@ internal sealed partial class YoloV8Convolution
                 packed[offset + 48 * inputs] = (float)c;
             }
         }
-        return packed;
+        return panels;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private unsafe void Winograd(float[] workspace, Step step, int first, int last)
     {
         var source = step.Source;
         var target = step.Target;
         int inputs = source.Channels;
         int width = source.Size;
-        fixed (float* arena = workspace, weights = _weights, bias = _bias)
+        fixed (float* arena = workspace, weights = _weights.Span, bias = _bias)
         {
             for (int pair = first; pair < last; pair++)
             {
@@ -61,6 +63,15 @@ internal sealed partial class YoloV8Convolution
                 float* product = patch + 16 * 6 * inputs;
                 float* row = arena + source.Start + (pair * 2 - 1) * source.Row - source.Pixel;
                 float* dest = arena + target.Start + pair * 2 * target.Row;
+                if (pair > first && width >= 80 && step.Extra is null &&
+                    target.Pixel == target.Channels && source.Pixel == source.Channels &&
+                    SameRows(row, 2 * source.Row, 4 * source.Row))
+                {
+                    int count = width * target.Pixel;
+                    new ReadOnlySpan<float>(dest - 2 * target.Row, count).CopyTo(new Span<float>(dest, count));
+                    new ReadOnlySpan<float>(dest - target.Row, count).CopyTo(new Span<float>(dest + target.Row, count));
+                    continue;
+                }
                 for (int col = 0; col < width; col += 12)
                 {
                     int x = Math.Min(col, width - 12);
@@ -109,6 +120,7 @@ internal sealed partial class YoloV8Convolution
         (b - d).Store(output + 3 * stride);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe void TransformInput(float* source, int row, int pixel, float* dest, int inputs)
     {
         int step = inputs * 6;
@@ -208,6 +220,7 @@ internal sealed partial class YoloV8Convolution
         right = (b - c) - d;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe void TransformOutput(float* p, float* bias, float* output, int row, int pixel)
     {
         for (int i = 0; i < 16; i += 8)

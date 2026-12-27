@@ -7,7 +7,7 @@ namespace Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 internal sealed partial class YoloV8Convolution
 {
-    private readonly float[] _weights;
+    private readonly Memory<float> _weights;
     private readonly float[] _bias;
     private readonly int _kernel;
     private readonly int _stride;
@@ -35,7 +35,8 @@ internal sealed partial class YoloV8Convolution
             ScratchElements = (target.Size / 2) * ScratchPerRow(source.Channels);
             return;
         }
-        _weights = GC.AllocateUninitializedArray<float>(weights.Length);
+        _weights = AllocatePanels(weights.Length);
+        Span<float> panels = _weights.Span;
 
         // OIHW -> [output block, kernel row, kernel column, input channel, 16].
         // All three kernels consume the same panels, including the 10-pixel AVX-512 tile.
@@ -44,9 +45,22 @@ internal sealed partial class YoloV8Convolution
         for (int tap = 0; tap < kernel * kernel; tap++)
         for (int input = 0; input < source.Channels; input++)
         for (int lane = 0; lane < 16; lane++)
-            _weights[packed++] = weights[(block + lane) * depth + input * kernel * kernel + tap];
+            panels[packed++] = weights[(block + lane) * depth + input * kernel * kernel + tap];
     }
 
+    // A 16-lane panel fits in one cache line. Keep the alignment stable
+    // across collections, including for the small direct convolutions.
+    private static unsafe Memory<float> AllocatePanels(int length)
+    {
+        float[] storage = GC.AllocateUninitializedArray<float>(length + 15, pinned: true);
+        fixed (float* p = storage)
+        {
+            int offset = (int)((64 - ((nuint)p & 63)) & 63) / sizeof(float);
+            return storage.AsMemory(offset, length);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal unsafe void Run(float[] workspace, Step step, int first, int last)
     {
         if (ScratchElements != 0)
@@ -63,13 +77,23 @@ internal sealed partial class YoloV8Convolution
         int blockLength = _kernel * _kernel * source.Channels;
         int inputStep = source.Pixel * _stride;
         int outputStep = target.Pixel;
-        fixed (float* arena = workspace, weights = _weights, bias = _bias)
+        fixed (float* arena = workspace, weights = _weights.Span, bias = _bias)
         {
             float* input = arena + source.Start - pad * (source.Row + source.Pixel);
             for (int y = first; y < last; y++)
             {
                 float* row = input + y * source.Row * _stride;
                 float* output = arena + target.Start + y * target.Row;
+                // Letterboxing repeats complete rows. Compare every source bit,
+                // including padded taps, and reuse only this worker's own result.
+                if (y > first && width >= 80 && residual is null &&
+                    target.Pixel == target.Channels && source.Pixel == source.Channels &&
+                    SameRows(row, source.Row * _stride, _kernel * source.Row - (1 - pad) * 2 * source.Pixel))
+                {
+                    int count = width * outputStep;
+                    new ReadOnlySpan<float>(output - target.Row, count).CopyTo(new Span<float>(output, count));
+                    continue;
+                }
                 for (int c = 0; c < target.Channels; c += 16)
                 {
                     float* panel = weights + c * blockLength;
@@ -112,6 +136,9 @@ internal sealed partial class YoloV8Convolution
             }
         }
     }
+
+    private static unsafe bool SameRows(float* current, int distance, int length) =>
+        new ReadOnlySpan<int>(current, length).SequenceEqual(new ReadOnlySpan<int>(current - distance, length));
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe void Tile(float* input, int step, int row, int pixel, int channels,
@@ -209,6 +236,7 @@ internal sealed partial class YoloV8Convolution
         Avx.Store(output + 2 * stride + 8, f1 + biasHi);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe void Activate(float* output, float* skip, int width, int stride, int channels)
     {
         if (!Avx2.IsSupported || !Fma.IsSupported)

@@ -42,6 +42,7 @@ internal sealed class GatedProjection
 
     // Only compare within a worker's completed stripe. The source and destination
     // must be disjoint, and the entire 24-pixel vector must match in every plane.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static unsafe bool Same(float* p, int width, int channels, int plane)
     {
         for (int c = 0; c < channels; c++, p += plane)
