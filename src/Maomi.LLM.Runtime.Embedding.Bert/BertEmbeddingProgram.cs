@@ -47,7 +47,7 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
     }
     internal BertParallelProjection? Parallel(int count, bool packed = false) =>
         BertHelpers.TryCreateForInput(_scheduler, _kernels, _threads, count, packed, out var queue)
-            ? new BertParallelProjection(_scheduler, _kernels, _threads, Definition, queue) : null;
+            ? new BertParallelProjection(_scheduler, _kernels, _threads, Definition, queue, packed) : null;
 
     private readonly ExecutionPlan _fullPlan, _mediumPlan, _queryPlan, _shortPlan;
     private ExecutionPlan SelectPlan(string input)

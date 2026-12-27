@@ -4,8 +4,8 @@ namespace Maomi.LLM.Runtime.Models.Embedding;
 
 // Each worker owns contiguous FFN rows and private bias scratch.
 internal sealed class BertParallelActivation(CpuScheduler scheduler, CpuKernelDispatch cpu, int threads,
-    Func<IThreadPoolWorkItem, bool>? queue)
-    : SpareCpuWork(scheduler, threads, queue, shortJoin: true)
+    Func<IThreadPoolWorkItem, bool>? queue, bool shortJoin = false)
+    : SpareCpuWork(scheduler, threads, queue, shortJoin)
 {
     private int _width;
     private bool _fastGelu;

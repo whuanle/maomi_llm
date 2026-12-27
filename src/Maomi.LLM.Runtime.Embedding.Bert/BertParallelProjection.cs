@@ -6,12 +6,12 @@ namespace Maomi.LLM.Runtime.Models.Embedding.Bert;
 // A single encoder step owns both dispatchers. Column ranges share only
 // read-only input and weights. F16 decoding needs four private weight rows.
 internal sealed class BertParallelProjection(CpuScheduler scheduler, CpuKernelDispatch cpu, int threads, BertEmbeddingDefinition definition,
-    Func<IThreadPoolWorkItem, bool>? queue)
+    Func<IThreadPoolWorkItem, bool>? queue, bool packed = false)
     : ParallelProjection(scheduler, threads)
 {
     internal BertPackedProjection Packed { get; } = new(scheduler, cpu, threads, queue);
-    internal BertPackedAttention PackedAttention { get; } = new(scheduler, threads, queue);
-    internal BertParallelActivation Activation { get; } = new(scheduler, cpu, threads, queue);
+    internal BertPackedAttention PackedAttention { get; } = new(scheduler, threads, queue, shortJoin: packed);
+    internal BertParallelActivation Activation { get; } = new(scheduler, cpu, threads, queue, shortJoin: packed);
     internal JevHeadWork Attention { get; } = new(scheduler, cpu,
         new(definition.Heads, definition.Heads, definition.HiddenSize / definition.Heads, false), threads);
 
