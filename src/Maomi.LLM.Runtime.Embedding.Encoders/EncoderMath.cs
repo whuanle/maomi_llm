@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using Maomi.LLM.Runtime.Kernels;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Inference;
@@ -81,7 +82,8 @@ internal readonly ref struct EncoderMath
             BertWorkspace.Residual(hidden,projection,residual,ct,kernels.UsesFp32Fma);
             if(modern)residual.CopyTo(hidden);else Norm(slots.AttentionNorm,residual,hidden,n);
             if (modern) Norm(slots.FeedForwardNorm,hidden,tmp,n);
-            Linear(slots.Up,modern ? tmp : hidden,ff,n,h,i);
+            bool fusedGelu = bert && kernels.UsesFp32Fma && slots.Up.Bias >= 0 && i == 1536;
+            Linear(slots.Up,modern ? tmp : hidden,ff,n,h,i,activate: fusedGelu);
             if (modern || nomic) Linear(slots.Gate,modern ? tmp : hidden,gate,n,h,i,modern ? i : 0);
             if(nomic)
                 for(int x=0;x<ff.Length;x++){if((x&1023)==0)ct.ThrowIfCancellationRequested();activated[x]=ff[x]/(1+MathF.Exp(-ff[x]))*gate[x];}
@@ -97,8 +99,8 @@ internal readonly ref struct EncoderMath
                     for (int j = 0; j < length; j++) ff[x + j] = panel[j] * gate[x + j];
                 }
             }
-            else Gelu(ff,activated);
-            Linear(slots.Down,activated,projection,n,i,h);
+            else if (!fusedGelu) Gelu(ff,activated);
+            Linear(slots.Down,fusedGelu ? ff : activated,projection,n,i,h);
             BertWorkspace.Residual(hidden,projection,residual,ct,kernels.UsesFp32Fma);
             if(modern)residual.CopyTo(hidden);else Norm(slots.FeedForwardNorm,residual,hidden,n);
             observer?.Hidden(layer,hidden,n,h);
@@ -120,16 +122,16 @@ internal readonly ref struct EncoderMath
         else TransformerKernels.GeluErf(input, output, ct);
     }
 
-    private void Linear(EncoderWeights slots,ReadOnlySpan<float> input,Span<float> output,int rows,int inputWidth,int outputWidth,int offset=0)
+    private void Linear(EncoderWeights slots,ReadOnlySpan<float> input,Span<float> output,int rows,int inputWidth,int outputWidth,int offset=0,bool activate=false)
     {
         int slot=slots.Weight;var tensor=Profile.Tensors[slot];bool bf=tensor.SourceDtype=="BF16";int rowBytes=inputWidth*(bf?2:4);
         const int panel = EncoderBuffers.BFloatPanel;
-        var state=new TensorState(this,input,output,ct){Rows=rows,In=inputWidth,Out=outputWidth,Bf=bf,Slot=slot,Offset=offset,Tile=Buffer(18,bf?panel*inputWidth:0)};
+        var state=new TensorState(this,input,output,ct){Activate=activate,Rows=rows,In=inputWidth,Out=outputWidth,Bf=bf,Slot=slot,Offset=offset,Tile=Buffer(18,bf?panel*inputWidth:0)};
         context.WithTensorBytes(slot,(long)offset*rowBytes,outputWidth*rowBytes,static(bytes,s)=>
         {
             if (s.Math.Kernels.UsesFp32Fma && s.Math.panels.Eligible(s.Slot))
             {
-                var packed = s.Math.panels.Get(s.Slot, s.Offset, s.In, s.Bf, bytes, s.Ct);
+                var packed = s.Math.panels.Get(s.Slot, s.Offset, s.In, s.Bf, bytes, s.Ct, s.Math.projectionWorker);
                 s.Math.projectionWorker.Project(MemoryMarshal.AsBytes(packed), s.Input, s.Output, s.Rows, s.In, s.Out, s.Ct, packed: true);
                 return;
             }
@@ -152,7 +154,27 @@ internal readonly ref struct EncoderMath
         },state);
         if(slots.Bias >= 0)
             context.WithTensorBytes(slots.Bias,offset*4,outputWidth*4,static(bytes,s)=>
-            {var b=MemoryMarshal.Cast<byte,float>(bytes);for(int r=0;r<s.Rows;r++){s.Ct.ThrowIfCancellationRequested();for(int c=0;c<s.Out;c++)s.Output[r*s.Out+c]+=b[c];}},state);
+            {
+                var bias = MemoryMarshal.Cast<byte, float>(bytes);
+                if (s.Activate)
+                {
+                    var math = s.Math;
+                    if (!math.projectionWorker.Activation.TryRun(s.Output, bias, s.Rows, s.Ct, fastGelu: true))
+                        BertWorkspace.Activate(math.kernels, s.Output, bias, math.Buffer(14, s.Output.Length),
+                            s.Rows, s.Ct, fastGelu: true);
+                    return;
+                }
+                for (int r = 0; r < s.Rows; r++)
+                {
+                    s.Ct.ThrowIfCancellationRequested();
+                    var row = s.Output.Slice(r * s.Out, s.Out);
+                    int c = 0;
+                    if (s.Math.kernels.UsesFp32Fma)
+                        for (; c <= row.Length - 8; c += 8)
+                            (Vector256.Create(row[c..]) + Vector256.Create(bias[c..])).CopyTo(row[c..]);
+                    for (; c < row.Length; c++) row[c] += bias[c];
+                }
+            },state);
     }
     private CpuKernelDispatch Kernels=>kernels;
     private void Norm(EncoderWeights slots,ReadOnlySpan<float> input,Span<float> output,int rows)
@@ -236,7 +258,7 @@ internal readonly ref struct EncoderMath
     internal ref struct TensorState(EncoderMath math,ReadOnlySpan<float> input,Span<float> output,CancellationToken ct)
     {
         internal EncoderMath Math=math;internal ReadOnlySpan<float> Input=input,Gamma;internal Span<float> Output=output,Tile;
-        internal CancellationToken Ct=ct;internal int Rows,In,Out,Bias,Kind,Slot,Offset;internal bool Bf;internal ReadOnlySpan<int> Ids;
+        internal CancellationToken Ct=ct;internal int Rows,In,Out,Bias,Kind,Slot,Offset;internal bool Bf,Activate;internal ReadOnlySpan<int> Ids;
     }
     internal readonly ref struct AttentionState(EncoderMath math,ReadOnlySpan<float> q,ReadOnlySpan<float> k,ReadOnlySpan<float> v,Span<float> output,int n,int queries,bool local)
     {internal readonly EncoderMath Math=math;internal readonly ReadOnlySpan<float> Q=q,K=k,V=v;internal readonly Span<float> Output=output;internal readonly int N=n,Queries=queries;internal readonly bool Local=local;}

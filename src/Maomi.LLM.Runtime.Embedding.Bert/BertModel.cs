@@ -167,7 +167,8 @@ internal readonly ref struct BertModel
         {
             if (s.Model.packed is { } panels)
             {
-                var weights = panels.Get(s.Kind, bytes, s.Encoding, s.InputWidth, s.OutputWidth, s.Model.Kernels, s.Ct);
+                var weights = panels.Get(s.Kind, bytes, s.Encoding, s.InputWidth, s.OutputWidth,
+                    s.Model.Kernels, s.Ct, s.Model.parallel?.Packed);
                 if (s.Model.parallel?.Packed.TryProject(weights, s.Input, s.Output, s.Rows, s.InputWidth, s.Ct) != true)
                     PackedProjection.Project(weights, s.Input, s.Output, s.Rows, s.InputWidth, s.OutputWidth, s.Ct);
                 return;

@@ -19,7 +19,7 @@ internal sealed class BertPackedWeights(int layers)
         checked(256UL * 1024 + (ulong)layers * 12 * (ulong)width * (ulong)width * sizeof(float));
 
     internal ReadOnlySpan<float> Get(int slot, ReadOnlySpan<byte> bytes, WeightEncoding encoding,
-        int width, int columns, CpuKernelDispatch cpu, CancellationToken ct)
+        int width, int columns, CpuKernelDispatch cpu, CancellationToken ct, BertPackedProjection? projection)
     {
         if (Volatile.Read(ref _slots[slot]) is { } ready) return ready;
         while (!Monitor.TryEnter(_gate, 2)) ct.ThrowIfCancellationRequested();
@@ -29,7 +29,7 @@ internal sealed class BertPackedWeights(int layers)
             if (_slots[slot] is { } existing) return existing;
             var packed = GC.AllocateUninitializedArray<float>(checked(width * columns));
             if (encoding == WeightEncoding.F32)
-                PackedProjection.Pack(MemoryMarshal.Cast<byte, float>(bytes), packed, width, ct);
+                BertPanelPacker.Pack(projection?.Packer, MemoryMarshal.Cast<byte, float>(bytes), packed, width, ct);
             else
             {
                 // A single panel suffices even for the FFN down projection.
@@ -66,6 +66,11 @@ internal sealed class BertPackedWeights(int layers)
 internal sealed class BertPackedProjection(CpuScheduler scheduler, int threads)
     : ParallelProjection(scheduler, threads)
 {
+    private readonly CpuScheduler _scheduler = scheduler;
+    private readonly int _threads = threads;
+    private BertPanelPacker? _packer;
+    internal BertPanelPacker Packer => _packer ??= new(_scheduler, _threads);
+
     internal bool TryProject(ReadOnlySpan<float> weights, ReadOnlySpan<float> input,
         Span<float> output, int rows, int width, CancellationToken ct) =>
         TryRun(MemoryMarshal.AsBytes(weights), input, output, rows, width * sizeof(float), ct,

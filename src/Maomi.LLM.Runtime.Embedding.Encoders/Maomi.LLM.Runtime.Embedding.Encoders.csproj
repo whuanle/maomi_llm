@@ -3,6 +3,8 @@
   <ItemGroup><ProjectReference Include="../Maomi.LLM.Runtime/Maomi.LLM.Runtime.csproj"/><ProjectReference Include="../Maomi.LLM.Runtime.Embedding/Maomi.LLM.Runtime.Embedding.csproj"/><None Include="README.md" Pack="true" PackagePath="/"/><None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/"/></ItemGroup>
   <PropertyGroup><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertParallelActivation.cs" Link="Shared/BertParallelActivation.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertPanelPacker.cs" Link="Shared/BertPanelPacker.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertWorkspace.cs" Link="Shared/BertWorkspace.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertPackedAttention.cs" Link="Shared/BertPackedAttention.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/PackedProjection.cs" Link="Shared/PackedProjection.cs" />

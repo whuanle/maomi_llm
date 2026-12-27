@@ -37,7 +37,8 @@ internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch
             output.Overlaps(q) || output.Overlaps(k) || output.Overlaps(v) || output.Overlaps(bias))
             throw new ArgumentException("Invalid encoder attention shape.");
 
-        int workers = queries >= 32 ? AvailableWorkers : 1;
+        int workers = queries >= 32 || (queries >= 12 && width == 32 && cpu.UsesFp32Fma)
+            ? AvailableWorkers : 1;
         if (workers < 2)
         {
             Compute(q, k, v, output, scores, total, queries, heads, width, local, bias, 0, heads, ct);
