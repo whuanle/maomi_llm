@@ -133,9 +133,12 @@ internal static class MarianParallelTests
         AssertEx.True(vocabulary.HasBacklog(permits));
 
         var queue = new DecoderBatch();
-        using var leader = new DecoderBatch.Row(queue, new float[12 * width], 1, 6);
-        using var cancelled = new DecoderBatch.Row(queue, new float[24 * width], 2, 6);
-        using var peer = new DecoderBatch.Row(queue, new float[36 * width], 3, 6);
+        using var leaderCross = new TranslationKvBuffer(12 * width);
+        using var leader = new DecoderBatch.Row(queue, leaderCross, 1, 6);
+        using var cancelledCross = new TranslationKvBuffer(24 * width);
+        using var cancelled = new DecoderBatch.Row(queue, cancelledCross, 2, 6);
+        using var peerCross = new TranslationKvBuffer(36 * width);
+        using var peer = new DecoderBatch.Row(queue, peerCross, 3, 6);
         leader.Prepare(15);
         for (int position = 0; position < 15; position++)
             leader.Self(5, 1, position, 1).Fill(position);
@@ -185,7 +188,8 @@ internal static class MarianParallelTests
         AssertEx.Equal(158f, heads[(7 * 160 + 158) * 64]);
         AssertEx.Equal(511f, heads[^1]);
 
-        using var retry = new DecoderBatch.Row(queue, new float[12 * width], 1, 6);
+        using var retryCross = new TranslationKvBuffer(12 * width);
+        using var retry = new DecoderBatch.Row(queue, retryCross, 1, 6);
         retry.Prepare(0);
         AssertEx.True(leader.Submit() && retry.Submit());
         rows = retry.Claim().Length;
@@ -196,7 +200,8 @@ internal static class MarianParallelTests
         AssertEx.Equal(16, leader.Synced);
 
         // A cancelled waiter must leave the other row free to replay on its own.
-        using var waiter = new DecoderBatch.Row(queue, new float[12 * width], 1, 6);
+        using var waiterCross = new TranslationKvBuffer(12 * width);
+        using var waiter = new DecoderBatch.Row(queue, waiterCross, 1, 6);
         waiter.Prepare(0);
         peer.Prepare(2);
         AssertEx.True(peer.Submit() && waiter.Submit());
