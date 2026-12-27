@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Inference;
 using Maomi.LLM.Runtime.Kernels;
@@ -43,7 +44,20 @@ internal readonly ref partial struct M2M100Model
             for (int r = 0; r < s.Rows; r++)
             {
                 var row = s.Output.Slice(r * bias.Length, bias.Length);
-                for (int i = 0; i < row.Length; i++)
+                int i = 0;
+#if NET9_0_OR_GREATER
+                if (Vector256.IsHardwareAccelerated)
+                {
+                    for (; i <= row.Length - 8; i += 8)
+                    {
+                        if ((i & 1023) == 0) s.Token.ThrowIfCancellationRequested();
+                        var sum = Vector256.LoadUnsafe(ref row[i]) + Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(bias), (nuint)i);
+                        if (s.Relu) sum = Vector256.Max(Vector256<float>.Zero, sum);
+                        sum.StoreUnsafe(ref row[i]);
+                    }
+                }
+#endif
+                for (; i < row.Length; i++)
                 {
                     if ((i & 1023) == 0) s.Token.ThrowIfCancellationRequested();
                     float sum = row[i] + bias[i];

@@ -192,7 +192,7 @@ internal sealed class VocabularyFilter
         Span<int> winners = stackalloc int[batch.Rows];
         best.Fill(float.NegativeInfinity);
         var words = MemoryMarshal.Cast<sbyte, int>(_activations.AsSpan());
-        Span<uint> masks = stackalloc uint[2];
+        Span<uint> masks = stackalloc uint[3];
         for (int start = batch.ClaimColumn(); start < count; start = batch.ClaimColumn())
         {
             ct.ThrowIfCancellationRequested();
@@ -203,11 +203,13 @@ internal sealed class VocabularyFilter
             winners.Clear();
             // Reuse each 16/32 KiB tile before advancing to the next weight block.
             for (int col = start; col < end; col += 32)
-            for (int first = 0; first < batch.Rows; first += 2)
+            for (int first = 0; first < batch.Rows; first += 3)
             {
-                int rows = Math.Min(batch.Rows - first, 2);
+                int rows = Math.Min(batch.Rows - first, 3);
                 var activation = words.Slice(first * (_width / 4), rows * (_width / 4));
-                if (rows == 2)
+                if (rows == 3)
+                    Candidates<Triple>(col, activation, first, best, masks);
+                else if (rows == 2)
                     Candidates<Pair>(col, activation, first, best, masks);
                 else
                     Candidates<Single>(col, activation, first, best, masks);
@@ -310,38 +312,45 @@ internal sealed class VocabularyFilter
 
     private readonly struct Single;
     private readonly struct Pair;
+    private readonly struct Triple;
 
     private void Candidates<TRows>(int col, ReadOnlySpan<int> activation, int row, ReadOnlySpan<float> best,
         Span<uint> masks) where TRows : struct
     {
-        bool pair = typeof(TRows) == typeof(Pair);
+        bool pair = typeof(TRows) != typeof(Single);
+        bool triple = typeof(TRows) == typeof(Triple);
         ref sbyte weights = ref _codes[col * _width];
         Vector256<int> a = default, b = default, c = default, d = default;
         Vector256<int> e = default, f = default, g = default, h = default;
+        Vector256<int> j = default, l = default, m = default, n = default;
         int width = _width / 4;
         for (int i = 0; i < width; i++)
         {
             var x = Vector256.Create(activation[i]).AsByte();
             var y = pair ? Vector256.Create(activation[width + i]).AsByte() : default;
+            var z = triple ? Vector256.Create(activation[2 * width + i]).AsByte() : default;
             nuint k = (nuint)i * 128;
+            // Twelve sums and three broadcasts leave one AVX2 register for the current weights.
             var w0 = Vector256.LoadUnsafe(ref weights, k);
-            var w1 = Vector256.LoadUnsafe(ref weights, k + 32);
-            var w2 = Vector256.LoadUnsafe(ref weights, k + 64);
-            var w3 = Vector256.LoadUnsafe(ref weights, k + 96);
             a = AvxVnni.MultiplyWideningAndAdd(a, x, w0);
+            if (pair) e = AvxVnni.MultiplyWideningAndAdd(e, y, w0);
+            if (triple) j = AvxVnni.MultiplyWideningAndAdd(j, z, w0);
+            var w1 = Vector256.LoadUnsafe(ref weights, k + 32);
             b = AvxVnni.MultiplyWideningAndAdd(b, x, w1);
+            if (pair) f = AvxVnni.MultiplyWideningAndAdd(f, y, w1);
+            if (triple) l = AvxVnni.MultiplyWideningAndAdd(l, z, w1);
+            var w2 = Vector256.LoadUnsafe(ref weights, k + 64);
             c = AvxVnni.MultiplyWideningAndAdd(c, x, w2);
+            if (pair) g = AvxVnni.MultiplyWideningAndAdd(g, y, w2);
+            if (triple) m = AvxVnni.MultiplyWideningAndAdd(m, z, w2);
+            var w3 = Vector256.LoadUnsafe(ref weights, k + 96);
             d = AvxVnni.MultiplyWideningAndAdd(d, x, w3);
-            if (pair)
-            {
-                e = AvxVnni.MultiplyWideningAndAdd(e, y, w0);
-                f = AvxVnni.MultiplyWideningAndAdd(f, y, w1);
-                g = AvxVnni.MultiplyWideningAndAdd(g, y, w2);
-                h = AvxVnni.MultiplyWideningAndAdd(h, y, w3);
-            }
+            if (pair) h = AvxVnni.MultiplyWideningAndAdd(h, y, w3);
+            if (triple) n = AvxVnni.MultiplyWideningAndAdd(n, z, w3);
         }
         masks[0] = Mask32(col, a, b, c, d, _estimates[row], best[row]);
         if (pair) masks[1] = Mask32(col, e, f, g, h, _estimates[row + 1], best[row + 1]);
+        if (triple) masks[2] = Mask32(col, j, l, m, n, _estimates[row + 2], best[row + 2]);
     }
 
     private uint Mask32(int col, Vector256<int> a, Vector256<int> b, Vector256<int> c, Vector256<int> d,
