@@ -78,7 +78,7 @@ def ort(model, turn, dest):
     np.stack(vectors).astype("<f4").tofile(dest / "output.bin")
 
 
-def run(task, revision, turn, dest):
+def run(task, revision, turn, dest, filtered_base=False):
     app = Path("base" if revision in ("ct2", "ort") else revision)
     if task == "marian":
         if revision == "ct2":
@@ -106,7 +106,7 @@ def run(task, revision, turn, dest):
         subprocess.run(list(map(str, command)), check=True, env=env, stdout=log)
     if task == "marian" and revision != "ct2":
         summary = json.loads((dest / "results.json").read_bytes())["summary"]
-        if summary["adapter"] != ("BatchedAdapter" if revision == "base" else "FilteredAdapter"):
+        if summary["adapter"] != ("BatchedAdapter" if revision == "base" and not filtered_base else "FilteredAdapter"):
             raise ValueError(summary["adapter"])
 
 
@@ -124,7 +124,7 @@ def measure(args):
                     continue
                 dest.mkdir(parents=True, exist_ok=True)
                 print(task, version, turn, flush=True)
-                run(task, version, turn, dest)
+                run(task, version, turn, dest, args.filtered_base)
                 (dest / "done").touch()
 
 
@@ -133,6 +133,7 @@ if __name__ == "__main__":
     parser.add_argument("--setup", action="store_true")
     parser.add_argument("--ort", nargs=3)
     parser.add_argument("--candidate")
+    parser.add_argument("--filtered-base", action="store_true")
     parser.add_argument("--out", default="linux")
     parser.add_argument("--tasks", nargs="+", default=[*models[:6], "yolo", "marian"])
     args = parser.parse_args()

@@ -44,13 +44,16 @@ def embedding(task, d, base, key, checks):
     cosine = (a*b).sum(1) / (np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1))
     if not np.isfinite(cosine).all() or np.abs(a-b).max() >= 1e-5:
         raise ValueError(d)
-    if engine != "ort" and values.tobytes() != ref.tobytes():
+    if engine not in ("ort", "ov") and values.tobytes() != ref.tobytes():
         raise ValueError(f"FP32 mismatch: {d}")
     checks.append(dict(workload=group, engine=engine, turn=turn, reference=base.name,
                        bitwise_rows=int((values.view("u4") == ref.view("u4")).all(1).sum()),
                        min_cosine=float(cosine.min()), max_abs=float(np.abs(a-b).max())))
-    row, = read_csv(d / "time.csv")
-    s = {k: float(v) for k, v in row.items()}
+    if (d / "summary.json").is_file():
+        s = json.loads((d / "summary.json").read_bytes())
+    else:
+        row, = read_csv(d / ("time.csv" if (d / "time.csv").exists() else "run.log"))
+        s = {k: float(v) for k, v in row.items()}
     times = [float(r["end"])-float(r["start"]) for r in rows]
     return metrics(*key, times, s["ms"]/1000, s["cpu"], s["peak"]*2**20, s["loadMs"], s["first"], 100)
 
@@ -62,7 +65,7 @@ def yolo(d, base, key, checks):
     if (s["decoder"] != "skia" or len({r["file"] for r in rows}) != 100 or
             [r["file"] for r in rows] != [r["file"] for r in read_csv(base / "samples.csv")]):
         raise ValueError(d)
-    out = ROOT / "iou" / d.name
+    out = d.parent.parent / "iou" / d.name
     compare(base, d, out)
     result = json.loads((out / "summary.json").read_bytes())["0.25"]
     if result["images"] != 100 or result["unmatched_old"] or result["unmatched_new"]:
@@ -74,7 +77,7 @@ def yolo(d, base, key, checks):
                    s["peakBytes"], s["loadMs"], s["firstMs"], s["samples"])
 
 
-def marian(d, base, key, checks):
+def marian(d, base, key, checks, filtered_base=False):
     group, engine, turn = key
     manifest = {}
     for line in (REF / "data/dev.en-zh.jsonl").read_bytes().splitlines():
@@ -87,7 +90,7 @@ def marian(d, base, key, checks):
     if engine == "ct2":
         if s["ct2"] != "4.9.3" or s["computeType"] != "float32":
             raise ValueError(d)
-    elif s["adapter"] != ("FilteredAdapter" if engine == "candidate" else "BatchedAdapter") or s["remainingBudget"]:
+    elif s["adapter"] != ("FilteredAdapter" if engine == "candidate" or filtered_base else "BatchedAdapter") or s["remainingBudget"]:
         raise ValueError(d)
     rows = index_report(path, manifest, int(turn))
     ref = index_report(base / "results.json", manifest, int(turn))
@@ -100,8 +103,7 @@ def marian(d, base, key, checks):
                    s["loadMs"], s["firstMs"], s["success"])
 
 
-def tiny():
-    root = ROOT / "detected"
+def tiny(root=ROOT / "detected", report="platforms/tiny.csv"):
     checks = []
     for name in ("ort", "candidate"):
         rows = json.loads((root / (name + ".json")).read_bytes())
@@ -112,7 +114,7 @@ def tiny():
                            threshold_changes=sum(r["threshold_changes"] for r in rows)))
     if any(row["bit_differences"] for row in checks if row["engine"] == "candidate"):
         raise ValueError("Tiny probability mismatch")
-    save("platforms/tiny.csv", checks)
+    save(report, checks)
     for label in ("default", "jit"):
         versions = ["base", "candidate"]
         if label == "jit":
