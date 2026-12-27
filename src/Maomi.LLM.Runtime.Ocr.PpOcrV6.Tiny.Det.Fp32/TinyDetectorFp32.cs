@@ -56,6 +56,12 @@ public static class TinyDetectorFp32
         plan.BindRange(234, 235, 160, new Sliding(Weight(234), Weight(234, 2)).Run);
         plan.BindRange(212, 212, 64, new Depthwise5(80, Weight(212), Weight(212, 2)).Run);
         plan.BindRange(221, 221, 64, new Depthwise5(160, Weight(221), Weight(221, 2)).Run);
+        foreach (int i in new[] { 12, 27, 44, 59, 76, 91, 100, 115 })
+        {
+            var shape = plan.At(i).Shape;
+            plan.BindRange(i, i, shape[1], (x, y, start, end, ct) =>
+                Depthwise3.Run(x, y, Weight(i), Weight(i, 2), shape[3], start, end, ct));
+        }
         foreach (int i in new[] { 10, 172, 180, 213, 222 })
         {
             var n = plan.At(i);

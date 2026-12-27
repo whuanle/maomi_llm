@@ -85,6 +85,7 @@ internal sealed class Sliding
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private unsafe void Pack(float* dst, float* src, int row, int left)
     {
         if ((uint)row >= Side) { new Span<float>(dst, 2 * _channels * EdgePitch).Clear(); return; }
@@ -142,6 +143,7 @@ internal sealed class Sliding
     }
 
     // Each [left, middle, right] in the 8x grid initializes two 4x cells.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe void DoubleCells(float* p, float* dst)
     {
         for (int i = 0; i < 2; i++, p += 12, dst += 24)
@@ -155,6 +157,7 @@ internal sealed class Sliding
     }
 
     // Restore [left, middle, middle, right] before the last two groups.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe void Expand(float* p, float* dst)
     {
         for (int i = 0; i < 2; i++, p += 12, dst += 16)
