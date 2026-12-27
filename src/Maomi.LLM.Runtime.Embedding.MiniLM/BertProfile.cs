@@ -20,7 +20,12 @@ internal sealed class BertProfile : ValidatedModelProfile
     internal WeightEncoding SlotEncoding(int slot) => (WeightEncoding)_tensors[slot].Type;
     internal int RowBytes(int slot) => checked((int)(_tensors[slot].ByteLength!.Value / (_tensors[slot].Dimensions.Count == 2 ? _tensors[slot].Dimensions[1] : 1UL)));
     internal BertProfile(GgufTensorInfo[] tensors, IReadOnlyList<GgufValue> vocabulary, bool native = false, bool packed = false) : base(tensors,Vocabulary * 4UL + 32768 + (native ? 8 * 1024 * 1024UL : 0) + (packed ? BertPackedWeights.Reservation(6, Hidden) : 0UL),(ulong)BertBuffers.CapacityBytes + 63 + 256 + 16 * 1024 * 1024)
-    { _tensors = Array.AsReadOnly(tensors); Packed = packed; VocabularyItems = vocabulary; ProfileName = native ? "maomi.minilm-l6-v2.safetensors.f32.v1" : null; }
+    {
+        _tensors = Array.AsReadOnly(tensors); Packed = packed; VocabularyItems = vocabulary;
+        ProfileName = native ? "maomi.minilm-l6-v2.safetensors.f32.v1" : null;
+        ContinuationPairs = BertWorkspace.ContinuationPairs(vocabulary.Select(static item => (string)item.Value));
+    }
+    internal uint[] ContinuationPairs { get; }
     internal bool Packed { get; }
     public override string? ProfileName { get; }
     internal BertConstants BuildConstants(CancellationToken ct)

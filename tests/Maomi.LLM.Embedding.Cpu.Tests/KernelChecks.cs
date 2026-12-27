@@ -1,15 +1,19 @@
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 using Maomi.LLM.Runtime;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels.Scalar;
 using Maomi.LLM.Runtime.Models;
 using Maomi.LLM.Runtime.Models.Embedding;
+using Maomi.LLM.Runtime.Models.Embedding.Bge;
 using Maomi.LLM.Runtime.Models.Embedding.MiniLM;
 
 internal static class KernelChecks
 {
     internal static void Run()
     {
+        CheckWordPieceBound();
         CheckQ8();
         CheckActivation();
         // Include all signed zeros, subnormals, infinities and NaN payloads.
@@ -92,6 +96,42 @@ internal static class KernelChecks
         Console.WriteLine($"PASS {attentionCases} attention cases including tails, fallback, cancellation and allocation.");
         static bool Equal(float[] x, float[] y) =>
             MemoryMarshal.AsBytes(x.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(y.AsSpan()));
+    }
+
+    private static void CheckWordPieceBound()
+    {
+        // Include overlapping pairs, a longer match, a pair absent at word
+        // start, and missing continuations that force whole-word UNK.
+        string[] words = ["[PAD]", .. Enumerable.Range(1, 99).Select(i => $"[unused{i}]"),
+            "[UNK]", "[CLS]", "[SEP]", "[MASK]", "a", "b", "c", "abc", "##a", "##b", "##c",
+            "##ab", "##bc", "##ca", "##abc", "中", "!"];
+        byte[] bytes = Encoding.UTF8.GetBytes(string.Join('\n', words));
+        var definition = BgeEmbeddingRuntime.Definitions[0] with
+        {
+            VocabularySize = words.Length, VocabularySha256 = Convert.ToHexString(SHA256.HashData(bytes))
+        };
+        using var tokenizer = Maomi.LLM.Runtime.Models.Embedding.Bert.BertWordPieceTokenizer.Create(definition, bytes);
+        var pairs = BertWorkspace.ContinuationPairs(words);
+        int[] ids = new int[512];
+        void Check(string text, string prefix = "")
+        {
+            int count = tokenizer.Encode(prefix + text, ids, false, out _);
+            int bound = BertWorkspace.TokenUpperBound(text, prefix, 512, pairs);
+            if (count > bound) throw new InvalidDataException($"WordPiece count {count} exceeds bound {bound}.");
+        }
+        if (BertWorkspace.TokenUpperBound("aBC aBC", "", 6, pairs) != 6)
+            throw new InvalidDataException("Expected two disjoint continuation pairs.");
+        foreach (string text in new[] { "ab", "aBCabcABC", "abcz", "[UNK][MASK]aBC", "a\0b\tc!中A\u0301bc",
+            new string('a', 101), new string('!', 520), new string('각', 100) })
+            Check(text);
+        var random = new Random(239);
+        const string alphabet = "abcABCz!?\t\0 中é";
+        for (int i = 0; i < 512; i++)
+        {
+            var text = new char[random.Next(513)];
+            for (int j = 0; j < text.Length; j++) text[j] = alphabet[random.Next(alphabet.Length)];
+            Check(new string(text), i % 2 == 0 ? "abc: " : "A");
+        }
     }
 
     private static void CheckActivation()

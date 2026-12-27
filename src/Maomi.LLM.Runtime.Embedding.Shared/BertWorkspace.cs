@@ -14,24 +14,50 @@ internal static class BertWorkspace
     internal const int Panel = 4;
     internal const int DecodeSlot = 13;
 
+    internal static uint[] ContinuationPairs(IEnumerable<string> vocabulary)
+    {
+        var pairs = new uint[26];
+        foreach (string piece in vocabulary)
+        {
+            if (piece is ['#', '#', >= 'a' and <= 'z', >= 'a' and <= 'z'])
+                pairs[piece[2] - 'a'] |= 1u << (piece[3] - 'a');
+        }
+        return pairs;
+    }
+
     // Latin through Extended-A, basic Han and common CJK punctuation yield
     // at most one WordPiece per character after lowercasing and accent removal.
     // Include both special tokens and the role prefix in the admission bound.
     // Other scripts may expand during normalization and use the full plan.
-    internal static bool FitsShortInput(string input, string prefix, int capacity)
+    internal static int TokenUpperBound(string input, string prefix, int capacity, uint[]? pairs = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         // A UTF-16 code unit needs at least one UTF-8 byte. Inputs beyond
         // the 64 KiB limit fail validation before any matrix is used.
-        return input.Length > 65536 ||
-            (input.Length <= capacity - prefix.Length - 2 && Simple(prefix) && Simple(input));
+        if (input.Length > 65536) return 2;
+        int count = 2;
+        return Count(prefix, pairs, capacity, ref count) && Count(input, pairs, capacity, ref count)
+            ? count : int.MaxValue;
 
-        static bool Simple(string text)
+        static bool Count(string text, uint[]? pairs, int capacity, ref int count)
         {
-            foreach (char c in text)
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                // Both tokenizer paths drop ASCII controls and split at whitespace.
+                if (c <= ' ') continue;
+                if (++count > capacity) return false;
                 if (c > '\u017f' && c is not (>= '\u4e00' and <= '\u9fff' or
                     >= '\u3000' and <= '\u303f' or >= '\uff01' and <= '\uff60'))
                     return false;
+                // Inside an ASCII word, a known ##xy permits at most one token
+                // start across x and y: a greedy match at x must consume both.
+                // Charge one for the pair and never use either letter again.
+                if (pairs != null && i > 0 && i + 1 < text.Length &&
+                    char.IsAsciiLetter(text[i - 1]) && char.IsAsciiLetter(c) && char.IsAsciiLetter(text[i + 1]) &&
+                    (pairs[char.ToLowerInvariant(c) - 'a'] & (1u << (char.ToLowerInvariant(text[i + 1]) - 'a'))) != 0)
+                    i++;
+            }
             return true;
         }
     }
