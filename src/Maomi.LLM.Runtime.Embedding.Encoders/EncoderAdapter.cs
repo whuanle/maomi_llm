@@ -86,22 +86,26 @@ public sealed class EncoderConstants : LoadedModelConstants
 internal static class EncoderBuffers
 {
     internal const int BFloatPanel = 4;
-    internal static ExecutionPlan Plan(EncoderDefinition d, int? tokens = null)
+    internal static ExecutionPlan Plan(EncoderDefinition d, int? tokens = null, bool fusedGelu = false)
     {
         int n = tokens ?? d.MaxTokens, h = n * d.HiddenSize, f = n * d.IntermediateSize;
         int gate = d.Family is "granite" or "nomic" ? f : 0;
         int tile = d.Family == "granite" ? BFloatPanel * d.IntermediateSize : 0;
+        // The fused BERT path writes GELU into ff. Only its bias-add panel
+        // needs scratch. Granite already stages GELU in the BF16 decode tile.
+        int activation = fusedGelu ? BertWorkspace.Panel * d.IntermediateSize : f;
+        if (d.Family == "granite") activation = 0;
         static BufferLifetime Slot(string name, int elements, int first, int last)
             => new(name, checked(elements * sizeof(float)), 64, first, last);
         // Layer back edge carries only hidden. Granite additionally uses tmp for final_norm.
         return BufferLifetimePlanner.Plan(
             ["tokenize", "embedding", "qkv", "split", "attention", "merge", "projection", "mlp", "pool"],
             [
-                Slot("hidden", h, 1, 8), Slot("tmp", h, 1, 8), Slot("residual", h, 1, 7),
+                Slot("hidden", h, 1, 8), Slot("tmp", h, 1, d.Family == "granite" ? 8 : 1), Slot("residual", h, 1, 7),
                 Slot("q", h, 2, 3), Slot("k", h, 2, 3), Slot("v", h, 2, 3),
                 Slot("qh", h, 3, 4), Slot("kh", h, 3, 4), Slot("vh", h, 3, 4),
                 Slot("ah", h, 4, 5), Slot("merged", h, 5, 6), Slot("projection", h, 6, 7),
-                Slot("ff", f, 7, 7), Slot("gate", gate, 7, 7), Slot("activation", d.Family == "granite" ? 0 : f, 7, 7),
+                Slot("ff", f, 7, 7), Slot("gate", gate, 7, 7), Slot("activation", activation, 7, 7),
                 Slot("scores", n, 4, 4), Slot("tokens", d.MaxTokens, 0, 1), Slot("pooled", d.HiddenSize, 8, 8),
                 Slot("bf16", tile, 2, 7)
             ]);

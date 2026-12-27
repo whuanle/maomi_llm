@@ -20,9 +20,12 @@ public class EncoderProgram : InferenceProgram<string,EmbeddingResult>
             throw new EngineException(EngineError.UnsupportedProfile,"Loaded model belongs to another encoder family.","profile");
         _options=options??new();if(!Enum.IsDefined(_options.Role))throw new ArgumentOutOfRangeException(nameof(options));
         _scheduler=model.CpuScheduler;_modelId=model.InstanceId;_kernels=model.Kernels;_observer=observer;Definition=profile.Definition;
-        _fullPlan = profile.Plan;
-        if (family == "multilinguale5") _shortPlan = EncoderBuffers.Plan(Definition, 128);
+        _fusedGelu = Definition.ModelType == "bert" && _kernels.UsesFp32Fma &&
+            Definition.IntermediateSize == 1536 && profile.Layers.All(layer => layer.Up.Bias >= 0);
+        _fullPlan = _fusedGelu ? EncoderBuffers.Plan(Definition, fusedGelu: true) : profile.Plan;
+        if (family == "multilinguale5") _shortPlan = EncoderBuffers.Plan(Definition, 128, _fusedGelu);
     }
+    private readonly bool _fusedGelu;
     private readonly ExecutionPlan _fullPlan;
     private readonly ExecutionPlan? _shortPlan;
 
@@ -74,7 +77,7 @@ public class EncoderProgram : InferenceProgram<string,EmbeddingResult>
                 // Programs may serve concurrent sessions. Only this operation owns the dispatcher.
                 var projection = new EncoderProjection(s.Program._scheduler, s.Program._kernels);
                 EncoderMath math=new(s.Context,s.Program._kernels,bytes,s.Plan,s.Ct,projection,c.Panels);
-                math.Forward(ids[..n],s.Program._observer);
+                math.Forward(ids[..n],s.Program._observer, s.Program._fusedGelu);
                 var output=new EmbeddingResult(math.Buffer(17,s.Program.Definition.HiddenSize),n,truncated);
                 s.Ct.ThrowIfCancellationRequested();s.Result=output;
             },new Nested(c,s)),run);
