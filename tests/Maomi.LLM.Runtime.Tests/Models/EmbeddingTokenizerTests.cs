@@ -8,12 +8,30 @@ internal static class EmbeddingTokenizerTests
 {
     internal static IReadOnlyList<TestCase> All { get; } =
     [
+        new("wordpiece-index-full-id-range-and-duplicates", IndexCoverage),
         new("basic-specials-cleaning-and-unicode-scalars", Basic),
         new("longest-match-whole-word-unknown-and-char-limit", Words),
         new("total-token-truncation-boundaries-and-strict", Truncation),
         new("unicode-and-utf8-input-cap-validate-after-truncation", InputLimits),
         new("embedding-wrong-kind-factory-before-admission", WrongKind),
     ];
+    private static void IndexCoverage(TestContext _)
+    {
+        string[] vocabulary = Enumerable.Range(0, 65536).Select(i => $"token{i}").ToArray();
+        vocabulary[0] = "[PAD]";
+        var index = new WordPieceIndex(vocabulary.Length, i => vocabulary[i], default);
+        for (int id = 0; id < vocabulary.Length; id++)
+            AssertEx.Equal(id, index.Find(vocabulary[id]));
+        AssertEx.Equal(-1, index.Find("absent"));
+
+        foreach (string duplicate in new[] { "[PAD]", "token1" })
+        {
+            string[] invalid = ["[PAD]", "token1", duplicate];
+            AssertEx.ThrowsWithCode<EngineException, EngineError>(
+                () => new WordPieceIndex(invalid.Length, i => invalid[i], default),
+                ex => ex.Code, EngineError.InvalidModelSchema);
+        }
+    }
     private static BertWordPieceTokenizer Tokenizer()
     {
         string[] tokens = Enumerable.Range(0, 104).Select(i => $"unused{i}").Concat(new[] { "a", "##a", "ab", "i", "[", "]", "cls", "中", "b", "σ" }).ToArray();

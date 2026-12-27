@@ -7,17 +7,10 @@ namespace Maomi.LLM.Runtime.Models.Embedding.MiniLM;
 
 internal sealed class BertWordPieceTokenizer : IDisposable
 {
-    private readonly IReadOnlyList<GgufValue> _vocabulary;
-    private int[]? _sorted;
+    private WordPieceIndex? _index;
     internal BertWordPieceTokenizer(IReadOnlyList<GgufValue> vocabulary, CancellationToken ct)
     {
-        _vocabulary = vocabulary;
-        int[] sorted = new int[vocabulary.Count];
-        for (int i = 0; i < sorted.Length; i++) { if ((i & 255) == 0) ct.ThrowIfCancellationRequested(); sorted[i] = i; }
-        Array.Sort(sorted, (a, b) => string.CompareOrdinal((string)vocabulary[a].Value, (string)vocabulary[b].Value));
-        ct.ThrowIfCancellationRequested();
-        for (int i = 1; i < sorted.Length; i++) if ((string)vocabulary[sorted[i - 1]].Value == (string)vocabulary[sorted[i]].Value) throw new EngineException(EngineError.InvalidModelSchema, "Duplicate WordPiece vocabulary token.", "tokenizer.ggml.tokens");
-        _sorted = sorted;
+        _index = new(vocabulary.Count, i => (string)vocabulary[i].Value, ct);
     }
     internal int Encode(string input, Span<int> ids, bool rejectTruncation, out bool truncated, CancellationToken ct)
     {
@@ -142,10 +135,8 @@ internal sealed class BertWordPieceTokenizer : IDisposable
     }
     private int Find(ReadOnlySpan<char> candidate)
     {
-        var sorted = _sorted ?? throw new ObjectDisposedException(nameof(BertWordPieceTokenizer));
-        int lo = 0, hi = sorted.Length - 1;
-        while (lo <= hi) { int mid = lo + ((hi - lo) >> 1); int compare = candidate.SequenceCompareTo(((string)_vocabulary[sorted[mid]].Value).AsSpan()); if (compare == 0) return sorted[mid]; if (compare < 0) hi = mid - 1; else lo = mid + 1; }
-        return -1;
+        var index = _index ?? throw new ObjectDisposedException(nameof(BertWordPieceTokenizer));
+        return index.Find(candidate);
     }
     internal static void ValidateInput(string value, CancellationToken ct)
     {
@@ -174,7 +165,7 @@ internal sealed class BertWordPieceTokenizer : IDisposable
     }
     private static bool Chinese(int c) => c is >= 0x4e00 and <= 0x9fff or >= 0x3400 and <= 0x4dbf or >= 0x20000 and <= 0x2a6df or >= 0x2a700 and <= 0x2b73f or >= 0x2b740 and <= 0x2b81f or >= 0x2b820 and <= 0x2ceaf or >= 0xf900 and <= 0xfaff or >= 0x2f800 and <= 0x2fa1f;
     private static bool Punctuation(Rune rune) => rune.Value is >= 33 and <= 47 or >= 58 and <= 64 or >= 91 and <= 96 or >= 123 and <= 126 || Rune.GetUnicodeCategory(rune) is UnicodeCategory.ConnectorPunctuation or UnicodeCategory.DashPunctuation or UnicodeCategory.OpenPunctuation or UnicodeCategory.ClosePunctuation or UnicodeCategory.InitialQuotePunctuation or UnicodeCategory.FinalQuotePunctuation or UnicodeCategory.OtherPunctuation;
-    public void Dispose() => _sorted = null;
+    public void Dispose() => _index = null;
     private ref struct TokenWriter
     {
         private readonly Span<int> _ids;

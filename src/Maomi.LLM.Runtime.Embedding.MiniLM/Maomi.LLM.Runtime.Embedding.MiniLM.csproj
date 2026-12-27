@@ -23,6 +23,8 @@
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertPanelPacker.cs" Link="Shared/BertPanelPacker.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertWorkspace.cs" Link="Shared/BertWorkspace.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertHelpers.cs" Link="Shared/BertHelpers.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/WordPieceIndex.cs" Link="Shared/WordPieceIndex.cs" />
+    <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertTensorShape.cs" Link="Shared/BertTensorShape.cs" />
     <Compile Include="../Maomi.LLM.Runtime.Embedding.Shared/BertParallelActivation.cs" Link="Shared/BertParallelActivation.cs" />
   </ItemGroup>
   <ItemGroup>

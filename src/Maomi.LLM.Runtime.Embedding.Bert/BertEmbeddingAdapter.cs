@@ -45,7 +45,7 @@ public sealed class BertEmbeddingAdapter : ModelAdapter<BertEmbeddingProfile, Be
         {
             var (name, shape) = specs[i];
             ct.ThrowIfCancellationRequested();
-            if (!lookup.TryGetValue(name, out var tensor) || !tensor.Dimensions.SequenceEqual(shape.AsEnumerable().Reverse().Select(x => (ulong)x)))
+            if (!lookup.Remove(name, out var tensor) || !BertTensorShape.Matches(tensor.Dimensions, shape))
                 context.Diagnostics.Add(EngineError.InvalidModelSchema, name, null, "BERT weight name/shape mismatch.");
             else if (tensor.SourceDtype != definition.WeightDtype || tensor.Type != (definition.WeightDtype == "F32" ? 0U : 1U))
                 context.Diagnostics.Add(EngineError.UnsupportedTensorType, name, null, "Weight dtype differs from the pinned source.");
@@ -53,13 +53,12 @@ public sealed class BertEmbeddingAdapter : ModelAdapter<BertEmbeddingProfile, Be
         }
         // Upstream checkpoints may include unused BERT pooler weights and legacy integer buffers.
         // Validate these explicitly instead of silently ignoring unknown tensors.
-        var allowed = specs.Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
         bool poolWeight = lookup.ContainsKey("pooler.dense.weight"), poolBias = lookup.ContainsKey("pooler.dense.bias");
         if (poolWeight != poolBias) context.Diagnostics.Add(EngineError.InvalidModelSchema, "pooler", null, "Incomplete optional pooler.");
         Span<byte> integerBytes = stackalloc byte[4096];
         foreach (var tensor in context.Document.Tensors)
         {
-            if (allowed.Contains(tensor.Name)) continue;
+            if (!lookup.ContainsKey(tensor.Name)) continue;
             if (tensor.Name is "pooler.dense.weight" or "pooler.dense.bias")
             {
                 ulong[] dims = tensor.Name.EndsWith("weight", StringComparison.Ordinal)

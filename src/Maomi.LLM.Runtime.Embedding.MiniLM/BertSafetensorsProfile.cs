@@ -41,7 +41,7 @@ internal static class BertSafetensorsProfile
         {
             ct.ThrowIfCancellationRequested();
             var spec = specs[i];
-            if (!lookup.TryGetValue(spec.Name, out var tensor) || !tensor.Dimensions.SequenceEqual(spec.Shape.AsEnumerable().Reverse().Select(x => (ulong)x)))
+            if (!lookup.TryGetValue(spec.Name, out var tensor) || !BertTensorShape.Matches(tensor.Dimensions, spec.Shape))
                 context.Diagnostics.Add(EngineError.InvalidModelSchema, spec.Name, null, "Native MiniLM tensor shape/name mismatch.");
             else if (tensor.SourceDtype != "F32" || tensor.Type != 0)
                 context.Diagnostics.Add(EngineError.UnsupportedTensorType, spec.Name, null, "Native MiniLM currently executes F32 safetensors weights.");
@@ -59,6 +59,13 @@ internal static class BertSafetensorsProfile
                 { context.Diagnostics.Add(EngineError.InvalidModelSchema, ids.Name, null, "Position IDs must be 0 through 511."); break; }
         }
         ct.ThrowIfCancellationRequested();
-        return context.Diagnostics.Count == before ? new(tensors, Array.AsReadOnly(words.Select(GgufValue.FromString).ToArray()), native: true, packed: packed) : null;
+        if (context.Diagnostics.Count != before) return null;
+        var vocabulary = new GgufValue[words.Length];
+        for (int i = 0; i < words.Length; i++)
+        {
+            if ((i & 255) == 0) ct.ThrowIfCancellationRequested();
+            vocabulary[i] = GgufValue.FromString(words[i]);
+        }
+        return new(tensors, Array.AsReadOnly(vocabulary), native: true, packed: packed);
     }
 }
