@@ -19,8 +19,11 @@ internal sealed class BertHelpers
     internal static Func<IThreadPoolWorkItem, bool>? Create(CpuScheduler scheduler,
         CpuKernelDispatch cpu, int threads)
     {
-        if (!cpu.UsesFp32Fma || threads is < 2 or > 4 ||
-            scheduler.ActiveCompute == scheduler.MaxConcurrency) return null;
+        if (!cpu.UsesFp32Fma || threads is < 2 or > 4) return null;
+        // When most permits are already busy, let the owner finish its
+        // request instead of chasing short gaps between other requests.
+        if (scheduler.ActiveCompute > scheduler.MaxConcurrency / 2)
+            return static _ => false;
         return new BertHelpers(threads - 1).Queue;
     }
 

@@ -93,10 +93,16 @@ internal static class PackedProjection
             if (width >= 384)
                 Prefetch(ref w);
             int r = 0;
+            if (fullRows >= 6 && width >= 384)
+            {
+                ct.ThrowIfCancellationRequested();
+                Six(ref w, ref Unsafe.AsRef(in input[0]), ref output[col], width, stride, true);
+                r = 6;
+            }
             for (; r <= fullRows - 6; r += 6)
             {
                 ct.ThrowIfCancellationRequested();
-                Six(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + col], width, stride);
+                Six(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + col], width, stride, false);
             }
             if (r == rows) continue;
             ct.ThrowIfCancellationRequested();
@@ -126,8 +132,10 @@ internal static class PackedProjection
             Sse.Prefetch0(Unsafe.AsPointer(ref Unsafe.Add(ref w, i)));
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void Six(ref float w, ref float x, ref float y, nint width, int stride)
+    // Only the first pass streams a cold weight panel. Inline the flag
+    // so subsequent tiles and narrow attention products use a plain loop.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe void Six(ref float w, ref float x, ref float y, nint width, int stride, bool prefetch)
     {
         Vector256<float> a0 = default, b0 = default, a1 = default, b1 = default;
         Vector256<float> a2 = default, b2 = default, a3 = default, b3 = default;
@@ -135,6 +143,8 @@ internal static class PackedProjection
         ref float row3 = ref Unsafe.Add(ref x, 3 * width);
         for (nint k = 0; k < width; k++)
         {
+            if (prefetch && k < width - 32)
+                Sse.Prefetch0(Unsafe.AsPointer(ref Unsafe.Add(ref w, 32 * 16)));
             var lo = Vector256.LoadUnsafe(ref w);
             var hi = Vector256.LoadUnsafe(ref w, 8);
             Accumulate(ref a0, ref b0, lo, hi, x);
