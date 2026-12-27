@@ -9,6 +9,9 @@ public static class MarianTranslationRuntime
     public static ModelAdapter PackedAdapter { get; } = new MarianAdapter(packDecoder: true);
     /// <summary>Share F32 vocabulary projections on AVX2 and group decoder steps with one projection thread when active requests exceed CPU permits.</summary>
     public static ModelAdapter BatchedAdapter { get; } = new MarianAdapter(batchVocabulary: true);
+    /// <summary>Use batched FP32 translation with a bounded vocabulary search on AVX-VNNI/FMA (.NET 10+).
+    /// Reserves an additional 33 MiB for the index. Other platforms use the batched path.</summary>
+    public static ModelAdapter FilteredAdapter { get; } = new MarianAdapter(batchVocabulary: true, filterVocabulary: true);
     public static MarianTranslator Load(string path, CancellationToken cancellationToken = default)
         => new(ModelHandle<MarianTranslationSession>.Load(path, new() { MaxControlledBytes = 1L << 30 },
             new(Adapter), model => model.CreateMarianTranslationSession(), cancellationToken));
@@ -20,8 +23,10 @@ public static class MarianTranslationRuntime
         => new(runtime, model, new MarianTranslationProgram(model, options), conversationId);
 }
 
-internal sealed class MarianAdapter(bool packDecoder = false, bool batchVocabulary = false) : ModelAdapter<MarianProfile, MarianConstants>("maomimarian", 4 * 1024 * 1024, 512)
+internal sealed class MarianAdapter(bool packDecoder = false, bool batchVocabulary = false, bool filterVocabulary = false)
+    : ModelAdapter<MarianProfile, MarianConstants>("maomimarian", 4 * 1024 * 1024, 512)
 {
+    internal bool FilterVocabulary => filterVocabulary;
     protected override MarianProfile? Validate(ModelValidationContext context, CancellationToken ct) => MarianProfile.Validate(context, ct, this, packDecoder, batchVocabulary);
     protected override MarianConstants BuildConstants(MarianProfile profile, ModelLoadContext context, CancellationToken ct) => new(context, ct, profile);
 }

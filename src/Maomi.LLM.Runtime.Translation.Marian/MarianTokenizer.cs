@@ -27,6 +27,7 @@ internal sealed class MarianConstants : LoadedModelConstants
         if (profile.BatchVocabulary)
         {
             Vocabulary = new MarianVocabularyBatch();
+            if (profile.FilterVocabulary) Vocabulary.PrepareFilter(context, 14, 13, center: false, ct);
             Decoder = new DecoderBatch();
         }
     }

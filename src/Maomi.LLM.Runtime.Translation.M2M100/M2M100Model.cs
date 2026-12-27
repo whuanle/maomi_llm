@@ -75,7 +75,8 @@ internal readonly ref partial struct M2M100Model(
             try
             {
                 var matrix = constants.Packed![weights.Shared]!;
-                for (int col = batch.ClaimColumn(); col < VocabularySize; col = batch.ClaimColumn())
+                int start = batch.TryFilter(context, ct) ? VocabularySize : batch.ClaimColumn();
+                for (int col = start; col < VocabularySize; col = batch.ClaimColumn())
                 {
                     int width = Math.Min(VocabularyBatch.Chunk, VocabularySize - col);
                     var tile = matrix.AsSpan(col * (HiddenSize + 1), width * (HiddenSize + 1));

@@ -120,7 +120,8 @@ internal static class TranslationTests
             context.Output.WriteLine($"PASS translation source rejected without claiming inference support: {source}");
         }
         CheckPackedDecoder(context, manifest.RootElement.GetProperty("precisions").GetProperty("f16"));
-        CheckBatchedVocabulary(context).GetAwaiter().GetResult();
+        CheckBatchedVocabulary(context, MarianTranslationRuntime.BatchedAdapter).GetAwaiter().GetResult();
+        CheckBatchedVocabulary(context, MarianTranslationRuntime.FilteredAdapter).GetAwaiter().GetResult();
         CorruptTokenizerBlobs(context);
         // The former failure budget now admits Q8 with the smaller scratch.
         var compact = ModuleComposition.CreateLoader(new() { MaxControlledBytes = 160L * 1024 * 1024 });
@@ -146,10 +147,10 @@ internal static class TranslationTests
         }
         Require(boundedLoader.Budget.ReservedBytes == 0, "Budget rejection/unload leak."); boundedLoader.CpuScheduler.Dispose();
     }
-    private static async Task CheckBatchedVocabulary(RealAssetContext context)
+    private static async Task CheckBatchedVocabulary(RealAssetContext context, Maomi.LLM.Runtime.Extensibility.ModelAdapter adapter)
     {
         var loader = new ModelLoader(new() { MaxControlledBytes = 1L << 30, MaxCpuConcurrency = 2 },
-            adapters: new Maomi.LLM.Runtime.Extensibility.ModelAdapterRegistry(MarianTranslationRuntime.BatchedAdapter));
+            adapters: new Maomi.LLM.Runtime.Extensibility.ModelAdapterRegistry(adapter));
         using var scheduler = loader.CpuScheduler;
         foreach (string layout in new[] { "f16", "q8_0", "f32" })
         {

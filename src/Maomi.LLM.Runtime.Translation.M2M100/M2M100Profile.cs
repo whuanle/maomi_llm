@@ -23,13 +23,16 @@ internal sealed class M2M100Profile : ValidatedModelProfile
     internal static readonly ulong VocabularyReservation = VocabularyBatch.StorageBytes(HiddenSize, VocabularySize);
     internal bool PackDecoder { get; }
     internal bool BatchVocabulary { get; }
+    internal bool FilterVocabulary { get; }
     internal required M2M100Adapter Adapter { get; init; }
-    private M2M100Profile(ExportIdentity identity, GgufTensorInfo[] tensors, bool packDecoder, bool batchVocabulary)
+    private M2M100Profile(ExportIdentity identity, GgufTensorInfo[] tensors, bool packDecoder, bool batchVocabulary, bool filterVocabulary)
         : base(tensors, ConstantAllowance + (packDecoder ? M2M100PackedProjection.Reservation(tensors) : 0) +
-            (batchVocabulary ? VocabularyReservation : 0), 0)
+            (batchVocabulary ? VocabularyReservation : 0) +
+            (filterVocabulary ? VocabularyFilter.StorageBytes(HiddenSize, VocabularySize) : 0), 0)
     {
         PackDecoder = packDecoder;
         BatchVocabulary = batchVocabulary;
+        FilterVocabulary = filterVocabulary;
         _identity = identity;
         _slots = new(tensors.Length, StringComparer.Ordinal);
         for (int index = 0; index < tensors.Length; index++)
@@ -122,7 +125,8 @@ internal sealed class M2M100Profile : ValidatedModelProfile
                 context.VerifyFileSha256(Small.SourceDigest, ct);
             }
             bool compact = packDecoder && context.Kernels.Mode == Execution.CpuKernelMode.Avx2 && context.Kernels.UsesFma;
-            return new(identity, bindings, compact, compact && batchVocabulary) { IsOriginal = original, Adapter = adapter };
+            return new(identity, bindings, compact, compact && batchVocabulary, compact && batchVocabulary && adapter.FilterVocabulary)
+                { IsOriginal = original, Adapter = adapter };
         }
         catch (EngineException error)
         {
