@@ -16,16 +16,22 @@ internal static class Probability
             for (int i = row * 640; i < (row + 1) * 640; i += 8)
             {
                 var v = Vector256.Create(input.Slice(i, 8));
-                var x = -Vector256.Abs(v);
-                // Delegate the entire vector for underflow, infinities or NaNs.
-                var e = Vector256.GreaterThanOrEqualAll(x, Vector256.Create(-87f))
-                    ? Vector256.Create(Exp(x.GetLower()), Exp(x.GetUpper()))
-                    : Vector256.Exp(x);
+                var e = ExpNegativeAbs(v);
                 var numerator = Vector256.ConditionalSelect(
                     Vector256.LessThan(v, Vector256<float>.Zero), e, Vector256<float>.One);
                 (numerator / (Vector256<float>.One + e)).CopyTo(output[i..]);
             }
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Vector256<float> ExpNegativeAbs(Vector256<float> value)
+    {
+        var x = -Vector256.Abs(value);
+        // Delegate the entire vector for underflow, infinities or NaNs.
+        return Vector256.GreaterThanOrEqualAll(x, Vector256.Create(-87f))
+            ? Vector256.Create(Exp(x.GetLower()), Exp(x.GetUpper()))
+            : Vector256.Exp(x);
     }
 
     // Match .NET 11 VectorMath.ExpSingle on [-87, 0] without a separately tiered
