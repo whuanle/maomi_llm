@@ -18,6 +18,7 @@ internal sealed class Stem
     }
 
     [SkipLocalsInit]
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal unsafe void Run(ReadOnlySpan<float> x, Span<float> y, int start, int end, CancellationToken ct)
     {
         if (x.Length != 16 * Plane || y.Length != 32 * Plane || start < 0 || end > Width || start >= end)
@@ -29,49 +30,72 @@ internal sealed class Stem
         {
             float* a = rows;
             float* b = rows + Pitch * 8;
+            int prior = 0;
             // Each stripe computes its own one-row halo; workers never read another worker's output.
             for (int r = start; r <= end; r++)
             {
                 ct.ThrowIfCancellationRequested();
+                int repeated = 0;
                 if (r == Width) new Span<float>(b, Pitch * 8).Clear();
                 else
                 {
                     float* top = src + r * Width;
-                    Conv(top, r == Width - 1 ? null : top + Width, Plane, 16, w1, patch, b, Pitch, 8, r > start ? a : null);
+                    repeated = Conv(top, r == Width - 1 ? null : top + Width, Plane, 16, w1, patch, b, Pitch, 8, r > start ? a : null);
                 }
                 if (r > start)
                 {
                     int offset = (r - 1) * Width;
-                    Conv(a, b, Pitch, 8, w2, patch, dst + 16 * Plane + offset, Plane, 16, null);
+                    // Both source rows must match their predecessors. A 2x2
+                    // tap also reads the next tile's first column, except at
+                    // the padded right edge. Never borrow across a stripe.
+                    const int last = 1 << ((Width - 1) / 24);
+                    int same = repeated & prior;
+                    int reuse = same & ((same >> 1) | last);
+                    float* output = dst + 16 * Plane + offset;
+                    Conv(a, b, Pitch, 8, w2, patch, output, Plane, 16, reuse == 0 ? null : output - Width, reuse);
                     Pool(src + offset, dst + offset, r == Width);
                 }
+                prior = repeated;
                 float* tmp = a; a = b; b = tmp;
             }
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe bool EqualRows(float* a, float* b, int plane, int inputs, int col)
     {
         for (int i = 0; i < inputs; i++)
         {
             float* p = a + i * plane + col;
-            int length = col == Width - 24 ? 24 : 25;
-            var row = new ReadOnlySpan<int>(p, length);
-            if (!row.SequenceEqual(new ReadOnlySpan<int>(p - Width, length)) ||
-                !row.SequenceEqual(new ReadOnlySpan<int>(b + i * plane + col, length))) return false;
+            float* next = b + i * plane + col;
+            var diff = Compare(p, next) | Compare(p + 8, next + 8) | Compare(p + 16, next + 16);
+            if (!Avx.TestZ(diff.AsInt32(), diff.AsInt32())) return false;
+            if (col != Width - 24 && (((int*)p)[24] != ((int*)next)[24] ||
+                ((int*)p)[24] != ((int*)p)[24 - Width])) return false;
         }
         return true;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Vector256<float> Compare(float* row, float* next)
+        {
+            var value = Avx.LoadVector256(row);
+            return (value ^ Avx.LoadVector256(row - Width)) | (value ^ Avx.LoadVector256(next));
+        }
     }
 
-    private static unsafe void Conv(float* top, float* bottom, int plane, int inputs, float* weights,
-        float* patch, float* dst, int stride, int outputs, float* previous)
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static unsafe int Conv(float* top, float* bottom, int plane, int inputs, float* weights,
+        float* patch, float* dst, int stride, int outputs, float* previous, int reuse = -1)
     {
-        for (int c = 0; c < Width; c += 24)
+        int repeated = 0;
+        for (int c = 0, bit = 1; c < Width; c += 24, bit <<= 1)
         {
             // The last block may overwrite identical results within this row.
             int col = Math.Min(c, Width - 24);
-            if (previous != null && bottom != null && EqualRows(top, bottom, plane, inputs, col))
+            if (previous != null && bottom != null && (reuse == -1
+                ? EqualRows(top, bottom, plane, inputs, col) : (reuse & bit) != 0))
             {
+                repeated |= bit;
                 for (int i = 0; i < outputs; i++)
                 {
                     int offset = i * stride + col;
@@ -91,6 +115,7 @@ internal sealed class Stem
             }
             Tile24.Project(patch, weights, dst + col, inputs * 4, outputs, stride, true);
         }
+        return repeated;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -106,6 +131,7 @@ internal sealed class Stem
         Avx.Store(p + 40, last);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe void Pool(float* src, float* dst, bool edge)
     {
         for (int i = 0; i < 16; i++, src += Plane, dst += Plane)

@@ -22,6 +22,7 @@ internal sealed class Sliding
     }
 
     [SkipLocalsInit]
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal unsafe void Run(ReadOnlySpan<float> x, Span<float> y, int start, int end, CancellationToken ct)
     {
         if (x.Length != 4 * _channels * Plane || y.Length != _channels * Plane || start < 0 || start >= end || end > Side)
@@ -101,6 +102,7 @@ internal sealed class Sliding
     // A nearest-neighbor run of length >= 3 can be shortened to three
     // identical samples. The left, interior and right 3-tap windows are
     // unchanged. Eight runs now fit into one 24-pixel convolution.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private unsafe void Prefix(float* patch, float* src, int row, int cell, int scale,
         float* weights, float* previous, float* tile, int start)
     {
@@ -121,6 +123,7 @@ internal sealed class Sliding
         Project(a, patch, c, weights, previous, tile, start, start + _channels, 32);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private unsafe void Compact(float* dst, float* src, int row, int cell, int scale)
     {
         if ((uint)row >= Side) { new Span<float>(dst, _channels * 32).Clear(); return; }

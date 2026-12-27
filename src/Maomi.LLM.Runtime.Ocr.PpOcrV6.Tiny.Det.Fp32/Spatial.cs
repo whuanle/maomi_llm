@@ -18,6 +18,7 @@ internal sealed class Spatial
         _weights = Tile24.Pack(weights, bias, channels * 9, _outputs);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private unsafe bool Same(float* src, int width, int top, int offset, int stride)
     {
         int first = Math.Max(0, offset);

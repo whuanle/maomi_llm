@@ -46,6 +46,9 @@ Released(serial);
 using (var model = TinyDetectorFp32.Load(serial, path))
 using (var session = model.CreateSession())
 {
+    if (serial.Kernels.UsesFp32Fma && System.Runtime.Intrinsics.X86.Avx2.IsSupported &&
+        System.Runtime.Intrinsics.X86.Fma.IsSupported && model.WorkspaceBytes > 29 * 1024 * 1024)
+        throw new InvalidDataException("The specialized stem still allocates its unfused intermediates.");
     var actual = new float[Plane];
     try
     {

@@ -21,6 +21,7 @@ internal sealed class Pointwise
     }
 
     [SkipLocalsInit]
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal unsafe void Run(ReadOnlySpan<float> x, Span<float> y, int start, int end, CancellationToken ct)
     {
         int plane = _width * _width;

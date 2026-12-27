@@ -70,6 +70,7 @@ public sealed partial class OnnxModel : IDisposable
             throw new InvalidOperationException("The model has already been initialized.");
         _specialization = _loader.Budget.Reserve(bytes);
         bind(_plan!);
+        WorkspaceBytes = _plan!.ImageWorkspaceBytes ?? Graph.Plan.PeakWorkspaceBytes;
     }
 
     private readonly Lock _gate = new();
@@ -87,6 +88,7 @@ public sealed partial class OnnxModel : IDisposable
         _resident = resident;
         _packed = packed;
         Graph = plan.Graph;
+        WorkspaceBytes = Graph.Plan.PeakWorkspaceBytes;
         Opset = plan.Opset;
     }
 
@@ -94,7 +96,7 @@ public sealed partial class OnnxModel : IDisposable
     public int Opset { get; }
     public GraphTensor Input => Graph.Tensors[0];
     public GraphTensor Output => Graph.Tensors[Graph.Output];
-    public int WorkspaceBytes => Graph.Plan.PeakWorkspaceBytes;
+    public int WorkspaceBytes { get; private set; }
 
     public OnnxSession CreateSession()
     {

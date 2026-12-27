@@ -104,6 +104,20 @@ internal sealed partial class CompiledGraph
             var plan = _plan!;
             var n = plan.At(_index);
             var arena = _arena!;
+            // Bound kernels own their offsets. A compact prefix can omit
+            // the original intermediate slots from the session arena.
+            if (_kind == Partition.Custom)
+            {
+                var range = plan._ranges![_index]!;
+                while (!Failed)
+                {
+                    int start = Interlocked.Add(ref _next, _step) - _step;
+                    if (start >= _end) return;
+                    _ct.ThrowIfCancellationRequested();
+                    range.Execute(arena, start, Math.Min(start + _step, _end), _ct);
+                }
+                return;
+            }
             var a = plan.Read(arena, n.Inputs[0]);
             var b = n.Inputs.Length > 1 ? plan.Read(arena, n.Inputs[1]) : default;
             var c = n.Inputs.Length == 3 ? plan.Read(arena, n.Inputs[2]) : default;
@@ -119,7 +133,6 @@ internal sealed partial class CompiledGraph
                 int end = Math.Min(start + _step, _end);
                 switch (_kind)
                 {
-                    case Partition.Custom: plan._ranges![_index]!.Execute(arena, start, end, _ct); break;
                     case Partition.Join: plan.JoinPlanes(_index, arena, start, end, _ct); break;
                     case Partition.Residual: plan.Residual(_index, arena, start, end, _ct); break;
                     case Partition.Stripes: plan.ComputeStripes(_cpu!, n, arena, a, y, start, end, _ct); break;

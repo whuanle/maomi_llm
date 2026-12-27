@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using Maomi.LLM.Runtime.Execution;
@@ -89,6 +90,8 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
                 int degree = AvailableWorkers;
                 _next = 0;
                 _chunk = Math.Max(1, _rows / (degree * 6));
+                if (_rows == 40 && step.Target.Size == 80)
+                    _chunk = Math.Max(2, _chunk);
                 if (degree > 1) RunWorkers(degree);
                 else Drain();
                 ObserveLayer?.Invoke(step.Name, Stopwatch.GetTimestamp() - start);
@@ -146,12 +149,26 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Interleave(Map target, int first, int last)
     {
         const int plane = 640 * 640;
         for (int y = first; y < last; y++)
         {
             int dest = target.Start + y * target.Row;
+            if (Avx2.IsSupported)
+            {
+                for (int i = y * 640; i < (y + 1) * 640; i += 8, dest += 24)
+                {
+                    var r = Vector256.LoadUnsafe(ref _input[i]);
+                    var g = Vector256.LoadUnsafe(ref _input[i + plane]);
+                    var b = Vector256.LoadUnsafe(ref _input[i + 2 * plane]);
+                    Pack(r, g, b, Vector256.Create(0, 0, 0, 1, 1, 1, 2, 2)).StoreUnsafe(ref _workspace[dest]);
+                    Pack(b, r, g, Vector256.Create(2, 3, 3, 3, 4, 4, 4, 5)).StoreUnsafe(ref _workspace[dest + 8]);
+                    Pack(g, b, r, Vector256.Create(5, 5, 6, 6, 6, 7, 7, 7)).StoreUnsafe(ref _workspace[dest + 16]);
+                }
+                continue;
+            }
             for (int i = y * 640; i < (y + 1) * 640; i++)
             {
                 _workspace[dest++] = _input[i];
@@ -159,6 +176,12 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
                 _workspace[dest++] = _input[i + 2 * plane];
             }
         }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Vector256<float> Pack(Vector256<float> a, Vector256<float> b, Vector256<float> c,
+            Vector256<int> index) =>
+            Avx.Blend(Avx.Blend(Avx2.PermuteVar8x32(a, index), Avx2.PermuteVar8x32(b, index), 0x92),
+                Avx2.PermuteVar8x32(c, index), 0x24);
     }
 
     private void Pool(Map source, Map target, int first, int last)
@@ -210,6 +233,7 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Decode(Map boxes, Map classes, int anchor, int first, int last)
     {
         const int count = 8400;
@@ -273,6 +297,7 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static float Integral(ref float input)
     {
         var lo = Vector256.LoadUnsafe(ref input);
