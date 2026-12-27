@@ -19,21 +19,21 @@ def lines(path):
     return [json.loads(line) for line in path.read_bytes().splitlines()]
 
 
-def translation_runs(platform, family, turn):
+def translation_runs(platform, family, turn, root, linux_folder):
     workload = f"{platform}/{family}"
     for engine, name in (("base", "previous"), ("candidate", "filtered"), ("ct2", "ct2")):
         if platform == "linux":
-            yield workload, engine, turn, LINUX / "mt7" / family / f"{engine}-{turn}"
+            yield workload, engine, turn, root / "linux" / linux_folder / family / f"{engine}-{turn}"
         else:
-            yield workload, engine, turn, WIN / "candidate" / f"{family}-{turn}" / name
+            yield workload, engine, turn, root / "win/candidate" / f"{family}-{turn}" / name
             if family == "m2m100":
-                yield workload, engine, turn + 3, WIN / "mt-reverse" / f"{family}-{turn}" / name
+                yield workload, engine, turn + 3, root / "win/mt-reverse" / f"{family}-{turn}" / name
     if family != "marian":
         for engine in ("candidate", "final"):
-            yield f"{platform}/blocks/{family}", engine, turn, ROOT / platform / "blocks" / family / f"{engine}-{turn}"
+            yield f"{platform}/blocks/{family}", engine, turn, root / platform / "blocks" / family / f"{engine}-{turn}"
 
 
-def translation(checks):
+def translation(checks, root=ROOT, *, linux_folder="mt7", memory=None, pair_names=("block8", "block16")):
     manifest = {r["id"]: r for r in lines(REF / "data/dev.en-zh.jsonl")}
     for family in FAMILIES:
         layout = "pool" if family == "marian" else "default"
@@ -42,7 +42,8 @@ def translation(checks):
             frozen = LAB / "translation" / f"{family}-en-zh" / f"{prefix}-{turn}/results.json"
             expected = index_report(frozen, manifest, turn)
             for platform in ("win", "linux"):
-                for workload, engine, trial, d in translation_runs(platform, family, turn):
+                runs = translation_runs(platform, family, turn, root, linux_folder)
+                for workload, engine, trial, d in runs:
                     if (platform == "linux" or "/blocks/" in workload) and not (d / "done").is_file():
                         raise ValueError(d)
                     path, = [p for p in d.rglob("*.json") if p.name != "command.json"]
@@ -58,7 +59,7 @@ def translation(checks):
                           or s["remainingBudget"] or max(s["permitPeaks"]) > 4):
                         raise ValueError(path)
                     if engine != "ct2":
-                        app = ROOT / platform / engine / ("bin" if platform == "win" else "mt")
+                        app = root / platform / engine / ("bin" if platform == "win" else "mt")
                         module = "Marian" if family == "marian" else "M2M100"
                         for key, dll in (("runner", "Runner"), ("assembly", f"Maomi.LLM.Runtime.Translation.{module}")):
                             if sha256((app / f"{dll}.dll").read_bytes()).hexdigest() != s[key].lower():
@@ -69,10 +70,15 @@ def translation(checks):
                     if min(matches.values()) != 100:
                         raise ValueError((path, matches))
                     if "/blocks/" in workload:
-                        engine = "block8" if engine == "candidate" else "block16"
+                        engine = pair_names[0] if engine == "candidate" else pair_names[1]
                     checks.append(dict(workload=workload, engine=engine, turn=trial, **matches,
                                        first_count=s.get("firstBatchSize", 1), allocated=s.get("allocatedBytes"),
                                        assembly=s["assembly"], runner=s.get("runner")))
+                    if memory is not None:
+                        memory.append(dict(workload=workload, engine=engine, turn=trial,
+                                           loaded_mib=s["loaded"] / 2**20, rss_mib=s["rss"] / 2**20,
+                                           peak_mib=s["peak"] / 2**20, controlled=s.get("budgetPeak"),
+                                           managed_allocated=s.get("allocatedBytes"), vnni=s.get("vnni")))
                     yield metrics(workload, engine, str(trial), [r["ms"] for r in rows.values()], s["seconds"],
                                   s["cpuMs"], s["peak"], s["loadMs"], s["firstMs"], s["success"])
 
@@ -112,9 +118,9 @@ def vision(checks, platform, series):
                 yield row
 
 
-def windows_tiny(checks):
+def windows_tiny(checks, win=WIN):
     modes = [("base", "stock"), ("new", "stock"), ("base", "jit"), ("new", "jit"), ("reference", "ov")]
-    for batch, folder in enumerate((WIN / "tiny-a", WIN / "tiny-b")):
+    for batch, folder in enumerate((win / "tiny-a", win / "tiny-b")):
         for mode in ("jit", "stock"):
             digest = sha256()
             for i in range(100):
