@@ -43,7 +43,13 @@ def main():
     for name in ("base", "new", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--mask", default="500")
+    parser.add_argument("--extended", action="store_true", help="Cover medium BERT plans and Latin/CJK normalization.")
     args = parser.parse_args()
+    if args.extended:
+        for size in (94, 95, 126, 127, 253, 254, 255, 256):
+            TEXTS.extend(["\u0130" * size, "\u300a" * size, "\uff01" * size, "!" * size])
+        TEXTS.extend(["".join(map(chr, range(0x80, 0x180))), "\u00b7\u00c9\u016b\u300b\uff60",
+                      "\uac01" * 126, "\uac01" * 254, "after fallback"])
     mask = int(args.mask, 16)
     psutil.Process().cpu_affinity([i for i in range(mask.bit_length()) if mask & (1 << i)])
     folders = [args.output / kind for kind in ("base", "new")]

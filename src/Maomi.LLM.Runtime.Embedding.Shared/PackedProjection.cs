@@ -84,7 +84,9 @@ internal static class PackedProjection
             output.Length < (rows - 1L) * stride + packed.Length / width ||
             packed.Overlaps(output) || input.Overlaps(output))
             throw new ArgumentException("Invalid packed projection.");
-        if (Avx512F.IsSupported && rows >= 8 && width >= 384 && cpu?.UsesFp32Avx512 == true)
+        // With a 4 KiB row stride every broadcast hits the same L1 set.
+        // The six-row kernel keeps those rows resident.
+        if (Avx512F.IsSupported && rows >= 8 && width >= 384 && width % 1024 != 0 && cpu?.UsesFp32Avx512 == true)
         {
             ProjectWide(packed, input, output, rows, width, stride, ct);
             return;
@@ -133,7 +135,9 @@ internal static class PackedProjection
     private static void ProjectWide(ReadOnlySpan<float> packed, ReadOnlySpan<float> input,
         Span<float> output, int rows, int width, int stride, CancellationToken ct)
     {
-        const int maxRows = 23;
+        // Half-page strides alternate between two sets. Limit simultaneous
+        // rows on these shapes to avoid evicting input lines before reuse.
+        int maxRows = width % 512 == 0 ? 15 : 23;
         int columns = packed.Length / width;
         for (int col = 0; col < columns; col += 16)
         {

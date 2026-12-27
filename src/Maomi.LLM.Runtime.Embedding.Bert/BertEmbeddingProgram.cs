@@ -31,6 +31,7 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
         _prefix = prefix; _observer = observer; _kernels = model.Kernels; _modelId = model.InstanceId;
         Definition = profile.Definition;
         _fullPlan = profile.Plan;
+        _mediumPlan = BertWorkspace.Plan(256, Definition.HiddenSize, Definition.IntermediateSize, BertEmbeddingDefinition.MaxTokens);
         _shortPlan = BertWorkspace.Plan(128, Definition.HiddenSize, Definition.IntermediateSize, BertEmbeddingDefinition.MaxTokens);
     }
     internal ModelInstanceId ModelId => _modelId;
@@ -47,9 +48,12 @@ public class BertEmbeddingProgram : InferenceProgram<string, EmbeddingResult>
         BertHelpers.TryCreateForInput(_scheduler, _kernels, _threads, count, packed, out var queue)
             ? new BertParallelProjection(_scheduler, _kernels, _threads, Definition, queue) : null;
 
-    private readonly ExecutionPlan _fullPlan, _shortPlan;
-    private ExecutionPlan SelectPlan(string input) =>
-        BertWorkspace.FitsShortInput(input, _prefix, 128) ? _shortPlan : _fullPlan;
+    private readonly ExecutionPlan _fullPlan, _mediumPlan, _shortPlan;
+    private ExecutionPlan SelectPlan(string input)
+    {
+        if (BertWorkspace.FitsShortInput(input, _prefix, 128)) return _shortPlan;
+        return BertWorkspace.FitsShortInput(input, _prefix, 256) ? _mediumPlan : _fullPlan;
+    }
     public override int GetWorkspaceBytes(string input) => SelectPlan(input).PeakWorkspaceBytes;
     public override int WorkspaceBytes => _fullPlan.PeakWorkspaceBytes;
     public override long OperationStateBytes => 16 * 1024 * 1024;

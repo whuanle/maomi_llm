@@ -13,7 +13,8 @@ internal static class BertWorkspace
     internal const int Panel = 4;
     internal const int DecodeSlot = 13;
 
-    // Each ASCII or basic Han character can yield at most one WordPiece.
+    // Latin through Extended-A, basic Han and common CJK punctuation yield
+    // at most one WordPiece per character after lowercasing and accent removal.
     // Include both special tokens and the role prefix in the admission bound.
     // Other scripts may expand during normalization and use the full plan.
     internal static bool FitsShortInput(string input, string prefix, int capacity)
@@ -27,7 +28,8 @@ internal static class BertWorkspace
         static bool Simple(string text)
         {
             foreach (char c in text)
-                if (c > 127 && c is not (>= '\u4e00' and <= '\u9fff' or '\u3002' or '\uff0c' or '\uff1a' or '\uff1f'))
+                if (c > '\u017f' && c is not (>= '\u4e00' and <= '\u9fff' or
+                    >= '\u3000' and <= '\u303f' or >= '\uff01' and <= '\uff60'))
                     return false;
             return true;
         }
