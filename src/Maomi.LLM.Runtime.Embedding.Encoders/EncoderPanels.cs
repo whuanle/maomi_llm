@@ -6,13 +6,13 @@ namespace Maomi.LLM.Runtime.Models.Embedding.Encoders;
 // Cache only the layers that fit the profile's existing constant reservation.
 internal sealed class EncoderPanels
 {
-    private readonly float[]?[] _panels;
+    private readonly AlignedPanels?[] _panels;
     private readonly bool[] _eligible;
     private readonly object _gate = new();
 
     internal EncoderPanels(EncoderProfile profile)
     {
-        _panels = new float[profile.Tensors.Count * 3][];
+        _panels = new AlignedPanels[profile.Tensors.Count * 3];
         _eligible = new bool[profile.Tensors.Count];
         foreach (var layer in profile.Layers)
         {
@@ -35,13 +35,14 @@ internal sealed class EncoderPanels
             offset % (count / width) != 0 || offset / (count / width) >= 3)
             throw new ArgumentException("Invalid encoder panel slice.");
         int index = slot * 3 + offset / (count / width);
-        if (Volatile.Read(ref _panels[index]) is { } existing) return existing;
+        if (Volatile.Read(ref _panels[index]) is { } existing) return existing.Values.Span;
         while (!Monitor.TryEnter(_gate, 2)) ct.ThrowIfCancellationRequested();
         try
         {
             ct.ThrowIfCancellationRequested();
-            if (_panels[index] is { } ready) return ready;
-            var result = GC.AllocateUninitializedArray<float>(count);
+            if (_panels[index] is { } ready) return ready.Values.Span;
+            var panels = new AlignedPanels(count);
+            var result = panels.Values.Span;
             if (bf)
             {
                 var source = MemoryMarshal.Cast<byte, ushort>(bytes);
@@ -55,7 +56,7 @@ internal sealed class EncoderPanels
             }
             else BertPanelPacker.Pack(projection.Packer, MemoryMarshal.Cast<byte, float>(bytes), result, width, ct);
             ct.ThrowIfCancellationRequested();
-            Volatile.Write(ref _panels[index], result);
+            Volatile.Write(ref _panels[index], panels);
             return result;
         }
         finally { Monitor.Exit(_gate); }

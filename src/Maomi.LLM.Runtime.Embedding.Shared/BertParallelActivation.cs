@@ -3,8 +3,9 @@ using Maomi.LLM.Runtime.Execution;
 namespace Maomi.LLM.Runtime.Models.Embedding;
 
 // Each worker owns contiguous FFN rows and private bias scratch.
-internal sealed class BertParallelActivation(CpuScheduler scheduler, CpuKernelDispatch cpu, int threads)
-    : SpareCpuWork(scheduler, threads)
+internal sealed class BertParallelActivation(CpuScheduler scheduler, CpuKernelDispatch cpu, int threads,
+    Func<IThreadPoolWorkItem, bool>? queue)
+    : SpareCpuWork(scheduler, threads, queue)
 {
     private int _width;
     private bool _fastGelu;

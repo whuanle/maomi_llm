@@ -6,15 +6,19 @@ namespace Maomi.LLM.Runtime.Models.Embedding.Encoders;
 
 // Synchronous dispatch under the calling operation's CPU permit. Disjoint
 // destination columns are joined before releasing the mapped tensor lease.
-internal sealed class EncoderProjection(CpuScheduler scheduler, CpuKernelDispatch cpu)
-    : ParallelProjection(scheduler, Math.Min(4, scheduler.MaxConcurrency))
+internal sealed class EncoderProjection(CpuScheduler scheduler, CpuKernelDispatch cpu,
+    Func<IThreadPoolWorkItem, bool>? queue)
+    : ParallelProjection(scheduler, Math.Min(4, scheduler.MaxConcurrency), queue)
 {
-    internal BertPackedAttention FullAttention { get; } = new(scheduler,Math.Min(4,scheduler.MaxConcurrency));
-    internal EncoderAttention Attention { get; } = new(scheduler, cpu);
+    internal EncoderProjection(CpuScheduler scheduler, CpuKernelDispatch cpu)
+        : this(scheduler, cpu, BertHelpers.Create(scheduler, cpu, Math.Min(4, scheduler.MaxConcurrency))) { }
+
+    internal BertPackedAttention FullAttention { get; } = new(scheduler, Math.Min(4, scheduler.MaxConcurrency), queue);
+    internal EncoderAttention Attention { get; } = new(scheduler, cpu, queue);
     private readonly CpuScheduler _scheduler = scheduler;
     private BertPanelPacker? _packer;
     internal BertPanelPacker Packer => _packer ??= new(_scheduler, Math.Min(4, _scheduler.MaxConcurrency));
-    internal BertParallelActivation Activation { get; } = new(scheduler, cpu, Math.Min(4, scheduler.MaxConcurrency));
+    internal BertParallelActivation Activation { get; } = new(scheduler, cpu, Math.Min(4, scheduler.MaxConcurrency), queue);
     private bool _packed, _bfloat;
 
     internal bool TryBFloat16(ReadOnlySpan<byte> weights, ReadOnlySpan<float> input, Span<float> output,

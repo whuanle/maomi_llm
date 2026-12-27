@@ -90,6 +90,8 @@ internal static class PackedProjection
         for (int col = 0; col < packed.Length / width; col += 16)
         {
             ref float w = ref Unsafe.AsRef(in packed[col * width]);
+            if (width >= 384)
+                Prefetch(ref w);
             int r = 0;
             for (; r <= fullRows - 6; r += 6)
             {
@@ -114,6 +116,14 @@ internal static class PackedProjection
                 case 1: One(ref w, ref x, ref y, width); break;
             }
         }
+    }
+
+    // Help the hardware prefetcher on the transition to a cold panel.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe void Prefetch(ref float w)
+    {
+        for (int i = 0; i < 1024; i += 16)
+            Sse.Prefetch0(Unsafe.AsPointer(ref Unsafe.Add(ref w, i)));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]

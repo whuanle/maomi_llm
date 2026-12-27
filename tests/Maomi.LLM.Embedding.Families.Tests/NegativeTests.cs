@@ -21,7 +21,7 @@ internal static class NegativeTests
             Expect<EngineException>(() => FamilyHost.Program(model, "e5-small-v2"));
             var program = FamilyHost.Program(model, "bge-small-en-v1.5");
             foreach (var options in new[] {
-                new InferenceRuntimeOptions { WorkerCount = 1, MaxSessions = 1, MaxWorkspaceBytes = program.WorkspaceBytes - 1 },
+                new InferenceRuntimeOptions { WorkerCount = 1, MaxSessions = 1, MaxWorkspaceBytes = program.GetWorkspaceBytes("hello") - 1 },
                 new InferenceRuntimeOptions { WorkerCount = 1, MaxSessions = 1, MaxOperationStateBytes = program.OperationStateBytes - 1 } })
             {
                 var runtime = model.CreateInferenceRuntime(options);

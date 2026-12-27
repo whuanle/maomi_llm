@@ -7,8 +7,9 @@ namespace Maomi.LLM.Runtime.Models.Embedding;
 // FP32 bidirectional attention. All temporaries are head-local: a partial
 // 16-key panel and at most six rows of logits. The full N*N matrix never
 // escapes into the workspace. Q, K and V contain one unpadded sentence.
-internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads)
-    : SpareCpuWork(scheduler, threads)
+internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads,
+    Func<IThreadPoolWorkItem, bool>? queue)
+    : SpareCpuWork(scheduler, threads, queue)
 {
     private nint _q, _k, _v, _output;
     private int _next, _heads, _keys, _queries, _width;
@@ -52,7 +53,7 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads)
                     nativeV.Slice(pos + d, 16).CopyTo(v.Slice(offset + d * keys + t * 16, 16));
             }
         }
-        if (queries >= 32 && work?.TryParallel(q, k, v, output, heads, queries, keys, width, ct) == true) return;
+        if (queries >= 10 && work?.TryParallel(q, k, v, output, heads, queries, keys, width, ct) == true) return;
         for (int i = 0; i < heads; i++) Head(q, k, v, output, i, queries, keys, width, ct);
     }
 
