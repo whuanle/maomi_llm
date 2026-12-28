@@ -105,19 +105,20 @@ internal sealed class VocabularyFilter
         // The supported hidden widths (512 and 1024) are multiples of eight.
         ref float values = ref MemoryMarshal.GetReference(vector);
         ref float offsets = ref MemoryMarshal.GetReference(center);
-        var max = Vector256.Create(1e-15f);
+        var max = Vector256.Create(1e-15f).AsUInt32();
         for (nuint i = 0; i < (nuint)vector.Length; i += 8)
         {
             var value = Vector256.LoadUnsafe(ref values, i);
             if (typeof(T) == typeof(CenteredWeight)) value -= Vector256.LoadUnsafe(ref offsets, i);
             // Max on unsigned bits retains NaN and infinity for the range check.
-            max = Vector256.Max(max.AsUInt32(), Vector256.Abs(value).AsUInt32()).AsSingle();
+            max = Vector256.Max(max, Vector256.Abs(value).AsUInt32());
         }
-        float largest = 0;
-        for (int i = 0; i < 8; i++) largest = MathF.Max(largest, max.GetElement(i));
-        if (!(largest <= 65536)) return default;
+        var peak = Vector128.Max(max.GetLower(), max.GetUpper());
+        peak = Vector128.Max(peak, Sse2.Shuffle(peak, 0x4e));
+        peak = Vector128.Max(peak, Sse2.Shuffle(peak, 0xb1));
+        if (peak.ToScalar() > BitConverter.SingleToUInt32Bits(65536f)) return default;
 
-        float scale = largest / 127;
+        float scale = peak.AsSingle().ToScalar() / 127;
         var inverseScale = Vector256.Create(1f / scale);
         Vector256<double> norm = default, error = default;
         var totals = Vector256<int>.Zero;
@@ -129,18 +130,22 @@ internal sealed class VocabularyFilter
             // any difference from rounding a division at a half-integer.
             var rounded = Avx.RoundToNearestInteger((value - shift) * inverseScale);
             var ints = Avx.ConvertToVector256Int32WithTruncation(rounded);
-            var shorts = Sse2.PackSignedSaturate(ints.GetLower(), ints.GetUpper());
-            var bytes = Sse2.PackSignedSaturate(shorts, shorts).GetLower();
             if (typeof(T) == typeof(Activation))
+            {
+                var shorts = Sse2.PackSignedSaturate(ints.GetLower(), ints.GetUpper());
+                var bytes = Sse2.PackSignedSaturate(shorts, shorts).GetLower();
                 bytes.StoreUnsafe(ref MemoryMarshal.GetReference(codes), i);
+            }
             else
             {
-                // Scatter two groups of four codes into successive 32-column VNNI panels.
+                // Each rounded code is in [-127, 127]. Gather the four low bytes
+                // in each half directly into the two words consumed by VNNI.
                 totals += ints;
+                var packed = Avx2.Shuffle(ints.AsByte(), Vector256.Create(0x0c080400).AsByte()).AsInt32();
                 var words = MemoryMarshal.Cast<sbyte, int>(codes);
                 int offset = (int)i / 4 * 32;
-                words[offset] = bytes.AsInt32().GetElement(0);
-                words[offset + 32] = bytes.AsInt32().GetElement(1);
+                words[offset] = packed.GetLower().ToScalar();
+                words[offset + 32] = packed.GetUpper().ToScalar();
             }
 
             Accumulate(value.GetLower(), shift.GetLower(), rounded.GetLower(), scale, ref norm, ref error);
@@ -169,7 +174,12 @@ internal sealed class VocabularyFilter
         for (int sample = 0; centerWeights && sample < 256; sample++)
         {
             var row = weights.Slice((int)((long)sample * _columns / 256) * _width, _width);
-            for (int i = 0; i < _width; i++) _center[i] += row[i] / 256;
+            for (nuint i = 0; i < (nuint)_width; i += 8)
+            {
+                var value = Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(row), i);
+                var previous = Vector256.LoadUnsafe(ref _center[0], i);
+                (previous + value * (1f / 256)).StoreUnsafe(ref _center[0], i);
+            }
         }
         var center = Quantize<Activation>(_center, codes, out _);
         if (center.Scale == 0) return;
