@@ -107,9 +107,15 @@ internal static class LifetimeTests
         Load().WithTensorBytes(0, 13, expected.Length, (outer, _) =>
         {
             // Crossing the recycling threshold must leave the outer span valid, even on failure.
-            for (int i = 0; i < 1024; i++)
-                Load().WithTensorBytes(0, 14, expected.Length - 1,
-                    static (bytes, data) => AssertEx.True(bytes.SequenceEqual(data.AsSpan(1))), expected);
+            // Keep the builder on its owning thread. Concurrent readers use the
+            // same absolute byte range as a model lease would after publication.
+            var readers = Task.Factory.StartNew(() =>
+            {
+                for (int i = 0; i < 1024; i++)
+                    mapping.WithBytes(start + 14, expected.Length - 1,
+                        static (bytes, data) => AssertEx.True(bytes.SequenceEqual(data.AsSpan(1))), expected);
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            AssertEx.True(readers.Wait(TimeSpan.FromSeconds(10)));
             AssertEx.Throws<IOException>(() => Load().WithTensorBytes(0, 0, length,
                 static (_, _) => throw new IOException("sparse callback failure"), 0));
             AssertEx.True(outer.SequenceEqual(expected));
