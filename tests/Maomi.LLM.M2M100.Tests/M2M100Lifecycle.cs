@@ -41,6 +41,8 @@ static partial class Suite
             var single = direct.Run(Hello);
             Check.Equal(reference.Text, single.Text, "filtered single-row text");
             Check.Equal(true, reference.TokenIds.SequenceEqual(single.TokenIds), "filtered single-row IDs");
+            if (profile.ForceDecoderLanguage)
+                await MixedTargetLanguages(model, options, direct);
             await using var runtime = model.CreateInferenceRuntime(new()
             {
                 WorkerCount = 2, MaxQueuedTasks = 8, MaxOperationStateBytes = 96L << 20
@@ -65,6 +67,54 @@ static partial class Suite
         Check.Equal(0L, loader.Budget.ReservedBytes, "filtered unload");
         Check.Equal(0, scheduler.ActiveCompute, "filtered permits");
         Console.WriteLine("PASS filtered vocabulary, cancellation, peer, forced EOS, retry and unload");
+    }
+
+    private static async Task MixedTargetLanguages(LoadedModel model, M2M100TranslationSessionOptions options,
+        M2M100TranslationSession direct)
+    {
+        (M2M100TranslationRequest Request, int LanguageId)[] cases =
+        [
+            (new("Good morning.", TargetLanguage: "fr"), 128028),
+            (new("The train is late.", TargetLanguage: "ja"), 128046),
+            (new("Good morning.", TargetLanguage: "zh"), 128102),
+            (new("Please open the door.", TargetLanguage: "de"), 128020)
+        ];
+        var expected = cases.Select(c => direct.Run(c.Request)).ToArray();
+
+        // Queue all four requests before the single FIFO worker resumes. With two
+        // permits the first pair advances to token selection while the second pair
+        // queues its forced language steps, producing a mixed decoder group.
+        await using var runtime = model.CreateInferenceRuntime(new()
+        {
+            WorkerCount = 1, MaxQueuedTasks = cases.Length, MaxOperationStateBytes = 96L << 20
+        });
+        var observer = new Observer();
+        await using var blocker = new M2M100TranslationInferenceSession(runtime, model,
+            new(model, options with { MaxNewTokens = 1 }, observer), null);
+        await using var french = runtime.CreateM2M100TranslationSession(model, options);
+        await using var japanese = runtime.CreateM2M100TranslationSession(model, options);
+        await using var chinese = runtime.CreateM2M100TranslationSession(model, options);
+        await using var german = runtime.CreateM2M100TranslationSession(model, options);
+        var sessions = new[] { french, japanese, chinese, german };
+        using var gate = new Barrier();
+        gate.Arm(observer, M2M100Checkpoint.BeforeEncoder);
+        var blocked = blocker.Submit(Hello);
+        await gate.Entered;
+        var tasks = sessions.Select((session, i) => session.Submit(cases[i].Request)).ToArray();
+        gate.Release();
+        await Success(blocked);
+        for (int i = 0; i < cases.Length; i++)
+        {
+            var result = await Success(tasks[i]);
+            string language = cases[i].Request.TargetLanguage;
+            Check.Equal(cases[i].LanguageId, result.GeneratedTokenIds[0], language + " forced language");
+            Check.Sequence(expected[i].TokenIds, result.TokenIds, language + " complete decoder sequence");
+            Check.Equal(expected[i].Text, result.Text, language + " translation");
+            Check.Equal(expected[i].SourceTokenCount, result.SourceTokenCount, language + " source tokens");
+            Check.Equal(expected[i].ReachedTokenLimit, result.ReachedTokenLimit, language + " token limit");
+            Check.Equal(expected[i].GeneratedTokenCount, sessions[i].Snapshot.CachedTokenCount, language + " KV count");
+        }
+        Console.WriteLine("PASS mixed forced language steps and single-row parity for fr, ja, zh and de");
     }
 
     internal static async Task Lifecycle(string models, string reference, string profile)
