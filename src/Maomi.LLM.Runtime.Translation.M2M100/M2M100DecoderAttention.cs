@@ -27,6 +27,38 @@ internal static class M2M100DecoderAttention
         DenseHeadAttention.RequireFinite(query, ct);
         DenseHeadAttention.RequireFinite(key, ct);
         DenseHeadAttention.RequireFinite(value, ct);
+        Compute(query, key, value, output, scores, keys, ct, null, 0);
+    }
+
+    // The caller holds the row lock through the entire read. The mirror is
+    // token-major within each block, including the last uncommitted token.
+    internal static void RunSelf(DecoderBatch.Row row, int layer, ReadOnlySpan<float> query,
+        ReadOnlySpan<float> currentKey, ReadOnlySpan<float> currentValue,
+        Span<float> output, Span<float> scores, CancellationToken ct)
+    {
+        int keys = row.Position + 1;
+        if (query.Length != HiddenSize || currentKey.Length != HiddenSize || currentValue.Length != HiddenSize ||
+            output.Length != HiddenSize || scores.Length < keys || query.Overlaps(output) ||
+            query.Overlaps(scores) || output.Overlaps(scores))
+            throw new ArgumentException("Invalid decoder self-attention buffers.");
+        ct.ThrowIfCancellationRequested();
+        currentKey.CopyTo(row.Self(layer, 0, row.Position, 1));
+        currentValue.CopyTo(row.Self(layer, 1, row.Position, 1));
+        DenseHeadAttention.RequireFinite(query, ct);
+        for (int start = 0; start < keys; start += DecoderBatch.BlockTokens)
+        {
+            int count = Math.Min(DecoderBatch.BlockTokens, keys - start);
+            DenseHeadAttention.RequireFinite(row.Self(layer, 0, start, count), ct);
+            DenseHeadAttention.RequireFinite(row.Self(layer, 1, start, count), ct);
+        }
+        Compute(query, default, default, output, scores, keys, ct, row, layer);
+    }
+
+    private static void Compute(ReadOnlySpan<float> query, ReadOnlySpan<float> key, ReadOnlySpan<float> value,
+        Span<float> output, Span<float> scores, int keys, CancellationToken ct, DecoderBatch.Row? mirror, int layer)
+    {
+        int blockSize = mirror is null ? keys : DecoderBatch.BlockTokens;
+        int stride = mirror is null ? HeadWidth : HiddenSize;
         Span<double> logits = stackalloc double[keys];
         Span<double> sum = stackalloc double[HeadWidth];
         Span<double> q = stackalloc double[HeadWidth];
@@ -36,41 +68,52 @@ internal static class M2M100DecoderAttention
             int offset = head * HeadWidth;
             var source = query.Slice(offset, HeadWidth);
             for (int p = 0; p < HeadWidth; p++) q[p] = source[p];
-            var k = key.Slice(offset * keys, keys * HeadWidth);
-            var v = value.Slice(offset * keys, keys * HeadWidth);
-            int j = 0;
             var maxima = Vector256.Create(double.NegativeInfinity);
-            for (; j <= keys - 4; j += 4)
+            double max = double.NegativeInfinity;
+            for (int start = 0; start < keys; start += blockSize)
             {
-                if ((j & 63) == 0) ct.ThrowIfCancellationRequested();
-                var dots = DotFour(q, k.Slice(j * HeadWidth, 4 * HeadWidth)) * .125;
-                dots.StoreUnsafe(ref logits[j]);
-                maxima = Avx.Max(maxima, dots);
+                int count = Math.Min(blockSize, keys - start);
+                var k = mirror is null ? key.Slice(offset * keys, keys * HeadWidth)
+                    : mirror.Self(layer, 0, start, count)[offset..];
+                int j = 0;
+                for (; j <= count - 4; j += 4)
+                {
+                    if (((start + j) & 63) == 0) ct.ThrowIfCancellationRequested();
+                    var dots = DotFour(q, k.Slice(j * stride, 3 * stride + HeadWidth), stride) * .125;
+                    dots.StoreUnsafe(ref logits[start + j]);
+                    maxima = Avx.Max(maxima, dots);
+                }
+                for (; j < count; j++)
+                {
+                    var row = k.Slice(j * stride, HeadWidth);
+                    double dot = 0;
+                    for (int p = 0; p < HeadWidth; p++) dot += q[p] * row[p];
+                    max = Math.Max(max, logits[start + j] = dot * .125);
+                }
             }
-            double max = Math.Max(Math.Max(maxima[0], maxima[1]), Math.Max(maxima[2], maxima[3]));
-            for (; j < keys; j++)
-            {
-                var row = k.Slice(j * HeadWidth, HeadWidth);
-                double dot = 0;
-                for (int p = 0; p < HeadWidth; p++) dot += q[p] * row[p];
-                max = Math.Max(max, logits[j] = dot * .125);
-            }
+            max = Math.Max(max, Math.Max(Math.Max(maxima[0], maxima[1]), Math.Max(maxima[2], maxima[3])));
 
             double denominator = 0;
             sum.Clear();
-            for (j = 0; j < keys; j++)
+            for (int start = 0; start < keys; start += blockSize)
             {
-                if ((j & 63) == 0) ct.ThrowIfCancellationRequested();
-                float e = (float)Math.Exp(logits[j] - max);
-                scores[j] = e;
-                denominator += e;
-                var weight = Vector256.Create((double)e);
-                ref float row = ref MemoryMarshal.GetReference(v[(j * HeadWidth)..]);
-                for (nuint p = 0; p < HeadWidth; p += 4)
+                int count = Math.Min(blockSize, keys - start);
+                var v = mirror is null ? value.Slice(offset * keys, keys * HeadWidth)
+                    : mirror.Self(layer, 1, start, count)[offset..];
+                for (int j = 0; j < count; j++)
                 {
-                    var values = Avx.ConvertToVector256Double(Vector128.LoadUnsafe(ref row, p));
-                    var previous = Vector256.LoadUnsafe(ref sum[0], p);
-                    (previous + values * weight).StoreUnsafe(ref sum[0], p);
+                    if (((start + j) & 63) == 0) ct.ThrowIfCancellationRequested();
+                    float e = (float)Math.Exp(logits[start + j] - max);
+                    scores[start + j] = e;
+                    denominator += e;
+                    var weight = Vector256.Create((double)e);
+                    ref float row = ref MemoryMarshal.GetReference(v.Slice(j * stride, HeadWidth));
+                    for (nuint p = 0; p < HeadWidth; p += 4)
+                    {
+                        var values = Avx.ConvertToVector256Double(Vector128.LoadUnsafe(ref row, p));
+                        var previous = Vector256.LoadUnsafe(ref sum[0], p);
+                        (previous + values * weight).StoreUnsafe(ref sum[0], p);
+                    }
                 }
             }
             var divisor = Vector256.Create(denominator);
@@ -83,16 +126,19 @@ internal static class M2M100DecoderAttention
 
     // Transpose four channels at a time. Each double lane accumulates one
     // whole dot from channel 0 to 63, without a horizontal reduction.
-    private static Vector256<double> DotFour(ReadOnlySpan<double> q, ReadOnlySpan<float> keys)
+    private static Vector256<double> DotFour(ReadOnlySpan<double> q, ReadOnlySpan<float> keys, int stride)
     {
         ref float first = ref MemoryMarshal.GetReference(keys);
+        ref float second = ref MemoryMarshal.GetReference(keys[stride..]);
+        ref float third = ref MemoryMarshal.GetReference(keys[(2 * stride)..]);
+        ref float fourth = ref MemoryMarshal.GetReference(keys[(3 * stride)..]);
         var sum = Vector256<double>.Zero;
         for (int p = 0; p < HeadWidth; p += 4)
         {
             var a = Vector128.LoadUnsafe(ref first, (nuint)p);
-            var b = Vector128.LoadUnsafe(ref first, (nuint)(p + HeadWidth));
-            var c = Vector128.LoadUnsafe(ref first, (nuint)(p + 2 * HeadWidth));
-            var d = Vector128.LoadUnsafe(ref first, (nuint)(p + 3 * HeadWidth));
+            var b = Vector128.LoadUnsafe(ref second, (nuint)p);
+            var c = Vector128.LoadUnsafe(ref third, (nuint)p);
+            var d = Vector128.LoadUnsafe(ref fourth, (nuint)p);
             var abLow = Sse.UnpackLow(a, b);
             var abHigh = Sse.UnpackHigh(a, b);
             var cdLow = Sse.UnpackLow(c, d);
