@@ -1,0 +1,77 @@
+platform,workload,clients,cycle,engine,count,sameText,sameFirst
+win,m2m100,1,0,candidate,24,24,1
+win,m2m100,1,0,ct2,24,24,1
+win,m2m100,1,0,serial,24,24,1
+win,m2m100,1,0,pair,24,24,1
+win,marian,1,0,candidate,24,24,1
+win,marian,1,0,ct2,24,24,1
+win,small100,1,0,candidate,24,24,1
+win,small100,1,0,ct2,24,24,1
+win,small100,1,0,serial,24,24,1
+win,small100,1,0,pair,24,24,1
+win,m2m100,1,1,candidate,24,24,1
+win,m2m100,1,1,ct2,24,24,1
+win,m2m100,1,1,serial,24,24,1
+win,m2m100,1,1,pair,24,24,1
+win,marian,1,1,candidate,24,24,1
+win,marian,1,1,ct2,24,24,1
+win,small100,1,1,candidate,24,24,1
+win,small100,1,1,ct2,24,24,1
+win,small100,1,1,serial,24,24,1
+win,small100,1,1,pair,24,24,1
+win,m2m100,1,2,candidate,24,24,1
+win,m2m100,1,2,ct2,24,24,1
+win,m2m100,1,2,serial,24,24,1
+win,m2m100,1,2,pair,24,24,1
+win,marian,1,2,candidate,24,24,1
+win,marian,1,2,ct2,24,24,1
+win,small100,1,2,candidate,24,24,1
+win,small100,1,2,ct2,24,24,1
+win,small100,1,2,serial,24,24,1
+win,small100,1,2,pair,24,24,1
+linux,m2m100,1,0,candidate,24,24,1
+linux,m2m100,1,0,ct2,24,24,1
+linux,m2m100,1,0,serial,24,24,1
+linux,m2m100,1,0,pair,24,24,1
+linux,marian,1,0,candidate,24,24,1
+linux,marian,1,0,ct2,24,24,1
+linux,small100,1,0,candidate,24,24,1
+linux,small100,1,0,ct2,24,24,1
+linux,small100,1,0,serial,24,24,1
+linux,small100,1,0,pair,24,24,1
+linux,m2m100,1,1,candidate,24,24,1
+linux,m2m100,1,1,ct2,24,24,1
+linux,m2m100,1,1,serial,24,24,1
+linux,m2m100,1,1,pair,24,24,1
+linux,marian,1,1,candidate,24,24,1
+linux,marian,1,1,ct2,24,24,1
+linux,small100,1,1,candidate,24,24,1
+linux,small100,1,1,ct2,24,24,1
+linux,small100,1,1,serial,24,24,1
+linux,small100,1,1,pair,24,24,1
+linux,m2m100,1,2,candidate,24,24,1
+linux,m2m100,1,2,ct2,24,24,1
+linux,m2m100,1,2,serial,24,24,1
+linux,m2m100,1,2,pair,24,24,1
+linux,marian,1,2,candidate,24,24,1
+linux,marian,1,2,ct2,24,24,1
+linux,small100,1,2,candidate,24,24,1
+linux,small100,1,2,ct2,24,24,1
+linux,small100,1,2,serial,24,24,1
+linux,small100,1,2,pair,24,24,1
+linux,m2m100 zh-en,1,0,pair,24,24,1
+linux,m2m100 zh-en,1,0,ct2,24,24,1
+linux,small100 zh-en,1,0,pair,24,24,1
+linux,small100 zh-en,1,0,ct2,24,24,1
+win,SMALL-100 HTTP,1,0,candidate,100,100,1
+win,SMALL-100 HTTP,1,0,pair,100,100,1
+win,SMALL-100 HTTP,8,0,candidate,100,100,1
+win,SMALL-100 HTTP,8,0,pair,100,100,1
+win,SMALL-100 HTTP,1,1,candidate,100,100,1
+win,SMALL-100 HTTP,1,1,pair,100,100,1
+win,SMALL-100 HTTP,8,1,candidate,100,100,1
+win,SMALL-100 HTTP,8,1,pair,100,100,1
+win,SMALL-100 HTTP,1,2,candidate,100,100,1
+win,SMALL-100 HTTP,1,2,pair,100,100,1
+win,SMALL-100 HTTP,8,2,candidate,100,100,1
+win,SMALL-100 HTTP,8,2,pair,100,100,1
