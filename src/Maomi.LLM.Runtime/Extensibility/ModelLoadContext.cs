@@ -46,6 +46,16 @@ public readonly ref struct ModelLoadContext
         _mapping.WithBytes(TensorOffset(slot, offset, count), count, action, argument);
     }
 
+    /// <summary>Hints that later reads of this tensor will touch sparse, changing subsets of rows.
+    /// The first such hint may enable a periodically recycled read-only view for this model.</summary>
+    public void PreferSparseTensorReads(int slot)
+    {
+        _scope.Check();
+        long start = TensorOffset(slot, 0, 0);
+        ulong bytes = _profile.Tensors[slot].ByteLength!.Value;
+        if (bytes <= int.MaxValue) _mapping.PreferSparseReads(start, (int)bytes);
+    }
+
     /// <summary>Reads a checked tensor interval for one-time packing. When available, a temporary
     /// read-only view is unmapped after the callback so the source pages can leave the working set.
     /// The callback must not retain its span. Later reads still use the original model file.</summary>
