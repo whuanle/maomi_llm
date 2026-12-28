@@ -56,15 +56,15 @@ def percentiles(rows):
     return dict(p99_ms=ordered[98]["ms"], over40_in_last10=sum(r["output"]["generated"] > 40 for r in ordered[-10:]))
 
 
-def translation_results():
+def translation_results(root=ROOT, linux_folder="mt11", output=HERE):
     checks, memory = [], []
-    runs = list(translation(checks, ROOT, linux_folder="mt11", memory=memory, pair_names=None))
+    runs = list(translation(checks, root, linux_folder=linux_folder, memory=memory, pair_names=None))
     tails = {}
     for platform in PLATFORMS:
         for family in FAMILIES:
             settings = set()
             for turn in range(3):
-                for task, engine, trial, folder in translation_runs(platform, family, turn, ROOT, "mt11", include_pairs=False):
+                for task, engine, trial, folder in translation_runs(platform, family, turn, root, linux_folder, include_pairs=False):
                     path, = [p for p in folder.rglob("*.json") if p.name != "command.json"]
                     data = json.loads(path.read_bytes())
                     if engine != "ct2":
@@ -76,8 +76,8 @@ def translation_results():
         row.update(tails.pop((row["workload"], row["engine"], row["turn"])))
     if tails or len(runs) != 63:
         raise ValueError("Missing translation runs")
-    save(HERE / "translation.csv", checks)
-    save(HERE / "memory.csv", memory)
+    save(output / "translation.csv", checks)
+    save(output / "memory.csv", memory)
     return runs
 
 
@@ -121,11 +121,12 @@ def probes():
                                    disposed_mib=s["afterDispose"] / 2**20)
 
 
-def detector(checks):
-    for platform in PLATFORMS:
-        root = ROOT / platform
-        for group, variant in (("vision", "trial"), ("final", "candidate")):
-            for decoder, count in (("skia", 100), ("adapter", 100), ("adapter", 1000)):
+def detector(checks, lab=ROOT, groups=(("vision", "trial"), ("final", "candidate")),
+             platforms=PLATFORMS, loads=(("skia", 100), ("adapter", 100), ("adapter", 1000))):
+    for platform in platforms:
+        root = lab / platform
+        for group, variant in groups:
+            for decoder, count in loads:
                 label = f"{decoder}-{count}"
                 for turn in range(3):
                     manifest = f"test{turn if count == 100 else 0}.txt"
@@ -208,26 +209,30 @@ def holdout(platform, version, families, *, sampled=False):
 def sampled_memory(platform, version):
     result, = holdout(platform, version, FAMILIES[1:2], sampled=True)
     path = ROOT / platform / ("sample-" + version) / "samples.csv"
+    return dict(**result, **resident_stats(path, result["seconds"]))
+
+
+def resident_stats(path, measured_seconds):
     samples = read_csv(path)
     times = [float(row["seconds"]) for row in samples]
     mib = [int(row["rss_bytes"]) / 2**20 for row in samples]
     intervals = [b - a for a, b in zip(times, times[1:])]
     duration = times[-1] - times[0]
-    if duration < result["seconds"] or min(intervals) <= 0 or min(mib) <= 0:
+    if duration < measured_seconds or min(intervals) <= 0 or min(mib) <= 0:
         raise ValueError(path)
     area = sum(dt * (a + b) / 2 for dt, a, b in zip(intervals, mib, mib[1:]))
     above_1400 = sum(dt for dt, value in zip(intervals, mib) if value > 1400)
-    return dict(**result, samples=len(samples), sampled_seconds=duration, max_gap_ms=max(intervals) * 1000,
+    return dict(samples=len(samples), sampled_seconds=duration, max_gap_ms=max(intervals) * 1000,
                 average_mib=area / duration, median_mib=statistics.median(mib),
                 rss_p95_mib=sorted(mib)[math.ceil(.95 * len(mib)) - 1],
                 gib_seconds=area / 1024, seconds_over_1400_mib=above_1400, samples_sha256=digest(path))
 
 
-def tables(name, rows, special, turns):
+def tables(name, rows, special, turns, output=HERE):
     normal = aggregate([row for row in rows if not special(row)])
     extra = aggregate([row for row in rows if special(row)], turns)
-    save(HERE / (name + "-rounds.csv"), rows)
-    save(HERE / (name + "-medians.csv"), normal + extra)
+    save(output / (name + "-rounds.csv"), rows)
+    save(output / (name + "-medians.csv"), normal + extra)
     print(name, len(rows), "processes,", sum(row["n"] for row in rows), "samples")
 
 
