@@ -160,15 +160,52 @@ internal static class MarianParallelTests
         AssertEx.Equal(3, winner.Result);
         AssertEx.Equal(4, tie.Result);
         AssertEx.Equal(columns - 2, tail.Result);
-
-        // Exercise the same span kernels without requiring a full Marian file.
-        [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
-        static extern VocabularyFilter Create(int slot, int width, int columns);
-        [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Pack")]
-        static extern void Pack(VocabularyFilter filter, ReadOnlySpan<float> weights, bool center, CancellationToken ct);
-        [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Search")]
-        static extern void Search(VocabularyFilter filter, ReadOnlySpan<float> weights, VocabularyBatch batch, int count, CancellationToken ct);
     }
+
+    internal static void CenteredVocabulary(TestContext context)
+    {
+        const int width = 1024, columns = 257;
+        if (VocabularyFilter.StorageBytes(width, columns) == 0) return;
+
+        // The 256 sampled rows set the center. The unsampled tail row has
+        // unit scale and distinct signed codes in both halves of the last vector.
+        const float center = -64;
+        var weights = new float[columns * width];
+        Array.Fill(weights, center);
+        ReadOnlySpan<sbyte> expected = [-1, 2, -3, 4, -5, 6, -7, -127];
+        for (int i = 0; i < expected.Length; i++)
+            weights[weights.Length - expected.Length + i] += expected[i];
+        var filter = Create(0, width, columns);
+        Pack(filter, weights, true, default);
+        AssertEx.True(Valid(filter));
+        var panel = Codes(filter).AsSpan(CodeStart(filter) + (columns - 1) * width, 32 * width);
+        AssertEx.True(panel.Slice(panel.Length - 2 * 128, 4).SequenceEqual(expected[..4]));
+        AssertEx.True(panel.Slice(panel.Length - 128, 4).SequenceEqual(expected[4..]));
+
+        const float limit = center - 65536;
+        foreach (float value in new[] { limit, MathF.BitDecrement(limit), float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+        {
+            weights[^1] = value;
+            filter = Create(0, width, columns);
+            Pack(filter, weights, true, default);
+            AssertEx.Equal(value == limit, Valid(filter), $"Unexpected filter eligibility for {value}.");
+        }
+
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_valid")]
+        static extern ref bool Valid(VocabularyFilter filter);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_codes")]
+        static extern ref sbyte[] Codes(VocabularyFilter filter);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_codeStart")]
+        static extern ref int CodeStart(VocabularyFilter filter);
+    }
+
+    // Exercise the shared span kernels without requiring a full model file.
+    [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
+    private static extern VocabularyFilter Create(int slot, int width, int columns);
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Pack")]
+    private static extern void Pack(VocabularyFilter filter, ReadOnlySpan<float> weights, bool center, CancellationToken ct);
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Search")]
+    private static extern void Search(VocabularyFilter filter, ReadOnlySpan<float> weights, VocabularyBatch batch, int count, CancellationToken ct);
 
     private static void DecoderQueue()
     {
