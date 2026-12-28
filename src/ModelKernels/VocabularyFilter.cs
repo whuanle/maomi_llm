@@ -60,6 +60,7 @@ internal sealed class VocabularyFilter
 #if NET10_0_OR_GREATER
     private readonly int _slot, _width, _columns;
     private readonly sbyte[] _codes;
+    private readonly int _codeStart;
     private readonly float[] _norm, _error, _scale, _bias;
     private readonly int[] _offset;
     private bool _valid;
@@ -70,7 +71,7 @@ internal sealed class VocabularyFilter
     private bool _ready;
     private readonly float[] _lower = new float[VocabularyBatch.Capacity];
 
-    private VocabularyFilter(int slot, int width, int columns)
+    private unsafe VocabularyFilter(int slot, int width, int columns)
     {
         _slot = slot;
         _width = width;
@@ -78,7 +79,12 @@ internal sealed class VocabularyFilter
         _center = new float[width];
         _activations = new sbyte[VocabularyBatch.Capacity * width];
         int padded = (columns + 31) & ~31;
-        _codes = new sbyte[padded * width];
+        // Keep the four 32-byte loads per VNNI iteration within cache lines.
+        // The existing metadata allowance covers up to 31 bytes of padding.
+        _codes = GC.AllocateUninitializedArray<sbyte>(padded * width + 31, pinned: true);
+        _codeStart = (int)(-(nint)Unsafe.AsPointer(ref _codes[0]) & 31);
+        // The tail panel is read in full even though unselectable lanes are masked.
+        if (padded != columns) _codes.AsSpan(_codeStart + (columns & ~31) * width).Clear();
         _norm = new float[padded];
         _error = new float[padded];
         _scale = new float[padded];
@@ -112,13 +118,16 @@ internal sealed class VocabularyFilter
         if (!(largest <= 65536)) return default;
 
         float scale = largest / 127;
+        var inverseScale = Vector256.Create(1f / scale);
         Vector256<double> norm = default, error = default;
         var totals = Vector256<int>.Zero;
         for (nuint i = 0; i < (nuint)vector.Length; i += 8)
         {
             var value = Vector256.LoadUnsafe(ref values, i);
             var shift = typeof(T) == typeof(CenteredWeight) ? Vector256.LoadUnsafe(ref offsets, i) : Vector256<float>.Zero;
-            var rounded = Avx.RoundToNearestInteger((value - shift) / scale);
+            // Compute the residual of the actual rounded code below, including
+            // any difference from rounding a division at a half-integer.
+            var rounded = Avx.RoundToNearestInteger((value - shift) * inverseScale);
             var ints = Avx.ConvertToVector256Int32WithTruncation(rounded);
             var shorts = Sse2.PackSignedSaturate(ints.GetLower(), ints.GetUpper());
             var bytes = Sse2.PackSignedSaturate(shorts, shorts).GetLower();
@@ -147,7 +156,7 @@ internal sealed class VocabularyFilter
     {
         // Subtract in double precision so the residual includes centering roundoff.
         var actual = Avx.ConvertToVector256Double(value) - Avx.ConvertToVector256Double(center);
-        var delta = actual - Avx.ConvertToVector256Double(code) * scale;
+        var delta = Fma.MultiplyAddNegated(Avx.ConvertToVector256Double(code), Vector256.Create(scale), actual);
         norm = Fma.MultiplyAdd(actual, actual, norm);
         error = Fma.MultiplyAdd(delta, delta, error);
     }
@@ -170,7 +179,7 @@ internal sealed class VocabularyFilter
             if ((col & 31) == 0) ct.ThrowIfCancellationRequested();
             var row = weights.Slice(col * _width, _width);
             int offset = (col & ~31) * _width + (col & 31) * 4;
-            var target = _codes.AsSpan(offset);
+            var target = _codes.AsSpan(_codeStart + offset);
             var info = centerWeights
                 ? Quantize<CenteredWeight>(row, target, out int sum, _center)
                 : Quantize<Weight>(row, target, out sum);
@@ -215,12 +224,27 @@ internal sealed class VocabularyFilter
         best.Fill(float.NegativeInfinity);
         var words = MemoryMarshal.Cast<sbyte, int>(_activations.AsSpan());
         Span<uint> masks = stackalloc uint[3];
+        int wordCount = _width / 4;
         for (int start = batch.ClaimColumn(); start < count; start = batch.ClaimColumn())
         {
             ct.ThrowIfCancellationRequested();
             int end = Math.Min(start + VocabularyBatch.Chunk, count);
             for (int row = 0; row < batch.Rows; row++)
+            {
                 best[row] = MathF.Max(best[row], Volatile.Read(ref _lower[row]));
+                if (float.IsNegativeInfinity(best[row]) && end - start >= 32)
+                {
+                    // Seed a cold worker with one exact logit instead of faulting in
+                    // all 32 FP32 rows. The regular scan still evaluates the seed in
+                    // token order, so an earlier tie wins even across workers.
+                    Candidates<Probe>(start, words.Slice(row * wordCount, wordCount), row, best, masks);
+                    int token = Take(ref masks[0], start);
+                    float dot = Dot(batch.Inputs.Slice(row * _width, _width), weights.Slice(token * _width, _width));
+                    best[row] = dot + _bias[token];
+                    if (best[row] > Volatile.Read(ref _lower[row]))
+                        Volatile.Write(ref _lower[row], best[row]);
+                }
+            }
             scores.Fill(float.NegativeInfinity);
             winners.Clear();
             // Reuse each 16/32 KiB tile before advancing to the next weight block.
@@ -228,7 +252,7 @@ internal sealed class VocabularyFilter
             for (int first = 0; first < batch.Rows; first += 3)
             {
                 int rows = Math.Min(batch.Rows - first, 3);
-                var activation = words.Slice(first * (_width / 4), rows * (_width / 4));
+                var activation = words.Slice(first * wordCount, rows * wordCount);
                 if (rows == 3)
                     Candidates<Triple>(col, activation, first, best, masks);
                 else if (rows == 2)
@@ -335,13 +359,14 @@ internal sealed class VocabularyFilter
     private readonly struct Single;
     private readonly struct Pair;
     private readonly struct Triple;
+    private readonly struct Probe;
 
     private void Candidates<TRows>(int col, ReadOnlySpan<int> activation, int row, ReadOnlySpan<float> best,
         Span<uint> masks) where TRows : struct
     {
-        bool pair = typeof(TRows) != typeof(Single);
+        bool pair = typeof(TRows) == typeof(Pair) || typeof(TRows) == typeof(Triple);
         bool triple = typeof(TRows) == typeof(Triple);
-        ref sbyte weights = ref _codes[col * _width];
+        ref sbyte weights = ref _codes[_codeStart + col * _width];
         Vector256<int> a = default, b = default, c = default, d = default;
         Vector256<int> e = default, f = default, g = default, h = default;
         Vector256<int> j = default, l = default, m = default, n = default;
@@ -370,9 +395,28 @@ internal sealed class VocabularyFilter
             if (pair) h = AvxVnni.MultiplyWideningAndAdd(h, y, w3);
             if (triple) n = AvxVnni.MultiplyWideningAndAdd(n, z, w3);
         }
+        if (typeof(TRows) == typeof(Probe))
+        {
+            masks[0] = ProbeMask(col, a, b, c, d, _estimates[row]);
+            return;
+        }
         masks[0] = Mask32(col, a, b, c, d, _estimates[row], best[row]);
         if (pair) masks[1] = Mask32(col, e, f, g, h, _estimates[row + 1], best[row + 1]);
         if (triple) masks[2] = Mask32(col, j, l, m, n, _estimates[row + 2], best[row + 2]);
+    }
+
+    private uint ProbeMask(int col, Vector256<int> a, Vector256<int> b, Vector256<int> c, Vector256<int> d,
+        Estimate input)
+    {
+        Span<float> scores = stackalloc float[32];
+        Score(col, a, input, out _).CopyTo(scores);
+        Score(col + 8, b, input, out _).CopyTo(scores[8..]);
+        Score(col + 16, c, input, out _).CopyTo(scores[16..]);
+        Score(col + 24, d, input, out _).CopyTo(scores[24..]);
+        int best = 0;
+        for (int i = 1; i < scores.Length; i++)
+            if (scores[i] > scores[best]) best = i;
+        return 1u << best;
     }
 
     private uint Mask32(int col, Vector256<int> a, Vector256<int> b, Vector256<int> c, Vector256<int> d,
@@ -381,12 +425,18 @@ internal sealed class VocabularyFilter
         Mask(col + 16, c, input, best) << 16 | Mask(col + 24, d, input, best) << 24;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private uint Mask(int col, Vector256<int> sum, Estimate input, float best)
+    private Vector256<float> Score(int col, Vector256<int> sum, Estimate input, out Vector256<float> bias)
     {
         var dot = Vector256.ConvertToSingle(sum - Vector256.LoadUnsafe(ref _offset[col]));
         var scale = Vector256.LoadUnsafe(ref _scale[col]) * input.Scale;
-        var bias = Vector256.LoadUnsafe(ref _bias[col]);
-        var score = Fma.MultiplyAdd(dot, scale, bias) + Vector256.Create(input.Shift);
+        bias = Vector256.LoadUnsafe(ref _bias[col]);
+        return Fma.MultiplyAdd(dot, scale, bias) + Vector256.Create(input.Shift);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private uint Mask(int col, Vector256<int> sum, Estimate input, float best)
+    {
+        var score = Score(col, sum, input, out var bias);
         // ||dx|| ||w|| + ||x + dx|| ||dw|| bounds the dot error.
         var error = Vector256.LoadUnsafe(ref _norm[col]) * (input.Error + 0.0001f * input.Norm)
             + Vector256.LoadUnsafe(ref _error[col]) * (input.Norm + input.Error)
