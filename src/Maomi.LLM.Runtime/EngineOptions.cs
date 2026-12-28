@@ -13,7 +13,7 @@ public sealed record EngineOptions
     public CpuKernelOptions CpuKernels { get; init; } = new();
     public int MaxCpuConcurrency { get; init; } = 1;
     public int MaxQueuedCompute { get; init; } = 128;
-    /// <summary>Allow one auxiliary SHA-256 thread for large Windows model files when MaxCpuConcurrency is at least two.
+    /// <summary>Allow one auxiliary SHA-256 thread for large model files on Windows and Linux when MaxCpuConcurrency is at least two.
     /// This applies during loading and inspection, outside the inference scheduler. Defaults to serial verification.</summary>
     public bool EnableModelReadAhead { get; init; }
     /// <summary>Optional full-file verification on the same read handle before validation/mapping.</summary>

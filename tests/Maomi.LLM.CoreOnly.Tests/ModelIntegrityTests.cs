@@ -21,7 +21,7 @@ internal static class ModelIntegrityTests
         using var directory = context.CreateTemporaryDirectory();
         string path = Path.Combine(directory.DirectoryPath, "model.bin");
         string expected = WriteModel(path);
-        bool supported = OperatingSystem.IsWindows() && Environment.ProcessorCount > 1;
+        bool supported = (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) && Environment.ProcessorCount > 1;
         int serial = ModelIntegrity.ModelBufferBytes;
         int enabled = supported ? serial / 2 : serial;
         var options = new EngineOptions { MaxCpuConcurrency = 2, ExpectedModelSha256 = expected };
@@ -87,7 +87,7 @@ internal static class ModelIntegrityTests
 
         // Retry on the same handle. Every full read is shorter than the requested buffer.
         ModelIntegrityResult retry = Verify(stream, expected);
-        if (OperatingSystem.IsWindows() && Environment.ProcessorCount > 1)
+        if ((OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) && Environment.ProcessorCount > 1)
             AssertEx.Equal(ModelIntegrity.ModelBufferBytes / 2, stream.MaxRequest);
         AssertEx.Equal(expected, retry.Sha256);
         AssertEx.Equal((long)FileBytes, retry.Bytes);
@@ -95,7 +95,7 @@ internal static class ModelIntegrityTests
 
         // Interrupt the caller just as the final read returns. Depending on
         // worker scheduling, either the join or the next wait sees the interrupt.
-        if (OperatingSystem.IsWindows() && Environment.ProcessorCount > 1)
+        if ((OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) && Environment.ProcessorCount > 1)
         {
             stream.InterruptAtEnd = true;
             var interrupted = Task.Factory.StartNew(() =>

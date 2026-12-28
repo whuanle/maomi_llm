@@ -47,7 +47,7 @@ public static class ModelIntegrity
     private static long AppendFile(FileStream stream, long length, IncrementalHash hash, byte[] buffer,
         int bufferBytes, CancellationToken token, bool allowReadAhead)
     {
-        if (allowReadAhead && OperatingSystem.IsWindows() && Environment.ProcessorCount > 1 &&
+        if (allowReadAhead && (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) && Environment.ProcessorCount > 1 &&
             length >= 32L * 1024 * 1024 && bufferBytes == ModelBufferBytes &&
             Interlocked.CompareExchange(ref s_readAheadActive, 1, 0) == 0)
         {

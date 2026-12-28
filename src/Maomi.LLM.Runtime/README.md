@@ -6,7 +6,7 @@ Business-neutral GGUF and single-file safetensors inspection, bounded memory, sy
 
 ## Optional read-ahead for full-file SHA-256 verification
 
-To trade additional CPU time for lower load latency on Windows, set `EnableModelReadAhead` on the loader. It defaults to false. This example uses a trusted SHA-256 value supplied by the host and the same open handle throughout verification.
+To trade additional CPU time for lower load latency on Windows and Linux, set `EnableModelReadAhead` on the loader. It defaults to false. This example uses a trusted SHA-256 value supplied by the host and the same open handle throughout verification.
 
 ```csharp
 using Maomi.LLM.Runtime;
@@ -27,7 +27,7 @@ static void CheckModel(string path, string trustedSha256)
 
 For inference, set the option on your existing loader. `Load` already checks a configured `ExpectedModelSha256` on its own handle. Calling the example first would duplicate that work. Adapters that require a full-file digest during validation also benefit during `Load` and `Inspect`. This option does not request verification by itself. Companion-file checks, image copies and separately mapped INT8 files retain their own paths.
 
-For files of at least 32 MiB on Windows with multiple logical processors and `MaxCpuConcurrency >= 2`, the caller reads ahead while one temporary worker updates the original SHA-256 in file order. This worker runs outside the inference scheduler. One verification per loaded Runtime assembly can use the worker at a time. Other callers use serial verification without waiting. The original 256 KiB buffer is split into two halves. Choose serial verification on CPU-constrained hosts. See [Windows measurements](../../benchmarks/Embedding.Cpu/round18/README.md).
+For files of at least 32 MiB on Windows or Linux with multiple logical processors and `MaxCpuConcurrency >= 2`, the caller reads ahead while one temporary worker updates the original SHA-256 in file order. This worker runs outside the inference scheduler. One verification per loaded Runtime assembly can use the worker at a time. Other callers use serial verification without waiting. The original 256 KiB buffer is split into two halves. Choose serial verification on CPU-constrained hosts. See [Windows measurements](../../benchmarks/Embedding.Cpu/round18/README.md).
 
 `InferenceContext.Kernels` exposes the loaded model's CPU dispatch during a step. Family packages can select local implementations using its `Mode`. The former `Maomi.LLM.Runtime.Kernels.Scalar.NchwKernels` API moved out of Core. Call `CpuKernelDispatch.Conv2D` for NCHW convolution. The Paddle adapter owns preprocessing, pooling, resize and decoding. `TensorGraph.Compile` validates static slot dependencies and plans view lifetimes. `PackedLinear` provides reusable read-only weight panels and streaming Top1. See the [execution design](../../docs/runtime-ocr-cpu-architecture.md). Rebuild existing OCR consumers against matching package versions.
 
