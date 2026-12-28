@@ -174,7 +174,7 @@ public sealed class CpuScheduler : IDisposable
             _waiting.AddLast(ticket);
             try
             {
-                while (!_closing && (_active >= MaxConcurrency || ticket != _waiting.First))
+                while (!_closing && !HasReservedSlot(ticket))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     Monitor.Wait(_gate);
@@ -193,6 +193,17 @@ public sealed class CpuScheduler : IDisposable
             }
         }
     }
+    // Reserve the first N tickets for N free permits. A delayed wake-up at
+    // the head must not block other waiters with their own reserved slot.
+    private bool HasReservedSlot(LinkedListNode<byte> ticket)
+    {
+        int available = MaxConcurrency - _active;
+        if (available >= _waiting.Count) return true;
+        for (var node = _waiting.First; available > 0; node = node!.Next, available--)
+            if (node == ticket) return true;
+        return false;
+    }
+
     private int FindThread() { int thread = Environment.CurrentManagedThreadId; for (int i = 0; i < _threads.Length; i++) if (_threads[i] == thread) return i; return -1; }
     private int Claim()
     {
