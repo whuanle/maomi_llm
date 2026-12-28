@@ -9,6 +9,7 @@ internal sealed class WeightMapping : IDisposable
     private readonly FileStream _stream;
     private readonly MemoryMappedFile _file;
     private readonly MemoryMappedViewAccessor _view;
+    private SparseView? _sparse;
     private int _disposed;
 
     internal WeightMapping(FileStream stream)
@@ -37,10 +38,76 @@ internal sealed class WeightMapping : IDisposable
     {
         ArgumentNullException.ThrowIfNull(action);
         using var read = Borrow(offset, count);
+        if (_sparse is { } sparse && sparse.TryAcquire(offset, count, out var view))
+        {
+            try { WithView(view, checked((int)(offset - sparse.Start)), count, action, argument); }
+            finally { sparse.Release(); }
+            return;
+        }
         action(read.Bytes, argument);
     }
 
-    internal unsafe void WithTransientBytes<TArg>(long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument)
+    internal void PreferSparseReads(long offset, int count)
+    {
+        using var range = Borrow(offset, count);
+        if (Environment.Is64BitProcess && count > 0)
+            _sparse ??= new SparseView(this, offset, count);
+    }
+
+    // A sparse consumer touches different rows on each pass. Reusing the view for
+    // a bounded number of reads amortizes mapping costs while letting old pages go.
+    private sealed class SparseView(WeightMapping mapping, long start, int length) : IDisposable
+    {
+        internal long Start => start;
+        private const int ReadsPerView = 128;
+        private MemoryMappedViewAccessor? _view;
+        private int _reads, _active;
+        private bool _disabled;
+
+        internal bool TryAcquire(long offset, int count, out MemoryMappedViewAccessor view)
+        {
+            view = null!;
+            if (offset < start || offset - start > length - count) return false;
+            lock (this)
+            {
+                if (_disabled) return false;
+                _view ??= mapping.TryCreateTransientView(start, length);
+                if (_view is null)
+                {
+                    _disabled = true;
+                    return false;
+                }
+                view = _view;
+                _reads++;
+                _active++;
+                return true;
+            }
+        }
+
+        internal void Release()
+        {
+            lock (this)
+            {
+                if (--_active == 0 && (_disabled || _reads >= ReadsPerView))
+                {
+                    _view!.Dispose();
+                    _view = null;
+                    _reads = 0;
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (this)
+            {
+                _disabled = true;
+                if (_active == 0) _view?.Dispose();
+            }
+        }
+    }
+
+    internal void WithTransientBytes<TArg>(long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument)
 #if NET9_0_OR_GREATER
         where TArg : allows ref struct
 #endif
@@ -55,12 +122,21 @@ internal sealed class WeightMapping : IDisposable
             return;
         }
 
+        WithView(view, 0, count, action, argument);
+    }
+
+    private static unsafe void WithView<TArg>(MemoryMappedViewAccessor view, int offset, int count,
+        ReadOnlySpanAction<byte, TArg> action, TArg argument)
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
+    {
         byte* pointer = null;
         view.SafeMemoryMappedViewHandle.AcquirePointer(ref pointer);
         try
         {
             // The mapping starts on an allocation boundary, often before the requested tensor.
-            action(new ReadOnlySpan<byte>(pointer + view.PointerOffset, count), argument);
+            action(new ReadOnlySpan<byte>(pointer + view.PointerOffset + offset, count), argument);
         }
         finally { view.SafeMemoryMappedViewHandle.ReleasePointer(); }
     }
@@ -104,6 +180,12 @@ internal sealed class WeightMapping : IDisposable
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        try { _sparse?.Dispose(); }
+        finally { DisposeFile(); }
+    }
+
+    private void DisposeFile()
+    {
         try { _view.Dispose(); }
         finally { try { _file.Dispose(); } finally { _stream.Dispose(); } }
     }

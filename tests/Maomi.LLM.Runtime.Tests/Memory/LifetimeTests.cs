@@ -101,7 +101,30 @@ internal static class LifetimeTests
         }, 0));
         AssertEx.Equal(1, calls);
         Load().WithTensorBytes(0, 13, expected.Length, static (bytes, data) => AssertEx.True(bytes.SequenceEqual(data)), expected);
+
+        Load().PreferSparseTensorReads(0);
+        AssertEx.Throws<ArgumentOutOfRangeException>(() => Load().PreferSparseTensorReads(-1));
+        Load().WithTensorBytes(0, 13, expected.Length, (outer, _) =>
+        {
+            // Crossing the recycling threshold must leave the outer span valid, even on failure.
+            for (int i = 0; i < 256; i++)
+                Load().WithTensorBytes(0, 14, expected.Length - 1,
+                    static (bytes, data) => AssertEx.True(bytes.SequenceEqual(data.AsSpan(1))), expected);
+            AssertEx.Throws<IOException>(() => Load().WithTensorBytes(0, 0, length,
+                static (_, _) => throw new IOException("sparse callback failure"), 0));
+            AssertEx.True(outer.SequenceEqual(expected));
+        }, 0);
+        Load().WithTensorBytes(0, 13, expected.Length, static (bytes, data) => AssertEx.True(bytes.SequenceEqual(data)), expected);
+        Load().WithTensorBytes(0, 13, expected.Length, (bytes, _) =>
+        {
+            mapping.Dispose();
+            AssertEx.True(bytes.SequenceEqual(expected));
+        }, 0);
+        AssertEx.ThrowsWithCode<EngineException, EngineError>(() => Load().WithTensorBytes(0, 0, 1, static (_, _) => { }, 0),
+            e => e.Code, EngineError.Disposed);
         scope.Active = false;
+        AssertEx.ThrowsWithCode<EngineException, EngineError>(() => Load().PreferSparseTensorReads(0),
+            e => e.Code, EngineError.Disposed);
         AssertEx.ThrowsWithCode<EngineException, EngineError>(() => Load().WithTransientTensorBytes(0, 0, 1, static (_, _) => { }, 0),
             e => e.Code, EngineError.Disposed);
     }
