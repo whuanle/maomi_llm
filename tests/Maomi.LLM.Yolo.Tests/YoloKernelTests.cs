@@ -145,6 +145,56 @@ internal static class YoloKernelTests
             MemoryMarshal.AsBytes(expected.AsSpan(0, extent))), "C2f window and residual reuse.");
     }
 
+    internal static void PanelParity()
+    {
+        if (!Avx512F.IsSupported || !Avx2.IsSupported || !Fma.IsSupported) return;
+        CheckPanels(80, kernel: 3, stride: 1, winograd: true);
+        CheckPanels(32, kernel: 3, stride: 2, winograd: false);
+        CheckPanels(80, kernel: 1, stride: 1, winograd: false);
+        CheckPanels(128, kernel: 1, stride: 1, winograd: false);
+        Console.WriteLine("PASS YOLOv8 AVX2/AVX-512 split strips, paired panels and tail.");
+    }
+
+    private static void CheckPanels(int inputs, int kernel, int stride, bool winograd)
+    {
+        const int size = 20;
+        // Two pairs and one final 16-channel panel, with adjacent slices
+        // acting as guards against incorrectly strided writes.
+        const int outputs = 80;
+        var input = new Storage(size * stride, inputs, 0);
+        var source = new Map(input, 0, inputs);
+        var output = new Storage(size, outputs + 32, 0) { Offset = (input.Size + 2) * input.Row };
+        var target = new Map(output, 16, outputs);
+        int extent = output.Offset + (size + 2) * output.Row;
+        var random = new Random(1234);
+        var initial = new float[extent];
+        var weights = new float[outputs * inputs * kernel * kernel];
+        var bias = new float[outputs];
+        for (int i = 0; i < initial.Length; i++) initial[i] = random.NextSingle() - 0.5f;
+        for (int i = 0; i < weights.Length; i++) weights[i] = (random.NextSingle() - 0.5f) * 0.1f;
+        for (int i = 0; i < bias.Length; i++) bias[i] = random.NextSingle() - 0.5f;
+
+        float[] RunPanels(bool wide)
+        {
+            var convolution = new YoloV8Convolution(source, target, kernel, stride, true, winograd, wide,
+                weights, bias) { ScratchOffset = extent };
+            Check(convolution.UsesAvx512 == wide, "Requested panel width.");
+            var step = new Step("panels", Operation.Conv, source, target, Kernel: convolution);
+            var workspace = new float[extent + convolution.ScratchElements];
+            initial.CopyTo(workspace, 0);
+            if (winograd) Check(convolution.WinogradUnits == size, "Two ten-pixel strips per row pair.");
+            for (int unit = 0; unit < size; unit++)
+                convolution.Run(workspace, step, unit, unit + 1);
+            return workspace;
+        }
+
+        var expected = RunPanels(false);
+        var actual = RunPanels(true);
+        Check(MemoryMarshal.AsBytes(actual.AsSpan(0, extent)).SequenceEqual(
+            MemoryMarshal.AsBytes(expected.AsSpan(0, extent))),
+            $"AVX-512 panel mismatch for {inputs} inputs, kernel {kernel}, stride {stride}, Winograd {winograd}.");
+    }
+
     internal static void Run(string directory)
     {
         var package = YoloRuntime.ReadValidatedPackage(directory, null);
