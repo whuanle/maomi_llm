@@ -36,20 +36,31 @@ internal sealed class YoloV8InferenceModel(YoloV8Plan plan, ModelLoader loader,
 }
 
 // YoloSession owns the public busy/dispose guard. A dispatcher only borrows workers
-// while its owner holds a shared scheduler permit, and joins them before switching maps.
+// while its owner holds a shared scheduler permit. Complete all rows before switching maps.
 internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSession
 {
+    // Return spare permits frequently enough to admit other sessions, without
+    // requeuing the same workers for every small layer in the graph.
+    private const int LayersPerDispatch = 8;
+    private struct LayerWork
+    {
+        internal int Rows;
+        internal int Chunk;
+        internal int Next;
+        internal int Remaining;
+    }
+
     private readonly CpuScheduler _scheduler;
     private readonly MemoryReservation _reservation;
     private Step[] _steps;
     private Memory<float> _workspace;
     private float[] _input = new float[3 * 640 * 640];
     private float[] _output = new float[84 * 8400];
-    private Step? _current;
+    private readonly LayerWork[] _work = new LayerWork[LayersPerDispatch];
+    private int _firstLayer;
+    private int _layerCount;
+    private bool _aborted;
     private CancellationToken _token;
-    private int _next;
-    private int _rows;
-    private int _chunk;
 
     internal YoloV8InferenceSession(YoloV8Plan plan, CpuScheduler scheduler, MemoryReservation reservation)
         : base(scheduler, scheduler.MaxConcurrency,
@@ -79,28 +90,35 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
         try
         {
             _token = token;
-            foreach (var step in _steps)
+            _aborted = false;
+            for (_firstLayer = 0; _firstLayer < _steps.Length; _firstLayer += _layerCount)
             {
                 token.ThrowIfCancellationRequested();
                 long start = ObserveLayer is null ? 0 : Stopwatch.GetTimestamp();
                 _counter = _activeTicks = 0;
-                _current = step;
-                _rows = step.Kernel is { WinogradUnits: > 0 } kernel ? kernel.WinogradUnits : step.Target.Size;
                 int degree = AvailableWorkers;
-                _next = 0;
-                // Five chunks per worker evenly split 20, 40, 80, 160 and 320 rows on four cores.
-                _chunk = Math.Max(1, _rows / (degree * 5));
-                if (_rows == 40 && step.Target.Size == 80)
-                    _chunk = Math.Max(2, _chunk);
+                // Profiling needs an exact join after each layer. A lone owner
+                // can also recheck for available helpers at the next layer.
+                _layerCount = degree > 1 && ObserveLayer is null && ReadThreadCounter is null
+                    ? Math.Min(LayersPerDispatch, _steps.Length - _firstLayer) : 1;
+                for (int i = 0; i < _layerCount; i++)
+                {
+                    var step = _steps[_firstLayer + i];
+                    int rows = step.Kernel is { WinogradUnits: > 0 } kernel ? kernel.WinogradUnits : step.Target.Size;
+                    // Five chunks per worker evenly split 20, 40, 80, 160 and 320 rows on four cores.
+                    int chunk = Math.Max(1, rows / (degree * 5));
+                    if (rows == 40 && step.Target.Size == 80)
+                        chunk = Math.Max(2, chunk);
+                    _work[i] = new LayerWork { Rows = rows, Chunk = chunk, Remaining = rows };
+                }
                 if (degree > 1) RunWorkers(degree);
                 else Drain();
-                ObserveLayer?.Invoke(step.Name, Stopwatch.GetTimestamp() - start);
+                ObserveLayer?.Invoke(_steps[_firstLayer].Name, Stopwatch.GetTimestamp() - start);
             }
             token.ThrowIfCancellationRequested();
         }
         finally
         {
-            _current = null;
             _token = default;
             Exit();
         }
@@ -122,28 +140,60 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
     {
         if (ReadThreadCounter is not { } read)
         {
-            DrainRows();
+            DrainLayers();
             return;
         }
         long counter = read();
         long start = Stopwatch.GetTimestamp();
-        DrainRows();
+        DrainLayers();
         Interlocked.Add(ref _activeTicks, Stopwatch.GetTimestamp() - start);
         Interlocked.Add(ref _counter, read() - counter);
     }
 
-    private void DrainRows()
+    private void DrainLayers()
     {
-        var step = _current!;
-        while (!Failed)
+        try
         {
-            int first = Interlocked.Add(ref _next, _chunk) - _chunk;
-            if (first >= _rows) return;
+            for (int i = 0; i < _layerCount; i++)
+            {
+                ref LayerWork work = ref _work[i];
+                int completed = DrainRows(_steps[_firstLayer + i], ref work);
+                if (i + 1 == _layerCount) return; // RunWorkers joins the final layer.
+
+                // Count rows, never callbacks: workers may join late or never
+                // acquire a permit. Each layer owns its counters until the join.
+                if (completed > 0 && Interlocked.Add(ref work.Remaining, -completed) == 0)
+                    continue;
+                int spins = 0;
+                while (Volatile.Read(ref work.Remaining) != 0)
+                {
+                    if (Volatile.Read(ref _aborted) || Failed) return;
+                    if (++spins <= 64) Thread.SpinWait(4);
+                    else Thread.Yield();
+                }
+            }
+        }
+        catch
+        {
+            // A failed owner also needs to release helpers waiting on its rows.
+            Volatile.Write(ref _aborted, true);
+            throw;
+        }
+    }
+
+    private int DrainRows(Step step, ref LayerWork work)
+    {
+        int completed = 0;
+        int chunk = work.Chunk;
+        while (!Failed && !Volatile.Read(ref _aborted))
+        {
+            int first = Interlocked.Add(ref work.Next, chunk) - chunk;
+            if (first >= work.Rows) break;
             _token.ThrowIfCancellationRequested();
-            int last = Math.Min(_rows, first + _chunk);
+            int last = Math.Min(work.Rows, first + chunk);
             if (step.Target.Storage.NeedsBorder && step.Target.Channel == 0)
             {
-                int rowsPerUnit = step.Target.Size / _rows;
+                int rowsPerUnit = step.Target.Size / work.Rows;
                 ClearBorder(step.Target.Storage, first * rowsPerUnit, last * rowsPerUnit);
             }
             switch (step.Kind)
@@ -154,7 +204,9 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
                 case Operation.Join: Join(step.Source, step.Extra!, step.Target, first, last); break;
                 case Operation.Decode: Decode(step.Source, step.Target, step.Anchor, first, last); break;
             }
+            completed += last - first;
         }
+        return completed;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]

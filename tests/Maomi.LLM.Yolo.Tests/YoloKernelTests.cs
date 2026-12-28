@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -18,6 +19,26 @@ internal static class YoloKernelTests
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_steps")]
     private static extern ref YoloV8Plan.Step[] GetSteps(YoloV8InferenceSession session);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_workspace")]
+    private static extern ref Memory<float> GetWorkspace(YoloV8InferenceSession session);
+
+    // Trigger cancellation after a worker has claimed rows, without installing
+    // the profiler (which requests one layer per dispatch) or relying on a timer.
+    private sealed class CancelOnAccess(Memory<float> storage, CancellationTokenSource source)
+        : MemoryManager<float>
+    {
+        public override Memory<float> Memory => CreateMemory(storage.Length);
+        public override Span<float> GetSpan()
+        {
+            source.Cancel();
+            return storage.Span;
+        }
+
+        public override MemoryHandle Pin(int elementIndex = 0) => throw new NotSupportedException();
+        public override void Unpin() { }
+        protected override void Dispose(bool disposing) { }
+    }
 
     internal static void Activation()
     {
@@ -224,6 +245,18 @@ internal static class YoloKernelTests
         var expectedA = a.Output.ToArray();
         var expectedB = b.Output.ToArray();
         Check(!expectedA.AsSpan().SequenceEqual(expectedB), "Distinct inputs must produce distinct tensors.");
+        // Profiling joins after every layer. Compare that schedule with workers
+        // carrying over between layers on a nonuniform input.
+        var random = new Random(8247);
+        for (int i = 0; i < a.Input.Length; i++)
+            a.Input.Span[i] = random.NextSingle();
+        a.ObserveLayer = static (_, _) => { };
+        a.Run(default);
+        var perLayer = a.Output.ToArray();
+        a.ObserveLayer = null;
+        a.Run(default);
+        Check(MemoryMarshal.AsBytes(a.Output.Span).SequenceEqual(MemoryMarshal.AsBytes(perLayer.AsSpan())),
+            "Batched worker dispatch must match per-layer joins bit for bit.");
         foreach (float invalid in new[] { float.NaN, float.NegativeInfinity, float.PositiveInfinity })
         {
             a.Input.Span.Fill(invalid);
@@ -245,6 +278,17 @@ internal static class YoloKernelTests
         }
         catch (OperationCanceledException error) when (error.CancellationToken == source.Token) { }
         a.ObserveLayer = null;
+        using var midway = new CancellationTokenSource();
+        Memory<float> workspace = GetWorkspace(a);
+        using var cancelOnAccess = new CancelOnAccess(workspace, midway);
+        GetWorkspace(a) = cancelOnAccess.Memory;
+        try
+        {
+            a.Run(midway.Token);
+            throw new InvalidOperationException("Mid-layer cancellation was missed.");
+        }
+        catch (OperationCanceledException error) when (error.CancellationToken == midway.Token) { }
+        finally { GetWorkspace(a) = workspace; }
         Check(scheduler.ActiveCompute == 0, "Cancellation joins every helper.");
         Parallel.Invoke(() => a.Run(default), () => b.Run(default));
         Check(a.Output.Span.SequenceEqual(expectedA) && b.Output.Span.SequenceEqual(expectedB),
