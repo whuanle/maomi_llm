@@ -266,12 +266,21 @@ internal sealed class YoloPreprocessor
             {
                 var sum = Sse2.MultiplyHigh(first[i], a) + Sse2.MultiplyHigh(second[i], b);
                 var rounded = (sum + Vector128.Create((short)2)) >> 2;
-                // Float division matches the existing double multiply rounded to float
-                // for all 256 byte values. Multiplication by a float reciprocal does not.
                 var values = Avx.ConvertToVector256Single(Avx2.ConvertToVector256Int32(rounded));
-                (values / Vector256.Create(255f)).CopyTo(input[index..]);
+                Normalize(values).CopyTo(input[index..]);
             }
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<float> Normalize(Vector256<float> values)
+    {
+        // x/255 = x/256 + x/(256*255). The first term is exact. Fusing
+        // the correction matches double normalization for all 256 byte values.
+        if (Fma.IsSupported)
+            return Fma.MultiplyAdd(values, Vector256.Create(1f / (256 * 255)),
+                values * Vector256.Create(1f / 256));
+        return values / Vector256.Create(255f);
     }
 
     // In the 11-bit reference formula integer ratios have either a single nonzero
@@ -301,7 +310,7 @@ internal sealed class YoloPreprocessor
                     {
                         var sum = (a & mask) + (b & mask) + (c & mask) + (d & mask);
                         var values = Avx.ConvertToVector256Single((sum + Vector256.Create(2)) >>> 2);
-                        (values / Vector256.Create(255f)).CopyTo(input[destination..]);
+                        Normalize(values).CopyTo(input[destination..]);
                         destination += plane;
                         a >>>= 8;
                         b >>>= 8;
@@ -314,7 +323,7 @@ internal sealed class YoloPreprocessor
                     for (int channel = 0; channel < 3; channel++)
                     {
                         var values = Avx.ConvertToVector256Single(a & mask);
-                        (values / Vector256.Create(255f)).CopyTo(input[destination..]);
+                        Normalize(values).CopyTo(input[destination..]);
                         destination += plane;
                         a >>>= 8;
                     }
@@ -339,7 +348,7 @@ internal sealed class YoloPreprocessor
                 var high = Ssse3.Shuffle(b, mask + Vector128.Create((byte)4));
                 var packed = Sse2.UnpackLow(low.AsUInt32(), high.AsUInt32()).AsByte();
                 var values = Avx.ConvertToVector256Single(Avx2.ConvertToVector256Int32(packed));
-                (values / Vector256.Create(255f)).CopyTo(input[(offset + c * plane + 8 * block)..]);
+                Normalize(values).CopyTo(input[(offset + c * plane + 8 * block)..]);
             }
         }
     }

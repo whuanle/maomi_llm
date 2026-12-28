@@ -250,7 +250,19 @@ internal static class YoloKernelTests
         var random = new Random(8247);
         for (int i = 0; i < a.Input.Length; i++)
             a.Input.Span[i] = random.NextSingle();
-        a.ObserveLayer = static (_, _) => { };
+        var inputStep = GetSteps(a)[0];
+        a.ObserveLayer = (name, _) =>
+        {
+            if (name != inputStep.Name) return;
+            var map = inputStep.Target;
+            var pixels = GetWorkspace(a).Span;
+            var planes = a.Input.Span;
+            for (int y = 0; y < 640; y++)
+            for (int x = 0; x < 640; x++)
+            for (int c = 0; c < 3; c++)
+                Check(pixels[map.Start + y * map.Row + 3 * x + c] == planes[(c * 640 + y) * 640 + x],
+                    "RGB interleave must preserve each channel and pixel.");
+        };
         a.Run(default);
         var perLayer = a.Output.ToArray();
         a.ObserveLayer = null;
