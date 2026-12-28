@@ -1,3 +1,5 @@
+using System.Runtime.Intrinsics.X86;
+using Maomi.LLM.Runtime.Execution;
 using static Maomi.LLM.Runtime.Models.Translation.M2M100.M2M100Profile;
 using static Maomi.LLM.Runtime.Models.DecoderBatch;
 
@@ -113,10 +115,17 @@ internal readonly ref partial struct M2M100Model
                 if (self)
                 {
                     int keys = row.Position + 1;
+                    var currentKey = buffers.Hidden(HiddenBuffer.Key, rows).Slice(i * HiddenSize, HiddenSize);
+                    var currentValue = buffers.Hidden(HiddenBuffer.Value, rows).Slice(i * HiddenSize, HiddenSize);
+                    if (keys >= 4 && kernels.Mode == CpuKernelMode.Avx2 && Avx2.IsSupported)
+                    {
+                        M2M100DecoderAttention.RunSelf(row, layer, query, currentKey, currentValue, result, scores, ct);
+                        continue;
+                    }
                     var kh = buffers.Hidden(HiddenBuffer.HeadKey, keys);
                     var vh = buffers.Hidden(HiddenBuffer.HeadValue, keys);
-                    Gather(row, layer, 0, buffers.Hidden(HiddenBuffer.Key, rows).Slice(i * HiddenSize, HiddenSize), kh);
-                    Gather(row, layer, 1, buffers.Hidden(HiddenBuffer.Value, rows).Slice(i * HiddenSize, HiddenSize), vh);
+                    Gather(row, layer, 0, currentKey, kh);
+                    Gather(row, layer, 1, currentValue, vh);
                     M2M100DecoderAttention.Run(kernels, query, kh, vh, result, scores, keys, ct);
                 }
                 else
