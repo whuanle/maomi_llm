@@ -257,7 +257,7 @@ internal sealed partial class YoloV8Convolution
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static unsafe void Activate(float* output, float* skip, int width, int stride, int channels)
+    private unsafe void Activate(float* output, float* skip, int width, int stride, int channels)
     {
         if (!Avx2.IsSupported || !Fma.IsSupported)
         {
@@ -270,25 +270,27 @@ internal sealed partial class YoloV8Convolution
             channels *= width;
             width = 1;
         }
+        if (Avx512F.IsSupported && UsesAvx512)
+        {
+            Activate512(output, skip, width, stride, channels);
+            return;
+        }
         for (int i = 0; i < width; i++, output += stride)
         {
-            for (int c = 0; c < channels; c += 16)
+            for (nint c = 0; c < channels; c += 16)
             {
                 var a = Avx.LoadVector256(output + c);
                 var b = Avx.LoadVector256(output + c + 8);
                 // Share the range check, retaining per-vector fallback on extreme inputs.
                 var extremeA = Avx.CompareGreaterThan(Vector256.Abs(a), Vector256.Create(87f));
                 var extremeB = Avx.CompareGreaterThan(Vector256.Abs(b), Vector256.Create(87f));
-                if (Avx.MoveMask(extremeA | extremeB) == 0)
+                if (Avx.MoveMask(extremeA | extremeB) != 0)
                 {
-                    a *= Vector256<float>.One / (Vector256<float>.One + ExpNormal(-a));
-                    b *= Vector256<float>.One / (Vector256<float>.One + ExpNormal(-b));
+                    ActivateExtreme(output + c, skip == null ? null : skip + c);
+                    continue;
                 }
-                else
-                {
-                    a = ActivateExtreme(a);
-                    b = ActivateExtreme(b);
-                }
+                a *= Vector256<float>.One / (Vector256<float>.One + ExpNormal(-a));
+                b *= Vector256<float>.One / (Vector256<float>.One + ExpNormal(-b));
                 if (skip != null)
                 {
                     a += Avx.LoadVector256(skip + c);
@@ -302,7 +304,17 @@ internal sealed partial class YoloV8Convolution
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static Vector256<float> ActivateExtreme(Vector256<float> value) => value * Sigmoid(value);
+    private static unsafe void ActivateExtreme(float* output, float* skip)
+    {
+        // Pass only pointers across the cold call so the hot path need not spill either vector.
+        for (int i = 0; i < 16; i += 8)
+        {
+            var value = Avx.LoadVector256(output + i);
+            value *= Sigmoid(value);
+            if (skip != null) value += Avx.LoadVector256(skip + i);
+            Avx.Store(output + i, value);
+        }
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Vector256<float> Sigmoid(Vector256<float> x) =>

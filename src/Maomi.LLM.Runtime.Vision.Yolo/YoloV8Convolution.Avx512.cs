@@ -6,6 +6,46 @@ namespace Maomi.LLM.Runtime.Models.Vision.Yolo;
 
 internal sealed partial class YoloV8Convolution
 {
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static unsafe void Activate512(float* output, float* skip, int width, int stride, int channels)
+    {
+        for (int i = 0; i < width; i++, output += stride)
+        {
+            for (nint c = 0; c < channels; c += 16)
+            {
+                var value = Vector512.Load(output + c);
+                if (Vector512.GreaterThanAny(Vector512.Abs(value), Vector512.Create(87f)))
+                {
+                    // Keep the same eight-lane fallback groups as AVX2.
+                    ActivateExtreme(output + c, skip == null ? null : skip + c);
+                    continue;
+                }
+                value *= Vector512<float>.One / (Vector512<float>.One + ExpNormal(-value));
+                if (skip != null) value += Vector512.Load(skip + c);
+                value.Store(output + c);
+            }
+            if (skip != null) skip += stride;
+        }
+    }
+
+    // Same nearest-even range reduction and FMA order as the 256-bit path.
+    // For |x| <= 87 the factor 2^n is normal and Scale applies it directly.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector512<float> ExpNormal(Vector512<float> x)
+    {
+        var n = Avx512F.RoundScale(x * Vector512.Create(1.4426950408889634f), 0);
+        var r = Avx512F.FusedMultiplyAdd(n, Vector512.Create(-0.693145751953125f), x);
+        r = Avx512F.FusedMultiplyAdd(n, Vector512.Create(-1.428606765330187e-6f), r);
+        var p = Avx512F.FusedMultiplyAdd(r, Vector512.Create(1f / 5040), Vector512.Create(1f / 720));
+        p = Avx512F.FusedMultiplyAdd(r, p, Vector512.Create(1f / 120));
+        p = Avx512F.FusedMultiplyAdd(r, p, Vector512.Create(1f / 24));
+        p = Avx512F.FusedMultiplyAdd(r, p, Vector512.Create(1f / 6));
+        p = Avx512F.FusedMultiplyAdd(r, p, Vector512.Create(0.5f));
+        p = Avx512F.FusedMultiplyAdd(r, p, Vector512<float>.One);
+        p = Avx512F.FusedMultiplyAdd(r, p, Vector512<float>.One);
+        return Avx512F.Scale(p, n);
+    }
+
     // Every direct convolution in the fixed plan has a width divisible by ten.
     // Reuse the existing 16-channel panel over ten pixels without overlapping
     // the last tile. Keep the AVX2 kernel's partial sums and bias order.
@@ -38,7 +78,7 @@ internal sealed partial class YoloV8Convolution
             float* p7 = p6 + step;
             float* p8 = p7 + step;
             float* p9 = p8 + step;
-            for (int i = 0; i < inner; i++, weights += 16)
+            for (nint i = 0; i < inner; i++, weights += 16)
             {
                 var w = Vector512.Load(weights);
                 sum0 = Avx512F.FusedMultiplyAdd(w, Vector512.Create(p0[i]), sum0);
