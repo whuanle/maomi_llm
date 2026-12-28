@@ -1,3 +1,4 @@
+using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Models.Jev;
 using Maomi.LLM.Runtime.Memory;
 using Maomi.LLM.Runtime.Tests.Formats;
@@ -11,6 +12,7 @@ internal static class LifetimeTests
     [
         new("load-leases-close-and-mapping-lifetime", Lifetime),
         new("mapped-reference-bytes-offsets-and-readonly", MappedReference),
+        new("transient-packing-view-and-original-read", TransientPackingView),
         new("load-format-schema-io-cancel-rollback", Rollback),
         new("load-mapping-failure-and-post-map-cancel", MappingFailure),
         new("same-handle-and-file-lock-lifetime", SameHandle),
@@ -73,6 +75,35 @@ internal static class LifetimeTests
         AssertEx.Throws<InvalidOperationException>(() => lease.WithTensorBytes(0, 0, 1, static (_, _) => throw new InvalidOperationException(), 0));
         lease.WithTensorBytes(0, 0, 1, static (bytes, _) => AssertEx.Equal(1, bytes.Length), 0);
         AssertEx.True(File.ReadAllBytes(context.GetFixturePath("jev/maomi-jev-reference.gguf")).SequenceEqual(expected));
+    }
+
+    private static void TransientPackingView(TestContext context)
+    {
+        string path = context.GetFixturePath("jev/maomi-jev-reference.gguf");
+        var descriptor = ModuleComposition.CreateLoader().Inspect(path);
+        using var mapping = new WeightMapping(File.OpenRead(path));
+        var scope = new AdapterScope();
+        ModelLoadContext Load() => new(mapping, descriptor.Document!, descriptor.ValidatedProfile!, scope);
+
+        var tensor = descriptor.ValidatedProfile!.Tensors[0];
+        int start = checked((int)(descriptor.Document!.DataOffset + tensor.RelativeOffset));
+        int length = checked((int)tensor.ByteLength!.Value);
+        var expected = File.ReadAllBytes(path).AsSpan(start + 13, length - 13);
+        Load().WithTransientTensorBytes(0, 13, expected.Length, static (bytes, data) => AssertEx.True(bytes.SequenceEqual(data)), expected);
+        Load().WithTransientTensorBytes(0, length, 0, static (bytes, _) => AssertEx.True(bytes.IsEmpty), 0);
+        AssertEx.Throws<ArgumentOutOfRangeException>(() => Load().WithTransientTensorBytes(0, length, 1, static (_, _) => { }, 0));
+
+        int calls = 0;
+        AssertEx.Throws<IOException>(() => Load().WithTransientTensorBytes(0, 0, length, (_, _) =>
+        {
+            calls++;
+            throw new IOException("packing callback failure");
+        }, 0));
+        AssertEx.Equal(1, calls);
+        Load().WithTensorBytes(0, 13, expected.Length, static (bytes, data) => AssertEx.True(bytes.SequenceEqual(data)), expected);
+        scope.Active = false;
+        AssertEx.ThrowsWithCode<EngineException, EngineError>(() => Load().WithTransientTensorBytes(0, 0, 1, static (_, _) => { }, 0),
+            e => e.Code, EngineError.Disposed);
     }
 
     private static void Rollback(TestContext context)
