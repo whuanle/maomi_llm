@@ -28,9 +28,10 @@ internal class VocabularyBatch(int hiddenSize, int columns, int selectableColumn
 
     private VocabularyFilter? _filter;
 
-    internal bool PrepareFilter(ModelLoadContext context, int slot, int? bias, bool center, CancellationToken ct)
+    internal bool PrepareFilter(ModelLoadContext context, int slot, int? bias, bool center, CancellationToken ct,
+        CpuScheduler? scheduler = null)
     {
-        _filter = VocabularyFilter.Create(context, slot, bias, _hiddenSize, columns, center, ct);
+        _filter = VocabularyFilter.Create(context, slot, bias, _hiddenSize, columns, center, ct, scheduler);
         return _filter is not null;
     }
 
