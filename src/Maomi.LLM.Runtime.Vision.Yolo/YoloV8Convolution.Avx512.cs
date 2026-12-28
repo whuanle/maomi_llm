@@ -132,6 +132,100 @@ internal sealed partial class YoloV8Convolution
         sum9.Store(output + 9 * stride);
     }
 
+    // Both panels consume the same ten input positions, with the same
+    // reduction boundaries as Direct512. Broadcast each input just once.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static unsafe void DirectPair512(float* input, int step, int channels, float* weights,
+        float* nextWeights, float* bias, float* output, int stride)
+    {
+        var sum0 = Vector512<float>.Zero;
+        var sum1 = sum0;
+        var sum2 = sum0;
+        var sum3 = sum0;
+        var sum4 = sum0;
+        var sum5 = sum0;
+        var sum6 = sum0;
+        var sum7 = sum0;
+        var sum8 = sum0;
+        var sum9 = sum0;
+        var next0 = sum0;
+        var next1 = sum0;
+        var next2 = sum0;
+        var next3 = sum0;
+        var next4 = sum0;
+        var next5 = sum0;
+        var next6 = sum0;
+        var next7 = sum0;
+        var next8 = sum0;
+        var next9 = sum0;
+        float* p0 = input;
+        float* p1 = p0 + step;
+        float* p2 = p1 + step;
+        float* p3 = p2 + step;
+        float* p4 = p3 + step;
+        float* p5 = p4 + step;
+        float* p6 = p5 + step;
+        float* p7 = p6 + step;
+        float* p8 = p7 + step;
+        float* p9 = p8 + step;
+        for (nint i = 0; i < channels; i++, weights += 16, nextWeights += 16)
+        {
+            var w = Vector512.Load(weights);
+            var next = Vector512.Load(nextWeights);
+            var v = Vector512.Create(p0[i]);
+            sum0 = Avx512F.FusedMultiplyAdd(w, v, sum0);
+            next0 = Avx512F.FusedMultiplyAdd(next, v, next0);
+            v = Vector512.Create(p1[i]);
+            sum1 = Avx512F.FusedMultiplyAdd(w, v, sum1);
+            next1 = Avx512F.FusedMultiplyAdd(next, v, next1);
+            v = Vector512.Create(p2[i]);
+            sum2 = Avx512F.FusedMultiplyAdd(w, v, sum2);
+            next2 = Avx512F.FusedMultiplyAdd(next, v, next2);
+            v = Vector512.Create(p3[i]);
+            sum3 = Avx512F.FusedMultiplyAdd(w, v, sum3);
+            next3 = Avx512F.FusedMultiplyAdd(next, v, next3);
+            v = Vector512.Create(p4[i]);
+            sum4 = Avx512F.FusedMultiplyAdd(w, v, sum4);
+            next4 = Avx512F.FusedMultiplyAdd(next, v, next4);
+            v = Vector512.Create(p5[i]);
+            sum5 = Avx512F.FusedMultiplyAdd(w, v, sum5);
+            next5 = Avx512F.FusedMultiplyAdd(next, v, next5);
+            v = Vector512.Create(p6[i]);
+            sum6 = Avx512F.FusedMultiplyAdd(w, v, sum6);
+            next6 = Avx512F.FusedMultiplyAdd(next, v, next6);
+            v = Vector512.Create(p7[i]);
+            sum7 = Avx512F.FusedMultiplyAdd(w, v, sum7);
+            next7 = Avx512F.FusedMultiplyAdd(next, v, next7);
+            v = Vector512.Create(p8[i]);
+            sum8 = Avx512F.FusedMultiplyAdd(w, v, sum8);
+            next8 = Avx512F.FusedMultiplyAdd(next, v, next8);
+            v = Vector512.Create(p9[i]);
+            sum9 = Avx512F.FusedMultiplyAdd(w, v, sum9);
+            next9 = Avx512F.FusedMultiplyAdd(next, v, next9);
+        }
+        // On the first chunk all ten positions have the same bias. Later
+        // chunks add their partial sums to the previous output in place.
+        int addStep = bias == null ? stride : 0;
+        float* add = bias == null ? output : bias;
+        StorePair512(output, add, sum0, next0);
+        StorePair512(output + stride, add + addStep, sum1, next1);
+        StorePair512(output + 2 * stride, add + 2 * addStep, sum2, next2);
+        StorePair512(output + 3 * stride, add + 3 * addStep, sum3, next3);
+        StorePair512(output + 4 * stride, add + 4 * addStep, sum4, next4);
+        StorePair512(output + 5 * stride, add + 5 * addStep, sum5, next5);
+        StorePair512(output + 6 * stride, add + 6 * addStep, sum6, next6);
+        StorePair512(output + 7 * stride, add + 7 * addStep, sum7, next7);
+        StorePair512(output + 8 * stride, add + 8 * addStep, sum8, next8);
+        StorePair512(output + 9 * stride, add + 9 * addStep, sum9, next9);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe void StorePair512(float* output, float* add, Vector512<float> lo, Vector512<float> hi)
+    {
+        (lo + Vector512.Load(add)).Store(output);
+        (hi + Vector512.Load(add + 16)).Store(output + 16);
+    }
+
     // Adjacent 4x4 tiles overlap by two columns. Carry the right half into
     // the next tile, reading twelve columns per strip instead of twenty.
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
