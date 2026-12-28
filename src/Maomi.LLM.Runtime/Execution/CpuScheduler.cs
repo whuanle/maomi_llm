@@ -23,8 +23,8 @@ public sealed class CpuScheduler : IDisposable
     private int _active, _highWater, _parallelOperations;
     // The node identity is the ticket. Reuse nodes up to the observed queue
     // peak without holding callbacks, threads, or cancellation sources.
-    private readonly LinkedList<byte> _waiting = new();
-    private readonly LinkedList<byte> _spare = new();
+    private readonly LinkedList<ManualResetEventSlim> _waiting = new();
+    private readonly LinkedList<ManualResetEventSlim> _spare = new();
     public CpuScheduler(int maxConcurrency = 1, int maxQueuedOperations = 128)
         : this(maxConcurrency, maxQueuedOperations, null) { }
     // Deterministic test checkpoint after operation admission, before creating any CTS/task/worker.
@@ -157,42 +157,66 @@ public sealed class CpuScheduler : IDisposable
     internal int Enter(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using CancellationTokenRegistration wake = cancellationToken.UnsafeRegister(static state => { var scheduler = (CpuScheduler)state!; lock (scheduler._gate) Monitor.PulseAll(scheduler._gate); }, this);
+        LinkedListNode<ManualResetEventSlim> ticket;
         lock (_gate)
         {
             int nested = FindThread();
             if (nested >= 0) { _depths[nested] = checked(_depths[nested] + 1); return nested; }
             if (_closing) throw Closed();
-            // Reserve released permits for existing waiters. A hot caller must
-            // not reclaim their permit before Monitor.Wait can reacquire the lock.
+            // Each signalled waiter owns a reservation until it claims or cancels.
             if (MaxConcurrency - _active > _waiting.Count) return Claim();
             if (_waiting.Count >= MaxQueuedOperations)
                 throw new EngineException(EngineError.BudgetExceeded, "Shared compute admission queue is full.", "cpu.queue");
-            var ticket = _spare.First;
-            if (ticket == null) ticket = new LinkedListNode<byte>(0);
-            else _spare.RemoveFirst();
-            _waiting.AddLast(ticket);
-            try
+            if (_spare.First is { } spare)
             {
-                while (!_closing && (_active >= MaxConcurrency || ticket != _waiting.First))
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    Monitor.Wait(_gate);
-                }
+                _spare.RemoveFirst();
+                ticket = spare;
+                ticket.Value.Reset();
+            }
+            else ticket = new(new ManualResetEventSlim(false, 0));
+            _waiting.AddLast(ticket);
+        }
+
+        try
+        {
+            ticket.Value.Wait(cancellationToken);
+            lock (_gate)
+            {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (_closing) throw Closed();
-                return Claim();
-            }
-            finally
-            {
-                _waiting.Remove(ticket);
-                _spare.AddFirst(ticket);
-                // Cancellation or multiple simultaneous releases can leave
-                // another slot available. Dispose also waits for the last exit.
-                if (_closing || (_waiting.Count != 0 && _active < MaxConcurrency)) Monitor.PulseAll(_gate);
+                int slot = Claim();
+                Recycle(ticket);
+                return slot;
             }
         }
+        catch
+        {
+            lock (_gate)
+            {
+                Recycle(ticket);
+                // Hand a cancelled reservation to the next waiter.
+                if (_closing) Monitor.PulseAll(_gate);
+                else SignalAvailable();
+            }
+            throw;
+        }
     }
+
+    private void Recycle(LinkedListNode<ManualResetEventSlim> ticket)
+    {
+        _waiting.Remove(ticket);
+        _spare.AddFirst(ticket);
+    }
+
+    private void SignalAvailable()
+    {
+        // Reserve in FIFO order. Multiple simultaneous releases can wake
+        // independent callers without making the whole queue contend for _gate.
+        int available = MaxConcurrency - _active;
+        for (var node = _waiting.First; node != null && available > 0; node = node.Next, available--)
+            if (!node.Value.IsSet) node.Value.Set();
+    }
+
     private int FindThread() { int thread = Environment.CurrentManagedThreadId; for (int i = 0; i < _threads.Length; i++) if (_threads[i] == thread) return i; return -1; }
     private int Claim()
     {
@@ -204,7 +228,13 @@ public sealed class CpuScheduler : IDisposable
         lock (_gate)
         {
             if ((uint)slot >= (uint)_threads.Length || _threads[slot] != Environment.CurrentManagedThreadId || _depths[slot] <= 0) throw new InvalidOperationException("Compute permit ownership mismatch.");
-            if (--_depths[slot] == 0) { _threads[slot] = 0; _active--; Monitor.PulseAll(_gate); }
+            if (--_depths[slot] == 0)
+            {
+                _threads[slot] = 0;
+                _active--;
+                if (_closing) Monitor.PulseAll(_gate);
+                else SignalAvailable();
+            }
         }
     }
     public void Dispose()
@@ -212,8 +242,11 @@ public sealed class CpuScheduler : IDisposable
         lock (_gate)
         {
             if (FindThread() >= 0) throw new InvalidOperationException("Cannot dispose a scheduler from its active callback.");
-            _closing = true; Monitor.PulseAll(_gate);
+            _closing = true;
+            foreach (var waiter in _waiting) waiter.Set();
             while (_active != 0 || _waiting.Count != 0 || _parallelOperations != 0) Monitor.Wait(_gate);
+            foreach (var waiter in _spare) waiter.Dispose();
+            _spare.Clear();
         }
     }
     private static EngineException Closed() => new(EngineError.Disposed, "CPU scheduler is closed; compute admission is refused.", "cpu");
