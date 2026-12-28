@@ -25,6 +25,7 @@ class Converted:
         for name, sha in receipt["converted"].items():
             if digest(path / name) != sha:
                 raise ValueError(f"Converted file changed: {name}")
+        load_cpu = time.process_time()
         start = time.perf_counter()
         self.vocab = {token: i for i, token in enumerate(json.loads((path / "shared_vocabulary.json").read_bytes()))}
         if self.family == "marian":
@@ -44,6 +45,7 @@ class Converted:
         self.meta = dict(family=args.model, engine="CTranslate2", ct2=ct.__version__, spm=sp.__version__,
                          computeType=self.engine.compute_type, workers=args.inter, intra=args.intra, beam=1,
                          options=self.options, source=receipt, loadMs=1000*(time.perf_counter()-start),
+                         loadCpuMs=1000*(time.process_time()-load_cpu),
                          loaded=process.memory_info().rss, device=self.engine.device, **binary_identity(ct, process))
 
     def translate(self, row):
@@ -103,14 +105,17 @@ def main(args):
             with exclusive(args.lock):
                 if engine is None:
                     engine = Converted(args)
+                first_cpu = time.process_time()
                 start = time.perf_counter()
                 first = engine.translate(warm[0])
                 cold = 1000*(time.perf_counter()-start)
+                first_cpu_ms = 1000*(time.process_time()-first_cpu)
                 for example in warm[1:args.warm]:
                     engine.translate(example)
                 report = run(engine, process, rows, args.clients, fifo=True)
             summary = report["summary"]
-            summary.update(first=first, firstMs=cold, input=source.name, inputSha256=digest(source),
+            summary.update(startupCpuMs=summary["loadCpuMs"]+first_cpu_ms,
+                           first=first, firstMs=cold, input=source.name, inputSha256=digest(source),
                            affinity=sum(1 << c for c in cpus), round=cycle, seed=SEED+cycle)
             save.with_suffix(".tmp").write_text(json.dumps(report, ensure_ascii=False), encoding="utf8")
             save.with_suffix(".tmp").replace(save)

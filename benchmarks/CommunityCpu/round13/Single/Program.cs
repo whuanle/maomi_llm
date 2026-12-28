@@ -9,6 +9,7 @@ Sample[] Read(string path) => File.ReadLines(path).Select(line => JsonSerializer
 var warmup = Read(args[2]).Take(4).ToArray();
 var samples = Read(args[3]);
 using var process = Process.GetCurrentProcess();
+var startupCpu = process.TotalProcessorTime;
 var start = Stopwatch.GetTimestamp();
 if (args[0] == "marian")
 {
@@ -29,6 +30,9 @@ void Measure(Func<Sample, string> translate)
     var firstStart = Stopwatch.GetTimestamp();
     var first = translate(warmup[0]);
     double firstMs = Stopwatch.GetElapsedTime(firstStart).TotalMilliseconds;
+    process.Refresh();
+    double startupCpuMs = (process.TotalProcessorTime - startupCpu).TotalMilliseconds;
+    long firstPeak = process.PeakWorkingSet64;
     foreach (var row in warmup.Skip(1)) translate(row);
 
     var results = new Result[samples.Length];
@@ -49,7 +53,7 @@ void Measure(Func<Sample, string> translate)
     double cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds;
     var summary = new
     {
-        loadMs, loaded, firstMs, first, seconds, cpuMs, allocated,
+        loadMs, loaded, firstMs, first, startupCpuMs, firstPeak, seconds, cpuMs, allocated,
         rss = process.WorkingSet64, peak = process.PeakWorkingSet64,
         rate = samples.Length / seconds, workers = Environment.ProcessorCount
     };

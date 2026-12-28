@@ -21,7 +21,7 @@ else:
     PYTHON = sys.executable
 
 
-def measure(lab, family, engine, cycle, limit, direction):
+def measure(lab, family, engine, cycle, limit, direction, data=REF / "data"):
     cpus = [0] if family == "marian" else [0, 2, 4, 6]
     if windows:
         psutil.Process().cpu_affinity(cpus)
@@ -37,17 +37,17 @@ def measure(lab, family, engine, cycle, limit, direction):
         cmd = [PYTHON, "-B", "-X", "utf8", REF / "converted_cpu.py", family,
                "--clients", "1", "--inter", "1", "--intra", str(len(cpus)),
                "--cpus", ",".join(map(str, cpus)), "--split", "dev", "--pairs", direction,
-               "--limit", str(limit), "--rounds", str(cycle), "--warm", "4", "--out", dest]
+               "--data", data, "--limit", str(limit), "--rounds", str(cycle), "--warm", "4", "--out", dest]
         if not windows:
             cmd.extend(["--weights", ".", "--converted", "."])
     else:
-        rows = (REF / f"data/dev.{direction}.jsonl").read_bytes().splitlines()
+        rows = (data / f"dev.{direction}.jsonl").read_bytes().splitlines()
         random.Random(20261223 + cycle).shuffle(rows)
         path = dest / "input.jsonl"
         path.write_bytes(b"\n".join(rows[:limit]) + b"\n")
         app = lab / engine / "mt"
         cmd = ["dotnet", app / "Single.dll"] if windows else [app / "Single"]
-        cmd.extend([family, weights[family], REF / f"data/warmup.{direction}.jsonl", path, dest / "results.json"])
+        cmd.extend([family, weights[family], data / f"warmup.{direction}.jsonl", path, dest / "results.json"])
     print(f"{family} r{cycle} {engine}", flush=True)
     subprocess.run(cmd, check=True, env=env)
 
@@ -60,6 +60,7 @@ if __name__ == "__main__":
     parser.add_argument("--engines", nargs="+", default=["base", "candidate", "ct2"])
     parser.add_argument("--limit", type=int, default=24)
     parser.add_argument("--direction", choices=["en-zh", "zh-en"], default="en-zh")
+    parser.add_argument("--data", type=Path, default=REF / "data")
     args = parser.parse_args()
     for turn in args.cycles:
         start = turn % len(args.engines)
@@ -67,4 +68,4 @@ if __name__ == "__main__":
             if args.direction == "zh-en" and model == "marian":
                 continue
             for version in args.engines[start:] + args.engines[:start]:
-                measure(args.lab.resolve(), model, version, turn, args.limit, args.direction)
+                measure(args.lab.resolve(), model, version, turn, args.limit, args.direction, args.data)

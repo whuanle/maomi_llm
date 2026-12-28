@@ -2,6 +2,8 @@
 
 For SMALL-100, use `M2M100TranslationRuntime.Load("models/small100/model.safetensors")` with the pinned `config.json`, `sentencepiece.bpe.model` and `vocab.json`. The original F32 weights are mapped directly. M2M100-418M still requires the Maomi export.
 
+On Windows and Linux, the convenience loader enables bounded read-ahead for the original SMALL-100 file's required SHA-256 check when multiple processors are available. On the filtered path, the loader can use spare CPU permits to prepare the tokenizer and build the vocabulary index in parallel. The model is ready only after verification and all preparation work finish.
+
 When the first output is a forced target language or the generation limit forces EOS, the decoder still computes every layer and commits the input to its KV cache. It skips the unused vocabulary projection and argmax, saving a logical 500.44 MiB weight scan per forced step. EOS takes priority at a limit of one. Numeric tracing still computes and checks those logits. Normal execution checks finite logits only for steps that select a token from the vocabulary. See the CPU comparison（本地资料）.
 
 Set `M2M100TranslationSessionOptions.RetainedKvBlocks` to reuse up to that many existing self-attention KV blocks per session on reset. It defaults to zero. Core clears all retained data and keeps the blocks charged to the memory budget. Each full block holds 16 tokens and costs 1.5 MiB on M2M100-418M or 384 KiB on SMALL-100 plus metadata.
