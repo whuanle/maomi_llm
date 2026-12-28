@@ -145,16 +145,16 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
             _limit = position == program._maxTokens - 1;
             int? forced = _limit ? EndId :
                 position == 0 && program._profile.ForceDecoderLanguage ? _targetId : null;
-            if (program._trace is null && !forced.HasValue)
+            if (program._trace is null && !_limit)
                 _vocabulary ??= constants.Vocabulary?.Open();
             int next;
             if (_pending)
                 next = decoder.CompleteVocabulary(_vocabulary!);
-            else if (program.CanBatchDecoder && !forced.HasValue && _vocabulary is not null &&
+            else if (program.CanBatchDecoder && !_limit && _vocabulary is not null &&
                 (_vocabulary.Owner.HasBacklog(program._scheduler.MaxConcurrency) || _row is { Status: not DecoderBatch.Stage.New }))
             {
                 _row ??= new(constants.Decoder!, _cross!, _sourceCount, program.DecoderLayers);
-                next = decoder.DecodeBatch(_row, _generated[^1], position, _vocabulary);
+                next = decoder.DecodeBatch(_row, _generated[^1], position, forced, _vocabulary);
             }
             else
                 next = decoder.Decode(_generated[^1], position, forced, _vocabulary);
