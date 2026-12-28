@@ -40,6 +40,42 @@ internal sealed class WeightMapping : IDisposable
         action(read.Bytes, argument);
     }
 
+    internal unsafe void WithTransientBytes<TArg>(long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument)
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        // Borrow checks the range and keeps a fallback available without faulting in any pages.
+        using var fallback = Borrow(offset, count);
+        using var view = TryCreateTransientView(offset, count);
+        if (view is null)
+        {
+            action(fallback.Bytes, argument);
+            return;
+        }
+
+        byte* pointer = null;
+        view.SafeMemoryMappedViewHandle.AcquirePointer(ref pointer);
+        try
+        {
+            // The mapping starts on an allocation boundary, often before the requested tensor.
+            action(new ReadOnlySpan<byte>(pointer + view.PointerOffset, count), argument);
+        }
+        finally { view.SafeMemoryMappedViewHandle.ReleasePointer(); }
+    }
+
+    private MemoryMappedViewAccessor? TryCreateTransientView(long offset, int count)
+    {
+        // Zero means map to EOF. A second view can also exceed process address-space limits.
+        if (count == 0 || !Environment.Is64BitProcess) return null;
+        try { return _file.CreateViewAccessor(offset, count, MemoryMappedFileAccess.Read); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or OutOfMemoryException)
+        {
+            return null;
+        }
+    }
+
     internal readonly ref struct ReadScope(WeightMapping owner, ReadOnlySpan<byte> bytes)
     {
         internal readonly ReadOnlySpan<byte> Bytes = bytes;

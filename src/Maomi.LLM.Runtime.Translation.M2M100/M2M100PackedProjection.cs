@@ -32,13 +32,20 @@ internal static class M2M100PackedProjection
             if (!Candidate(tensor, profile.FilterVocabulary)) continue;
             ct.ThrowIfCancellationRequested();
             int bytes = checked((int)tensor.ByteLength!.Value);
-            context.WithTensorBytes(i, 0, bytes, static (data, state) =>
-            {
-                var target = GC.AllocateUninitializedArray<ushort>(data.Length / sizeof(float) + state.Rows);
-                if (CompactDecoderProjection.TryPack(MemoryMarshal.Cast<byte, int>(data), target, state.Rows, state.Token))
-                    state.Result[state.Index] = target;
-            }, (Result: result, Index: i, Rows: checked((int)tensor.Dimensions[1]), Token: ct));
+            var state = (Result: result, Index: i, Rows: checked((int)tensor.Dimensions[1]), Token: ct);
+            // Embeddings still read shared FP32 rows. Decoder matrices only need them on fallback.
+            if (tensor.Name == "model.shared.weight")
+                context.WithTensorBytes(i, 0, bytes, PackMatrix, state);
+            else
+                context.WithTransientTensorBytes(i, 0, bytes, PackMatrix, state);
         }
         return result;
+    }
+
+    private static void PackMatrix(ReadOnlySpan<byte> data, (ushort[]?[] Result, int Index, int Rows, CancellationToken Token) state)
+    {
+        var target = GC.AllocateUninitializedArray<ushort>(data.Length / sizeof(float) + state.Rows);
+        if (CompactDecoderProjection.TryPack(MemoryMarshal.Cast<byte, int>(data), target, state.Rows, state.Token))
+            state.Result[state.Index] = target;
     }
 }

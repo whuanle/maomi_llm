@@ -46,6 +46,19 @@ public readonly ref struct ModelLoadContext
         _mapping.WithBytes(TensorOffset(slot, offset, count), count, action, argument);
     }
 
+    /// <summary>Reads a checked tensor interval for one-time packing. When available, a temporary
+    /// read-only view is unmapped after the callback so the source pages can leave the working set.
+    /// The callback must not retain its span. Later reads still use the original model file.</summary>
+    public void WithTransientTensorBytes<TArg>(int slot, long offset, int count, ReadOnlySpanAction<byte, TArg> action, TArg argument)
+#if NET9_0_OR_GREATER
+        where TArg : allows ref struct
+#endif
+    {
+        _scope.Check();
+        ArgumentNullException.ThrowIfNull(action);
+        _mapping.WithTransientBytes(TensorOffset(slot, offset, count), count, action, argument);
+    }
+
 #if NET8_0
     internal WeightMapping.ReadScope BorrowTensor(int slot, long offset, int count)
     {
