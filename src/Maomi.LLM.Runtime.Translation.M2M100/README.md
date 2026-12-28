@@ -46,7 +46,9 @@ foreach (string target in new[] { "en", "ja", "fr" })
 }
 ```
 
-The loader reserves an additional 334.5 MiB for SMALL-100 or 586.7 MiB for M2M100-418M before building the copy. A budget shortfall raises `EngineError.BudgetExceeded`. The shared embedding and eligible decoder matrices use interleaved 16-bit codes only when every value converts back to its original F32 bits. The remaining matrices use their mapped weights. On CPUs without AVX2 or with FMA disabled the adapter uses the mapped path and skips the additional reservation. The default `Adapter` and `Load` use the mapped layout. Each session owns its translation state and only the immutable weights are shared.
+The loader reserves an additional 334.5 MiB for SMALL-100 or 586.7 MiB for M2M100-418M before building the copy. A budget shortfall raises `EngineError.BudgetExceeded`. The shared embedding and eligible decoder matrices use interleaved 16-bit codes only when every value converts back to its original F32 bits. The remaining matrices use their mapped weights. On CPUs without AVX2 or with FMA disabled the adapter uses the mapped path and skips the additional reservation. Each session owns its translation state and only the immutable weights are shared.
+
+`M2M100TranslationRuntime.Load` selects `FilteredAdapter` on .NET 10+ with AVX2, FMA and AVX-VNNI. Its 128 MiB vocabulary index and compact decoder weights together reserve about 212 MiB for SMALL-100 or 464 MiB for M2M100-418M above the mapped layout. Other platforms use the mapped `Adapter`, which hosts can also register explicitly.
 
 ## Sharing vocabulary reads across sessions
 

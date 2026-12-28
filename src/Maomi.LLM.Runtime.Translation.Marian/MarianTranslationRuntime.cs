@@ -12,9 +12,17 @@ public static class MarianTranslationRuntime
     /// <summary>Use batched FP32 translation with a bounded vocabulary search on AVX-VNNI/FMA (.NET 10+).
     /// Reserves an additional 33 MiB for the index. Other platforms use the batched path.</summary>
     public static ModelAdapter FilteredAdapter { get; } = new MarianAdapter(batchVocabulary: true, filterVocabulary: true);
+
+    /// <summary>Load a reusable translator. F32 models use the bounded vocabulary index on AVX-VNNI/FMA (.NET 10+).</summary>
     public static MarianTranslator Load(string path, CancellationToken cancellationToken = default)
-        => new(ModelHandle<MarianTranslationSession>.Load(path, new() { MaxControlledBytes = 1L << 30 },
-            new(Adapter), model => model.CreateMarianTranslationSession(), cancellationToken));
+    {
+        // Profile validation enables the index only for F32, using the same GGUF read.
+        var adapter = VocabularyFilter.StorageBytes(MarianVocabularyBatch.HiddenSize, MarianVocabularyBatch.Columns) != 0
+            ? FilteredAdapter : Adapter;
+        return new(ModelHandle<MarianTranslationSession>.Load(path, new() { MaxControlledBytes = 1L << 30 },
+            new(adapter), model => model.CreateMarianTranslationSession(), cancellationToken));
+    }
+
     public static MarianTranslationSession CreateMarianTranslationSession(this LoadedModel model, MarianTranslationSessionOptions? options = null)
         => MarianTranslationSession.Create(model, options ?? new());
     /// <summary>Creates a lightweight reusable independent-request facade; the caller owns the shared runtime.</summary>

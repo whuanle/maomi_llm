@@ -38,7 +38,10 @@ static class Checks
                 if (p == 2) { await Scheduling(model); await Rollback(model); await Queued(loader, model); await Shutdown(loader, model); }
             }
             Require(loader.Budget.ReservedBytes == 0 && loader.Budget.ActiveSessions == 0, "Public consumer leaked model resources.");
-            loader.CpuScheduler.Dispose(); Console.WriteLine($"PASS public {precisions[p]} independent-source, result/event attribution, reset, immutable snapshots and limits");
+            loader.CpuScheduler.Dispose();
+            using var translator = MarianTranslationRuntime.Load(path);
+            Require(translator.Translate("Hello, world!") == "世间之旅", $"Convenience translation changed for {precisions[p]}.");
+            Console.WriteLine($"PASS public {precisions[p]} independent-source, result/event attribution, reset, immutable snapshots and limits");
         }
     }
     private static async Task Facade(LoadedModel model)

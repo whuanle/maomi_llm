@@ -18,7 +18,8 @@ foreach (var (profile, sha, expected, text) in new[]
     var loader = new ModelLoader(new() { MaxControlledBytes = 3L << 30, ExpectedModelSha256 = sha },
         adapters: new ModelAdapterRegistry(M2M100TranslationRuntime.Adapter));
     M2M100TranslationResult snapshot;
-    using (var model = loader.Load(Path.Combine(args[0], profile, "maomi-m2m100-f32", "model.safetensors")))
+    string path = Path.Combine(args[0], profile, "maomi-m2m100-f32", "model.safetensors");
+    using (var model = loader.Load(path))
     {
         Console.WriteLine($"{profile} sha256={sha} kernels={model.Kernels.Mode} FMA={model.Kernels.UsesFma}");
         var hello = new M2M100TranslationRequest("Hello, world!");
@@ -57,6 +58,9 @@ foreach (var (profile, sha, expected, text) in new[]
         snapshot.Text == text && loader.Budget.ReservedBytes == 0 && loader.Budget.ActiveSessions == 0 &&
         loader.Budget.CpuScheduler.ActiveCompute == 0 && loader.Budget.CpuScheduler.QueuedOperations == 0, "owner teardown");
     loader.Budget.CpuScheduler.Dispose();
+    using var translator = M2M100TranslationRuntime.Load(path);
+    Require(translator.Translate("Hello, world!") == snapshot.Text, "Convenience translation text");
+    Require(translator.Session.Run(new("Hello, world!")).TokenIds.SequenceEqual(snapshot.TokenIds), "Convenience session IDs");
     Console.WriteLine($"PASS {profile} Hello=[{string.Join(',', snapshot.TokenIds)}] text={snapshot.Text} max1=[2,2] final_reserved=0");
 }
 return 0;
