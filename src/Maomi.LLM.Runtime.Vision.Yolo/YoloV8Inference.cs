@@ -41,7 +41,9 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
 {
     // Return spare permits frequently enough to admit other sessions, without
     // requeuing the same workers for every small layer in the graph.
-    private const int LayersPerDispatch = 8;
+    // Linux benefits from fewer thread-pool handoffs. On Windows the
+    // cross-layer spin barrier costs more than a fresh dispatch.
+    private static readonly int LayersPerDispatch = OperatingSystem.IsLinux() ? 8 : 1;
     private struct LayerWork
     {
         internal int Rows;
@@ -152,6 +154,11 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
 
     private void DrainLayers()
     {
+        if (_layerCount == 1)
+        {
+            DrainRows(_steps[_firstLayer], ref _work[0]);
+            return;
+        }
         try
         {
             for (int i = 0; i < _layerCount; i++)
