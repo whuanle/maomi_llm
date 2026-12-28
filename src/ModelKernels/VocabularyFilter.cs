@@ -23,7 +23,7 @@ internal sealed class VocabularyFilter
     }
 
     internal static VocabularyFilter? Create(ModelLoadContext context, int slot, int? bias,
-        int hidden, int columns, bool center, CancellationToken ct)
+        int hidden, int columns, bool center, CancellationToken ct, CpuScheduler? scheduler)
     {
 #if NET10_0_OR_GREATER
         if (StorageBytes(hidden, columns) != 0)
@@ -33,7 +33,13 @@ internal sealed class VocabularyFilter
                 context.WithTensorBytes(bias.Value, 0, columns * sizeof(float), static (data, f) =>
                     MemoryMarshal.Cast<byte, float>(data).CopyTo(f._bias), filter);
             context.WithTransientTensorBytes(slot, 0, hidden * columns * sizeof(float), static (data, s) =>
-                s.Filter.Pack(MemoryMarshal.Cast<byte, float>(data), s.Center, s.Token), (Filter: filter, Center: center, Token: ct));
+            {
+                var weights = MemoryMarshal.Cast<byte, float>(data);
+                if (s.Center && s.Scheduler is { MaxConcurrency: > 1 })
+                    s.Filter.PackCentered(weights, s.Scheduler, s.Token);
+                else
+                    s.Filter.Pack(weights, s.Center, s.Token);
+            }, (Filter: filter, Center: center, Scheduler: scheduler, Token: ct));
             if (filter._valid)
             {
                 // SMALL-100 and Marian touch a changing set of exact rows across decoding steps.
@@ -225,6 +231,19 @@ internal sealed class VocabularyFilter
 
     private void Pack(ReadOnlySpan<float> weights, bool centerWeights, CancellationToken ct)
     {
+        _valid = PrepareCenter(weights, centerWeights) && PackRows(weights, centerWeights, 0, _columns, ct);
+    }
+
+    internal void PackCentered(ReadOnlySpan<float> weights, CpuScheduler scheduler, CancellationToken ct,
+        Func<IThreadPoolWorkItem, bool>? queueOverride = null)
+    {
+        ct.ThrowIfCancellationRequested();
+        if (!PrepareCenter(weights, true)) return;
+        _valid = new IndexPacker(scheduler, queueOverride).Run(this, weights, ct);
+    }
+
+    private bool PrepareCenter(ReadOnlySpan<float> weights, bool centerWeights)
+    {
         Span<sbyte> codes = stackalloc sbyte[_width];
         // SMALL-100 shares large offsets across vocabulary rows. Centering tightens
         // the residual bounds. The same offset is added back for every token.
@@ -239,9 +258,14 @@ internal sealed class VocabularyFilter
             }
         }
         var center = Quantize<Activation>(_center, codes, out _);
-        if (center.Scale == 0) return;
+        if (center.Scale == 0) return false;
         _centerNorm = center.Norm;
-        for (int col = 0; col < _columns; col++)
+        return true;
+    }
+
+    private bool PackRows(ReadOnlySpan<float> weights, bool centerWeights, int start, int end, CancellationToken ct)
+    {
+        for (int col = start; col < end; col++)
         {
             if ((col & 31) == 0) ct.ThrowIfCancellationRequested();
             var row = weights.Slice(col * _width, _width);
@@ -250,13 +274,68 @@ internal sealed class VocabularyFilter
             var info = centerWeights
                 ? Quantize<CenteredWeight>(row, target, out int sum, _center)
                 : Quantize<Weight>(row, target, out sum);
-            if (info.Scale == 0 || !(MathF.Abs(_bias[col]) <= 65536)) return;
+            if (info.Scale == 0 || !(MathF.Abs(_bias[col]) <= 65536)) return false;
             _norm[col] = info.Norm;
             _error[col] = info.Error;
             _scale[col] = info.Scale;
             _offset[col] = sum * 128;
         }
-        _valid = true;
+        return true;
+    }
+
+    // Only original SMALL-100 opts into parallel packing. Assign whole 32-row
+    // panels so workers write disjoint regions of the existing index.
+    private sealed class IndexPacker : SpareCpuWork
+    {
+        private const int RowsPerChunk = 256;
+        private readonly CpuScheduler _scheduler;
+        private VocabularyFilter? _filter;
+        private nint _weights;
+        private int _length, _next;
+        private volatile bool _invalid;
+        private CancellationToken _token;
+
+        internal IndexPacker(CpuScheduler scheduler, Func<IThreadPoolWorkItem, bool>? queueOverride)
+            : base(scheduler, 4, queueOverride) => _scheduler = scheduler;
+
+        internal unsafe bool Run(VocabularyFilter filter, ReadOnlySpan<float> weights, CancellationToken ct)
+        {
+            fixed (float* data = weights)
+            {
+                _filter = filter;
+                _weights = (nint)data;
+                _length = weights.Length;
+                _token = ct;
+                try
+                {
+                    // A loader normally has no permit. Never queue behind inference
+                    // or borrow an extra permit from a nested scheduler callback.
+                    if (!_scheduler.TryExecuteSpare(() => RunWorkers(AvailableWorkers)))
+                        return filter.PackRows(weights, true, 0, filter._columns, ct);
+                    ct.ThrowIfCancellationRequested();
+                    return !_invalid;
+                }
+                finally
+                {
+                    _weights = 0;
+                    _filter = null;
+                    _token = default;
+                }
+            }
+        }
+
+        protected override unsafe void Drain()
+        {
+            var filter = _filter!;
+            var weights = new ReadOnlySpan<float>((void*)_weights, _length);
+            while (!_invalid && !Failed)
+            {
+                int start = Interlocked.Add(ref _next, RowsPerChunk) - RowsPerChunk;
+                if (start >= filter._columns) return;
+                int end = Math.Min(start + RowsPerChunk, filter._columns);
+                if (!filter.PackRows(weights, true, start, end, _token)) _invalid = true;
+            }
+        }
     }
 
     internal void Prepare(ReadOnlySpan<float> hidden)

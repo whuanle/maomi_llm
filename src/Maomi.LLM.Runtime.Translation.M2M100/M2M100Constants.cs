@@ -71,7 +71,8 @@ internal sealed class M2M100Constants : LoadedModelConstants
             int shared = profile.Slot("model.shared.weight");
             var batch = new VocabularyBatch(M2M100Profile.HiddenSize, M2M100Profile.VocabularySize, M2M100Profile.VocabularySize);
             bool ready = profile.FilterVocabulary
-                ? batch.PrepareFilter(context, shared, null, center: profile.DecoderLayers == 3, ct)
+                ? batch.PrepareFilter(context, shared, null, center: profile.DecoderLayers == 3, ct,
+                    profile.IsOriginal ? context.CpuScheduler : null)
                 : Packed![shared] is not null;
             if (ready)
             {

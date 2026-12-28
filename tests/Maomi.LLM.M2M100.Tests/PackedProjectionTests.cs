@@ -11,6 +11,7 @@ static partial class Suite
     {
         CheckVocabularyQueue();
 #if NET10_0_OR_GREATER
+        CheckIndexPacking();
         CheckFilteredWorkers();
 #endif
         CheckDecoderQueue();
@@ -114,6 +115,71 @@ static partial class Suite
     }
 
 #if NET10_0_OR_GREATER
+    [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
+    private static extern VocabularyFilter Create(int slot, int width, int columns);
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Pack")]
+    private static extern void Pack(VocabularyFilter filter, ReadOnlySpan<float> weights, bool center, CancellationToken ct);
+
+    private static void CheckIndexPacking()
+    {
+        const int width = M2M100Profile.HiddenSize, columns = 1027;
+        if (VocabularyFilter.StorageBytes(width, columns) == 0) return;
+        var weights = new float[columns * width];
+        var random = new Random(455);
+        for (int i = 0; i < weights.Length; i++) weights[i] = random.NextSingle() - 64;
+        using var scheduler = new CpuScheduler(2, 0);
+        var baseline = Create(0, width, columns);
+        Pack(baseline, weights, true, default);
+        Check.Equal(true, Valid(baseline), "serial filter");
+
+        var packed = Create(0, width, columns);
+        packed.PackCentered(weights, scheduler, default, item =>
+        {
+            // Admit a helper before the caller can claim the tiny fixture's last panel.
+            var helper = new Thread(item.Execute) { IsBackground = true };
+            helper.Start();
+            Check.Equal(true, helper.Join(TimeSpan.FromSeconds(5)), "packing helper finished");
+            return true;
+        });
+        Check.Equal(2, scheduler.HighWaterCompute, "packing helper admitted");
+        Check.Equal(true, Valid(packed) && Panel(baseline).SequenceEqual(Panel(packed)), "parallel index including tail");
+
+        var nested = Create(0, width, columns);
+        scheduler.Execute(ct => nested.PackCentered(weights, scheduler, ct, _ => throw new InvalidOperationException()));
+        Check.Equal(true, Valid(nested) && Panel(baseline).SequenceEqual(Panel(nested)), "nested serial fallback");
+
+        using var stop = new CancellationTokenSource();
+        IThreadPoolWorkItem? delayed = null;
+        var cancelled = Create(0, width, columns);
+        Check.Throws<OperationCanceledException>(() => cancelled.PackCentered(weights, scheduler, stop.Token, item =>
+        {
+            delayed = item;
+            stop.Cancel();
+            return true;
+        }), "cancel after helper queued");
+        delayed!.Execute();
+        Check.Equal(false, Valid(cancelled), "cancelled index unpublished");
+        var failed = Create(0, width, columns);
+        Check.Throws<IOException>(() => failed.PackCentered(weights, scheduler, default,
+            _ => throw new IOException()), "queue exception");
+        Check.Equal(false, Valid(failed), "failed index unpublished");
+        weights[^1] = float.NaN;
+        var invalid = Create(0, width, columns);
+        invalid.PackCentered(weights, scheduler, default);
+        Check.Equal(false, Valid(invalid), "invalid tail invalidates entire index");
+        Check.Equal(0, scheduler.ActiveCompute, "packing permits returned");
+        Console.WriteLine("PASS centered vocabulary packing, fallback, cancellation and cleanup");
+
+        static ReadOnlySpan<sbyte> Panel(VocabularyFilter filter) =>
+            Codes(filter).AsSpan(CodeStart(filter), ((columns + 31) & ~31) * width);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_valid")]
+        static extern ref bool Valid(VocabularyFilter filter);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_codes")]
+        static extern ref sbyte[] Codes(VocabularyFilter filter);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_codeStart")]
+        static extern ref int CodeStart(VocabularyFilter filter);
+    }
+
     private static void CheckFilteredWorkers()
     {
         const int width = M2M100Profile.HiddenSize, columns = 3 * VocabularyBatch.Chunk + 1;
@@ -190,10 +256,6 @@ static partial class Suite
         Check.Equal(0, scheduler.ActiveCompute, "all permits returned");
         Console.WriteLine("PASS filtered helper admission, cancellation, join, reuse and delayed callbacks");
 
-        [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
-        static extern VocabularyFilter Create(int slot, int width, int columns);
-        [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Pack")]
-        static extern void Pack(VocabularyFilter filter, ReadOnlySpan<float> weights, bool center, CancellationToken ct);
         [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Search")]
         static extern void Search(VocabularyFilter filter, ReadOnlySpan<float> weights, VocabularyBatch batch, int count, CancellationToken ct);
         [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_filter")]
