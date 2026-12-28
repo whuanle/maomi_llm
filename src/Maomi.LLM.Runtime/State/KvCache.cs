@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Memory;
 
 namespace Maomi.LLM.Runtime.State;
@@ -75,11 +76,7 @@ public sealed class KvCache : IDisposable
             for (var block = _first; block != null; block = block.Next)
             {
                 Array.Clear(block.Ids);
-                for (int layer = 0; layer < Layout.Layers; layer++)
-                {
-                    Array.Clear(block.Keys[layer]);
-                    Array.Clear(block.Values[layer]);
-                }
+                block.ClearFrom(0);
             }
             _committed = 0; _revision = revision;
         }
@@ -152,7 +149,8 @@ public sealed class KvCache : IDisposable
         {
             int local = tokenOffset - block.Start;
             int count = (int)Math.Min(source.Length, (long)(block.Count - local) * stride);
-            source[..count].CopyTo((keys ? block.Keys : block.Values)[layer].AsSpan(local * stride, count));
+            source[..count].CopyTo(block.Layer(keys, layer).Slice(local * stride, count));
+            GC.KeepAlive(block);
             source = source[count..]; tokenOffset += count / stride;
             if (!source.IsEmpty) block = block.Next!;
         }
@@ -166,7 +164,8 @@ public sealed class KvCache : IDisposable
         {
             int local = tokenOffset - block.Start;
             int count = (int)Math.Min(destination.Length, (long)(block.Count - local) * stride);
-            (keys ? block.Keys : block.Values)[layer].AsSpan(local * stride, count).CopyTo(destination[..count]);
+            block.Layer(keys, layer).Slice(local * stride, count).CopyTo(destination[..count]);
+            GC.KeepAlive(block);
             destination = destination[count..]; tokenOffset += count / stride;
             if (!destination.IsEmpty) block = block.Next!;
         }
@@ -221,30 +220,99 @@ public sealed class KvCache : IDisposable
             int local = tokens - previous.Start;
             previous.Ids.AsSpan(local).Clear();
             int byteOffset = checked((int)(local * Layout.BytesPerLayerToken));
-            for (int layer = 0; layer < Layout.Layers; layer++)
-            {
-                previous.Keys[layer].AsSpan(byteOffset).Clear(); previous.Values[layer].AsSpan(byteOffset).Clear();
-            }
+            previous.ClearFrom(byteOffset);
         }
     }
     private static void ReleaseChain(Block? block)
     {
-        while (block is not null) { block.Allowance.Dispose(); Block? next = block.Next; block.Next = null; block = next; }
+        while (block is not null)
+        {
+            block.Dispose();
+            Block? next = block.Next;
+            block.Next = null;
+            block = next;
+        }
     }
     private void Release() { Trim(0); _metadata.Dispose(); }
 
-    private sealed class Block
+    private sealed class Block : IDisposable
     {
-        internal Block(int layers, int start, int count, int arrayBytes, MemoryReservation allowance)
-        {
-            Allowance = allowance; Start = start; Count = count;
-            Keys = new byte[layers][]; Values = new byte[layers][]; Ids = new int[count];
-            for (int layer = 0; layer < layers; layer++) { Keys[layer] = new byte[arrayBytes]; Values[layer] = new byte[arrayBytes]; }
-        }
+        private readonly int _layers, _layerBytes;
+        private readonly NativeBlock? _storage;
+        private readonly byte[][]? _keys, _values;
         internal readonly int Start, Count;
         internal readonly MemoryReservation Allowance;
-        internal readonly byte[][] Keys, Values;
         internal readonly int[] Ids;
         internal Block? Next;
+
+        internal Block(int layers, int start, int count, int arrayBytes, MemoryReservation allowance)
+        {
+            Allowance = allowance;
+            Start = start;
+            Count = count;
+            Ids = new int[count];
+            _layers = layers;
+            _layerBytes = arrayBytes;
+            // Large short-lived blocks otherwise leave many arrays behind after each reset.
+            // Keep segmented storage for layouts requiring very large contiguous allocations.
+            long bytes = 2L * layers * arrayBytes;
+            if (bytes is >= 256 * 1024 and <= 16 * 1024 * 1024)
+            {
+                _storage = new NativeBlock((int)bytes);
+                return;
+            }
+            _keys = new byte[layers][];
+            _values = new byte[layers][];
+            for (int layer = 0; layer < layers; layer++)
+            {
+                _keys[layer] = new byte[arrayBytes];
+                _values[layer] = new byte[arrayBytes];
+            }
+        }
+
+        // Callers hold Gate throughout the copy and keep this block alive until the last access.
+        internal Span<byte> Layer(bool keys, int layer)
+        {
+            if (_storage is null) return (keys ? _keys! : _values!)[layer];
+            int index = keys ? layer : layer + _layers;
+            return _storage.Bytes.Slice(index * _layerBytes, _layerBytes);
+        }
+
+        internal void ClearFrom(int offset)
+        {
+            for (int layer = 0; layer < _layers; layer++)
+            {
+                Layer(true, layer)[offset..].Clear();
+                Layer(false, layer)[offset..].Clear();
+            }
+            GC.KeepAlive(this);
+        }
+
+        public void Dispose()
+        {
+            _storage?.Dispose();
+            Allowance.Dispose();
+        }
+    }
+
+    private sealed unsafe class NativeBlock : SafeHandle
+    {
+        private readonly int _length;
+
+        internal NativeBlock(int length) : base(IntPtr.Zero, ownsHandle: true)
+        {
+            _length = length;
+            SetHandle((nint)NativeMemory.AllocZeroed((nuint)length));
+        }
+
+        public override bool IsInvalid => handle == IntPtr.Zero;
+        internal Span<byte> Bytes => new((void*)handle, _length);
+
+        protected override bool ReleaseHandle()
+        {
+            Bytes.Clear();
+            NativeMemory.Free((void*)handle);
+            return true;
+        }
     }
 }

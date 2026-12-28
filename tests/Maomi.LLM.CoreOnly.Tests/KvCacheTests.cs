@@ -18,6 +18,7 @@ internal static partial class KvCacheTests
         new("kv-concurrent-writer-admission", Concurrent),
         new("kv-each-layer-and-id-coverage-required", EveryCoverage),
         new("kv-owner-isolation-and-overflow-rollback", Isolation),
+        new("kv-large-block-rollback-and-layer-isolation", LargeBlocks),
         new("kv-bounded-reuse-zeroing-rollback-and-release", RetainedBlocks),
     ];
 
@@ -42,6 +43,52 @@ internal static partial class KvCacheTests
         AssertEx.Throws<ArgumentOutOfRangeException>(() => new KvCacheLayout(1, 1, 1, 1, (KvCacheElementType)99));
         AssertEx.Throws<OverflowException>(() => new KvCacheLayout(int.MaxValue, int.MaxValue, int.MaxValue, 1, KvCacheElementType.Float32));
     }
+    private static void LargeBlocks(TestContext _)
+    {
+        const int stride = 512 * sizeof(float);
+        var budget = NewBudget(900_000);
+        using var scheduler = budget.CpuScheduler;
+        using (var cache = new KvCache(budget, new(6, 8, 64, 33, KvCacheElementType.Float32)))
+        {
+            long empty = budget.ReservedBytes;
+            byte[] bytes = new byte[33 * stride];
+            using (var tx = cache.BeginTransaction(0))
+            {
+                tx.WriteTokenIds(0, new int[33]);
+                for (int layer = 0; layer < 6; layer++)
+                {
+                    Array.Fill(bytes, (byte)(layer + 1));
+                    tx.WriteKeys(layer, 0, bytes);
+                    Array.Fill(bytes, (byte)(layer + 11));
+                    tx.WriteValues(layer, 0, bytes);
+                }
+                tx.AdvanceTo(17);
+                tx.Commit();
+            }
+            using (var tx = cache.BeginTransaction(1))
+            {
+                var two = new byte[2 * stride];
+                for (int layer = 0; layer < 6; layer++)
+                {
+                    tx.ReadKeys(layer, 15, two);
+                    AssertEx.True(two.All(x => x == layer + 1));
+                    tx.ReadValues(layer, 15, two);
+                    AssertEx.True(two.All(x => x == layer + 11));
+                }
+                tx.WriteValues(5, 17, bytes.AsSpan(0, 16 * stride));
+            }
+            var suffix = new byte[15 * stride];
+            cache.ReadBytes(false, 5, 17, suffix);
+            AssertEx.True(suffix.All(x => x == 0));
+            cache.Reset(1);
+            cache.ReadBytes(true, 0, 0, suffix);
+            AssertEx.True(suffix.All(x => x == 0));
+            cache.Reset();
+            AssertEx.Equal(empty, budget.ReservedBytes);
+        }
+        AssertEx.Equal(0L, budget.ReservedBytes);
+    }
+
     private static void MultiBlock(TestContext _)
     {
         MemoryBudget budget = NewBudget();
