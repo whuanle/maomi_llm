@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Inference;
 
@@ -33,8 +34,8 @@ internal class VocabularyBatch(int hiddenSize, int columns, int selectableColumn
         return _filter is not null;
     }
 
-    internal bool TryFilter(InferenceContext context, CancellationToken ct) =>
-        _filter?.TrySearch(context, this, selectableColumns, ct) == true;
+    internal bool TryFilter(InferenceContext context, VocabularyFilter.Workers? workers, CancellationToken ct) =>
+        _filter?.TrySearch(context, this, selectableColumns, HasBacklog(1) ? null : workers, ct) == true;
 
     internal void Record(int column, int row, float score, int token) =>
         _winners[column / Chunk * Rows + row] = new(score, token);
@@ -45,9 +46,10 @@ internal class VocabularyBatch(int hiddenSize, int columns, int selectableColumn
     internal bool HasBacklog(int permits) => Volatile.Read(ref _active) > permits;
     internal ReadOnlySpan<float> Inputs => _inputs.AsSpan(0, Rows * _hiddenSize);
 
-    internal sealed class Request(VocabularyBatch owner) : IDisposable
+    internal sealed class Request(VocabularyBatch owner, VocabularyFilter.Workers? workers) : IDisposable
     {
         internal VocabularyBatch Owner => owner;
+        internal VocabularyFilter.Workers? Workers => workers;
         internal float[] Hidden { get; private set; } = new float[owner._hiddenSize];
         internal volatile int Result;
         private bool _closed;
@@ -80,9 +82,10 @@ internal class VocabularyBatch(int hiddenSize, int columns, int selectableColumn
         }
     }
 
-    internal Request Open()
+    internal Request Open(CpuScheduler? scheduler = null, int threads = 1)
     {
-        var request = new Request(this);
+        var request = new Request(this, _filter is not null && scheduler is not null && threads > 1
+            ? new VocabularyFilter.Workers(scheduler, threads) : null);
         lock (_waiting) _active++;
         return request;
     }

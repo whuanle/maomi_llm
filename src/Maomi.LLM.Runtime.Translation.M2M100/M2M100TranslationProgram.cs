@@ -146,7 +146,7 @@ public sealed class M2M100TranslationProgram : InferenceProgram<M2M100Translatio
             int? forced = _limit ? EndId :
                 position == 0 && program._profile.ForceDecoderLanguage ? _targetId : null;
             if (program._trace is null && !_limit)
-                _vocabulary ??= constants.Vocabulary?.Open();
+                _vocabulary ??= constants.Vocabulary?.Open(program._scheduler, program._projectionThreads);
             int next;
             if (_pending)
                 next = decoder.CompleteVocabulary(_vocabulary!);
