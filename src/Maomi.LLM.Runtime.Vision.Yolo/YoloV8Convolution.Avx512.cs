@@ -132,6 +132,91 @@ internal sealed partial class YoloV8Convolution
         sum9.Store(output + 9 * stride);
     }
 
+    // Adjacent 4x4 tiles overlap by two columns. Carry the right half into
+    // the next tile, reading twelve columns per strip instead of twenty.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static unsafe void TransformInput512(float* source, int row, int pixel, float* patch, int inputs)
+    {
+        int step = inputs * 6;
+        for (int i = 0; i < inputs; i += 16)
+        {
+            float* p = source + i;
+            var aLeft = Vector512.Load(p);
+            var aRight = Vector512.Load(p + pixel);
+            var bLeft = Vector512.Load(p + row);
+            var bRight = Vector512.Load(p + row + pixel);
+            var cLeft = Vector512.Load(p + 2 * row);
+            var cRight = Vector512.Load(p + 2 * row + pixel);
+            var dLeft = Vector512.Load(p + 3 * row);
+            var dRight = Vector512.Load(p + 3 * row + pixel);
+            for (int t = 0; t < 5; t++)
+            {
+                p += 2 * pixel;
+                ReadRow512(p, pixel, ref aLeft, ref aRight, out var a0, out var a1, out var a2, out var a3);
+                ReadRow512(p + row, pixel, ref bLeft, ref bRight, out var b0, out var b1, out var b2, out var b3);
+                ReadRow512(p + 2 * row, pixel, ref cLeft, ref cRight, out var c0, out var c1, out var c2, out var c3);
+                ReadRow512(p + 3 * row, pixel, ref dLeft, ref dRight, out var d0, out var d1, out var d2, out var d3);
+                float* dest = patch + t * inputs + i;
+                WriteColumn512(dest, 4 * step, a0, b0, c0, d0);
+                WriteColumn512(dest + step, 4 * step, a1, b1, c1, d1);
+                WriteColumn512(dest + 2 * step, 4 * step, a2, b2, c2, d2);
+                WriteColumn512(dest + 3 * step, 4 * step, a3, b3, c3, d3);
+            }
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe void ReadRow512(float* p, int pixel, ref Vector512<float> left, ref Vector512<float> right,
+        out Vector512<float> a, out Vector512<float> b, out Vector512<float> c, out Vector512<float> d)
+    {
+        var x2 = Vector512.Load(p);
+        var x3 = Vector512.Load(p + pixel);
+        a = left - x2;
+        b = right + x2;
+        c = x2 - right;
+        d = right - x3;
+        left = x2;
+        right = x3;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe void WriteColumn512(float* output, int stride, Vector512<float> a, Vector512<float> b,
+        Vector512<float> c, Vector512<float> d)
+    {
+        (a - c).Store(output);
+        (b + c).Store(output + stride);
+        (c - b).Store(output + 2 * stride);
+        (b - d).Store(output + 3 * stride);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe void Reduce512(float* p, out Vector512<float> left, out Vector512<float> right)
+    {
+        var a = Vector512.Load(p);
+        var b = Vector512.Load(p + 96);
+        var c = Vector512.Load(p + 192);
+        var d = Vector512.Load(p + 288);
+        left = a + (b + c);
+        right = (b - c) - d;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static unsafe void TransformOutput512(float* p, float* bias, float* output, int row, int pixel)
+    {
+        var offset = Vector512.Load(bias);
+        for (int t = 0; t < 5; t++, p += 16, output += 2 * pixel)
+        {
+            Reduce512(p, out var a0, out var a1);
+            Reduce512(p + 384, out var b0, out var b1);
+            Reduce512(p + 768, out var c0, out var c1);
+            Reduce512(p + 1152, out var d0, out var d1);
+            ((a0 + (b0 + c0)) + offset).Store(output);
+            ((a1 + (b1 + c1)) + offset).Store(output + pixel);
+            (((b0 - c0) - d0) + offset).Store(output + row);
+            (((b1 - c1) - d1) + offset).Store(output + row + pixel);
+        }
+    }
+
     // Broadcast each transformed input once for two independent output panels.
     // Ten accumulators retain the input reduction order for both groups.
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
