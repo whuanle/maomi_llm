@@ -19,7 +19,7 @@ internal sealed class SmallTranslationModel : IAsyncDisposable
     internal static SmallTranslationModel Load(string path, CancellationToken ct)
     {
         int workers = Math.Min(4, Environment.ProcessorCount);
-        var loader = new ModelLoader(new() { MaxControlledBytes = 4L << 30, MaxCpuConcurrency = workers },
+        var loader = new ModelLoader(new() { MaxControlledBytes = 4L << 30, EnableModelReadAhead = true, MaxCpuConcurrency = workers },
             adapters: new(M2M100TranslationRuntime.FilteredAdapter));
         LoadedModel? model = null;
         InferenceRuntime? runtime = null;
