@@ -1,12 +1,58 @@
+using System.Globalization;
 using System.Runtime.Intrinsics;
+using System.Security.Cryptography;
+using System.Text;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Models.Embedding.Bert;
+using Maomi.LLM.Runtime.Models.Embedding.Bge;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels.Scalar;
 using Maomi.LLM.Runtime.Models.Embedding;
 
 internal static class MathChecks
 {
+    private static void WordPieceIndex()
+    {
+        var words = Enumerable.Range(0, 65536).Select(i => "w" + i.ToString(CultureInfo.InvariantCulture)).ToArray();
+        words[0] = "[PAD]";
+        words[100] = "[UNK]";
+        words[101] = "[CLS]";
+        words[102] = "[SEP]";
+        words[103] = "[MASK]";
+        BertWordPieceTokenizer Create()
+        {
+            byte[] data = Encoding.UTF8.GetBytes(string.Join('\n', words));
+            var definition = BgeEmbeddingRuntime.Definitions[0] with
+            {
+                VocabularySize = words.Length,
+                VocabularySha256 = Convert.ToHexString(SHA256.HashData(data))
+            };
+            return BertWordPieceTokenizer.Create(definition, data);
+        }
+
+        using var tokenizer = Create();
+        Span<int> ids = stackalloc int[512];
+        for (int first = 0; first < words.Length; first += 256)
+        {
+            string text = string.Join(" ", words, first, 256) + " notinthevocab";
+            int count = tokenizer.Encode(text, ids, true, out bool truncated);
+            if (truncated || count != 259 || ids[0] != 101 || ids[257] != 100 || ids[258] != 102)
+                throw new InvalidDataException("WordPiece special token mismatch.");
+            for (int i = 0; i < 256; i++)
+                if (ids[i + 1] != first + i) throw new InvalidDataException($"Wrong WordPiece ID for {words[first + i]}.");
+        }
+        foreach (int duplicate in new[] { 0, 65534 })
+        {
+            words[^1] = words[duplicate];
+            try { using var invalid = Create(); throw new InvalidDataException("Accepted duplicate WordPiece token."); }
+            catch (EngineException ex) when (ex.Code == EngineError.InvalidModelSchema) { }
+        }
+        Console.WriteLine("PASS WordPiece IDs 0..65535, misses and duplicates");
+    }
+
     internal static void Run()
     {
+        WordPieceIndex();
         var cpu = CpuKernelDispatch.Prepare();
         if (!PackedProjection.Supported(cpu))
         {
@@ -16,12 +62,13 @@ internal static class MathChecks
         var rng = new Random(1226);
         int compared = 0;
         foreach (int width in new[] { 1, 7, 32, 64, 384, 512, 1536, 2048 })
+        foreach (int columns in new[] { 16, 32, 48, 64, 80, 96, 112 })
         {
-            const int columns = 32, stride = 37;
+            int stride = columns + 5;
             var weights = Enumerable.Range(0, columns * width).Select(_ => rng.NextSingle() - .5f).ToArray();
             var packed = new float[weights.Length + 1].AsSpan(1);
             PackedProjection.Pack(weights, packed, width, default);
-            for (int rows = 1; rows <= 13; rows++)
+            for (int rows = 1; rows <= 19; rows++)
             {
                 var input = Enumerable.Range(0, rows * width + 1).Select(_ => rng.NextSingle() - .5f).ToArray().AsSpan(1);
                 var result = Enumerable.Repeat(-999f, rows * stride + 1).ToArray().AsSpan(1);
@@ -33,10 +80,13 @@ internal static class MathChecks
                     if (j < columns)
                         for (int k = 0; k < width; k++)
                             sum = MathF.FusedMultiplyAdd(weights[j * width + k], input[r * width + k], sum);
-                    if (sum != result[r * stride + j]) throw new InvalidDataException("Panel tail or stride mismatch.");
+                    if (BitConverter.SingleToInt32Bits(sum) != BitConverter.SingleToInt32Bits(result[r * stride + j])) throw new InvalidDataException("Panel tail or stride mismatch.");
                     compared++;
                 }
             }
+            try { PackedProjection.Project(packed, new float[2 * width], new float[2 * stride],
+                2, width, stride, new(true)); throw new InvalidDataException("Ignored projection cancellation."); }
+            catch (OperationCanceledException) { }
             try { PackedProjection.Pack(weights, packed, width, new(true)); throw new InvalidDataException("Ignored cancellation."); }
             catch (OperationCanceledException) { }
         }

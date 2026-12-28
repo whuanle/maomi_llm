@@ -36,14 +36,15 @@ internal static class LifecycleTests
         using var model = loader.Load(Path.Combine(root, id));
         var runtime = model.CreateInferenceRuntime(new() { WorkerCount = 2, MaxQueuedTasks = 2, MaxSessions = 8, MaxTerminalRecords = 8 });
         using var aGate = new Observer(); using var bGate = new Observer();
+        string input = packed ? ReloadTests.Input : "hello world";
         EmbeddingResult? retained = null;
         try
         {
             var first = runtime.CreateSession(model, Adapter(id), FamilyHost.Program(model, id, observer: aGate));
             var second = runtime.CreateSession(model, Adapter(id), FamilyHost.Program(model, id, observer: bGate));
             Require(loader.Budget.ActiveSessions == 2 && loader.Budget.ReservedBytes - model.ControlledBytes < 65536, "Idle legacy workspace/slot double counting.");
-            var a = first.Submit("hello world", new() { Streaming = true, RequestId = "cancelled-request" });
-            var b = second.Submit("hello world");
+            var a = first.Submit(input, new() { Streaming = true, RequestId = "cancelled-request" });
+            var b = second.Submit(input);
             try
             {
                 aGate.Wait(); bGate.Wait();
@@ -62,12 +63,12 @@ internal static class LifecycleTests
             aGate.Fail = true; var failed = Join(first.Submit("hello").Completion);
             Require(failed.Status == InferenceTaskStatus.Failed && failed.Error?.Reason == InferenceFailureReason.ProgramError && failed.Output is null && first.Snapshot.Revision == 0, "Exception did not roll back.");
             aGate.Fail = false;
-            var recovered = Join(first.Submit("hello world").Completion);
+            var recovered = Join(first.Submit(input).Completion);
             Require(recovered.Status == InferenceTaskStatus.Completed && recovered.Output!.Vector.SequenceEqual(retained!.Vector), "Error/cancel recovery.");
             Code(() => first.Submit("stale", new() { ExpectedRevision = 0 }), EngineError.StaleSessionRevision);
             var sequence = first.SequenceId; first.ResetSession(); Require(first.SequenceId != sequence && first.Snapshot.CachedTokenCount == 0, "Stateless reset.");
             var convenience = Async(runtime, model, id);
-            try { Require(Join(convenience.Submit("hello world").Completion).Output!.Vector.SequenceEqual(retained!.Vector), "Public async extension parity."); }
+            try { Require(Join(convenience.Submit(input).Completion).Output!.Vector.SequenceEqual(retained!.Vector), "Public async extension parity."); }
             finally { Join(convenience.DisposeAsync()); }
             long beforeKv = loader.Budget.ReservedBytes;
             Expect<ArgumentException>(() => Async(runtime, model, id, sessionOptions: new() { KvCacheLayout = new(1, 1, 1, 4, KvCacheElementType.Float32, 1) }));
@@ -88,7 +89,7 @@ internal static class LifecycleTests
 
             using (var sync = Sync(model, id))
             {
-                Require(sync.Run("hello world").Vector.SequenceEqual(retained!.Vector), "Sync/task numeric parity.");
+                Require(sync.Run(input).Vector.SequenceEqual(retained!.Vector), "Sync/task numeric parity.");
                 loader.CpuScheduler.Execute(_ => Expect<InvalidOperationException>(() => sync.Run("nested")));
                 using var token = new CancellationTokenSource(); token.Cancel();
                 Require(Expect<OperationCanceledException>(() => sync.Run("hello", token.Token)).CancellationToken == token.Token, "Facade cancellation token.");

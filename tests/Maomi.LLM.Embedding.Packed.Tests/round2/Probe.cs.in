@@ -1,0 +1,35 @@
+using System.Diagnostics;
+using Maomi.LLM.Runtime.Models.Embedding;
+using System.Runtime.InteropServices;
+if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+if (!System.Runtime.Intrinsics.X86.Avx2.IsSupported || !System.Runtime.Intrinsics.X86.Fma.IsSupported)
+    throw new PlatformNotSupportedException();
+Process.GetCurrentProcess().ProcessorAffinity=(nint)long.Parse(args[0]);
+D[] all=[Base.Project,Pair.Project];
+var rng=new Random(1226);
+Console.WriteLine("width,columns,rows,round,variant,us");
+foreach(var (w,c) in new[]{(384,384),(384,1536),(1536,384),(32,32),(512,512),(384,16),(384,48),(384,64)}) {
+ var weights=new float[w*c];
+ var input=new float[64*w];
+ for(int i=0;i<weights.Length;i++) weights[i]=rng.NextSingle()-.5f;
+ for(int i=0;i<input.Length;i++) input[i]=rng.NextSingle()-.5f;
+ var output=new float[c*64];
+ foreach(int rows in new[]{1,2,3,4,5,6,7,8,9,10,11,12,13,14,16,17,19,20,24,32}){
+ var x=input.AsSpan(0,rows*w);
+ var y=output.AsSpan(0,rows*c);
+ var truth=new float[rows*c];
+ Base.Project(weights,x,truth,rows,w,c,default);
+ foreach(var d in all){ y.Fill(12345); d(weights,x,y,rows,w,c,default); if(!MemoryMarshal.AsBytes(y).SequenceEqual(MemoryMarshal.AsBytes(truth)))throw new Exception(d.Method.DeclaringType!.Name);}
+ int n=Math.Clamp(1600000/(w*c),2,512);
+ for(int round=0;round<7;round++){
+ rng.Shuffle(all);
+ foreach(var d in all){
+ var t=Stopwatch.GetTimestamp();
+ for(int it=0;it<n;it++)d(weights,x,y,rows,w,c,default);
+ var us=Stopwatch.GetElapsedTime(t).TotalMicroseconds/n;
+ Console.WriteLine($"{w},{c},{rows},{round},{d.Method.DeclaringType!.Name},{us:F4}");
+ }
+ }
+ }
+}
+delegate void D(ReadOnlySpan<float> w,ReadOnlySpan<float> x,Span<float> y,int rows,int width,int stride,CancellationToken t);

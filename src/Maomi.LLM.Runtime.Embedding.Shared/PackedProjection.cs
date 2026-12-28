@@ -42,7 +42,7 @@ internal static class PackedProjection
     internal static void Transpose(ReadOnlySpan<float> src, int stride, Span<float> dest)
     {
         var x0 = Vector256.Create(src[0..]);
-        var x1 = Vector256.Create(src[(1 * stride)..]);
+        var x1 = Vector256.Create(src[(stride)..]);
         var x2 = Vector256.Create(src[(2 * stride)..]);
         var x3 = Vector256.Create(src[(3 * stride)..]);
         var x4 = Vector256.Create(src[(4 * stride)..]);
@@ -84,26 +84,44 @@ internal static class PackedProjection
             output.Length < (rows - 1L) * stride + packed.Length / width ||
             packed.Overlaps(output) || input.Overlaps(output))
             throw new ArgumentException("Invalid packed projection.");
-        for (int col = 0; col < packed.Length / width; col += 16)
+        int columns = packed.Length / width;
+        int tail = rows % 6;
+        int body = rows - tail;
+        // Keep the last few input rows on the same panels as the body.
+        // Each lane still reduces k in order. Only independent columns
+        // share a broadcast when a short tail has spare YMM registers.
+        int block = tail is 1 or 2 ? 48 : tail == 3 ? 32 : 16;
+        for (int col = 0; col < columns;)
         {
-            ref float w = ref Unsafe.AsRef(in packed[col * width]);
-            int r = 0;
-            for (; r <= rows - 6; r += 6)
+            int count = columns - col >= block ? block : 16;
+            for (int j = col; j < col + count; j += 16)
+            {
+                ref float weights = ref Unsafe.AsRef(in packed[j * width]);
+                for (int r = 0; r < body; r += 6)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    Six(ref weights, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + j], width, stride);
+                }
+            }
+            if (tail != 0)
             {
                 ct.ThrowIfCancellationRequested();
-                Six(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + col], width, stride);
+                ref float w = ref Unsafe.AsRef(in packed[col * width]);
+                ref float x = ref Unsafe.AsRef(in input[body * width]);
+                ref float y = ref output[body * stride + col];
+                switch (tail)
+                {
+                    case 5: Five(ref w, ref x, ref y, width, stride); break;
+                    case 4: Four(ref w, ref x, ref y, width, stride); break;
+                    case 3 when count == 32: ThreeWide(ref w, ref x, ref y, width, stride); break;
+                    case 3: Three(ref w, ref x, ref y, width, stride); break;
+                    case 2 when count == 48: TwoWide(ref w, ref x, ref y, width, stride); break;
+                    case 2: Two(ref w, ref x, ref y, width, stride); break;
+                    case 1 when count == 48: OneWide(ref w, ref x, ref y, width); break;
+                    case 1: One(ref w, ref x, ref y, width); break;
+                }
             }
-            if (r == rows) continue;
-            ct.ThrowIfCancellationRequested();
-            if (r <= rows - 3)
-            {
-                Three(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + col], width, stride);
-                r += 3;
-            }
-            if (r == rows - 2)
-                Two(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + col], width, stride);
-            else if (r == rows - 1)
-                One(ref w, ref Unsafe.AsRef(in input[r * width]), ref output[r * stride + col], width);
+            col += count;
         }
     }
 
@@ -132,6 +150,175 @@ internal static class PackedProjection
         Store(a3, b3, ref y, 3 * stride);
         Store(a4, b4, ref y, 4 * stride);
         Store(a5, b5, ref y, 5 * stride);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void OneWide(ref float w, ref float x, ref float y, nint width)
+    {
+        Vector256<float> a0 = default, b0 = default;
+        Vector256<float> a1 = default, b1 = default;
+        Vector256<float> a2 = default, b2 = default;
+        ref float w1 = ref Unsafe.Add(ref w, 16 * width);
+        ref float w2 = ref Unsafe.Add(ref w, 32 * width);
+        for (int k = 0; k < width; k++)
+        {
+            var x0 = Vector256.Create(x);
+            var a0w = Vector256.LoadUnsafe(ref w);
+            a0 = Fma.MultiplyAdd(a0w, x0, a0);
+            var b0w = Vector256.LoadUnsafe(ref w, 8);
+            b0 = Fma.MultiplyAdd(b0w, x0, b0);
+            w = ref Unsafe.Add(ref w, 16);
+            var a1w = Vector256.LoadUnsafe(ref w1);
+            a1 = Fma.MultiplyAdd(a1w, x0, a1);
+            var b1w = Vector256.LoadUnsafe(ref w1, 8);
+            b1 = Fma.MultiplyAdd(b1w, x0, b1);
+            w1 = ref Unsafe.Add(ref w1, 16);
+            var a2w = Vector256.LoadUnsafe(ref w2);
+            a2 = Fma.MultiplyAdd(a2w, x0, a2);
+            var b2w = Vector256.LoadUnsafe(ref w2, 8);
+            b2 = Fma.MultiplyAdd(b2w, x0, b2);
+            w2 = ref Unsafe.Add(ref w2, 16);
+            x = ref Unsafe.Add(ref x, 1);
+        }
+        Store(a0, b0, ref y, 0);
+        Store(a1, b1, ref y, 16);
+        Store(a2, b2, ref y, 32);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void TwoWide(ref float w, ref float x, ref float y, nint width, int stride)
+    {
+        Vector256<float> a0 = default, b0 = default;
+        Vector256<float> a1 = default, b1 = default;
+        Vector256<float> a2 = default, b2 = default;
+        Vector256<float> a3 = default, b3 = default;
+        Vector256<float> a4 = default, b4 = default;
+        Vector256<float> a5 = default, b5 = default;
+        ref float w1 = ref Unsafe.Add(ref w, 16 * width);
+        ref float w2 = ref Unsafe.Add(ref w, 32 * width);
+        for (int k = 0; k < width; k++)
+        {
+            var x0 = Vector256.Create(x);
+            var x1 = Vector256.Create(Unsafe.Add(ref x, width));
+            var a0w = Vector256.LoadUnsafe(ref w);
+            a0 = Fma.MultiplyAdd(a0w, x0, a0);
+            a3 = Fma.MultiplyAdd(a0w, x1, a3);
+            var b0w = Vector256.LoadUnsafe(ref w, 8);
+            b0 = Fma.MultiplyAdd(b0w, x0, b0);
+            b3 = Fma.MultiplyAdd(b0w, x1, b3);
+            w = ref Unsafe.Add(ref w, 16);
+            var a1w = Vector256.LoadUnsafe(ref w1);
+            a1 = Fma.MultiplyAdd(a1w, x0, a1);
+            a4 = Fma.MultiplyAdd(a1w, x1, a4);
+            var b1w = Vector256.LoadUnsafe(ref w1, 8);
+            b1 = Fma.MultiplyAdd(b1w, x0, b1);
+            b4 = Fma.MultiplyAdd(b1w, x1, b4);
+            w1 = ref Unsafe.Add(ref w1, 16);
+            var a2w = Vector256.LoadUnsafe(ref w2);
+            a2 = Fma.MultiplyAdd(a2w, x0, a2);
+            a5 = Fma.MultiplyAdd(a2w, x1, a5);
+            var b2w = Vector256.LoadUnsafe(ref w2, 8);
+            b2 = Fma.MultiplyAdd(b2w, x0, b2);
+            b5 = Fma.MultiplyAdd(b2w, x1, b5);
+            w2 = ref Unsafe.Add(ref w2, 16);
+            x = ref Unsafe.Add(ref x, 1);
+        }
+        Store(a0, b0, ref y, 0);
+        Store(a1, b1, ref y, 16);
+        Store(a2, b2, ref y, 32);
+        Store(a3, b3, ref y, stride);
+        Store(a4, b4, ref y, stride + 16);
+        Store(a5, b5, ref y, stride + 32);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void ThreeWide(ref float w, ref float x, ref float y, nint width, int stride)
+    {
+        Vector256<float> a0 = default, b0 = default;
+        Vector256<float> a1 = default, b1 = default;
+        Vector256<float> a2 = default, b2 = default;
+        Vector256<float> a3 = default, b3 = default;
+        Vector256<float> a4 = default, b4 = default;
+        Vector256<float> a5 = default, b5 = default;
+        ref float w1 = ref Unsafe.Add(ref w, 16 * width);
+        for (int k = 0; k < width; k++)
+        {
+            var x0 = Vector256.Create(x);
+            var x1 = Vector256.Create(Unsafe.Add(ref x, width));
+            var x2 = Vector256.Create(Unsafe.Add(ref x, 2 * width));
+            var a0w = Vector256.LoadUnsafe(ref w);
+            a0 = Fma.MultiplyAdd(a0w, x0, a0);
+            a2 = Fma.MultiplyAdd(a0w, x1, a2);
+            a4 = Fma.MultiplyAdd(a0w, x2, a4);
+            var b0w = Vector256.LoadUnsafe(ref w, 8);
+            b0 = Fma.MultiplyAdd(b0w, x0, b0);
+            b2 = Fma.MultiplyAdd(b0w, x1, b2);
+            b4 = Fma.MultiplyAdd(b0w, x2, b4);
+            w = ref Unsafe.Add(ref w, 16);
+            var a1w = Vector256.LoadUnsafe(ref w1);
+            a1 = Fma.MultiplyAdd(a1w, x0, a1);
+            a3 = Fma.MultiplyAdd(a1w, x1, a3);
+            a5 = Fma.MultiplyAdd(a1w, x2, a5);
+            var b1w = Vector256.LoadUnsafe(ref w1, 8);
+            b1 = Fma.MultiplyAdd(b1w, x0, b1);
+            b3 = Fma.MultiplyAdd(b1w, x1, b3);
+            b5 = Fma.MultiplyAdd(b1w, x2, b5);
+            w1 = ref Unsafe.Add(ref w1, 16);
+            x = ref Unsafe.Add(ref x, 1);
+        }
+        Store(a0, b0, ref y, 0);
+        Store(a1, b1, ref y, 16);
+        Store(a2, b2, ref y, stride);
+        Store(a3, b3, ref y, stride + 16);
+        Store(a4, b4, ref y, 2 * stride);
+        Store(a5, b5, ref y, 2 * stride + 16);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void Five(ref float w, ref float x, ref float y, nint width, int stride)
+    {
+        Vector256<float> a0 = default, b0 = default, a1 = default, b1 = default, a2 = default, b2 = default;
+        Vector256<float> a3 = default, b3 = default;
+        Vector256<float> a4 = default, b4 = default;
+        for (int k = 0; k < width; k++)
+        {
+            var lo = Vector256.LoadUnsafe(ref w);
+            var hi = Vector256.LoadUnsafe(ref w, 8);
+            Accumulate(ref a0, ref b0, lo, hi, x);
+            Accumulate(ref a1, ref b1, lo, hi, Unsafe.Add(ref x, width));
+            Accumulate(ref a2, ref b2, lo, hi, Unsafe.Add(ref x, 2 * width));
+            Accumulate(ref a3, ref b3, lo, hi, Unsafe.Add(ref x, 3 * width));
+            Accumulate(ref a4, ref b4, lo, hi, Unsafe.Add(ref x, 4 * width));
+            w = ref Unsafe.Add(ref w, 16);
+            x = ref Unsafe.Add(ref x, 1);
+        }
+        Store(a0, b0, ref y, 0);
+        Store(a1, b1, ref y, stride);
+        Store(a2, b2, ref y, 2 * stride);
+        Store(a3, b3, ref y, 3 * stride);
+        Store(a4, b4, ref y, 4 * stride);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void Four(ref float w, ref float x, ref float y, nint width, int stride)
+    {
+        Vector256<float> a0 = default, b0 = default, a1 = default, b1 = default, a2 = default, b2 = default;
+        Vector256<float> a3 = default, b3 = default;
+        for (int k = 0; k < width; k++)
+        {
+            var lo = Vector256.LoadUnsafe(ref w);
+            var hi = Vector256.LoadUnsafe(ref w, 8);
+            Accumulate(ref a0, ref b0, lo, hi, x);
+            Accumulate(ref a1, ref b1, lo, hi, Unsafe.Add(ref x, width));
+            Accumulate(ref a2, ref b2, lo, hi, Unsafe.Add(ref x, 2 * width));
+            Accumulate(ref a3, ref b3, lo, hi, Unsafe.Add(ref x, 3 * width));
+            w = ref Unsafe.Add(ref w, 16);
+            x = ref Unsafe.Add(ref x, 1);
+        }
+        Store(a0, b0, ref y, 0);
+        Store(a1, b1, ref y, stride);
+        Store(a2, b2, ref y, 2 * stride);
+        Store(a3, b3, ref y, 3 * stride);
     }
 
     private static void Three(ref float w, ref float x, ref float y, nint width, int stride)

@@ -19,6 +19,7 @@ namespace Maomi.LLM.Web;
 
 internal sealed partial class EmbeddingDispatcher
 {
+    private readonly EmbeddingSessionPool _sessions = new();
     // A loader only accepts its own family. All loaders use the same CPU and byte limits.
     public Adapter? Find(string id) => id switch
     {
@@ -47,13 +48,55 @@ internal sealed partial class EmbeddingDispatcher
             CpuKernels = new() { AllowFp32Accumulation = _packed }
         }, _budget, new ModelAdapterRegistry(adapter));
         return new("embeddings", (path, token) =>
-            new EmbeddingHost(id, loader.Load(path, token), Workers, batchTokens, _projectionThreads));
+            new EmbeddingHost(id, loader.Load(path, token), Workers, batchTokens, _projectionThreads, _sessions));
+    }
+}
+
+// Shared by all non-JevEmbed hosts. Each running batch rents one session. A
+// miss either replaces an idle session or creates one while the pool is empty,
+// so the total is bounded by the existing global worker limit. Never transfer
+// a session between model instances or between single and batch programs.
+internal sealed class EmbeddingSessionPool
+{
+    private readonly List<InferenceSession> _idle = new();
+
+    internal async ValueTask<T?> Take<T>(ModelInstanceId model) where T : InferenceSession
+    {
+        InferenceSession victim;
+        lock (_idle)
+        {
+            if (_idle.Count == 0) return null;
+            for (int i = _idle.Count - 1; i >= 0; i--)
+            {
+                if (_idle[i] is not T match || match.ModelInstanceId != model) continue;
+                _idle.RemoveAt(i);
+                return match;
+            }
+            victim = _idle[0];
+            _idle.RemoveAt(0);
+        }
+        await victim.DisposeAsync();
+        return null;
+    }
+
+    internal void Return(InferenceSession session)
+    {
+        // Core releases the writer, task input and worker scratch before Completion.
+        // Embedding programs do not retain conversation state or a KV cache.
+        lock (_idle) _idle.Add(session);
+    }
+
+    internal void Forget(ModelInstanceId model)
+    {
+        // Runtime disposal owns the final release after ModelService drains the gate.
+        lock (_idle) _idle.RemoveAll(session => session.ModelInstanceId == model);
     }
 }
 
 // One mapping per generation. Core sessions hold lightweight leases and rent
 // exclusive runtime scratch. JevEmbed owns its arena, so pool its sessions.
-internal sealed class EmbeddingHost(string id, LoadedModel model, int workers, int batchTokens, int projectionThreads)
+internal sealed class EmbeddingHost(string id, LoadedModel model, int workers, int batchTokens, int projectionThreads,
+    EmbeddingSessionPool sessions)
     : IAsyncDisposable
 {
     private InferenceRuntime? _runtime;
@@ -89,7 +132,7 @@ internal sealed class EmbeddingHost(string id, LoadedModel model, int workers, i
         var runtime = Runtime;
         if (inputs.Length == 1)
         {
-            await using var session = id switch
+            var session = await sessions.Take<InferenceSession<string, EmbeddingResult>>(model.InstanceId) ?? id switch
             {
                 "bge-small-en-v1.5" or "bge-small-zh-v1.5" => runtime.CreateBgeEmbeddingSession(model, _bert),
                 "e5-small-v2" => runtime.CreateE5EmbeddingSession(model, _bert),
@@ -102,23 +145,28 @@ internal sealed class EmbeddingHost(string id, LoadedModel model, int workers, i
                 "paraphrase-multilingual-MiniLM-L12-v2" => runtime.CreateMultilingualMiniLMEmbeddingSession(model),
                 _ => throw new InvalidOperationException("Unregistered embedding model.")
             };
-            return [await Complete(session.Submit(inputs[0], cancellationToken: ct), ct)];
+            try { return [await Complete(session.Submit(inputs[0], cancellationToken: ct), ct)]; }
+            finally { sessions.Return(session); }
         }
 
         if (id == "minilm-l6-v2")
         {
-            await using var session = runtime.CreateMiniLmBatchSession(model);
-            return await Complete(session.Submit(new MiniLmBatch(inputs), cancellationToken: ct), ct);
+            var session = await sessions.Take<InferenceSession<MiniLmBatch, IReadOnlyList<EmbeddingResult>>>(model.InstanceId)
+                ?? runtime.CreateMiniLmBatchSession(model);
+            try { return await Complete(session.Submit(new MiniLmBatch(inputs), cancellationToken: ct), ct); }
+            finally { sessions.Return(session); }
         }
 
-        await using var batch = id switch
+        var batch = await sessions.Take<InferenceSession<BertBatch, IReadOnlyList<EmbeddingResult>>>(model.InstanceId)
+            ?? id switch
         {
             "bge-small-en-v1.5" or "bge-small-zh-v1.5" => runtime.CreateBgeBatchSession(model, _bert),
             "e5-small-v2" => runtime.CreateE5BatchSession(model, _bert),
             "gte-small" => runtime.CreateGteBatchSession(model, _bert),
             _ => throw new InvalidOperationException("This embedding model does not support batching.")
         };
-        return await Complete(batch.Submit(new BertBatch(inputs), cancellationToken: ct), ct);
+        try { return await Complete(batch.Submit(new BertBatch(inputs), cancellationToken: ct), ct); }
+        finally { sessions.Return(batch); }
     }
 
     private static async Task<T> Complete<T>(InferenceTask<T> task, CancellationToken ct)
@@ -137,7 +185,11 @@ internal sealed class EmbeddingHost(string id, LoadedModel model, int workers, i
         try
         {
             while (_jev.TryPop(out var worker)) worker.Dispose();
-            if (_runtime != null) await _runtime.DisposeAsync();
+            if (_runtime != null)
+            {
+                sessions.Forget(model.InstanceId);
+                await _runtime.DisposeAsync();
+            }
         }
         finally { model.Dispose(); }
     }

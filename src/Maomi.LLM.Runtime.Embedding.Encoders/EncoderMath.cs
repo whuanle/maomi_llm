@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using Maomi.LLM.Runtime.Kernels;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Inference;
@@ -39,6 +40,14 @@ internal readonly ref struct EncoderMath
         else Norm(Profile.InputNorm,hidden,tmp,n);
         if(modern)tmp.CopyTo(hidden);
         observer?.Hidden(-1,hidden,n,h);
+        bool packedAttention = kernels.UsesFp32Fma && n >= 8;
+        if (mpnet && packedAttention && panels.RelativeBias is null)
+        {
+            context.WithTensorBytes(Profile.Slots["encoder.relative_attention_bias.weight"], 0,
+                32 * D.Heads * sizeof(float), static (bytes, state) =>
+                    state.Cache.EnsureBias(bytes, state.Heads, state.MaxTokens),
+                (Cache: panels, D.Heads, D.MaxTokens));
+        }
         for(int layer=0;layer<Profile.Layers.Length;layer++)
         {
             ct.ThrowIfCancellationRequested();
@@ -55,18 +64,34 @@ internal readonly ref struct EncoderMath
             Linear(slots.Value,attentionInput,v,n,h,h,fused ? 2*h : 0);
             if (fused)
             {
-                float theta=nomic?1000:layer%3==0?80000:10000;Rotary(q,k,n,queryCount,theta);
+                var rotary = (modern && layer % 3 != 0 ? panels.LocalRotary : panels.GlobalRotary)!;
+                rotary.Apply(q, queryCount, h, kernels.UsesFp32Fma, ct);
+                rotary.Apply(k, n, h, kernels.UsesFp32Fma, ct);
             }
             Heads(q,qh,queryCount,false);
             // MPNet has per-distance biases. Granite alternates between local and global attention.
             bool local = modern && layer % 3 != 0;
-            if (kernels.UsesFp32Fma && !mpnet && !local && !cls && n >= 32)
+            // With at most 65 tokens every key lies within the ±64 window.
+            if (packedAttention && cls)
+            {
+                // Use the same reduction as row zero in an observed full layer.
+                // Only the first 65 keys can contribute to this local CLS query.
+                int keys = Math.Min(n, 65), size = keys * h;
+                BertPackedAttention.Run(null, qh[..h], k[..size], v[..size], kh[..size], vh[..size],
+                    ah[..h], D.Heads, 1, keys, h / D.Heads, ct);
+            }
+            else if (packedAttention && (!local || n <= 65))
                 BertPackedAttention.Run(projectionWorker.FullAttention, qh, k, v, kh, vh, ah,
-                    D.Heads, n, n, h / D.Heads, ct);
+                    D.Heads, n, n, h / D.Heads, ct, panels.RelativeBias);
             else
             {
-                Heads(k,kh,n,false);
-                Heads(v,vh,n,false);
+                if (projectionWorker.Attention.UsesPackedWindow(n, queryCount, local))
+                    BertPackedAttention.Pack(k, v, kh, vh, D.Heads, n, h / D.Heads, ct);
+                else
+                {
+                    Heads(k,kh,n,false);
+                    Heads(v,vh,n,false);
+                }
                 Attention(qh,kh,vh,ah,n,queryCount,local);
             }
             if (cls)
@@ -152,7 +177,19 @@ internal readonly ref struct EncoderMath
         },state);
         if(slots.Bias >= 0)
             context.WithTensorBytes(slots.Bias,offset*4,outputWidth*4,static(bytes,s)=>
-            {var b=MemoryMarshal.Cast<byte,float>(bytes);for(int r=0;r<s.Rows;r++){s.Ct.ThrowIfCancellationRequested();for(int c=0;c<s.Out;c++)s.Output[r*s.Out+c]+=b[c];}},state);
+            {
+                var bias = MemoryMarshal.Cast<byte, float>(bytes);
+                for (int r = 0; r < s.Rows; r++)
+                {
+                    s.Ct.ThrowIfCancellationRequested();
+                    var row = s.Output.Slice(r * s.Out, s.Out);
+                    int c = 0;
+                    if (s.Math.Kernels.UsesFp32Fma)
+                        for (; c <= s.Out - 8; c += 8)
+                            (Vector256.Create(row[c..]) + Vector256.Create(bias[c..])).CopyTo(row[c..]);
+                    for (; c < s.Out; c++) row[c] += bias[c];
+                }
+            },state);
     }
     private CpuKernelDispatch Kernels=>kernels;
     private void Norm(EncoderWeights slots,ReadOnlySpan<float> input,Span<float> output,int rows)
@@ -190,32 +227,6 @@ internal readonly ref struct EncoderMath
     {
         if(!bf){MemoryMarshal.Cast<byte,float>(bytes).CopyTo(output);return;}
         var values=MemoryMarshal.Cast<byte,ushort>(bytes);for(int i=0;i<output.Length;i++)output[i]=BitConverter.Int32BitsToSingle(values[i]<<16);
-    }
-    private void Rotary(Span<float> q, Span<float> k, int n, int queries, float theta)
-    {
-        int h = D.HiddenSize, heads = D.Heads, head = h / heads, half = head / 2;
-        Span<float> inverse = stackalloc float[half];
-        for (int d = 0; d < half; d++) inverse[d] = 1 / MathF.Pow(theta, (float)(2 * d) / head);
-        for (int row = 0; row < n; row++)
-        {
-            ct.ThrowIfCancellationRequested();
-            for (int d = 0; d < half; d++)
-            {
-                float angle = row * inverse[d], c = MathF.Cos(angle), s = MathF.Sin(angle);
-                for (int a = 0; a < heads; a++)
-                {
-                    int pos = row * h + a * head + d;
-                    if (row < queries) Rotate(q, pos, half, c, s);
-                    Rotate(k, pos, half, c, s);
-                }
-            }
-        }
-        static void Rotate(Span<float> x, int pos, int half, float c, float s)
-        {
-            float left = x[pos], right = x[pos + half];
-            x[pos] = left * c - right * s;
-            x[pos + half] = right * c + left * s;
-        }
     }
     private void Heads(ReadOnlySpan<float> input,Span<float> output,int n,bool merge)
     {

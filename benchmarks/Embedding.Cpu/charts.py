@@ -3,8 +3,7 @@ from metrics import *
 from html import escape
 import xml.etree.ElementTree as ET
 colors=['#007b76','#3452a1','#ad541b','#7752a0']
-def charts(base,zh):
-    def t(a,b):return a if zh else b
+def renderer(base,prefix="embedding-cpu-",speed_limit=1000):
     def chart(slug,title,sub,keys,legend,data,style='bar',precision=1):
         width=960
         height=460 if style=='line' else 152+len(keys)*(30*len(legend)+18)
@@ -41,13 +40,18 @@ def charts(base,zh):
                 y=130+i*stride
                 label(28,y+15*len(legend)+3,k,18,weight='600')
                 for j,vs in enumerate(data):
-                    v=vs[i];w=630*v/([100,1000][j] if slug=='quality' else mx)
+                    v=vs[i];w=630*v/([100,speed_limit][j] if slug=='quality' else mx)
                     rect(205,y+30*j,630,20,'#e3ebf0');rect(205,y+30*j,w,20,colors[j])
                     label(927,y+30*j+17,f'{v:.{precision}f}',18,'end','600',colors[j])
         elements.append('</g></svg>')
-        dest=base/'images'/('embedding-cpu-'+slug+'.svg')
+        dest=base/'images'/(prefix+slug+'.svg')
         dest.write_text('\n'.join(elements),encoding='utf8')
         ET.parse(dest)
+    return chart
+
+def charts(base,zh):
+    def t(a,b):return a if zh else b
+    chart=renderer(base)
     ms=models[:4]
     eng=[models[i] for i in [1,2,3,6]]
     names=[short[m] for m in ms]

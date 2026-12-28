@@ -1,0 +1,105 @@
+{
+  "torch": "2.6.0+cpu",
+  "transformers": "4.57.6",
+  "referenceSha256": "d9888ccb8769fd979efbd44676f4e3d4dd05cd63e4ec3adb41d287265ff5606d",
+  "probeSha256": {
+    "old": "6513512ff8fcccb93dff73bf12eb50ca3e94cf832f0a1ef68dcc9e66c129014b",
+    "fast": "fc485a35701cef77d88fb4a250cc67f64dbda75151b853b2fb4b3682fad2215d"
+  },
+  "sharedDllSha256": {
+    "Maomi.LLM.Runtime.dll": "05e90add04e16be6f009e6344adbd20f787861a847341b76b68b801d01196149",
+    "Maomi.LLM.Runtime.Embedding.dll": "daee2f70df5d24ae01adfbd81f562bd834a479962d7fd05fc10b80fb8d3b2dba"
+  },
+  "warm": [
+    "query-0",
+    "unknown",
+    "max-bound"
+  ],
+  "timings": {
+    "old": {
+      "short": {
+        "n": 81,
+        "medianMs": 12.0742,
+        "meanMs": 12.791262962962962,
+        "minMs": 3.9451,
+        "maxMs": 32.5875
+      },
+      "long": {
+        "n": 6,
+        "medianMs": 968.7473,
+        "meanMs": 971.32295,
+        "minMs": 957.2651,
+        "maxMs": 987.9068
+      }
+    },
+    "fast": {
+      "short": {
+        "n": 81,
+        "medianMs": 7.3072,
+        "meanMs": 7.442664197530864,
+        "minMs": 2.4455,
+        "maxMs": 14.4356
+      },
+      "long": {
+        "n": 6,
+        "medianMs": 220.68144999999998,
+        "meanMs": 225.64331666666666,
+        "minMs": 217.0572,
+        "maxMs": 250.9921
+      }
+    },
+    "torch": {
+      "short": {
+        "n": 81,
+        "medianMs": 11.8842,
+        "meanMs": 11.7792,
+        "minMs": 7.186,
+        "maxMs": 18.5853
+      },
+      "long": {
+        "n": 6,
+        "medianMs": 267.73895,
+        "meanMs": 270.15184999999997,
+        "minMs": 259.7912,
+        "maxMs": 286.0361
+      }
+    }
+  },
+  "metrics": {
+    "old-vs-fixture": {
+      "n": 29,
+      "maxAbs": 7.82310962677002e-08,
+      "meanAbs": 1.4475290748058835e-08,
+      "minCosine": 0.999999999999883,
+      "maxNormError": 4.832283462263831e-09
+    },
+    "fast-vs-fixture": {
+      "n": 29,
+      "maxAbs": 1.564621925354004e-07,
+      "meanAbs": 1.9713462594049658e-08,
+      "minCosine": 0.9999999999994809,
+      "maxNormError": 4.598160519009298e-09
+    },
+    "torch-vs-fixture": {
+      "n": 29,
+      "maxAbs": 1.043081283569336e-07,
+      "meanAbs": 1.317026129063513e-08,
+      "minCosine": 0.9999999999998277,
+      "maxNormError": 9.560934677299571e-08
+    },
+    "fast-vs-old": {
+      "n": 29,
+      "maxAbs": 1.2665987014770508e-07,
+      "meanAbs": 1.808152895513952e-08,
+      "minCosine": 0.9999999999995823,
+      "maxNormError": 4.598160519009298e-09
+    },
+    "fast-vs-torch": {
+      "n": 29,
+      "maxAbs": 1.564621925354004e-07,
+      "meanAbs": 1.9258555365544388e-08,
+      "minCosine": 0.9999999999995446,
+      "maxNormError": 4.598160519009298e-09
+    }
+  }
+}
