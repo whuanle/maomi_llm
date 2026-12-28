@@ -10,6 +10,7 @@ static partial class Suite
     internal static void CheckPackedProjection()
     {
         CheckVocabularyQueue();
+        CheckTokenizerPreparation();
 #if NET10_0_OR_GREATER
         CheckIndexPacking();
         CheckFilteredWorkers();
@@ -114,6 +115,44 @@ static partial class Suite
         Console.WriteLine("PASS vocabulary row ownership, cancellation, last column and failure isolation");
     }
 
+    private static void CheckTokenizerPreparation()
+    {
+        using var scheduler = new CpuScheduler(2, 0);
+        int calls = 0;
+        var late = new M2M100Constants.TokenizerPreparation(scheduler, () => calls++);
+        late.Join();
+        late.Execute();
+        Check.Equal(0, calls, "unstarted tokenizer revoked");
+        var busy = new M2M100Constants.TokenizerPreparation(scheduler, () => calls++);
+        scheduler.Execute(_ => busy.Execute());
+        busy.Join();
+        Check.Equal(0, calls, "nested loader keeps tokenizer on caller");
+
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var timeout = TimeSpan.FromSeconds(5);
+        var failure = new IOException("Tokenizer failure");
+        var active = new M2M100Constants.TokenizerPreparation(scheduler, () =>
+        {
+            calls++;
+            started.Set();
+            Check.Equal(true, release.Wait(timeout), "release tokenizer");
+            throw failure;
+        });
+        var helper = new Thread(active.Execute) { IsBackground = true };
+        helper.Start();
+        Check.Equal(true, started.Wait(timeout), "tokenizer gets spare permit");
+        Check.Equal(1, scheduler.ActiveCompute, "one helper");
+        release.Set();
+        active.Join();
+        Check.Equal(true, helper.Join(timeout), "tokenizer exits");
+        Check.Equal(0, scheduler.ActiveCompute, "tokenizer returns permit");
+        Check.Throws<IOException>(active.ThrowIfFailed, "propagate tokenizer failure");
+        active.Execute();
+        Check.Equal(1, calls, "tokenizer runs once");
+        Console.WriteLine("PASS tokenizer helper starvation, admission, failure and shutdown");
+    }
+
 #if NET10_0_OR_GREATER
     [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
     private static extern VocabularyFilter Create(int slot, int width, int columns);
@@ -143,6 +182,10 @@ static partial class Suite
         });
         Check.Equal(2, scheduler.HighWaterCompute, "packing helper admitted");
         Check.Equal(true, Valid(packed) && Panel(baseline).SequenceEqual(Panel(packed)), "parallel index including tail");
+
+        Check.Equal(true, Offsets(baseline).SequenceEqual(Offsets(packed)) &&
+            Norms(baseline).SequenceEqual(Norms(packed)) && Errors(baseline).SequenceEqual(Errors(packed)) &&
+            Scales(baseline).SequenceEqual(Scales(packed)), "parallel filter metadata");
 
         var nested = Create(0, width, columns);
         scheduler.Execute(ct => nested.PackCentered(weights, scheduler, ct, _ => throw new InvalidOperationException()));
@@ -178,6 +221,14 @@ static partial class Suite
         static extern ref sbyte[] Codes(VocabularyFilter filter);
         [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_codeStart")]
         static extern ref int CodeStart(VocabularyFilter filter);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_offset")]
+        static extern ref int[] Offsets(VocabularyFilter filter);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_norm")]
+        static extern ref float[] Norms(VocabularyFilter filter);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_error")]
+        static extern ref float[] Errors(VocabularyFilter filter);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_scale")]
+        static extern ref float[] Scales(VocabularyFilter filter);
     }
 
     private static void CheckFilteredWorkers()

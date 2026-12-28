@@ -1,5 +1,7 @@
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Extensibility;
 
 namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
@@ -29,21 +31,17 @@ internal sealed class M2M100Constants : LoadedModelConstants
                 _tokenizer = new(profile, pieces, words, NativeResources.Read("specials"), ct);
             }
 
-            // The helper sees only owned, verified bytes. Finish even a failed load
-            // inside the reservation and keep all mapped reads on the loader.
             var scheduler = context.CpuScheduler;
+            TokenizerPreparation? helper = null;
             if (profile.FilterVocabulary && scheduler is { MaxConcurrency: > 1, IsExecutingOnCurrentThread: false })
             {
-                var preparation = Task.Run(() => scheduler.TryExecuteSpare(PrepareTokenizer), ct);
-                try { PackWeights(profile, context, ct); }
-                finally { preparation.GetAwaiter().GetResult(); }
-                if (_tokenizer is null) PrepareTokenizer();
+                helper = new(scheduler, PrepareTokenizer);
+                ThreadPool.UnsafeQueueUserWorkItem(helper, preferLocal: false);
             }
-            else
-            {
-                PackWeights(profile, context, ct);
-                PrepareTokenizer();
-            }
+            try { PackWeights(profile, context, ct); }
+            finally { helper?.Join(); }
+            helper?.ThrowIfFailed();
+            if (_tokenizer is null) PrepareTokenizer();
             _positions = positions;
             return;
         }
@@ -61,6 +59,54 @@ internal sealed class M2M100Constants : LoadedModelConstants
         byte[] specials = ReadAuxiliary(profile, context, M2M100Profile.SpecialsSlot, ct);
         _tokenizer = new(profile, sentencePiece, vocabulary, specials, ct);
         _positions = positions;
+    }
+
+    // Only the loader accesses mapped tensors. The helper uses verified, owned
+    // bytes and runs at most once, entirely inside the model reservation.
+    internal sealed class TokenizerPreparation(CpuScheduler scheduler, Action prepare) : IThreadPoolWorkItem
+    {
+        private Action? _pending = prepare;
+        private ExceptionDispatchInfo? _failure;
+
+        public void Execute()
+        {
+            lock (this)
+            {
+                if (_pending is null) return;
+                try
+                {
+                    scheduler.TryExecuteSpare(() =>
+                    {
+                        // Keep a permit available to the thread packing weights.
+                        if (scheduler.ActiveCompute < scheduler.MaxConcurrency) _pending();
+                    });
+                }
+                catch (Exception error) { _failure = ExceptionDispatchInfo.Capture(error); }
+                finally { _pending = null; }
+            }
+        }
+
+        internal void Join()
+        {
+            // Revoke unstarted work immediately, even under ThreadPool starvation.
+            // An admitted helper must finish before the loader can roll back.
+            ExceptionDispatchInfo? interruption = null;
+            while (true)
+            {
+                try
+                {
+                    lock (this) _pending = null;
+                    break;
+                }
+                catch (ThreadInterruptedException error)
+                {
+                    interruption ??= ExceptionDispatchInfo.Capture(error);
+                }
+            }
+            _failure ??= interruption;
+        }
+
+        internal void ThrowIfFailed() => _failure?.Throw();
     }
 
     private void PackWeights(M2M100Profile profile, ModelLoadContext context, CancellationToken ct)
