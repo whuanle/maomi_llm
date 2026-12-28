@@ -17,10 +17,16 @@ public static partial class M2M100TranslationRuntime
     /// Uses a 128 MiB index in place of the packed shared matrix. Other platforms use the batched path.</summary>
     public static ModelAdapter FilteredAdapter { get; } = new M2M100Adapter(packDecoder: true, batchVocabulary: true, filterVocabulary: true);
 
+    /// <summary>Load a reusable translator. AVX-VNNI/FMA (.NET 10+) enables compact decoder weights and bounded vocabulary search.</summary>
     public static ModelHandle<M2M100TranslationSession> Load(string path, CancellationToken cancellationToken = default)
-        => ModelHandle<M2M100TranslationSession>.Load(path,
+    {
+        // On CPUs without the index, avoid the batched adapter's extra shared matrix.
+        var adapter = VocabularyFilter.StorageBytes(M2M100Profile.HiddenSize, M2M100Profile.VocabularySize) != 0
+            ? FilteredAdapter : Adapter;
+        return ModelHandle<M2M100TranslationSession>.Load(path,
             new() { MaxControlledBytes = 4L << 30, MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount) },
-            new(Adapter), model => model.CreateM2M100TranslationSession(), cancellationToken);
+            new(adapter), model => model.CreateM2M100TranslationSession(), cancellationToken);
+    }
 
     public static string Translate(this ModelHandle<M2M100TranslationSession> translator, string text,
         string sourceLanguage = "en", string targetLanguage = "zh", CancellationToken cancellationToken = default)

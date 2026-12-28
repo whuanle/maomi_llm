@@ -57,7 +57,9 @@ if (result.ReachedTokenLimit) throw new InvalidOperationException("Translation t
 Console.WriteLine(result.Text);
 ```
 
-The pinned F16 file requires an extra 110,804,154 controlled bytes (105.7 MiB) per loaded model. The loader reserves this allowance before building the copy. Insufficient capacity raises `EngineError.BudgetExceeded`. The copy stores only immutable weights and is released with the model. Each matrix must round-trip exactly to the original F32 activation-kernel input values. Other matrices use the mapped path. The ordinary `Adapter` and `Load` use mapped weights.
+The pinned F16 file requires an extra 110,804,154 controlled bytes (105.7 MiB) per loaded model. The loader reserves this allowance before building the copy. Insufficient capacity raises `EngineError.BudgetExceeded`. The copy stores only immutable weights and is released with the model. Each matrix must round-trip exactly to the original F32 activation-kernel input values. Other matrices use the mapped path. The ordinary `Adapter` and `Load` use mapped F16 weights.
+
+`MarianTranslationRuntime.Load` builds a 33 MiB vocabulary index for F32 on .NET 10+ with AVX2, FMA and AVX-VNNI. It uses mapped projections for F16, Q8_0 and other hardware. Register `Adapter` explicitly to use mapped projections for every precision.
 
 On AVX2, F16 encoder projections expand four output columns at a time in at most 32 KiB of stack space. Decoder projections unpack directly into eight F32 accumulation lanes. Both honor the loaded model's FMA setting and reject nonfinite weights. Other CPUs use the existing dispatch path. See measurements and scope（本地资料）.
 
