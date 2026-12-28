@@ -5,15 +5,17 @@ namespace Maomi.LLM.Runtime.Models.Translation.M2M100;
 
 internal readonly ref partial struct M2M100Model
 {
-    internal int DecodeBatch(Row row, int token, int position, VocabularyBatch.Request vocabulary)
+    internal int DecodeBatch(Row row, int token, int position, int? forced, VocabularyBatch.Request vocabulary)
     {
         Span<int> id = stackalloc int[] { token };
         if (row.Status == Stage.New)
         {
             Embed(id, position, row.Hidden);
             row.Prepare(context, position, ct);
-            if (row.Submit(vocabulary)) return Pending;
-            return Decode(token, position, null, vocabulary);
+            // The forced language step needs the same decoder K/V as any other
+            // row, but must never enqueue its hidden state for token selection.
+            if (row.Submit(forced.HasValue ? null : vocabulary)) return Pending;
+            return Decode(token, position, forced, vocabulary);
         }
 
         var group = row.Claim();
@@ -43,7 +45,7 @@ internal readonly ref partial struct M2M100Model
                 return Pending;
             case Stage.Retry:
                 row.Status = Stage.New;
-                return Decode(token, position, null, vocabulary);
+                return Decode(token, position, forced, vocabulary);
             case Stage.Ready:
                 break;
             default:
@@ -52,6 +54,7 @@ internal readonly ref partial struct M2M100Model
 
         row.Append(context, id, ct);
         row.Commit();
+        if (forced.HasValue) return forced.Value;
         if (row.Submitted || vocabulary.TrySubmit(row.Hidden)) return VocabularyBatch.Pending;
         Multiply(weights.Shared, row.Hidden, buffers.Logits, 1);
         return Select(buffers.Logits);

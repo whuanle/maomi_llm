@@ -131,6 +131,15 @@ static partial class Suite
         Check.Equal(3, peer.Claim().Length, "full tile starts immediately on any ready peer");
         peer.Publish(3, default);
 
+        Check.Equal(true, leader.Submit(first) && peer.Submit(second) && last.Submit(),
+            "forced row fills a mixed group");
+        Check.Equal(3, last.Claim().Length, "forced language row can lead");
+        last.Publish(3, new float[3 * width]);
+        Check.Equal(false, last.Submitted, "forced language row skips token selection");
+        Check.Equal(true, leader.Submitted && peer.Submitted && vocabulary.TryJoin(first), "both ordinary rows submitted");
+        Check.Equal(2, vocabulary.Rows, "forced row does not occupy a vocabulary slot");
+        vocabulary.Leave(false);
+
         Check.Equal(true, leader.Submit(first), "retry with a single ready caller");
         for (int attempt = 0; attempt < 8 && leader.Status == DecoderBatch.Stage.Queued; attempt++)
             Check.Equal(true, leader.Claim().IsEmpty, "no peer");
