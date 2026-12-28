@@ -59,9 +59,13 @@ internal sealed class WeightMapping : IDisposable
     private sealed class SparseView(WeightMapping mapping, long start, int length) : IDisposable
     {
         internal long Start => start;
-        // Frequent unmapping is expensive on Windows. Linux faults in more
-        // neighbouring pages per sparse scan, so retire those views earlier.
-        private static readonly int ReadsPerView = OperatingSystem.IsLinux() ? 32 : 1024;
+        // Large vocabularies span hundreds of MiB. Keep their sparse rows
+        // across more projections to amortize page faults and view creation.
+        // Linux reads in more neighbouring pages, so recycle its views sooner.
+        private const int LargeTensorBytes = 256 * 1024 * 1024;
+        private readonly int _readsPerView = OperatingSystem.IsLinux()
+            ? (length >= LargeTensorBytes ? 256 : 32)
+            : (length >= LargeTensorBytes ? 4096 : 1024);
         private MemoryMappedViewAccessor? _view;
         private int _reads, _active;
         private bool _disabled;
@@ -90,7 +94,7 @@ internal sealed class WeightMapping : IDisposable
         {
             lock (this)
             {
-                if (--_active == 0 && (_disabled || _reads >= ReadsPerView))
+                if (--_active == 0 && (_disabled || _reads >= _readsPerView))
                 {
                     _view!.Dispose();
                     _view = null;
