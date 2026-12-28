@@ -110,7 +110,55 @@ dotnet run --project src/Maomi.LLM.Cli -c Release -- run-jev tests/fixtures/jev/
 
 新增 `events.jsonl` 是原 `parity_vectors.json` sequence=0 完整五步，仅投影 `features=x[:16]` 与 `name`；原rawbin/GGUF/vectors/export-manifest均未修改。CLI仅给session当前事件，不注入previousState。输出每行含数字数组logits4、scores4、nextState32，五步逐值对原向量验证。此样本是原始全零初始状态的第0组，不代表把原100组都改成零状态。
 
-输入、限长、CRLF/空行、逐事件提交与退出码的完整用户协议见[根README](../../README.md)。有界reader使用固定4096B读取块和16385B行缓冲（额外1B仅供CRLF边界）；不读取stream.Length/Seek，不增长缓冲。最多10000个物理记录，每行有效payload最多16384 UTF-8字节；JSON和string在有界行之后解析。包括CLI解析、输出和调用方保留结果的内存均在Runtime session workspace策略之外，不把2048B写成整个CLI内存上限。
+### CLI 输入与退出码
+
+`inspect` 仅读取有大小限制的目录、元数据与必要的小常量，不读取完整权重或计算其哈希。可选参数 `--json` 会输出格式、架构和计算支持状态，以及具体问题、张量形状、类型、字节数和资源估算。未验证的信息标记为 `null` 或 `NotEvaluated`。
+
+模型文件必须可读且支持随机访问。Windows 的 `NUL` 等字符设备无法用于模型映射，CLI 会返回 `IoError`，退出码为 1。事件流只需可读，可以使用命名管道。
+
+`run-jev` 为每个文件创建一个初始状态全零的会话，按顺序处理事件。每条输出包含 `line` 和三个数字数组 `logits[4]`、`scores[4]`、`nextState[32]`。以下是一条有效事件。
+
+```json
+{"features":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"name":"example.txt"}
+```
+
+- 每条事件只能包含 `features` 和 `name` 各一次。`features` 必须是 16 个取值在 −128 到 127 之间的 JSON 整数，`name` 必须是有效的 Unicode 字符串。
+- 文件使用无 BOM 的 UTF-8 编码，支持 LF 或 CRLF，末行可省略换行符。空文件表示零个事件，空行则会报错。
+- 最多允许 10,000 行，每行最多 16,384 字节。换行符不计入长度，只有紧邻 LF 的一个 CR 可以排除。读取器在写入超限字节前拒绝该行。
+- 每条事件独立提交。后续行出错或用户取消时，已输出的结果仍然有效。
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 检查确认模型可执行，或运行成功 |
+| 1 | 数据损坏、结构或事件格式错误、I/O 错误 |
+| 2 | 命令参数错误 |
+| 3 | 不支持或仅能识别部分内容 |
+| 4 | 超出资源或输入上限 |
+| 5 | 用户取消（Ctrl+C 或 Ctrl+Break） |
+
+同时出现多项问题时，数据损坏或 I/O 错误优先于资源超限，资源超限优先于不支持。
+
+### C# SDK 示例
+
+引用 `Maomi.LLM.Runtime` 和 `Maomi.LLM.Runtime.Jev` 后即可创建会话。有关模块注册的细节，参阅[模块依赖与扩展契约](../runtime-modules.md)。
+
+```csharp
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Jev;
+
+var adapters = new ModelAdapterRegistry(JevRuntime.Adapter);
+ModelLoader loader = new(adapters: adapters);
+using LoadedModel loaded = loader.Load("maomi-jev-reference.gguf");
+using JevSession session = loaded.CreateJevSession();
+sbyte[] features = new sbyte[16]; // host 填入当前事件的结构化特征
+JevResult result = session.Run(features, "example.txt");
+// 每个事件流持有自己的 session；下一次 Run 自行沿用状态。
+```
+
+### 实现与验证
+
+有界reader使用固定4096B读取块和16385B行缓冲（额外1B仅供CRLF边界）；不读取stream.Length/Seek，不增长缓冲。最多10000个物理记录，每行有效payload最多16384 UTF-8字节；JSON和string在有界行之后解析。包括CLI解析、输出和调用方保留结果的内存均在Runtime session workspace策略之外，不把2048B写成整个CLI内存上限。
 
 CLI使用显式DTO与System.Text.Json源生成，未序列化object类型的GgufValue.Value；scores用int[]防止byte[]的Base64行为。Strict UTF-8、name字符串类型与无效Unicode、features元素kind/整数/范围分别校验，错误转简洁JSON stderr和退出码，不暴露堆栈。一个run命令持有一个LoadedModel和JevSession并确定性Dispose；成功Run是单事件commit，后续错误/取消不回滚先前行。CancelKeyPress覆盖Ctrl+C/Break并e.Cancel=true；Load、读取和Run共用token，finally解除handler，已派发callback与CTS关闭竞争只捕获ObjectDisposedException。
 

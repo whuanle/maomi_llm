@@ -2,6 +2,7 @@
 
 [返回项目首页](../README.md)
 
+- [从源码构建、测试和发布](build.md)
 - [模型包架构与 CPU 性能开发指南](model-package-architecture.md)
 - [按模型和量化版本优化 CPU 推理](model-cpu-optimization.md)
 - [决策模型 CLI](models/community-decision-cli.md)
