@@ -18,6 +18,53 @@ internal sealed class M2M100Constants : LoadedModelConstants
     internal M2M100Constants(M2M100Profile profile, ModelLoadContext context, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        var positions = new float[M2M100Profile.PositionRows * M2M100Profile.HiddenSize];
+        if (profile.IsOriginal)
+        {
+            var pieces = context.ReadCompanion(M2M100Profile.SentencePieceFile, ct);
+            var words = context.ReadCompanion(M2M100Profile.VocabularyFile, ct);
+            void PrepareTokenizer()
+            {
+                FillPositions(positions, ct);
+                _tokenizer = new(profile, pieces, words, NativeResources.Read("specials"), ct);
+            }
+
+            // The helper sees only owned, verified bytes. Finish even a failed load
+            // inside the reservation and keep all mapped reads on the loader.
+            var scheduler = context.CpuScheduler;
+            if (profile.FilterVocabulary && scheduler is { MaxConcurrency: > 1, IsExecutingOnCurrentThread: false })
+            {
+                var preparation = Task.Run(() => scheduler.TryExecuteSpare(PrepareTokenizer), ct);
+                try { PackWeights(profile, context, ct); }
+                finally { preparation.GetAwaiter().GetResult(); }
+                if (_tokenizer is null) PrepareTokenizer();
+            }
+            else
+            {
+                PackWeights(profile, context, ct);
+                PrepareTokenizer();
+            }
+            _positions = positions;
+            return;
+        }
+
+        PackWeights(profile, context, ct);
+        int slot = M2M100Profile.PositionSlot;
+        context.WithTensorBytes(slot, 0, positions.Length * sizeof(float), static (data, state) =>
+        {
+            VerifyMappedBytes(data, state.Profile, M2M100Profile.PositionSlot);
+            MemoryMarshal.Cast<byte, float>(data).CopyTo(state.Positions);
+        }, (Profile: profile, Positions: positions));
+
+        byte[] sentencePiece = ReadAuxiliary(profile, context, M2M100Profile.SentencePieceSlot, ct);
+        byte[] vocabulary = ReadAuxiliary(profile, context, M2M100Profile.VocabularySlot, ct);
+        byte[] specials = ReadAuxiliary(profile, context, M2M100Profile.SpecialsSlot, ct);
+        _tokenizer = new(profile, sentencePiece, vocabulary, specials, ct);
+        _positions = positions;
+    }
+
+    private void PackWeights(M2M100Profile profile, ModelLoadContext context, CancellationToken ct)
+    {
         if (profile.PackDecoder) Packed = M2M100PackedProjection.Pack(profile, context, ct);
         if (profile.BatchVocabulary)
         {
@@ -32,40 +79,24 @@ internal sealed class M2M100Constants : LoadedModelConstants
                 Vocabulary = batch;
             }
         }
-        var positions = new float[M2M100Profile.PositionRows * M2M100Profile.HiddenSize];
-        if (profile.IsOriginal)
-        {
-            // Sinusoidal embedding: padding row is zero, first real token starts at row two.
-            const int half = M2M100Profile.HiddenSize / 2;
-            float step = (float)(Math.Log(10000.0) / (half - 1));
-            for (int i = 0; i < half; i++)
-            {
-                ct.ThrowIfCancellationRequested();
-                float frequency = MathF.Exp(-i * step);
-                for (int row = 0; row < M2M100Profile.PositionRows; row++)
-                {
-                    if (row == M2M100Profile.PaddingId) continue;
-                    int index = row * M2M100Profile.HiddenSize + i;
-                    (positions[index], positions[index + half]) = MathF.SinCos(row * frequency);
-                }
-            }
-            _tokenizer = new(profile, context.ReadCompanion(M2M100Profile.SentencePieceFile, ct),
-                context.ReadCompanion(M2M100Profile.VocabularyFile, ct), NativeResources.Read("specials"), ct);
-            _positions = positions;
-            return;
-        }
-        int slot = M2M100Profile.PositionSlot;
-        context.WithTensorBytes(slot, 0, positions.Length * sizeof(float), static (data, state) =>
-        {
-            VerifyMappedBytes(data, state.Profile, M2M100Profile.PositionSlot);
-            MemoryMarshal.Cast<byte, float>(data).CopyTo(state.Positions);
-        }, (Profile: profile, Positions: positions));
+    }
 
-        byte[] sentencePiece = ReadAuxiliary(profile, context, M2M100Profile.SentencePieceSlot, ct);
-        byte[] vocabulary = ReadAuxiliary(profile, context, M2M100Profile.VocabularySlot, ct);
-        byte[] specials = ReadAuxiliary(profile, context, M2M100Profile.SpecialsSlot, ct);
-        _tokenizer = new(profile, sentencePiece, vocabulary, specials, ct);
-        _positions = positions;
+    private static void FillPositions(float[] positions, CancellationToken ct)
+    {
+        // Sinusoidal embedding: padding row is zero, first real token starts at row two.
+        const int half = M2M100Profile.HiddenSize / 2;
+        float step = (float)(Math.Log(10000.0) / (half - 1));
+        for (int i = 0; i < half; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            float frequency = MathF.Exp(-i * step);
+            for (int row = 0; row < M2M100Profile.PositionRows; row++)
+            {
+                if (row == M2M100Profile.PaddingId) continue;
+                int index = row * M2M100Profile.HiddenSize + i;
+                (positions[index], positions[index + half]) = MathF.SinCos(row * frequency);
+            }
+        }
     }
 
     private static byte[] ReadAuxiliary(M2M100Profile profile, ModelLoadContext context, int slot, CancellationToken ct)
