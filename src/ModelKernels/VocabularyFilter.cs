@@ -14,7 +14,7 @@ internal sealed class VocabularyFilter
     internal static ulong StorageBytes(int hidden, int columns)
     {
 #if NET10_0_OR_GREATER
-        if (AvxVnni.IsSupported && Fma.IsSupported)
+        if (AvxVnni.IsSupported && Avx2.IsSupported && Fma.IsSupported)
             return 4096UL + (ulong)((columns + 31) & ~31) * (ulong)(hidden + 20)
                 + (ulong)hidden * (sizeof(float) + VocabularyBatch.Capacity);
 #endif
@@ -134,7 +134,9 @@ internal sealed class VocabularyFilter
             {
                 var shorts = Sse2.PackSignedSaturate(ints.GetLower(), ints.GetUpper());
                 var bytes = Sse2.PackSignedSaturate(shorts, shorts).GetLower();
-                bytes.StoreUnsafe(ref MemoryMarshal.GetReference(codes), i);
+                // VNNI takes unsigned activations. Fold the signed-to-unsigned
+                // shift into the pack instead of walking the row a second time.
+                (bytes ^ Vector64.Create(sbyte.MinValue)).StoreUnsafe(ref MemoryMarshal.GetReference(codes), i);
             }
             else
             {
@@ -212,7 +214,6 @@ internal sealed class VocabularyFilter
             var estimate = Quantize<Activation>(input, target, out _);
             if (estimate.Scale == 0) return;
             _estimates[row] = estimate with { Shift = Dot(input, _center), Margin = estimate.Norm * _centerNorm * 0.0001f };
-            for (int k = 0; k < target.Length; k++) target[k] ^= -128;
         }
         Array.Fill(_lower, float.NegativeInfinity);
         _ready = true;
@@ -381,11 +382,15 @@ internal sealed class VocabularyFilter
         Vector256<int> e = default, f = default, g = default, h = default;
         Vector256<int> j = default, l = default, m = default, n = default;
         int width = _width / 4;
+        // Validate each complete row once, before the inner VNNI loop.
+        ref int first = ref MemoryMarshal.GetReference(activation[..width]);
+        ref int second = ref MemoryMarshal.GetReference(pair ? activation.Slice(width, width) : default);
+        ref int third = ref MemoryMarshal.GetReference(triple ? activation.Slice(2 * width, width) : default);
         for (int i = 0; i < width; i++)
         {
-            var x = Vector256.Create(activation[i]).AsByte();
-            var y = pair ? Vector256.Create(activation[width + i]).AsByte() : default;
-            var z = triple ? Vector256.Create(activation[2 * width + i]).AsByte() : default;
+            var x = Vector256.Create(Unsafe.Add(ref first, i)).AsByte();
+            var y = pair ? Vector256.Create(Unsafe.Add(ref second, i)).AsByte() : default;
+            var z = triple ? Vector256.Create(Unsafe.Add(ref third, i)).AsByte() : default;
             nuint k = (nuint)i * 128;
             // Twelve sums and three broadcasts leave one AVX2 register for the current weights.
             var w0 = Vector256.LoadUnsafe(ref weights, k);
