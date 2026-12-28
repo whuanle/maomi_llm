@@ -1,5 +1,7 @@
 # 19 款模型的 CPU 成本与延迟
 
+[12 月 28 日第十一轮内存与速度对照](round11/README.md)中，六组翻译的吞吐、P95 和每句 CPU 时间中位数均优于第十轮合并版和 CTranslate2。仅延长 SMALL-100 词表的映射周期，百句测试中 Windows 多用 35.84 MiB 峰值换来 3.0% 吞吐提升，Linux 多用 5.50 MiB 换来 6.0%。1,012 句长跑平均驻留量分别增加 38 和 140 MiB。继续延长到常驻只再提升 0.1%–0.7%。Windows M2M100 的 P99 仍比 CTranslate2 慢 81 ms。YOLOv8n 千张 JPEG 复用缓冲区后，Windows 为 60.51 FPS，Linux 为 58.77 FPS。
+
 [12 月 28 日第十轮翻译与 YOLOv8n 长测](round10/README.md)中，六组翻译的吞吐、每句 CPU 时间、P95 和峰值内存中位数均优于 CTranslate2。相较旧版，翻译峰值降低 81–465 MiB，Marian 和 SMALL-100 吞吐回退 1.5%–4.8%。YOLO 新卷积内核已撤下。保留版本在 Windows 百张复测为 60.84 FPS，Linux 千张常规解码为 56.79 FPS，复用缓冲区后为 53.83 FPS，峰值从 662 降至 271 MiB。
 
 [12 月 28 日第九轮翻译与 YOLO 复测](round9/README.md)覆盖四款模型、两台机器。相较同期社区引擎，吞吐和每条 CPU 耗时领先 8/8 组，P95 领先 7/8 组，峰值内存领先 6/8 组。M2M100 峰值在 Windows 降低 699 MiB，在 Linux 降低 655 MiB。Windows YOLOv8n 六轮均超过 60 FPS，Linux 中位数为 55.74 FPS。Windows M2M100 的 P95、Linux Marian 和 SMALL-100 的峰值仍落后社区。
