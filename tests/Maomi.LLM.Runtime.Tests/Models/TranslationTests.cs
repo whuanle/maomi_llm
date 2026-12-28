@@ -15,6 +15,7 @@ internal static class TranslationTests
         new("marian-parallel-projection-stride-tail-and-cancellation", MarianParallelTests.Run),
         new("marian-batched-vocabulary-isolation-replay-ties-and-padding", MarianParallelTests.Vocabulary),
         new("marian-filtered-vocabulary-probe-ties-and-padding", MarianParallelTests.FilteredVocabulary),
+        new("centered-vocabulary-signed-codes-and-range-fallback", MarianParallelTests.CenteredVocabulary),
         new("mapped-projections-exact-rows-formats-and-reductions", MappedLinearTests.Parity),
         new("mapped-projections-all-finite-half-values", MappedLinearTests.HalfValues),
         new("mapped-projections-cancellation-guards-and-no-heap", MappedLinearTests.Guards)
