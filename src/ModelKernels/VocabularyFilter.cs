@@ -31,7 +31,7 @@ internal sealed class VocabularyFilter
             if (bias.HasValue)
                 context.WithTensorBytes(bias.Value, 0, columns * sizeof(float), static (data, f) =>
                     MemoryMarshal.Cast<byte, float>(data).CopyTo(f._bias), filter);
-            context.WithTensorBytes(slot, 0, hidden * columns * sizeof(float), static (data, s) =>
+            context.WithTransientTensorBytes(slot, 0, hidden * columns * sizeof(float), static (data, s) =>
                 s.Filter.Pack(MemoryMarshal.Cast<byte, float>(data), s.Center, s.Token), (Filter: filter, Center: center, Token: ct));
             if (filter._valid) return filter;
         }
