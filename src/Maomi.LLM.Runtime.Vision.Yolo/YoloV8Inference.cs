@@ -228,12 +228,17 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
             {
                 for (int i = y * 640; i < (y + 1) * 640; i += 8, dest += 24)
                 {
-                    var r = Vector256.LoadUnsafe(ref _input[i]);
-                    var g = Vector256.LoadUnsafe(ref _input[i + plane]);
-                    var b = Vector256.LoadUnsafe(ref _input[i + 2 * plane]);
-                    Pack(r, g, b, Vector256.Create(0, 0, 0, 1, 1, 1, 2, 2)).StoreUnsafe(ref workspace[dest]);
-                    Pack(b, r, g, Vector256.Create(2, 3, 3, 3, 4, 4, 4, 5)).StoreUnsafe(ref workspace[dest + 8]);
-                    Pack(g, b, r, Vector256.Create(5, 5, 6, 6, 6, 7, 7, 7)).StoreUnsafe(ref workspace[dest + 16]);
+                    // Pixel p of channel c goes to lane (3*p + c) mod 8.
+                    // Permute each plane once, then rotate the blend order per store.
+                    var r = Avx2.PermuteVar8x32(Vector256.LoadUnsafe(ref _input[i]),
+                        Vector256.Create(0, 3, 6, 1, 4, 7, 2, 5));
+                    var g = Avx2.PermuteVar8x32(Vector256.LoadUnsafe(ref _input[i + plane]),
+                        Vector256.Create(5, 0, 3, 6, 1, 4, 7, 2));
+                    var b = Avx2.PermuteVar8x32(Vector256.LoadUnsafe(ref _input[i + 2 * plane]),
+                        Vector256.Create(2, 5, 0, 3, 6, 1, 4, 7));
+                    Pack(r, g, b).StoreUnsafe(ref workspace[dest]);
+                    Pack(b, r, g).StoreUnsafe(ref workspace[dest + 8]);
+                    Pack(g, b, r).StoreUnsafe(ref workspace[dest + 16]);
                 }
                 continue;
             }
@@ -246,10 +251,8 @@ internal sealed class YoloV8InferenceSession : SpareCpuWork, IYoloInferenceSessi
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static Vector256<float> Pack(Vector256<float> a, Vector256<float> b, Vector256<float> c,
-            Vector256<int> index) =>
-            Avx.Blend(Avx.Blend(Avx2.PermuteVar8x32(a, index), Avx2.PermuteVar8x32(b, index), 0x92),
-                Avx2.PermuteVar8x32(c, index), 0x24);
+        static Vector256<float> Pack(Vector256<float> a, Vector256<float> b, Vector256<float> c) =>
+            Avx.Blend(Avx.Blend(a, b, 0x92), c, 0x24);
     }
 
     private void Pool(Map source, Map target, int first, int last)
