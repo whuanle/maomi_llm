@@ -63,7 +63,8 @@ internal sealed class VocabularyFilter
 
     // The caller owns the tensor lease and the batch participation until every
     // borrower has finished. All workers claim disjoint chunks from the same cursor.
-    internal sealed class Workers(CpuScheduler scheduler, int threads) : SpareCpuWork(scheduler, threads)
+    internal sealed class Workers(CpuScheduler scheduler, int threads, Func<IThreadPoolWorkItem, bool>? queueOverride = null)
+        : SpareCpuWork(scheduler, threads, queueOverride)
     {
 #if NET10_0_OR_GREATER
         private VocabularyFilter? _filter;
