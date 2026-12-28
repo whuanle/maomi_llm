@@ -208,8 +208,11 @@ internal readonly ref partial struct M2M100Model(
         var attended = buffers.Hidden(HiddenBuffer.Attended, rows);
         Span<float> scores = stackalloc float[MaximumSourceTokens];
         // No source padding mask: each request is unpadded, including literal pad IDs with attention mask 1.
-        DenseHeadAttention.Run(kernels, qh, kh, vh, attended, scores, AttentionHeads, rows, keys,
-            HeadWidth, causal, .125f, ct);
+        if (rows == 1 && !causal)
+            M2M100DecoderAttention.Run(kernels, qh, kh, vh, attended, scores, keys, ct);
+        else
+            DenseHeadAttention.Run(kernels, qh, kh, vh, attended, scores, AttentionHeads, rows, keys,
+                HeadWidth, causal, .125f, ct);
         var merged = buffers.Hidden(HiddenBuffer.Merged, rows);
         Reorder(attended, merged, rows, merge: true);
         ProjectResidual(attention.Output, merged, rows);
