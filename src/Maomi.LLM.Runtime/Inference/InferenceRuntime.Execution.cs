@@ -30,21 +30,31 @@ public sealed partial class InferenceRuntime
     {
         while (true)
         {
-            InferenceWork? work;
+            LinkedListNode<InferenceWork>? node;
             lock (Gate)
             {
                 // After completion a newly admitted writer runs on its own caller.
                 if (callerWork is not null && _ready.First?.Value != callerWork) return;
-                if (_ready.First is null) { if (_closing) return; work = null; }
-                else { work = _ready.First.Value; _ready.RemoveFirst(); work.QueueNode = null; work.Status = InferenceTaskStatus.Running; }
+                node = _ready.First;
+                if (node is null)
+                {
+                    if (_closing) return;
+                }
+                else
+                {
+                    _ready.RemoveFirst();
+                    node.Value.QueueNode = null;
+                    node.Value.Status = InferenceTaskStatus.Running;
+                }
             }
-            if (work is null)
+            if (node is null)
             {
                 // Dedicated loops must never yield their thread to the shared pool.
                 if (Options.UseDedicatedWorkers) _wake.Wait();
                 else await _wake.WaitAsync().ConfigureAwait(false);
                 continue;
             }
+            InferenceWork work = node.Value;
             bool complete = false; Exception? failure = null;
             InferenceWork? previous = Executing.Value; Executing.Value = work;
             try
@@ -65,7 +75,13 @@ public sealed partial class InferenceRuntime
                 work.ClearDelta();
                 finish = complete || failure is not null || work.CancellationRequested;
                 if (finish) work.Finishing = true;
-                else { work.Status = InferenceTaskStatus.Queued; work.QueueNode = _ready.AddLast(work); }
+                else
+                {
+                    // The worker exclusively owns the detached node until it yields.
+                    work.Status = InferenceTaskStatus.Queued;
+                    _ready.AddLast(node);
+                    work.QueueNode = node;
+                }
             }
             if (finish) { if (work.CancellationRequested) SignalCancellation(work); Finish(work, complete, failure); }
             // A single worker checks the ready queue on its next iteration.

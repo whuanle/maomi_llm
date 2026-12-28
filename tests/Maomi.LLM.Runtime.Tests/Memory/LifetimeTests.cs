@@ -88,7 +88,7 @@ internal static class LifetimeTests
         var tensor = descriptor.ValidatedProfile!.Tensors[0];
         int start = checked((int)(descriptor.Document!.DataOffset + tensor.RelativeOffset));
         int length = checked((int)tensor.ByteLength!.Value);
-        var expected = File.ReadAllBytes(path).AsSpan(start + 13, length - 13);
+        var expected = File.ReadAllBytes(path).AsSpan(start + 13, length - 13).ToArray();
         Load().WithTransientTensorBytes(0, 13, expected.Length, static (bytes, data) => AssertEx.True(bytes.SequenceEqual(data)), expected);
         Load().WithTransientTensorBytes(0, length, 0, static (bytes, _) => AssertEx.True(bytes.IsEmpty), 0);
         AssertEx.Throws<ArgumentOutOfRangeException>(() => Load().WithTransientTensorBytes(0, length, 1, static (_, _) => { }, 0));
