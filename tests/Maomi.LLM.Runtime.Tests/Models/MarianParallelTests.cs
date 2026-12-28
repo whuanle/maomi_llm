@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels;
@@ -119,6 +120,54 @@ internal static class MarianParallelTests
                 batch.Reduce(col, width, tile);
             }
         }
+    }
+
+    internal static void FilteredVocabulary(TestContext context)
+    {
+        const int width = MarianVocabularyBatch.HiddenSize;
+        const int columns = VocabularyBatch.Chunk + 3;
+        if (VocabularyFilter.StorageBytes(width, columns) == 0) return;
+
+        var weights = new float[columns * width];
+        // The unused 127 sets a unit quantization scale. Token 31 wins the
+        // estimate (1.125 > 1), but the exact score for token 3 is 1.25.
+        weights[3 * width] = 1.25f;
+        weights[3 * width + 7] = 127;
+        weights[31 * width] = 1.125f;
+        // Token 4 also rounds down to 1. Its exact score ties the probe
+        // and a token in the next chunk, so the lower ID must survive.
+        weights[4 * width + 1] = 1.125f;
+        weights[4 * width + 7] = 127;
+        weights[30 * width + 1] = weights[VocabularyBatch.Chunk * width + 1] = 1.125f;
+        weights[(columns - 2) * width + 2] = 1;
+        weights[(columns - 1) * width + 2] = 2;
+
+        var filter = Create(0, width, columns);
+        Pack(filter, weights, false, default);
+        var batch = new VocabularyBatch(width, columns, columns - 1);
+        using var winner = batch.Open();
+        using var tie = batch.Open();
+        using var tail = batch.Open();
+        var inputs = new float[3 * width];
+        inputs[0] = inputs[width + 1] = inputs[2 * width + 2] = 1;
+        AssertEx.True(winner.TrySubmit(inputs.AsSpan(0, width)));
+        AssertEx.True(tie.TrySubmit(inputs.AsSpan(width, width)));
+        AssertEx.True(tail.TrySubmit(inputs.AsSpan(2 * width, width)));
+        AssertEx.True(batch.TryJoin(winner));
+        filter.Prepare(batch.Inputs);
+        Search(filter, weights, batch, columns - 1, default);
+        batch.Leave(true);
+        AssertEx.Equal(3, winner.Result);
+        AssertEx.Equal(4, tie.Result);
+        AssertEx.Equal(columns - 2, tail.Result);
+
+        // Exercise the same span kernels without requiring a full Marian file.
+        [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
+        static extern VocabularyFilter Create(int slot, int width, int columns);
+        [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Pack")]
+        static extern void Pack(VocabularyFilter filter, ReadOnlySpan<float> weights, bool center, CancellationToken ct);
+        [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Search")]
+        static extern void Search(VocabularyFilter filter, ReadOnlySpan<float> weights, VocabularyBatch batch, int count, CancellationToken ct);
     }
 
     private static void DecoderQueue()
