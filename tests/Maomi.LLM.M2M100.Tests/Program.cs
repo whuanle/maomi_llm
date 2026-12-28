@@ -21,6 +21,7 @@ try
         Suite.CheckParallelProjection();
         Suite.CheckEncoderProjection();
         Suite.CheckPackedProjection();
+        Suite.CheckDecoderAttention();
         return 0;
     }
     if (args is ["--workspace"])

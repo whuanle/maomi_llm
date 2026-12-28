@@ -117,12 +117,12 @@ internal readonly ref partial struct M2M100Model
                     var vh = buffers.Hidden(HiddenBuffer.HeadValue, keys);
                     Gather(row, layer, 0, buffers.Hidden(HiddenBuffer.Key, rows).Slice(i * HiddenSize, HiddenSize), kh);
                     Gather(row, layer, 1, buffers.Hidden(HiddenBuffer.Value, rows).Slice(i * HiddenSize, HiddenSize), vh);
-                    DenseHeadAttention.Run(kernels, query, kh, vh, result, scores, AttentionHeads, 1, keys, HeadWidth, false, .125f, ct);
+                    M2M100DecoderAttention.Run(kernels, query, kh, vh, result, scores, keys, ct);
                 }
                 else
                 {
-                    DenseHeadAttention.Run(kernels, query, row.Cross(layer, 0), row.Cross(layer, 1), result, scores,
-                        AttentionHeads, 1, row.Source, HeadWidth, false, .125f, ct);
+                    M2M100DecoderAttention.Run(kernels, query, row.Cross(layer, 0), row.Cross(layer, 1), result,
+                        scores, row.Source, ct);
                 }
             }
         }
