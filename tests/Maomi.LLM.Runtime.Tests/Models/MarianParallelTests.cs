@@ -182,6 +182,19 @@ internal static class MarianParallelTests
         AssertEx.True(panel.Slice(panel.Length - 2 * 128, 4).SequenceEqual(expected[..4]));
         AssertEx.True(panel.Slice(panel.Length - 128, 4).SequenceEqual(expected[4..]));
 
+        // Pack signed activations into the unsigned VNNI operand in lane order.
+        var input = new float[width];
+        for (int i = 0; i < expected.Length; i++) input[i] = expected[i];
+        filter.Prepare(input);
+        AssertEx.True(Ready(filter));
+        var packed = MemoryMarshal.AsBytes(Activations(filter).AsSpan());
+        for (int i = 0; i < expected.Length; i++)
+            AssertEx.Equal(expected[i] + 128, (int)packed[i]);
+        AssertEx.Equal(128, (int)packed[width - 1]);
+        input[^1] = float.NaN;
+        filter.Prepare(input);
+        AssertEx.True(!Ready(filter));
+
         const float limit = center - 65536;
         foreach (float value in new[] { limit, MathF.BitDecrement(limit), float.NaN, float.PositiveInfinity, float.NegativeInfinity })
         {
@@ -191,6 +204,10 @@ internal static class MarianParallelTests
             AssertEx.Equal(value == limit, Valid(filter), $"Unexpected filter eligibility for {value}.");
         }
 
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_ready")]
+        static extern ref bool Ready(VocabularyFilter filter);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_activations")]
+        static extern ref sbyte[] Activations(VocabularyFilter filter);
         [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_valid")]
         static extern ref bool Valid(VocabularyFilter filter);
         [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_codes")]
