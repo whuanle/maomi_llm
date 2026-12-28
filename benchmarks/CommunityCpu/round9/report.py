@@ -16,11 +16,11 @@ WIN = ROOT / "win"
 LINUX = ROOT / "linux"
 
 
-def windows_tail():
+def windows_tail(root=ROOT):
     # Use exactly the same long sentences in each engine. The main audit first
     # verifies all generated lengths and IDs against the frozen translations.
     for turn in range(3):
-        for _, engine, trial, folder in translation_runs("win", "m2m100", turn, ROOT, "mt9", include_pairs=False):
+        for _, engine, trial, folder in translation_runs("win", "m2m100", turn, root, "mt9", include_pairs=False):
             path, = [p for p in folder.rglob("*.json") if p.name != "command.json"]
             rows = json.loads(path.read_bytes())["results"]
             ordered = sorted(rows, key=lambda r: r["ms"])
@@ -30,9 +30,9 @@ def windows_tail():
                        long_in_slowest_ten=sum(r["output"]["generated"] > 40 for r in ordered[-10:]))
 
 
-def tensor_checks():
+def tensor_checks(win=WIN, linux=LINUX):
     counts = {"input": 3 * 640 * 640, "output": 84 * 8400}
-    for platform in (WIN, LINUX):
+    for platform in (win, linux):
         with (platform / "tensors.csv").open(newline="") as stream:
             rows = list(csv.DictReader(stream))
         expected = {(turn, kind) for turn in range(3) for kind in counts}

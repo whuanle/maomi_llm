@@ -1,5 +1,7 @@
 # 19 款模型的 CPU 成本与延迟
 
+[12 月 28 日第十轮翻译与 YOLOv8n 长测](round10/README.md)中，六组翻译的吞吐、每句 CPU 时间、P95 和峰值内存中位数均优于 CTranslate2。相较旧版，翻译峰值降低 81–465 MiB，Marian 和 SMALL-100 吞吐回退 1.5%–4.8%。YOLO 新卷积内核已撤下。保留版本在 Windows 百张复测为 60.84 FPS，Linux 千张常规解码为 56.79 FPS，复用缓冲区后为 53.83 FPS，峰值从 662 降至 271 MiB。
+
 [12 月 28 日第九轮翻译与 YOLO 复测](round9/README.md)覆盖四款模型、两台机器。相较同期社区引擎，吞吐和每条 CPU 耗时领先 8/8 组，P95 领先 7/8 组，峰值内存领先 6/8 组。M2M100 峰值在 Windows 降低 699 MiB，在 Linux 降低 655 MiB。Windows YOLOv8n 六轮均超过 60 FPS，Linux 中位数为 55.74 FPS。Windows M2M100 的 P95、Linux Marian 和 SMALL-100 的峰值仍落后社区。
 
 [12 月 27 日第八轮翻译内存与 Tiny 尾延迟复测](round8/README.md)覆盖两台机器的 10 组配置。相较同期社区对照，吞吐和单位 CPU 时间均领先 10 组，P95 领先 9 组，峰值内存领先 7 组。六组翻译进程峰值较旧版减少 63–368 MiB。Windows 默认 Tiny 的 P95 从 40.47 降到 34.88 ms，OpenVINO 为 35.84 ms。Windows M2M100 的 P95 和 Linux 翻译峰值仍落后社区对照。
