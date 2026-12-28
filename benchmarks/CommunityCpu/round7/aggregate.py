@@ -19,7 +19,7 @@ def lines(path):
     return [json.loads(line) for line in path.read_bytes().splitlines()]
 
 
-def translation_runs(platform, family, turn, root, linux_folder):
+def translation_runs(platform, family, turn, root, linux_folder, *, include_pairs=True):
     workload = f"{platform}/{family}"
     for engine, name in (("base", "previous"), ("candidate", "filtered"), ("ct2", "ct2")):
         if platform == "linux":
@@ -28,7 +28,7 @@ def translation_runs(platform, family, turn, root, linux_folder):
             yield workload, engine, turn, root / "win/candidate" / f"{family}-{turn}" / name
             if family == "m2m100":
                 yield workload, engine, turn + 3, root / "win/mt-reverse" / f"{family}-{turn}" / name
-    if family != "marian":
+    if include_pairs and family != "marian":
         for engine in ("candidate", "final"):
             yield f"{platform}/blocks/{family}", engine, turn, root / platform / "blocks" / family / f"{engine}-{turn}"
 
@@ -42,7 +42,7 @@ def translation(checks, root=ROOT, *, linux_folder="mt7", memory=None, pair_name
             frozen = LAB / "translation" / f"{family}-en-zh" / f"{prefix}-{turn}/results.json"
             expected = index_report(frozen, manifest, turn)
             for platform in ("win", "linux"):
-                runs = translation_runs(platform, family, turn, root, linux_folder)
+                runs = translation_runs(platform, family, turn, root, linux_folder, include_pairs=pair_names is not None)
                 for workload, engine, trial, d in runs:
                     if (platform == "linux" or "/blocks/" in workload) and not (d / "done").is_file():
                         raise ValueError(d)

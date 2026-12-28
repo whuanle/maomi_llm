@@ -1,5 +1,7 @@
 # 19 款模型的 CPU 成本与延迟
 
+[12 月 28 日第九轮翻译与 YOLO 复测](round9/README.md)覆盖四款模型、两台机器。相较同期社区引擎，吞吐和每条 CPU 耗时领先 8/8 组，P95 领先 7/8 组，峰值内存领先 6/8 组。M2M100 峰值在 Windows 降低 699 MiB，在 Linux 降低 655 MiB。Windows YOLOv8n 六轮均超过 60 FPS，Linux 中位数为 55.74 FPS。Windows M2M100 的 P95、Linux Marian 和 SMALL-100 的峰值仍落后社区。
+
 [12 月 27 日第八轮翻译内存与 Tiny 尾延迟复测](round8/README.md)覆盖两台机器的 10 组配置。相较同期社区对照，吞吐和单位 CPU 时间均领先 10 组，P95 领先 9 组，峰值内存领先 7 组。六组翻译进程峰值较旧版减少 63–368 MiB。Windows 默认 Tiny 的 P95 从 40.47 降到 34.88 ms，OpenVINO 为 35.84 ms。Windows M2M100 的 P95 和 Linux 翻译峰值仍落后社区对照。
 
 [12 月 27 日第七轮 Tiny、翻译与 YOLO 复测](round7/README.md)覆盖两台机器的 12 组配置。相较同期社区引擎，吞吐和单条 CPU 时间领先 12 组，P95 领先 10 组，峰值内存领先 9 组。Windows 默认 Tiny 达到 150.42 页/s，YOLOv8n 达到 60.78 FPS。Windows 三款翻译模型加载加快，热态吞吐均低于旧版。
