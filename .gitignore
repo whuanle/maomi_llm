@@ -90,6 +90,7 @@ PLAN.md
 /*.md
 !/README.md
 !/README.en.md
+!/README.zh-CN.md
 !/LICENSE*.md
 !/NOTICE*.md
 !/THIRD-PARTY-NOTICES.md

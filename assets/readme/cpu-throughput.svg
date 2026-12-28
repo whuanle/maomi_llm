@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="466" viewBox="0 0 940 466" role="img" aria-labelledby="title desc">
+  <title id="title">Maomi.LLM throughput relative to each CPU engine</title>
+  <desc id="desc">Higher is better. Each dashed line marks the reference engine at 1×. The OCR references are OpenVINO on Windows and ONNX Runtime on Linux.</desc>
+  <style>text { font-family: "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; }</style>
+  <rect x="0.5" y="0.5" width="939" height="465" rx="14" fill="#fff" stroke="#d5dee7"/>
+  <text x="24.0" y="40" font-size="22" font-weight="700" fill="#152a43" text-anchor="start">Maomi.LLM</text>
+  <text x="258.0" y="40" font-size="20" font-weight="700" fill="#2256c5" text-anchor="start">Windows 11</text>
+  <text x="258.0" y="77" font-size="16" font-weight="600" fill="#526779" text-anchor="middle">0×</text>
+  <path d="M258 88 L258 445" stroke="#dce5ed"/>
+  <text x="370.0" y="77" font-size="16" font-weight="600" fill="#526779" text-anchor="middle">1×</text>
+  <path d="M370 88 L370 445" stroke="#94a8ba" stroke-dasharray="4 4"/>
+  <text x="482.0" y="77" font-size="16" font-weight="600" fill="#526779" text-anchor="middle">2×</text>
+  <path d="M482 88 L482 445" stroke="#dce5ed"/>
+  <text x="600.0" y="40" font-size="20" font-weight="700" fill="#087968" text-anchor="start">Ubuntu</text>
+  <text x="600.0" y="77" font-size="16" font-weight="600" fill="#526779" text-anchor="middle">0×</text>
+  <path d="M600 88 L600 445" stroke="#dce5ed"/>
+  <text x="712.0" y="77" font-size="16" font-weight="600" fill="#526779" text-anchor="middle">1×</text>
+  <path d="M712 88 L712 445" stroke="#94a8ba" stroke-dasharray="4 4"/>
+  <text x="824.0" y="77" font-size="16" font-weight="600" fill="#526779" text-anchor="middle">2×</text>
+  <path d="M824 88 L824 445" stroke="#dce5ed"/>
+  <path d="M24 54 L916 54" stroke="#e3eaf1"/>
+  <text x="24.0" y="115" font-size="19" font-weight="650" fill="#152a43" text-anchor="start">MiniLM L6 v2</text>
+  <text x="24.0" y="136" font-size="15" font-weight="400" fill="#526779" text-anchor="start">ONNX Runtime</text>
+  <rect x="258" y="109" width="138.00" height="22" rx="4" fill="#2256c5"/>
+  <text x="406.0" y="127" font-size="18" font-weight="700" fill="#2256c5" text-anchor="start">1.23×</text>
+  <rect x="600" y="109" width="140.55" height="22" rx="4" fill="#087968"/>
+  <text x="750.5" y="127" font-size="18" font-weight="700" fill="#087968" text-anchor="start">1.25×</text>
+  <text x="24.0" y="176" font-size="19" font-weight="650" fill="#152a43" text-anchor="start">PP-OCR v6 Tiny</text>
+  <text x="24.0" y="197" font-size="15" font-weight="400" fill="#526779" text-anchor="start">OpenVINO / ONNX Runtime</text>
+  <rect x="258" y="170" width="154.02" height="22" rx="4" fill="#2256c5"/>
+  <text x="422.0" y="188" font-size="18" font-weight="700" fill="#2256c5" text-anchor="start">1.38×</text>
+  <rect x="600" y="170" width="185.98" height="22" rx="4" fill="#087968"/>
+  <text x="796.0" y="188" font-size="18" font-weight="700" fill="#087968" text-anchor="start">1.66×</text>
+  <text x="24.0" y="237" font-size="19" font-weight="650" fill="#152a43" text-anchor="start">YOLOv8n</text>
+  <text x="24.0" y="258" font-size="15" font-weight="400" fill="#526779" text-anchor="start">ONNX Runtime</text>
+  <rect x="258" y="231" width="186.73" height="22" rx="4" fill="#2256c5"/>
+  <text x="454.7" y="249" font-size="18" font-weight="700" fill="#2256c5" text-anchor="start">1.67×</text>
+  <rect x="600" y="231" width="221.93" height="22" rx="4" fill="#087968"/>
+  <text x="831.9" y="249" font-size="18" font-weight="700" fill="#087968" text-anchor="start">1.98×</text>
+  <text x="24.0" y="298" font-size="19" font-weight="650" fill="#152a43" text-anchor="start">Marian</text>
+  <text x="24.0" y="319" font-size="15" font-weight="400" fill="#526779" text-anchor="start">CTranslate2</text>
+  <rect x="258" y="292" width="156.04" height="22" rx="4" fill="#2256c5"/>
+  <text x="424.0" y="310" font-size="18" font-weight="700" fill="#2256c5" text-anchor="start">1.39×</text>
+  <rect x="600" y="292" width="217.92" height="22" rx="4" fill="#087968"/>
+  <text x="827.9" y="310" font-size="18" font-weight="700" fill="#087968" text-anchor="start">1.95×</text>
+  <text x="24.0" y="359" font-size="19" font-weight="650" fill="#152a43" text-anchor="start">SMALL-100</text>
+  <text x="24.0" y="380" font-size="15" font-weight="400" fill="#526779" text-anchor="start">CTranslate2</text>
+  <rect x="258" y="353" width="185.56" height="22" rx="4" fill="#2256c5"/>
+  <text x="453.6" y="371" font-size="18" font-weight="700" fill="#2256c5" text-anchor="start">1.66×</text>
+  <rect x="600" y="353" width="243.43" height="22" rx="4" fill="#087968"/>
+  <text x="853.4" y="371" font-size="18" font-weight="700" fill="#087968" text-anchor="start">2.17×</text>
+  <text x="24.0" y="420" font-size="19" font-weight="650" fill="#152a43" text-anchor="start">M2M100-418M</text>
+  <text x="24.0" y="441" font-size="15" font-weight="400" fill="#526779" text-anchor="start">CTranslate2</text>
+  <rect x="258" y="414" width="169.73" height="22" rx="4" fill="#2256c5"/>
+  <text x="437.7" y="432" font-size="18" font-weight="700" fill="#2256c5" text-anchor="start">1.52×</text>
+  <rect x="600" y="414" width="200.11" height="22" rx="4" fill="#087968"/>
+  <text x="810.1" y="432" font-size="18" font-weight="700" fill="#087968" text-anchor="start">1.79×</text>
+</svg>
