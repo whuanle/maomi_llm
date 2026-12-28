@@ -41,7 +41,44 @@ internal static class YoloKernelTests
                 if (ulps > 2) throw new InvalidOperationException($"Exp({input[i]}) differed by {ulps} ULP.");
             }
         }
+        if (Avx2.IsSupported && Fma.IsSupported) CheckActivationPanels();
         Console.WriteLine("PASS YOLOv8 exponential normal range, subnormals and overflow.");
+    }
+
+    private static void CheckActivationPanels()
+    {
+        const int size = 20;
+        const int channels = 16;
+        var source = new Map(new Storage(size, channels, 0), 0, channels);
+        var output = new Storage(size, 2 * channels, 0) { Offset = (size + 2) * source.Row };
+        var skip = new Map(output, 0, channels);
+        var target = new Map(output, channels, channels);
+        var workspace = new float[output.Offset + (size + 2) * output.Row];
+        var weights = new float[channels * channels];
+        for (int i = 0; i < channels; i++) weights[i * channels + i] = 1f;
+        var convolution = new YoloV8Convolution(source, target, 1, 1, true, false, true,
+            weights, new float[channels]);
+        var step = new Step("activation", Operation.Conv, source, target, skip, convolution);
+        // Alternate normal panels and panels with an extreme value in just one half.
+        for (int i = 0; i < size * channels; i++)
+        {
+            workspace[source.Start + i] = (i % 48) switch
+            {
+                16 => -90f,
+                47 => 90f,
+                _ => (i % 175) - 87f
+            };
+            workspace[skip.Start + i / channels * skip.Pixel + i % channels] = i * 0.001f;
+        }
+        convolution.Run(workspace, step, 0, 1);
+        for (int i = 0; i < size * channels; i += 8)
+        {
+            int offset = i / channels * target.Pixel + i % channels;
+            var x = Vector256.LoadUnsafe(ref workspace[source.Start + i]);
+            var expected = x * YoloV8Convolution.Sigmoid(x) + Vector256.LoadUnsafe(ref workspace[skip.Start + offset]);
+            var actual = Vector256.LoadUnsafe(ref workspace[target.Start + offset]);
+            Check(expected.AsInt32() == actual.AsInt32(), "SiLU panel and residual must match eight-lane evaluation.");
+        }
     }
 
     internal static void RepeatedRows()
