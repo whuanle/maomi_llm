@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -72,6 +73,18 @@ internal sealed partial class CompactDecoderProjection
             ProjectTile<T>(tile, input[(row * width)..], output[(row * stride)..]);
     }
 
+    // Each of the four columns reads the same activation at row[k]. Distinct
+    // column-relative addresses prevent the AVX2 JIT from keeping both extra
+    // rows in registers and spilling two of the twelve sums on every iteration.
+    // The address additions fold away into a memory operand on the FMA.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector256<float> LoadRow(ref float row, nuint k, int column)
+    {
+        nint start = column * Vector256<float>.Count;
+        ref float origin = ref Unsafe.Add(ref row, start);
+        return Vector256.LoadUnsafe(ref Unsafe.Add(ref origin, (nint)k - start));
+    }
+
     private static void ProjectThree<T>(ReadOnlySpan<ushort> tile, ReadOnlySpan<float> input,
         Span<float> output, int stride, int width) where T : struct
     {
@@ -89,20 +102,20 @@ internal sealed partial class CompactDecoderProjection
             var x = Vector256.LoadUnsafe(ref first, k);
             var w0 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4));
             a0 = Fma.MultiplyAdd(w0, x, a0);
-            b0 = Fma.MultiplyAdd(w0, Vector256.LoadUnsafe(ref second, k), b0);
-            c0 = Fma.MultiplyAdd(w0, Vector256.LoadUnsafe(ref third, k), c0);
+            b0 = Fma.MultiplyAdd(w0, LoadRow(ref second, k, 0), b0);
+            c0 = Fma.MultiplyAdd(w0, LoadRow(ref third, k, 0), c0);
             var w1 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4 + 8));
             a1 = Fma.MultiplyAdd(w1, x, a1);
-            b1 = Fma.MultiplyAdd(w1, Vector256.LoadUnsafe(ref second, k), b1);
-            c1 = Fma.MultiplyAdd(w1, Vector256.LoadUnsafe(ref third, k), c1);
+            b1 = Fma.MultiplyAdd(w1, LoadRow(ref second, k, 1), b1);
+            c1 = Fma.MultiplyAdd(w1, LoadRow(ref third, k, 1), c1);
             var w2 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4 + 16));
             a2 = Fma.MultiplyAdd(w2, x, a2);
-            b2 = Fma.MultiplyAdd(w2, Vector256.LoadUnsafe(ref second, k), b2);
-            c2 = Fma.MultiplyAdd(w2, Vector256.LoadUnsafe(ref third, k), c2);
+            b2 = Fma.MultiplyAdd(w2, LoadRow(ref second, k, 2), b2);
+            c2 = Fma.MultiplyAdd(w2, LoadRow(ref third, k, 2), c2);
             var w3 = Expand<T>(Vector128.LoadUnsafe(ref block, k * 4 + 24));
             a3 = Fma.MultiplyAdd(w3, x, a3);
-            b3 = Fma.MultiplyAdd(w3, Vector256.LoadUnsafe(ref second, k), b3);
-            c3 = Fma.MultiplyAdd(w3, Vector256.LoadUnsafe(ref third, k), c3);
+            b3 = Fma.MultiplyAdd(w3, LoadRow(ref second, k, 3), b3);
+            c3 = Fma.MultiplyAdd(w3, LoadRow(ref third, k, 3), c3);
         }
         ref float destination = ref MemoryMarshal.GetReference(output);
         Sum(a0, a1, a2, a3).StoreUnsafe(ref destination);
