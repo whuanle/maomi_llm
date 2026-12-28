@@ -59,7 +59,9 @@ internal sealed class WeightMapping : IDisposable
     private sealed class SparseView(WeightMapping mapping, long start, int length) : IDisposable
     {
         internal long Start => start;
-        private const int ReadsPerView = 128;
+        // Frequent unmapping is expensive on Windows. Linux faults in more
+        // neighbouring pages per sparse scan, so retire those views earlier.
+        private static readonly int ReadsPerView = OperatingSystem.IsLinux() ? 32 : 1024;
         private MemoryMappedViewAccessor? _view;
         private int _reads, _active;
         private bool _disabled;

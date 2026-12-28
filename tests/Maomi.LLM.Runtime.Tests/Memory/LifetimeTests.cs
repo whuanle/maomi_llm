@@ -107,7 +107,7 @@ internal static class LifetimeTests
         Load().WithTensorBytes(0, 13, expected.Length, (outer, _) =>
         {
             // Crossing the recycling threshold must leave the outer span valid, even on failure.
-            for (int i = 0; i < 256; i++)
+            for (int i = 0; i < 1024; i++)
                 Load().WithTensorBytes(0, 14, expected.Length - 1,
                     static (bytes, data) => AssertEx.True(bytes.SequenceEqual(data.AsSpan(1))), expected);
             AssertEx.Throws<IOException>(() => Load().WithTensorBytes(0, 0, length,
