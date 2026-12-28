@@ -46,15 +46,21 @@ docker compose up -d --no-build
 |---|---|---|
 | `MAOMI_EMBEDDING_CPU` | 可用逻辑处理器数与 4 中较小的值 | 所有嵌入模型共享的计算线程上限，含辅助线程 |
 | `MAOMI_EMBEDDING_WORKERS` | 1 | 同时执行的批数，取 1 至 CPU 额度。每批独占可变状态 |
+| `MAOMI_EMBEDDING_LONG_WORKERS` | WORKERS | 长文在途达到此数且短句已排队时，允许短句获得更多执行机会。取 1 至 WORKERS，纯文档仍可用满全部名额 |
 | `MAOMI_EMBEDDING_BERT_THREADS` | CPU 额度 | BGE、E5 small v2、GTE 的单批投影并行度上限，取 1 至 CPU 额度 |
 | `MAOMI_EMBEDDING_BATCH` | 8 | BERT 系、MiniLM 及已启用合批的 JevEmbed 每批最多 1–8 条。设为 1 关闭动态合批 |
 | `MAOMI_EMBEDDING_JEVEMBED_BATCH` | 0 | 设为 1 允许 JevEmbed 合并短问。按原始 UTF-8 字节数加 1 估算，每条至多 128、整批至多 512，空白也计入。超出单条阈值的输入独立执行。可先用每批 4 条、2 个工作线程、4 个 CPU 名额压测。该开关独立于 FP32 设置 |
+| `MAOMI_EMBEDDING_BALANCE` | 1 | 多个执行名额时按队列长度限制每批条数，避免一批拿走所有短句。设为 0 恢复按原上限收集，单执行名额时无影响 |
 | `MAOMI_EMBEDDING_QUEUE` | 32 | 全部嵌入模型合计等待名额，取 0–4096。设为 0 时执行名额满即拒绝 |
 | `MAOMI_EMBEDDING_QUEUE_MS` | 5000 | 等待执行名额的期限，取 1–600000 毫秒 |
 | `MAOMI_EMBEDDING_MEMORY_MIB` | 12288 | 共享受控预算，取 64–1048576 MiB。计入映射权重、工作区和等待载荷额度，实际工作集另测 |
 | `MAOMI_EMBEDDING_PACKED` | 0 | 设为 1 允许 FP32 累加。BERT 系及 MiniLM 使用常驻投影面板。JevEmbed 在 AVX2/FMA 上启用向量化 SiLU、32 词元起的分组查询注意力与 128 词元起的分块下投影。Qwen3 还对末层以外的注意力输出和门投影分块。切换前验证检索和旧索引兼容性 |
 
-短句仅与同一模型同一加载代次的已到达短句合批，没有额外等待窗口。长句队首最多让行三个短批。停用时等待和正在执行的嵌入请求会收到取消信号，返回 409 或已经完成的结果。队满或执行预算不足返回 429 并附 `Retry-After: 1`，排队超时返回 504。一个用户断开不会取消仍有其他用户在等的批次。
+短句仅与同一模型同一加载代次的已到达短句合批，没有额外等待窗口。长句在队首默认最多让行三个短批。例如 `WORKERS=4`、`LONG_WORKERS=2` 时，若已有至少两条长文占用执行名额且短句在等待，队首长文最多让行十二批。该长文等待达到排队期限的四分之一或 200 毫秒中较短者时，恢复三批规则，已经让行的批次继续计数。没有短句等待时立即调度长文。详见[混合队列回归](../../benchmarks/Embedding.Cpu/round3/web.md)。
+
+停用时等待和正在执行的嵌入请求会收到取消信号，返回 409 或已经完成的结果。队满或执行预算不足返回 429 并附 `Retry-After: 1`，排队超时返回 504。一个用户断开不会取消仍有其他用户在等的批次。
+
+空闲时直接向 Core 专用计算线程提交，JevEmbed 保持异步派发同步计算。Core 会话按模型加载实例和单条或批量输入类型复用，在整个进程的嵌入调度器内共享有界池。不同请求间不复用文本、向量或会话上下文。分批规则与测试见[第二轮 Web 调度](../../benchmarks/Embedding.Cpu/round2/web.md)。
 
 `GET /admin/embeddings/capacity` 使用管理员密钥，返回计算与执行名额、排队、受控字节数和累计拒绝数。`X-Maomi-Queue-Ms`、`X-Maomi-Batch-Id`、`X-Maomi-Batch-Size`、`X-Maomi-Batch-Tokens`、`X-Maomi-Tokens`、`X-Maomi-Truncated` 分别报告服务器等待毫秒数、批号、批内条数、批内有效词元数、本条有效词元数、是否截断。详见[调度与回归](../../benchmarks/Embedding.Cpu/web.md)。
 

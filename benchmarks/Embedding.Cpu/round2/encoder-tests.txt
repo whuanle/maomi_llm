@@ -1,0 +1,29 @@
+PASS tokenizer paraphrase-multilingual-MiniLM-L12-v2 independent_cases=267 resources=0
+PASS tokenizer all-mpnet-base-v2 independent_cases=267 resources=0
+PASS tokenizer multilingual-e5-small independent_cases=267 resources=0
+PASS tokenizer nomic-embed-text-v1.5 independent_cases=267 resources=0
+PASS tokenizer granite-embedding-small-english-r2 independent_cases=267 resources=0
+PASS quality paraphrase-multilingual-MiniLM-L12-v2 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=384 max_abs=1.30385160446167E-07 min_cos=0.9999999999997176 hidden_sample_max=5.7220458984375E-06 Recall@1=8/8 resources=0
+PASS quality all-mpnet-base-v2 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=768 max_abs=2.0302832126617432E-07 min_cos=0.9999999999985323 hidden_sample_max=2.682209014892578E-06 Recall@1=8/8 resources=0
+PASS quality multilingual-e5-small requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=384 max_abs=1.564621925354004E-07 min_cos=0.9999999999994822 hidden_sample_max=5.4836273193359375E-06 Recall@1=8/8 resources=0
+PASS quality nomic-embed-text-v1.5 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=768 max_abs=1.2814998626708984E-06 min_cos=0.9999999999968949 hidden_sample_max=2.288818359375E-05 Recall@1=8/8 resources=0
+PASS quality granite-embedding-small-english-r2 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=384 max_abs=2.980232238769531E-07 min_cos=0.9999999999994474 hidden_sample_max=0.00023651123046875 Recall@1=8/8 resources=0
+PASS lifecycle paraphrase-multilingual-MiniLM-L12-v2 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle all-mpnet-base-v2 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle multilingual-e5-small overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle nomic-embed-text-v1.5 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle granite-embedding-small-english-r2 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS reload all-mpnet-base-v2 cycle=0 managedHot=429374152 managedAfter=72702184 rssHot=1852907520 rssAfter=1473544192 reserved=0
+PASS reload all-mpnet-base-v2 cycle=1 managedHot=429373280 managedAfter=72705280 rssHot=1826017280 rssAfter=1448345600 reserved=0
+PASS reload all-mpnet-base-v2 cycle=2 managedHot=429376376 managedAfter=72705280 rssHot=1792851968 rssAfter=1415155712 reserved=0
+PASS reload nomic-embed-text-v1.5 cycle=0 managedHot=440555480 managedAfter=72702824 rssHot=1883947008 rssAfter=1360130048 reserved=0
+PASS reload nomic-embed-text-v1.5 cycle=1 managedHot=440545360 managedAfter=72705920 rssHot=1818640384 rssAfter=1328021504 reserved=0
+PASS reload nomic-embed-text-v1.5 cycle=2 managedHot=440556680 managedAfter=72705920 rssHot=1782112256 rssAfter=1291517952 reserved=0
+PASS mixed-family shared-budget/shared-runtime MPNet768+Multilingual384 overlap=2 resources=0
+PASS negative family/config/tokenizer/weight-schema/missing-assets/budget/declarations/registry-boundary resources=0
+PASS embedding families suite=all quality_runs=5 dynamic_code=True
+PASS 6 AVX2 MiniLM Q8 projections and scalar fallback.
+PASS 36 FFN activation cases including tails, cancellation, NaN and overflow.
+PASS 165 projection cases and 65536 half encodings.
+PASS 264 attention cases including tails, fallback, cancellation and allocation.
+PASS MPNet relative attention, 11 lengths, serial and scheduled.

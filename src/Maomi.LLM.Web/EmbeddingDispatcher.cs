@@ -13,11 +13,11 @@ internal sealed record EmbeddingCapacity(int CpuLimit, int ActiveCompute, int Pe
 internal sealed partial class EmbeddingDispatcher : IDisposable
 {
     private readonly MemoryBudget _budget;
-    private readonly int _queueLimit, _timeoutMs, _batchLimit, _projectionThreads;
-    private readonly bool _packed;
+    private readonly int _queueLimit, _timeoutMs, _batchLimit, _projectionThreads, _longWorkers;
+    private readonly bool _packed, _balance;
     private readonly int _jevBatchTokens;
     private readonly LinkedList<Job> _queue = new();
-    private int _running, _bypasses;
+    private int _running, _longRunning, _bypasses;
     private long _rejected, _expired, _batches, _submitted;
 
     public int Workers { get; }
@@ -34,8 +34,10 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
 
         int cpu = Read("CPU", Math.Min(4, Environment.ProcessorCount), 1, Environment.ProcessorCount);
         Workers = Read("WORKERS", 1, 1, cpu);
+        _longWorkers = Read("LONG_WORKERS", Workers, 1, Workers);
         _projectionThreads = Read("BERT_THREADS", cpu, 1, cpu);
         _packed = Read("PACKED", 0, 0, 1) == 1;
+        _balance = Read("BALANCE", 1, 0, 1) == 1;
         _queueLimit = Read("QUEUE", 32, 0, 4096);
         _timeoutMs = Read("QUEUE_MS", 5000, 1, 600000);
         _batchLimit = Read("BATCH", 8, 1, 8);
@@ -105,6 +107,7 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
         job.Deadline = deadline.Token;
         deadline.CancelAfter(_timeoutMs);
         LinkedListNode<Job>? node = null;
+        bool direct = false;
         lock (_queue)
         {
             if (client.IsCancellationRequested || generation.IsCancellationRequested) Expire(job);
@@ -115,14 +118,27 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
                 {
                     // Retained UTF-16 text plus an allowance for queue metadata.
                     job.Reservation = _budget.Reserve(1024L + 2L * request.Input.Length);
-                    node = _queue.AddLast(job);
-                    Dispatch();
+                    // Core submits to dedicated workers. Start it outside this lock without
+                    // a thread-pool hop. JevEmbed runs synchronously and stays off this path.
+                    if (_running < Workers && _queue.Count == 0 &&
+                        request.Model is not ("jevembed-kalm-mini" or "jevembed-qwen3-0.6b"))
+                    {
+                        Claim(job);
+                        _bypasses = 0;
+                        direct = true;
+                    }
+                    else
+                    {
+                        node = _queue.AddLast(job);
+                        Dispatch();
+                    }
                 }
                 catch (EngineException ex) when (ex.Code == EngineError.BudgetExceeded) { Reject(job); }
             }
         }
 
-        using var registration = deadline.Token.Register(() =>
+        if (direct) _ = Execute(job);
+        using var registration = node is null ? default : deadline.Token.Register(() =>
         {
             lock (_queue)
             {
@@ -170,21 +186,32 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
     private bool Stale(Job job) =>
         job.Generation.IsCancellationRequested || job.Client.IsCancellationRequested || job.Elapsed >= _timeoutMs;
 
-    // Called under the queue lock. A long FIFO head can be bypassed by at most
-    // three short batches. Do not sleep to fill a batch on an idle service.
+    private void Claim(Job job)
+    {
+        _running++;
+        if (!job.Short) _longRunning++;
+    }
+
+    // Soft limit only while both kinds of work are waiting. Never park a worker
+    // for a potential future query. The extra passes have both age and count bounds.
+    private bool CanBypass(Job head) => _bypasses < 3 ||
+        (_longRunning >= _longWorkers && _bypasses < 12 &&
+         head.Elapsed < Math.Min(200, _timeoutMs * .25));
+
+    // Called under the queue lock. Keep FIFO order within each size class.
     private void Dispatch()
     {
         while (_running < Workers && _queue.First is { } head)
         {
             var next = head;
-            if (!head.Value.Short && _bypasses < 3)
+            if (!head.Value.Short && CanBypass(head.Value))
                 for (var node = head.Next; node != null; node = node.Next)
                     if (node.Value.Short) { next = node; break; }
             _queue.Remove(next);
             var job = next.Value;
             if (Stale(job)) { Expire(job); continue; }
             _bypasses = next == head ? 0 : _bypasses + 1;
-            _running++;
+            Claim(job);
             _ = Task.Run(() => Execute(job));
         }
     }
@@ -195,7 +222,12 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
         int tokens = first.Cost, attention = tokens * tokens;
         lock (_queue)
         {
-            for (var node = _queue.First; node != null && jobs.Count < _batchLimit;)
+            // Divide a burst across the worker slots. With eight requests and four
+            // workers a finishing worker should not consume all four waiting rows.
+            int limit = _balance && Workers > 1
+                ? Math.Min(_batchLimit, Math.Max(2, (_queue.Count + Workers) / Workers))
+                : _batchLimit;
+            for (var node = _queue.First; node != null && jobs.Count < limit;)
             {
                 var current = node;
                 node = current.Next;
@@ -280,7 +312,12 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
         {
             foreach (var job in jobs) job.Reservation?.Dispose();
             if (leased) first.Gate.Release();
-            lock (_queue) { _running--; Dispatch(); }
+            lock (_queue)
+            {
+                _running--;
+                if (!first.Short) _longRunning--;
+                Dispatch();
+            }
         }
     }
 

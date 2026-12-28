@@ -10,8 +10,32 @@ internal sealed class EncoderPanels
     private readonly bool[] _eligible;
     private readonly object _gate = new();
 
+    private float[]? _relativeBias;
+
+    internal float[]? RelativeBias => Volatile.Read(ref _relativeBias);
+
+    internal void EnsureBias(ReadOnlySpan<byte> data, int heads, int maxTokens)
+    {
+        lock (_gate)
+        {
+            if (_relativeBias is null)
+                Volatile.Write(ref _relativeBias, EncoderAttention.ExpandBias(
+                    MemoryMarshal.Cast<byte, float>(data), heads, maxTokens));
+        }
+    }
+
+    internal EncoderRotary? GlobalRotary { get; }
+    internal EncoderRotary? LocalRotary { get; }
+
     internal EncoderPanels(EncoderProfile profile)
     {
+        var definition = profile.Definition;
+        if (definition.Family is "nomic" or "granite")
+        {
+            int head = definition.HiddenSize / definition.Heads;
+            GlobalRotary = new(head, definition.MaxTokens, definition.Family == "nomic" ? 1000 : 80000);
+            if (definition.Family == "granite") LocalRotary = new(head, definition.MaxTokens, 10000);
+        }
         _panels = new AlignedPanels[profile.Tensors.Count * 3];
         _eligible = new bool[profile.Tensors.Count];
         foreach (var layer in profile.Layers)
@@ -19,9 +43,14 @@ internal sealed class EncoderPanels
             _eligible[layer.Query.Weight] = _eligible[layer.Key.Weight] =
                 _eligible[layer.Value.Weight] = _eligible[layer.Output.Weight] = true;
             _eligible[layer.Up.Weight] = true;
-            if (profile.Definition.HiddenSize == 384)
-                _eligible[layer.Down.Weight] = true;
+            // MPNet and Nomic add 108 MiB here (324 MiB total).
+            _eligible[layer.Down.Weight] = true;
         }
+        // Each Nomic gate costs 9 MiB. Leave 15 MiB of the 384 MiB
+        // reservation for tokenizer, rotary tables and array overhead.
+        if (definition.Family == "nomic")
+            for (int i = 0; i < 5; i++)
+                _eligible[profile.Layers[i].Gate.Weight] = true;
     }
 
     internal bool Eligible(int slot) => _eligible[slot];
@@ -62,5 +91,9 @@ internal sealed class EncoderPanels
         finally { Monitor.Exit(_gate); }
     }
 
-    internal void Clear() => Array.Clear(_panels);
+    internal void Clear()
+    {
+        Array.Clear(_panels);
+        _relativeBias = null;
+    }
 }

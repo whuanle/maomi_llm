@@ -74,12 +74,12 @@ Console.WriteLine($"{result.TokenCount} tokens, {result.Vector.Count} dimensions
 | --- | ---: | --- |
 | Bert | 512 MiB | `LoadPacked` 或同时使用 `PackedAdapter` 和 `CpuKernels.AllowFp32Accumulation = true`。中文 BGE 在原有 16 MiB 常量外另预留 48.25 MiB，另三款各另预留 81.25 MiB。 |
 | MiniLM | 512 MiB | 同样提供 `LoadPacked` 和 `PackedAdapter`。四种源格式均另预留 40.75 MiB。F16、Q8_0 重排后按 FP32 读取。 |
-| Encoders | 2 GiB | 用普通 `Adapter` 注册，自建加载器开启 `AllowFp32Accumulation`。在原有 384 MiB 常量预算内分配面板，两个多语模型各 81 MiB，Granite 108 MiB，MPNet、Nomic 各 216 MiB。 |
-| JevEmbed | 4 GiB | `Qwen2Adapter` 或 `Qwen3Adapter`，模型常量预算 256 MiB。沿用原映射和按需 SIMD 投影，无新增整模型常驻重排。 |
+| Encoders | 2 GiB | 用普通 `Adapter` 注册，自建加载器开启 `AllowFp32Accumulation`。在原有 384 MiB 常量预算内分配面板，两个多语模型各 81 MiB，Granite 108 MiB，MPNet 324 MiB，Nomic 369 MiB。Granite 和 Nomic 各有 128 KiB 旋转表。MPNet 按相对距离另存 36,816 字节偏置。 |
+| JevEmbed | 4 GiB | `Qwen2Adapter` 或 `Qwen3Adapter`，模型常量预算 256 MiB。沿用原映射和按需 SIMD 投影。开启 FP32 且支持 AVX2/FMA 时，从 32 词元起按 KV 头打包，详见[分组查询](round2/jev.md)。第三轮从 128 词元起为宽前馈下投影加入[局部重排](round3/jev.md)。 |
 
-[Bert 与 MiniLM](../../src/Maomi.LLM.Runtime.Embedding.Shared/BertPackedWeights.cs)按 `层数 × 12 × 隐藏宽度² × 4 + 256 KiB` 提前预留，逐矩阵首次使用时构建。[Encoders](../../src/Maomi.LLM.Runtime.Embedding.Encoders/EncoderPanels.cs)的 768 维模型只缓存 Q/K/V、注意力输出和上投影，保留下投影及 Nomic 独立门控矩阵的原始访问方式。Granite 的 Wi 共用槽位，两组切片均缓存。上述面板只在 [UsesFp32Fma](../../src/Maomi.LLM.Runtime/Execution/CpuKernelDispatch.cs) 成立时使用。自动模式下缺少 AVX2 或 FMA 将绕过面板，已选 `PackedAdapter` 的额外预留仍保留。显式要求不存在的指令集会报错。内存不足时改用普通适配器重新加载，服务不会自动降级重试。
+[Bert 与 MiniLM](../../src/Maomi.LLM.Runtime.Embedding.Shared/BertPackedWeights.cs)按 `层数 × 12 × 隐藏宽度² × 4 + 256 KiB` 提前预留，逐矩阵首次使用时构建。[Encoders](../../src/Maomi.LLM.Runtime.Embedding.Encoders/EncoderPanels.cs)的 768 维模型缓存 Q/K/V、注意力输出、上投影和下投影，保留 Nomic 独立门控矩阵的原始访问方式。第一轮未重排下投影，面板为 216 MiB。第二轮全局注意力从 8 词元起使用分块内核，包含 MPNet。Granite 的 Wi 共用槽位，两组切片均缓存。上述面板只在 [UsesFp32Fma](../../src/Maomi.LLM.Runtime/Execution/CpuKernelDispatch.cs) 成立时使用。自动模式下缺少 AVX2 或 FMA 将绕过面板，已选 `PackedAdapter` 的额外预留仍保留。显式要求不存在的指令集会报错。内存不足时改用普通适配器重新加载，服务不会自动降级重试。
 
-[Web 调度器](../../src/Maomi.LLM.Web/EmbeddingDispatcher.cs)默认 `MAOMI_EMBEDDING_PACKED=0`，开启设为 1。默认计算许可数取处理器数与 4 的较小值，1 个工作者，最多 8 条合批，等待队列 32 条，排队超时 5000 ms，嵌入模型共享 12288 MiB 受控额度。切换部署时同时核实加载配置与本机 ISA。包内实现和验证分别见 [Bert、MiniLM](bert.md) 及 [Encoders、JevEmbed](encoders.md)。
+[Web 调度器](../../src/Maomi.LLM.Web/EmbeddingDispatcher.cs)默认 `MAOMI_EMBEDDING_PACKED=0`，开启设为 1。默认计算许可数取处理器数与 4 的较小值，1 个工作者，最多 8 条合批，等待队列 32 条，排队超时 5000 ms，嵌入模型共享 12288 MiB 受控额度。第二轮默认开启多工作者[分批与会话复用](round2/web.md)，`MAOMI_EMBEDDING_BALANCE=0` 可恢复原收集上限。[第三轮](round3/web.md)提供可选的长文让行阈值，缺省不增加让行。切换部署时同时核实加载配置与本机 ISA。包内实现和验证分别见 [Bert、MiniLM](bert.md) 及 [Encoders、JevEmbed](encoders.md)。
 
 ## 版本与文件身份
 

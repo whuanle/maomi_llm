@@ -49,6 +49,16 @@ internal static class KernelChecks
         }
         Console.WriteLine($"PASS {cases} projection cases and {values.Length} half encodings.");
         float[] ArrayOf(int n) => Enumerable.Range(0, n).Select(_ => random.NextSingle() * 2 - 1).ToArray();
+        // Large randomized fixtures can trigger a GC during the per-thread
+        // allocation probe. Keep the original zero-byte and bitwise checks.
+        bool isolated = GC.TryStartNoGCRegion(256L << 20);
+        try { CheckAttention(random); }
+        finally { if (isolated) GC.EndNoGCRegion(); }
+    }
+
+    private static void CheckAttention(Random random)
+    {
+        float[] ArrayOf(int n) => Enumerable.Range(0, n).Select(_ => random.NextSingle() * 2 - 1).ToArray();
         int attentionCases = 0;
         // Reuse the two largest inputs so the fixtures don't churn the large
         // object heap while checking thread-local allocations in the kernel.

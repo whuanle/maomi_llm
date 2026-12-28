@@ -20,20 +20,33 @@ internal static class EmbeddingWebTests
         await BatchBounds();
         await JevEmbedBounds();
         await AllCancelled();
+        if (Environment.ProcessorCount >= 2)
+        {
+            await Burst(true, 4);
+            await Burst(false, 7);
+            await LongQueue(longWorkers: 2, aged: false, expectPasses: 3);
+            await LongQueue(longWorkers: 1, aged: false, expectPasses: 12);
+            await LongQueue(longWorkers: 1, aged: true, expectPasses: 3);
+            await LongQueue(longWorkers: 1, aged: false, expectPasses: 3, cancelOnlyLong: true);
+        }
         if (args.Length > 0)
             foreach (var id in args.Skip(1).DefaultIfEmpty(Model))
             {
                 await Real(args[0], id, false);
                 await Real(args[0], id, true);
             }
+        if (Environment.ProcessorCount >= 2 && args.Contains(Model) && args.Contains("minilm-l6-v2"))
+            await ReuseAcrossModels(args[0]);
         Console.WriteLine("PASS embedding web queue, timeout, fairness, cancellation, unload, retry and failure isolation");
     }
 
     private static EmbeddingDispatcher Create(int queue = 16, int timeout = 10000, int batch = 8,
-        bool packed = false, bool jevBatch = false) =>
+        bool packed = false, bool jevBatch = false, int workers = 1, bool balance = true, int? longWorkers = null) =>
         new(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["MAOMI_EMBEDDING_CPU"] = "1", ["MAOMI_EMBEDDING_WORKERS"] = "1",
+            ["MAOMI_EMBEDDING_CPU"] = workers.ToString(), ["MAOMI_EMBEDDING_WORKERS"] = workers.ToString(),
+            ["MAOMI_EMBEDDING_BALANCE"] = balance ? "1" : "0",
+            ["MAOMI_EMBEDDING_LONG_WORKERS"] = longWorkers?.ToString(),
             ["MAOMI_EMBEDDING_QUEUE"] = queue.ToString(),
             ["MAOMI_EMBEDDING_QUEUE_MS"] = timeout.ToString(),
             ["MAOMI_EMBEDDING_BATCH"] = batch.ToString(),
@@ -291,6 +304,85 @@ internal static class EmbeddingWebTests
         await Drained(dispatcher, gate);
     }
 
+    private static async Task Burst(bool balance, int expected)
+    {
+        using var dispatcher = Create(workers: 2, balance: balance);
+        using var gate = new SemaphoreSlim(0, 2);
+        var first = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = Signal();
+        async Task<IReadOnlyList<EmbeddingResult>> RunBatch(string[] texts, CancellationToken ct)
+        {
+            first.TrySetResult(texts.Length);
+            await release.Task.WaitAsync(ct);
+            return Vectors(texts);
+        }
+        var rows = Enumerable.Range(0, 8).Select(i => dispatcher.Run(new(Model, i.ToString()),
+            new DefaultHttpContext(), default, gate, 512, RunBatch)).ToArray();
+        Check(dispatcher.Snapshot() is { Running: 2, Queued: 6 }, "Expected two reserved workers");
+        gate.Release();
+        Check(await first.Task.WaitAsync(TimeSpan.FromSeconds(5)) == expected, "Unbalanced burst");
+        gate.Release();
+        release.SetResult();
+        for (int i = 0; i < rows.Length; i++)
+        {
+            await Status(rows[i], 200);
+            var result = (Embedding)((IValueHttpResult)await rows[i]).Value!;
+            Check(result.Vector[0] == '0' + i, "Burst result mismatch");
+        }
+        for (int i = 0; i < 500 && dispatcher.Snapshot().Running != 0; i++) await Task.Delay(10);
+        Check(dispatcher.Snapshot() is { Running: 0, Queued: 0, SubmittedVectors: 8, ControlledBytes: 0 }
+            && gate.CurrentCount == 2, "Burst leaked capacity");
+    }
+
+    private static async Task LongQueue(int longWorkers, bool aged, int expectPasses, bool cancelOnlyLong = false)
+    {
+        using var dispatcher = Create(workers: 2, batch: 1, longWorkers: longWorkers);
+        using var gate = new SemaphoreSlim(2, 2);
+        using var cancelled = new CancellationTokenSource();
+        var hold = Signal();
+        var next = Signal();
+        var started = Signal();
+        var order = new List<char>();
+        async Task<IReadOnlyList<EmbeddingResult>> Run(string[] texts, CancellationToken ct)
+        {
+            char key = texts.Single()[0];
+            if (key == 'A') await hold.Task.WaitAsync(ct);
+            else if (key == 'B')
+            {
+                started.SetResult();
+                await next.Task.WaitAsync(ct);
+            }
+            else order.Add(key);
+            return Vectors(texts);
+        }
+        Task<IResult> Submit(char key)
+        {
+            bool isLong = char.IsUpper(key) && !(key == 'A' && cancelOnlyLong);
+            var context = new DefaultHttpContext();
+            if (key == 'B') context.RequestAborted = cancelled.Token;
+            return dispatcher.Run(new(Model, new string(key, isLong ? 200 : 1)), context, default, gate, 512, Run);
+        }
+        var first = Submit('A');
+        var second = Submit('B');
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Check(gate.CurrentCount == 0, "Document-only load left a worker unused");
+        var tail = "Labcdefghijklm".Select(Submit).ToArray();
+        if (aged) await Task.Delay(250);
+        if (cancelOnlyLong) cancelled.Cancel();
+        else next.SetResult();
+        await Task.WhenAll(tail).WaitAsync(TimeSpan.FromSeconds(5));
+        hold.SetResult();
+        await Status(first, 200);
+        if (cancelOnlyLong) await Cancelled(second);
+        else await Status(second, 200);
+        Check(order.IndexOf('L') == expectPasses && order.Where(char.IsLower).SequenceEqual("abcdefghijklm"),
+            $"Unexpected long queue order {new string(order.ToArray())}");
+        for (int i = 0; i < 500 && dispatcher.Snapshot().Running != 0; i++) await Task.Delay(10);
+        Check(dispatcher.Snapshot() is { Running: 0, Queued: 0, ControlledBytes: 0, SubmittedVectors: 16 }
+            && gate.CurrentCount == 2, "Long queue leaked a slot or reservation");
+        Console.WriteLine($"PASS longWorkers={longWorkers} aged={aged} cancelled={cancelOnlyLong} order={new string(order.ToArray())}");
+    }
+
     private static async Task Real(string root, string id, bool packed)
     {
         using var dispatcher = Create(packed: packed, jevBatch: packed);
@@ -326,5 +418,42 @@ internal static class EmbeddingWebTests
             Console.WriteLine($"PASS {id} packed={packed} {dispatcher.Snapshot()}");
         }
         await Drained(dispatcher, gate);
+    }
+
+    private static async Task ReuseAcrossModels(string root)
+    {
+        using var dispatcher = Create(workers: 2, packed: true);
+        EmbeddingHost Load(string id) => (EmbeddingHost)dispatcher.Find(id)!.Load(
+            Path.Combine(root, id, ModelCatalog.Get(id).Entry), default);
+        await using (var bge = Load(Model))
+        await using (var mini = Load("minilm-l6-v2"))
+        {
+            string[] texts = ["支付失败", "where is my order?"];
+            var expected = new Dictionary<(EmbeddingHost, string), IReadOnlyList<float>>();
+            foreach (var host in new[] { bge, mini })
+                foreach (var text in texts)
+                    expected.Add((host, text), (await host.Execute([text], default))[0].Vector);
+            async Task Verify(EmbeddingHost host, string[] input)
+            {
+                var output = await host.Execute(input, default);
+                Check(input.Length == output.Count, "Wrong number of pooled outputs");
+                for (int i = 0; i < input.Length; i++)
+                {
+                    var want = expected[(host, input[i])];
+                    var got = output[i].Vector;
+                    Check(got.Count == want.Count && want.Zip(got).All(p => Math.Abs(p.First-p.Second) <= .0001),
+                        "Pooled session returned a different model, role or input");
+                }
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                await Task.WhenAll(Verify(bge, texts), Verify(bge, [texts[1]]));
+                await Task.WhenAll(Verify(mini, [texts[0]]), Verify(mini, texts));
+                await Task.WhenAll(Verify(bge, [texts[0]]), Verify(mini, [texts[1]]));
+            }
+            Check(dispatcher.Snapshot().PeakCompute <= 2, "Shared CPU limit exceeded");
+        }
+        Check(dispatcher.Snapshot().ControlledBytes == 0, "Idle sessions leaked on unload");
+        Console.WriteLine("PASS two workers, alternating model instances, alternating single/batch sessions");
     }
 }

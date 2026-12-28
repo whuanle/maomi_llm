@@ -1,0 +1,112 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using Maomi.LLM.Runtime;
+using Maomi.LLM.Runtime.Extensibility;
+using Maomi.LLM.Runtime.Models.Embedding;
+using Maomi.LLM.Runtime.Models.Embedding.Bge;
+using Maomi.LLM.Runtime.Models.Embedding.E5;
+using Maomi.LLM.Runtime.Models.Embedding.Gte;
+using Maomi.LLM.Runtime.Models.Embedding.MiniLM;
+using Maomi.LLM.Runtime.Models.Embedding.MultilingualE5;
+using Maomi.LLM.Runtime.Models.Embedding.MultilingualMiniLM;
+using Maomi.LLM.Runtime.Models.Embedding.MpNet;
+using Maomi.LLM.Runtime.Models.Embedding.Granite;
+using Maomi.LLM.Runtime.Models.Embedding.Nomic;
+using Maomi.LLM.Runtime.Models.Embedding.JevEmbed;
+
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+bool native = !RuntimeFeature.IsDynamicCodeSupported;
+if (native != (args[3] != "jit")) throw new InvalidOperationException("Unexpected compilation mode.");
+Console.WriteLine("runtime,mode,model,format,fp32Fma,tokens,dim,maxAbs,cos,norm");
+foreach (string line in File.ReadLines(args[0]).Skip(1))
+{
+    var row = line.Split(',');
+    if (row[1] != "length") continue;
+    string key = row[0], id = key.StartsWith("minilm-") ? "minilm-l6-v2" : key;
+    string csv = Path.Combine(args[1], row[4]);
+    byte[] reference = File.ReadAllBytes(Path.ChangeExtension(csv, "bin"));
+    if (!Convert.ToHexString(SHA256.HashData(reference)).Equals(row[2], StringComparison.OrdinalIgnoreCase))
+        throw new InvalidDataException("Baseline digest mismatch.");
+    string original = Path.Combine(args[1], "models", id, key == id ? "model.safetensors" : key + ".gguf");
+    Check(original);
+    if (id.StartsWith("jevembed-")) Check(Path.Combine(args[2], id, "maomi", "jevembed-f32.gguf"));
+
+    void Check(string path)
+    {
+        ModelAdapter adapter=id switch
+        {
+            "bge-small-en-v1.5" or "bge-small-zh-v1.5" => BgeEmbeddingRuntime.PackedAdapter,
+            "e5-small-v2" => E5EmbeddingRuntime.PackedAdapter,
+            "gte-small" => GteEmbeddingRuntime.PackedAdapter,
+            "minilm-l6-v2" => MiniLmEmbeddingRuntime.PackedAdapter,
+            "multilingual-e5-small" => MultilingualE5EmbeddingRuntime.Adapter,
+            "paraphrase-multilingual-MiniLM-L12-v2" => MultilingualMiniLMEmbeddingRuntime.Adapter,
+            "all-mpnet-base-v2" => MpNetEmbeddingRuntime.Adapter,
+            "granite-embedding-small-english-r2" => GraniteEmbeddingRuntime.Adapter,
+            "nomic-embed-text-v1.5" => NomicEmbeddingRuntime.Adapter,
+            "jevembed-kalm-mini" => JevEmbedRuntime.Qwen2Adapter,
+            "jevembed-qwen3-0.6b" => JevEmbedRuntime.Qwen3Adapter,
+            _=>throw new ArgumentException(id)
+        };
+        var loader = new ModelLoader(new()
+        {
+            MaxControlledBytes = (id.StartsWith("jevembed-") ? 4L : 2L) << 30,
+            MaxCpuConcurrency = 1,
+            CpuKernels = new() { AllowFp32Accumulation = true }
+        }, adapters: new ModelAdapterRegistry(adapter));
+        using var cpu = loader.CpuScheduler;
+        if (args[3] != "portable" && !loader.Kernels.UsesFp32Fma)
+            throw new InvalidOperationException("Expected AVX2/FMA projections.");
+        using (var model = loader.Load(path))
+        {
+            using IEmbeddingSession session = id switch
+            {
+                "bge-small-en-v1.5" or "bge-small-zh-v1.5" => model.CreateBgeEmbeddingSession(),
+                "e5-small-v2" => model.CreateE5EmbeddingSession(),
+                "gte-small" => model.CreateGteEmbeddingSession(),
+                "minilm-l6-v2" => model.CreateMiniLmEmbeddingSession(),
+                "multilingual-e5-small" => model.CreateMultilingualE5EmbeddingSession(),
+                "paraphrase-multilingual-MiniLM-L12-v2" => model.CreateMultilingualMiniLMEmbeddingSession(),
+                "all-mpnet-base-v2" => model.CreateMpNetEmbeddingSession(),
+                "granite-embedding-small-english-r2" => model.CreateGraniteEmbeddingSession(),
+                "nomic-embed-text-v1.5" => model.CreateNomicEmbeddingSession(),
+                "jevembed-kalm-mini" => model.CreateJevEmbedSession(),
+                "jevembed-qwen3-0.6b" => model.CreateJevEmbedSession(),
+                _=>throw new ArgumentException(id)
+            };
+
+            int checkedCount = 0;
+            int offset = 0;
+            foreach (string sample in File.ReadLines(csv).Skip(1))
+            {
+                var fields = sample.Split(',');
+                int dim = int.Parse(fields[6]);
+                var target = MemoryMarshal.Cast<byte, float>(reference.AsSpan(offset, dim * sizeof(float)));
+                offset += dim * sizeof(float);
+                int n = int.Parse(fields[0]);
+                if (n is not (9 or 16 or 33)) continue;
+                string text = string.Join(' ', Enumerable.Repeat("a", n - (id.StartsWith("jevembed-") ? 1 : 2)));
+                var result = session.Run(text);
+                if (result.TokenCount != int.Parse(fields[1]) || result.Truncated != bool.Parse(fields[2]) ||
+                    result.Vector.Count != dim) throw new InvalidDataException($"Unexpected shape for {key}.");
+                double diff = 0, dot = 0, a = 0, b = 0;
+                for (int i = 0; i < dim; i++)
+                {
+                    double x = result.Vector[i], y = target[i];
+                    diff = Math.Max(diff, Math.Abs(x - y));
+                    dot += x * y; a += x * x; b += y * y;
+                }
+                double cos = dot / Math.Sqrt(a * b), norm = Math.Sqrt(a);
+                if (!(diff <= 1e-4 && cos >= .99999 && Math.Abs(norm - 1) <= 1e-4))
+                    throw new InvalidDataException($"Mismatch {key} {n}: {diff:R}, {cos:R}, {norm:R}");
+                Console.WriteLine($"{Environment.Version},{args[3]},{key},{Path.GetExtension(path)[1..]},{loader.Kernels.UsesFp32Fma},{result.TokenCount},{dim},{diff:R},{cos:R},{norm:R}");
+                checkedCount++;
+            }
+            if (checkedCount != 3 || offset != reference.Length) throw new InvalidDataException("Missing rows.");
+        }
+        if (loader.Budget.ReservedBytes != 0 || loader.Budget.ActiveSessions != 0)
+            throw new InvalidOperationException("Unreleased model or session.");
+    }
+}

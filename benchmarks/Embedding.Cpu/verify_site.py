@@ -26,6 +26,14 @@ for lang in ['zh','en']:
             assert '3,600' in html.get_text() or '1,000' in html.get_text()
             images={el['src'] for el in html.find_all('img',src=True) if 'embedding-cpu-' in el['src']}
             assert len(images)==7,images
+            if '--r2' in sys.argv:
+                more={el['src'] for el in html.find_all('img',src=True) if 'embedding-r2-' in el['src']}
+                assert len(more)==7,more
+                images.update(more)
+            if '--r3' in sys.argv:
+                more={el['src'] for el in html.find_all('img',src=True) if 'embedding-r3-' in el['src']}
+                assert len(more)==7,more
+                images.update(more)
             for url in images:
                 f=site/lang/'maomi_runtime/images'/url.split('/')[-1]
                 blob=fetch(url)
@@ -39,6 +47,18 @@ for lang in ['zh','en']:
         if page=='appendix/04-benchmarks':
             files={el['href'] for el in html.select('a[href]') if 'embedding-cpu-' in el['href']}
             assert len(files)==6,files
+            if '--r2' in sys.argv:
+                added={el['href'] for el in html.select('a[href]') if 'embedding-r2-' in el['href']}
+                assert len(added)==6,added
+                for url in added:
+                    name=url.split('/')[-1].removeprefix('embedding-r2-')
+                    assert fetch(url)==(Path('round2')/name).read_bytes(),url
+            if '--r3' in sys.argv:
+                added={el['href'] for el in html.select('a[href]') if 'embedding-r3-' in el['href']}
+                assert len(added)==7,added
+                for url in added:
+                    name=url.split('/')[-1].removeprefix('embedding-r3-')
+                    assert fetch(url)==(Path('round3')/name).read_bytes(),url
             for url in files:
                 name=url.split('/')[-1].removeprefix('embedding-cpu-')
                 assert fetch(url)==(out/name).read_bytes(),url

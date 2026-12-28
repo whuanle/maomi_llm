@@ -27,6 +27,31 @@ internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch
         return buckets;
     }
 
+    // Expand the 32 buckets once per model, not once per query or layer.
+    // A row starting at centre - query supplies bias[key - query].
+    internal static float[] ExpandBias(ReadOnlySpan<float> bias, int heads, int maxTokens)
+    {
+        if (bias.Length != 32 * heads || heads != 12 || maxTokens is < 1 or > 512)
+            throw new ArgumentException("Invalid MPNet bias dimensions.");
+        var table = new float[heads * (2 * maxTokens - 1)];
+        for (int head = 0; head < heads; head++)
+        {
+            int centre = head * (2 * maxTokens - 1) + maxTokens - 1;
+            for (int delta = 0; delta < maxTokens; delta++)
+            {
+                table[centre - delta] = bias[Buckets[delta] * heads + head];
+                if (delta > 0)
+                    table[centre + delta] = bias[(16 + Buckets[delta]) * heads + head];
+            }
+        }
+        return table;
+    }
+
+    // Run consumes packed K/V exactly when this predicate holds. The final
+    // single CLS query and the strict accumulation path use ordinary head rows.
+    internal bool UsesPackedWindow(int total, int queries, bool local) =>
+        local && total > 65 && queries == total && cpu.UsesFp32Fma;
+
     internal unsafe void Run(ReadOnlySpan<float> q, ReadOnlySpan<float> k, ReadOnlySpan<float> v,
         Span<float> output, Span<float> scores, int total, int queries, int heads, int width,
         bool local, ReadOnlySpan<float> bias, CancellationToken ct)
@@ -92,6 +117,13 @@ internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch
         {
             var keys = k.Slice(head * total * width, total * width);
             var values = v.Slice(head * total * width, total * width);
+            if (UsesPackedWindow(total, queries, local))
+            {
+                int offset = head * total * width;
+                Window(q.Slice(offset, total * width), keys, values, output.Slice(offset, total * width),
+                    total, width, scale, ct);
+                continue;
+            }
             if (!bias.IsEmpty)
             {
                 for (int d = 0; d < total; d++)
@@ -176,6 +208,43 @@ internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch
             sum += scores[i];
         }
         Weighted(values, scores, output, 32, 0, total, sum);
+    }
+
+    // The union of six adjacent ±64 windows spans at most 134 keys. Align the
+    // first and last panels for QK, then mask each row and use only live V rows.
+    private static void Window(ReadOnlySpan<float> q, ReadOnlySpan<float> k, ReadOnlySpan<float> v,
+        Span<float> output, int n, int width, float scale, CancellationToken ct)
+    {
+        int full = n & ~15;
+        Span<float> tail = stackalloc float[full == n ? 0 : 16 * width];
+        tail.Clear();
+        for (int t = full; t < n; t++)
+            for (int d = 0; d < width; d++) tail[d * 16 + t - full] = k[t * width + d];
+
+        Span<float> scores = stackalloc float[6 * 160];
+        for (int r = 0; r < n; r += 6)
+        {
+            int count = Math.Min(6, n - r);
+            int lo = Math.Max(0, r - 64) & ~15;
+            int hi = Math.Min(n, r + count + 64);
+            int valid = hi - lo, pitch = (valid + 15) & ~15;
+            int packed = Math.Min(full - lo, pitch);
+            var input = q.Slice(r * width, count * width);
+            PackedProjection.Project(k.Slice(lo * width, packed * width), input, scores, count, width, pitch, ct);
+            if (packed < pitch)
+                PackedProjection.Project(tail, input, scores[packed..], count, width, pitch, ct);
+            for (int i = 0; i < count; i++)
+            {
+                var row = scores.Slice(i * pitch, pitch);
+                row[..Math.Max(0, r + i - 64 - lo)].Fill(float.NegativeInfinity);
+                row[Math.Min(valid, r + i + 65 - lo)..].Fill(float.NegativeInfinity);
+                BertPackedAttention.Normalize(row, scale);
+                if (valid != pitch) row[..valid].CopyTo(scores.Slice(i * valid, valid));
+            }
+            for (int d = 0; d < width; d += 16)
+                PackedProjection.Project(v.Slice(d * n + lo * 16, valid * 16), scores[..(count * valid)],
+                    output[(r * width + d)..], count, valid, width, ct);
+        }
     }
 
     // Exactly the dispatcher's eight-lane dot order, horizontally reduced

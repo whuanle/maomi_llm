@@ -1,5 +1,7 @@
 # 文本嵌入 CPU 复测 · 2026-12-26
 
+最新一轮见[长文窗口、门控投影与混跑实测](round3/README.md)。[第二轮](round2/README.md)保留已合并快速版与首批改进的对照。以下保留第一轮的复跑方式与历史数据。
+
 先看 [实测结果及容量建议](RESULTS.md)、[全部 12 款模型的向量定义与回退条件](MODELS.md) 和 [事前门槛](PLAN.md)。本轮在 `codex/embedding-cpu` 工作树实施，基线为 `b1ff39d3f75765c442ba220c6fa1bc42bed39d48`。快速路径在本地开发版验证，未发布。
 
 - [BERT 和 MiniLM](bert.md) 覆盖 5 款模型、8 种容器和精度组合、批次、取消、回退、Native AOT 和内存预算。[阶段剖析](profile/README.md) 含投影、激活、分词、Softmax、池化、快照与序列化。
