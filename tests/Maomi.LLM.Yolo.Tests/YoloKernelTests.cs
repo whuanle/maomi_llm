@@ -254,6 +254,7 @@ internal static class YoloKernelTests
         a.Run(default);
         var perLayer = a.Output.ToArray();
         a.ObserveLayer = null;
+        a.Output.Span.Fill(float.NaN);
         a.Run(default);
         Check(MemoryMarshal.AsBytes(a.Output.Span).SequenceEqual(MemoryMarshal.AsBytes(perLayer.AsSpan())),
             "Batched worker dispatch must match per-layer joins bit for bit.");
