@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
+using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Extensibility;
 using Maomi.LLM.Runtime.Inference;
 
@@ -44,16 +45,67 @@ internal sealed class VocabularyFilter
         return null;
     }
 
-    internal bool TrySearch(InferenceContext context, VocabularyBatch batch, int count, CancellationToken ct)
+    internal bool TrySearch(InferenceContext context, VocabularyBatch batch, int count, Workers? workers, CancellationToken ct)
     {
 #if NET10_0_OR_GREATER
         if (!_ready) return false;
         context.WithTensorBytes(_slot, 0, _width * _columns * sizeof(float), static (data, s) =>
-            s.Filter.Search(MemoryMarshal.Cast<byte, float>(data), s.Batch, s.Count, s.Token),
-            (Filter: this, Batch: batch, Count: count, Token: ct));
+        {
+            var weights = MemoryMarshal.Cast<byte, float>(data);
+            if (s.Workers?.TryRun(s.Filter, weights, s.Batch, s.Count, s.Token) != true)
+                s.Filter.Search(weights, s.Batch, s.Count, s.Token);
+        }, (Filter: this, Batch: batch, Count: count, Workers: workers, Token: ct));
         return true;
 #else
         return false;
+#endif
+    }
+
+    // The caller owns the tensor lease and the batch participation until every
+    // borrower has finished. All workers claim disjoint chunks from the same cursor.
+    internal sealed class Workers(CpuScheduler scheduler, int threads) : SpareCpuWork(scheduler, threads)
+    {
+#if NET10_0_OR_GREATER
+        private VocabularyFilter? _filter;
+        private VocabularyBatch? _batch;
+        private nint _weights;
+        private int _length, _count;
+        private CancellationToken _token;
+
+        internal unsafe bool TryRun(VocabularyFilter filter, ReadOnlySpan<float> weights, VocabularyBatch batch,
+            int count, CancellationToken ct)
+        {
+            if (batch.Rows != 1) return false;
+            int degree = Math.Min(AvailableWorkers, (count + VocabularyBatch.Chunk - 1) / VocabularyBatch.Chunk);
+            if (degree <= 1) return false;
+            ct.ThrowIfCancellationRequested();
+            Enter();
+            fixed (float* data = weights)
+            {
+                _filter = filter;
+                _batch = batch;
+                _weights = (nint)data;
+                _length = weights.Length;
+                _count = count;
+                _token = ct;
+                try { RunWorkers(degree); }
+                finally
+                {
+                    _weights = 0;
+                    _filter = null;
+                    _batch = null;
+                    _token = default;
+                    Exit();
+                }
+            }
+            ct.ThrowIfCancellationRequested();
+            return true;
+        }
+
+        protected override unsafe void Drain() =>
+            _filter!.Search(new ReadOnlySpan<float>((void*)_weights, _length), _batch!, _count, _token);
+#else
+        protected override void Drain() => throw new PlatformNotSupportedException();
 #endif
     }
 

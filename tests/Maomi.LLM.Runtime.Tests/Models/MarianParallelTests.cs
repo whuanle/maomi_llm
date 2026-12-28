@@ -160,6 +160,35 @@ internal static class MarianParallelTests
         AssertEx.Equal(3, winner.Result);
         AssertEx.Equal(4, tie.Result);
         AssertEx.Equal(columns - 2, tail.Result);
+
+#if NET10_0_OR_GREATER
+        var single = new VocabularyBatch(width, columns, columns - 1);
+        Filter(single) = filter;
+        using var scheduler = new CpuScheduler(3, 0);
+        using (var serial = single.Open(scheduler, 1)) AssertEx.True(serial.Workers is null);
+        using var request = single.Open(scheduler, 2);
+        bool Run(CancellationToken ct) => request.Workers!.TryRun(filter, weights, single, columns - 1, ct);
+        scheduler.Execute(ct =>
+        {
+            AssertEx.True(request.TrySubmit(inputs.AsSpan(0, width)) && single.TryJoin(request));
+            AssertEx.Throws<OperationCanceledException>(() => Run(new(true)));
+            single.Leave(false);
+            AssertEx.Equal(VocabularyBatch.RetryIndividually, request.Result);
+            int[] expected = [3, 4, columns - 2];
+            for (int row = 0; row < expected.Length; row++)
+            {
+                AssertEx.True(request.TrySubmit(inputs.AsSpan(row * width, width)) && single.TryJoin(request));
+                AssertEx.True(Run(ct));
+                single.Leave(true);
+                AssertEx.Equal(expected[row], request.Result);
+            }
+        });
+        AssertEx.Equal(0, scheduler.ActiveCompute);
+        AssertEx.True(scheduler.HighWaterCompute <= 2);
+
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_filter")]
+        static extern ref VocabularyFilter? Filter(VocabularyBatch batch);
+#endif
     }
 
     internal static void CenteredVocabulary(TestContext context)

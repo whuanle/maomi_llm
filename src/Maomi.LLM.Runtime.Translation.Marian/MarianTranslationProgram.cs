@@ -96,7 +96,7 @@ public sealed class MarianTranslationProgram : InferenceProgram<string, MarianTr
                         var math = new MarianModel(s.Context, s.Program._kernels, operation._cross!,
                             operation._parallel, operation._packed, inner.Constants.Packed);
                         if (s.Program._batchVocabulary)
-                            operation._vocabulary ??= inner.Constants.Vocabulary!.Open();
+                            operation._vocabulary ??= inner.Constants.Vocabulary!.Open(s.Program._scheduler, s.Program._workers);
                         int next;
                         if (operation._awaitingToken)
                             next = math.CompleteVocabulary(arena, operation._vocabulary!, s.Ct);

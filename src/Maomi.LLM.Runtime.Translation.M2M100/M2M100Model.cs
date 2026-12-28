@@ -89,7 +89,7 @@ internal readonly ref partial struct M2M100Model(
                 else
                 {
                     // An out-of-range activation makes the whole tile retry on the original FP32 rows.
-                    success = batch.TryFilter(context, ct);
+                    success = batch.TryFilter(context, request.Workers, ct);
                 }
             }
             finally { batch.Leave(success); }
