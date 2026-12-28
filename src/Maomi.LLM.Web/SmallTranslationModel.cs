@@ -20,7 +20,7 @@ internal sealed class SmallTranslationModel : IAsyncDisposable
     {
         int workers = Math.Min(4, Environment.ProcessorCount);
         var loader = new ModelLoader(new() { MaxControlledBytes = 4L << 30, MaxCpuConcurrency = workers },
-            adapters: new(M2M100TranslationRuntime.PackedAdapter));
+            adapters: new(M2M100TranslationRuntime.FilteredAdapter));
         LoadedModel? model = null;
         InferenceRuntime? runtime = null;
         try
