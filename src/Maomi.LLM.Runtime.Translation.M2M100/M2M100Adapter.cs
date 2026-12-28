@@ -24,7 +24,7 @@ public static partial class M2M100TranslationRuntime
         var adapter = VocabularyFilter.StorageBytes(M2M100Profile.HiddenSize, M2M100Profile.VocabularySize) != 0
             ? FilteredAdapter : Adapter;
         return ModelHandle<M2M100TranslationSession>.Load(path,
-            new() { MaxControlledBytes = 4L << 30, MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount) },
+            new() { MaxControlledBytes = 4L << 30, EnableModelReadAhead = true, MaxCpuConcurrency = Math.Min(4, Environment.ProcessorCount) },
             new(adapter), model => model.CreateM2M100TranslationSession(), cancellationToken);
     }
 
