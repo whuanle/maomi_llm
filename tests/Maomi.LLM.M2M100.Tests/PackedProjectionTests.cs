@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Kernels;
@@ -9,6 +10,9 @@ static partial class Suite
     internal static void CheckPackedProjection()
     {
         CheckVocabularyQueue();
+#if NET10_0_OR_GREATER
+        CheckFilteredWorkers();
+#endif
         CheckDecoderQueue();
         CheckDecoderDeferral();
         var cpu = CpuKernelDispatch.Prepare();
@@ -108,6 +112,98 @@ static partial class Suite
         Check.Equal(3, first.Result, "ties retain earliest token regardless of completion order");
         Console.WriteLine("PASS vocabulary row ownership, cancellation, last column and failure isolation");
     }
+
+#if NET10_0_OR_GREATER
+    private static void CheckFilteredWorkers()
+    {
+        const int width = M2M100Profile.HiddenSize, columns = 3 * VocabularyBatch.Chunk + 1;
+        if (VocabularyFilter.StorageBytes(width, columns) == 0) return;
+        var weights = new float[width * columns];
+        weights[3 * width] = 1;
+        weights[(columns - 1) * width] = 2;
+        var input = new float[width];
+        input[0] = 1;
+        var batch = new VocabularyBatch(width, columns, columns);
+        var filter = Create(0, width, columns);
+        Pack(filter, weights, false, default);
+        Filter(batch) = filter;
+        using var request = batch.Open();
+        using var scheduler = new CpuScheduler(3, 0);
+        using var stop = new CancellationTokenSource();
+        using var cancelling = new ManualResetEventSlim();
+        var timeout = TimeSpan.FromSeconds(5);
+        var delayed = new Queue<IThreadPoolWorkItem>();
+        bool defer = false, sawJoin = false;
+        var workers = new VocabularyFilter.Workers(scheduler, 2, item =>
+        {
+            if (defer) delayed.Enqueue(item);
+            else
+            {
+                bool cancel = !stop.IsCancellationRequested;
+                var helper = new Thread(item.Execute) { IsBackground = true };
+                helper.Start();
+                Check.Equal(true, cancel ? cancelling.Wait(timeout) : helper.Join(timeout), "filtered helper started");
+            }
+            return true;
+        });
+
+        // Only the helper goes through this delegate. Cancel after its first
+        // real chunk, then keep the spare permit until the owner closes admission.
+        var drain = Drain(workers);
+        Drain(workers) = () =>
+        {
+            Search(filter, weights, batch, VocabularyBatch.Chunk, stop.Token);
+            stop.Cancel();
+            cancelling.Set();
+            sawJoin = SpinWait.SpinUntil(() => Volatile.Read(ref Slots(workers)) < 0, timeout);
+            drain();
+        };
+        void Submit() => Check.Equal(true, request.TrySubmit(input) && batch.TryJoin(request), "submit filtered row");
+        void Run(CancellationToken ct) =>
+            Check.Equal(true, workers.TryRun(filter, weights, batch, columns, ct), "parallel filtered scan");
+        scheduler.Execute(ct =>
+        {
+            Submit();
+            Check.Throws<OperationCanceledException>(() => Run(stop.Token), "cancel inside borrowed scan");
+            Check.Equal(true, sawJoin, "owner joined the in-flight helper");
+            Check.Equal(2, scheduler.HighWaterCompute, "helper acquired the spare permit");
+            Check.Equal(1, scheduler.ActiveCompute, "only owner remains after cancellation");
+            Check.Equal(VocabularyBatch.Pending, request.Result, "partial winner stays private");
+            batch.Leave(false);
+            Check.Equal(VocabularyBatch.RetryIndividually, request.Result, "cancelled scan must replay");
+
+            Drain(workers) = drain;
+            for (int i = 0; i < 3; i++)
+            {
+                Submit();
+                Run(ct);
+                batch.Leave(true);
+                Check.Equal(columns - 1, request.Result, "retry includes the tail winner");
+                defer = true;
+            }
+            Check.Equal(1, delayed.Count, "at most one delayed callback across repeated scans");
+        });
+        Submit();
+        delayed.Dequeue().Execute();
+        Check.Equal(0, batch.ClaimColumn(), "expired callback cannot consume a new batch");
+        batch.Leave(false);
+        Check.Equal(0, scheduler.ActiveCompute, "all permits returned");
+        Console.WriteLine("PASS filtered helper admission, cancellation, join, reuse and delayed callbacks");
+
+        [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
+        static extern VocabularyFilter Create(int slot, int width, int columns);
+        [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Pack")]
+        static extern void Pack(VocabularyFilter filter, ReadOnlySpan<float> weights, bool center, CancellationToken ct);
+        [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Search")]
+        static extern void Search(VocabularyFilter filter, ReadOnlySpan<float> weights, VocabularyBatch batch, int count, CancellationToken ct);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_filter")]
+        static extern ref VocabularyFilter? Filter(VocabularyBatch batch);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_drain")]
+        static extern ref Action Drain(SpareCpuWork workers);
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_slots")]
+        static extern ref int Slots(SpareCpuWork workers);
+    }
+#endif
 
     private static void CheckDecoderDeferral()
     {
