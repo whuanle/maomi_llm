@@ -1,4 +1,5 @@
 using System.Buffers;
+using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Memory;
 using Maomi.LLM.Runtime.Formats.Gguf;
 
@@ -12,6 +13,12 @@ public readonly ref struct ModelLoadContext
     private readonly ValidatedModelProfile _profile;
     private readonly AdapterScope _scope;
     private readonly ModelSourceFiles? _sourceFiles;
+    private readonly CpuScheduler? _scheduler;
+
+    internal CpuScheduler? CpuScheduler
+    {
+        get { _scope.Check(); return _scheduler; }
+    }
 
     /// <summary>Reads a bounded companion after resident admission and rechecks the bytes before parsing.</summary>
     public byte[] ReadCompanion(ModelCompanion companion, CancellationToken cancellationToken = default)
@@ -25,12 +32,14 @@ public readonly ref struct ModelLoadContext
         return bytes;
     }
 
-    internal ModelLoadContext(WeightMapping mapping, GgufDocument document, ValidatedModelProfile profile, AdapterScope scope, string? directory = null)
+    internal ModelLoadContext(WeightMapping mapping, GgufDocument document, ValidatedModelProfile profile,
+        AdapterScope scope, string? directory = null, CpuScheduler? scheduler = null)
     {
         _mapping = mapping;
         _document = document;
         _profile = profile;
         _scope = scope;
+        _scheduler = scheduler;
         _sourceFiles = directory is null ? null : new(directory, checked((long)profile.ConstantBytes));
     }
     /// <summary>Synchronously borrows a checked interval within a validated schema slot. The callback must not retain its span.</summary>

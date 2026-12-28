@@ -122,7 +122,7 @@ public sealed class ModelLoader
                     string? directory = descriptor.Document!.FileFormat == ModelFileFormat.Safetensors
                         ? Path.GetDirectoryName(stream.Name) : null;
                     constants = descriptor.Adapter!.BuildConstantsCore(descriptor.ValidatedProfile,
-                        new(mapping, descriptor.Document, descriptor.ValidatedProfile, scope, directory), cancellationToken);
+                        new(mapping, descriptor.Document, descriptor.ValidatedProfile, scope, directory, CpuScheduler), cancellationToken);
                 }
                 finally { scope.Active=false; }
             }
