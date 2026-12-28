@@ -5,7 +5,7 @@ namespace Maomi.LLM.Runtime.Tests.Execution;
 
 internal static partial class CpuSchedulerTests
 {
-    internal static IReadOnlyList<TestCase> Core { get; } = [new("shared-permits-1-2-4-and-bounded-queue", Permits), new("queued-cancel-no-permit-leak", QueuedCancel), new("queued-order-after-cancellation-and-reentry", WaiterOrder), new("running-cancel-joins-managed-workers", RunningCancel), new("worker-failure-wins-derived-cancel-and-joins", WorkerFailure), new("child-admission-failure-cancels-caller-and-joins", AdmissionFailure), new("bounded-admission-before-task-creation-and-dispose", PreLaunchAdmission), new("cancel-before-launch-releases-operation-admission", PreLaunchCancel), new("dispose-drains-complete-partition-operation", ParallelDrain), new("dispose-closes-and-drains-exactly-once", Drain), new("nested-parallel-exception-and-cancel-recovery", Nested)];
+    internal static IReadOnlyList<TestCase> Core { get; } = [new("shared-permits-1-2-4-and-bounded-queue", Permits), new("queued-cancel-no-permit-leak", QueuedCancel), new("queued-order-after-cancellation-and-reentry", WaiterOrder), new("queued-window-replaces-cancelled-tickets", WaiterWindow), new("running-cancel-joins-managed-workers", RunningCancel), new("worker-failure-wins-derived-cancel-and-joins", WorkerFailure), new("child-admission-failure-cancels-caller-and-joins", AdmissionFailure), new("bounded-admission-before-task-creation-and-dispose", PreLaunchAdmission), new("cancel-before-launch-releases-operation-admission", PreLaunchCancel), new("dispose-drains-complete-partition-operation", ParallelDrain), new("dispose-closes-and-drains-exactly-once", Drain), new("nested-parallel-exception-and-cancel-recovery", Nested)];
     private static void Permits(TestContext _)
     {
         foreach (int capacity in new[] { 1, 2, 4 })
@@ -70,6 +70,62 @@ internal static partial class CpuSchedulerTests
             AssertEx.Equal(0, scheduler.QueuedOperations);
             AssertEx.Equal(0, scheduler.ActiveCompute);
         }
+    }
+
+    private static void WaiterWindow(TestContext context)
+    {
+        using var scheduler = new CpuScheduler(2, 5);
+        using var owners = new CountdownEvent(2);
+        using var release = new ManualResetEventSlim();
+        using var admitted = new CountdownEvent(2);
+        using var resume = new ManualResetEventSlim();
+        using var cancellation = new CancellationTokenSource();
+        var tasks = new List<Task>();
+        int started = 0;
+        try
+        {
+            for (int i = 0; i < 2; i++)
+                tasks.Add(Start(() => scheduler.Execute(_ => { owners.Signal(); release.Wait(); })));
+            AssertEx.True(owners.Wait(TimeSpan.FromSeconds(10)));
+            for (int i = 0; i < 5; i++)
+            {
+                int id = i;
+                tasks.Add(Start(() =>
+                {
+                    if (id == 1)
+                    {
+                        AssertEx.Throws<OperationCanceledException>(() =>
+                            scheduler.Execute(_ => throw new TestFailureException("Cancelled ticket ran."), cancellation.Token));
+                        return;
+                    }
+                    scheduler.Execute(_ =>
+                    {
+                        Interlocked.Or(ref started, 1 << id);
+                        if (id is 0 or 2) admitted.Signal();
+                        resume.Wait();
+                    });
+                }));
+                Wait(() => scheduler.QueuedOperations == id + 1);
+            }
+            cancellation.Cancel();
+            Wait(() => scheduler.QueuedOperations == 4);
+            release.Set();
+            AssertEx.True(admitted.Wait(TimeSpan.FromSeconds(10)));
+            AssertEx.Equal(0b00101, Volatile.Read(ref started));
+            AssertEx.Equal(2, scheduler.ActiveCompute);
+            AssertEx.Equal(2, scheduler.QueuedOperations);
+            AssertEx.True(!scheduler.TryExecuteSpare(() => throw new TestFailureException("Skipped a ticket.")));
+        }
+        finally
+        {
+            release.Set();
+            resume.Set();
+            foreach (var task in tasks) Join(task);
+        }
+        AssertEx.Equal(0b11101, started);
+        AssertEx.Equal(2, scheduler.HighWaterCompute);
+        AssertEx.Equal(0, scheduler.ActiveCompute);
+        AssertEx.Equal(0, scheduler.QueuedOperations);
     }
 
     private static void RunningCancel(TestContext _)
