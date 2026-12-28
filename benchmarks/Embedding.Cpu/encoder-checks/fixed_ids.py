@@ -87,10 +87,11 @@ def audit(args, dll):
     rows = run_cs(args, dll, "audit", ["query-mode"])
     for r in rows:
         h, i, layers = r["HiddenSize"], r["IntermediateSize"], r["layers"]
-        ff = 3 if r["Id"].startswith("granite-") else 2 if h == 384 else 1
+        ff = 3 if r["Id"].startswith("granite-") else 2
         r["expectedPayload"] = 4 * layers * (4*h*h + ff*h*i)
+        r["biasReserve"] = 24 + 4 * 12 * (2 * 384 - 1) if r["Id"] == "all-mpnet-base-v2" else 0
         r["remainingAfterEstimate"] = (r["ConstantBytes"] - r["PayloadBytes"] - 24*r["ArrayCount"]
-                                         - r["ConstructorBytes"] - r["tokenizerJsonBytes"])
+                                         - r["biasReserve"] - r["ConstructorBytes"] - r["tokenizerJsonBytes"])
         if (r["expectedPayload"] != r["PayloadBytes"] or r["ArrayCount"] != layers*(4+ff)
                 or r["remainingAfterEstimate"] < 0):
             raise ValueError(r)

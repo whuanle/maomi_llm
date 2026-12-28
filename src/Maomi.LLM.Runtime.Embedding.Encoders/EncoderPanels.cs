@@ -10,6 +10,20 @@ internal sealed class EncoderPanels
     private readonly bool[] _eligible;
     private readonly object _gate = new();
 
+    private float[]? _relativeBias;
+
+    internal float[]? RelativeBias => Volatile.Read(ref _relativeBias);
+
+    internal void EnsureBias(ReadOnlySpan<byte> data, int heads, int maxTokens)
+    {
+        lock (_gate)
+        {
+            if (_relativeBias is null)
+                Volatile.Write(ref _relativeBias, EncoderAttention.ExpandBias(
+                    MemoryMarshal.Cast<byte, float>(data), heads, maxTokens));
+        }
+    }
+
     internal EncoderPanels(EncoderProfile profile)
     {
         _panels = new float[profile.Tensors.Count * 3][];
@@ -19,8 +33,9 @@ internal sealed class EncoderPanels
             _eligible[layer.Query.Weight] = _eligible[layer.Key.Weight] =
                 _eligible[layer.Value.Weight] = _eligible[layer.Output.Weight] = true;
             _eligible[layer.Up.Weight] = true;
-            if (profile.Definition.HiddenSize == 384)
-                _eligible[layer.Down.Weight] = true;
+            // MPNet and Nomic add 108 MiB here (324 MiB total).
+            // Nomic's separate gate remains mapped, outside the panel cache.
+            _eligible[layer.Down.Weight] = true;
         }
     }
 
@@ -61,5 +76,9 @@ internal sealed class EncoderPanels
         finally { Monitor.Exit(_gate); }
     }
 
-    internal void Clear() => Array.Clear(_panels);
+    internal void Clear()
+    {
+        Array.Clear(_panels);
+        _relativeBias = null;
+    }
 }

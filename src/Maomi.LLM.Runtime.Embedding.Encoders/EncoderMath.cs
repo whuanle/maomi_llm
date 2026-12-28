@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using Maomi.LLM.Runtime.Kernels;
 using Maomi.LLM.Runtime.Execution;
 using Maomi.LLM.Runtime.Inference;
@@ -39,6 +40,14 @@ internal readonly ref struct EncoderMath
         else Norm(Profile.InputNorm,hidden,tmp,n);
         if(modern)tmp.CopyTo(hidden);
         observer?.Hidden(-1,hidden,n,h);
+        bool packedAttention = kernels.UsesFp32Fma && n >= 8;
+        if (mpnet && packedAttention && panels.RelativeBias is null)
+        {
+            context.WithTensorBytes(Profile.Slots["encoder.relative_attention_bias.weight"], 0,
+                32 * D.Heads * sizeof(float), static (bytes, state) =>
+                    state.Cache.EnsureBias(bytes, state.Heads, state.MaxTokens),
+                (Cache: panels, D.Heads, D.MaxTokens));
+        }
         for(int layer=0;layer<Profile.Layers.Length;layer++)
         {
             ct.ThrowIfCancellationRequested();
@@ -60,9 +69,9 @@ internal readonly ref struct EncoderMath
             Heads(q,qh,queryCount,false);
             // MPNet has per-distance biases. Granite alternates between local and global attention.
             bool local = modern && layer % 3 != 0;
-            if (kernels.UsesFp32Fma && !mpnet && !local && !cls && n >= 32)
+            if (packedAttention && !local && !cls)
                 BertPackedAttention.Run(projectionWorker.FullAttention, qh, k, v, kh, vh, ah,
-                    D.Heads, n, n, h / D.Heads, ct);
+                    D.Heads, n, n, h / D.Heads, ct, panels.RelativeBias);
             else
             {
                 Heads(k,kh,n,false);
@@ -152,7 +161,19 @@ internal readonly ref struct EncoderMath
         },state);
         if(slots.Bias >= 0)
             context.WithTensorBytes(slots.Bias,offset*4,outputWidth*4,static(bytes,s)=>
-            {var b=MemoryMarshal.Cast<byte,float>(bytes);for(int r=0;r<s.Rows;r++){s.Ct.ThrowIfCancellationRequested();for(int c=0;c<s.Out;c++)s.Output[r*s.Out+c]+=b[c];}},state);
+            {
+                var bias = MemoryMarshal.Cast<byte, float>(bytes);
+                for (int r = 0; r < s.Rows; r++)
+                {
+                    s.Ct.ThrowIfCancellationRequested();
+                    var row = s.Output.Slice(r * s.Out, s.Out);
+                    int c = 0;
+                    if (s.Math.Kernels.UsesFp32Fma)
+                        for (; c <= s.Out - 8; c += 8)
+                            (Vector256.Create(row[c..]) + Vector256.Create(bias[c..])).CopyTo(row[c..]);
+                    for (; c < s.Out; c++) row[c] += bias[c];
+                }
+            },state);
     }
     private CpuKernelDispatch Kernels=>kernels;
     private void Norm(EncoderWeights slots,ReadOnlySpan<float> input,Span<float> output,int rows)

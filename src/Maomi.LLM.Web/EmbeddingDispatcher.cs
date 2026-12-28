@@ -14,7 +14,7 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
 {
     private readonly MemoryBudget _budget;
     private readonly int _queueLimit, _timeoutMs, _batchLimit, _projectionThreads;
-    private readonly bool _packed;
+    private readonly bool _packed, _balance;
     private readonly LinkedList<Job> _queue = new();
     private int _running, _bypasses;
     private long _rejected, _expired, _batches, _submitted;
@@ -35,6 +35,7 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
         Workers = Read("WORKERS", 1, 1, cpu);
         _projectionThreads = Read("BERT_THREADS", cpu, 1, cpu);
         _packed = Read("PACKED", 0, 0, 1) == 1;
+        _balance = Read("BALANCE", 1, 0, 1) == 1;
         _queueLimit = Read("QUEUE", 32, 0, 4096);
         _timeoutMs = Read("QUEUE_MS", 5000, 1, 600000);
         _batchLimit = Read("BATCH", 8, 1, 8);
@@ -98,6 +99,7 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
         job.Deadline = deadline.Token;
         deadline.CancelAfter(_timeoutMs);
         LinkedListNode<Job>? node = null;
+        bool direct = false;
         lock (_queue)
         {
             if (client.IsCancellationRequested || generation.IsCancellationRequested) Expire(job);
@@ -108,14 +110,27 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
                 {
                     // Retained UTF-16 text plus an allowance for queue metadata.
                     job.Reservation = _budget.Reserve(1024L + 2L * request.Input.Length);
-                    node = _queue.AddLast(job);
-                    Dispatch();
+                    // Core submits to dedicated workers. Start it outside this lock without
+                    // a thread-pool hop. JevEmbed runs synchronously and stays off this path.
+                    if (_running < Workers && _queue.Count == 0 &&
+                        request.Model is not ("jevembed-kalm-mini" or "jevembed-qwen3-0.6b"))
+                    {
+                        _running++;
+                        _bypasses = 0;
+                        direct = true;
+                    }
+                    else
+                    {
+                        node = _queue.AddLast(job);
+                        Dispatch();
+                    }
                 }
                 catch (EngineException ex) when (ex.Code == EngineError.BudgetExceeded) { Reject(job); }
             }
         }
 
-        using var registration = deadline.Token.Register(() =>
+        if (direct) _ = Execute(job);
+        using var registration = node is null ? default : deadline.Token.Register(() =>
         {
             lock (_queue)
             {
@@ -188,7 +203,12 @@ internal sealed partial class EmbeddingDispatcher : IDisposable
         int tokens = first.Cost, attention = tokens * tokens;
         lock (_queue)
         {
-            for (var node = _queue.First; node != null && jobs.Count < _batchLimit;)
+            // Divide a burst across the worker slots. With eight requests and four
+            // workers a finishing worker should not consume all four waiting rows.
+            int limit = _balance && Workers > 1
+                ? Math.Min(_batchLimit, Math.Max(2, (_queue.Count + Workers) / Workers))
+                : _batchLimit;
+            for (var node = _queue.First; node != null && jobs.Count < limit;)
             {
                 var current = node;
                 node = current.Next;

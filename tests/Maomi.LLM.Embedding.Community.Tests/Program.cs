@@ -41,6 +41,7 @@ internal static class Program
             if (suite is "all" or "lifecycle")
             {
                 foreach (string id in Models) LifecycleTests.Run(root, id, packed);
+                if (packed) ReloadTests.Run(root);
                 LifecycleTests.Mixed(root);
                 NegativeTests.Run(root);
             }

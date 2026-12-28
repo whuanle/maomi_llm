@@ -26,6 +26,26 @@ internal sealed class EncoderAttention(CpuScheduler scheduler, CpuKernelDispatch
         return buckets;
     }
 
+    // Expand the 32 buckets once per model, not once per query or layer.
+    // A row starting at centre - query supplies bias[key - query].
+    internal static float[] ExpandBias(ReadOnlySpan<float> bias, int heads, int maxTokens)
+    {
+        if (bias.Length != 32 * heads || heads != 12 || maxTokens is < 1 or > 512)
+            throw new ArgumentException("Invalid MPNet bias dimensions.");
+        var table = new float[heads * (2 * maxTokens - 1)];
+        for (int head = 0; head < heads; head++)
+        {
+            int centre = head * (2 * maxTokens - 1) + maxTokens - 1;
+            for (int delta = 0; delta < maxTokens; delta++)
+            {
+                table[centre - delta] = bias[Buckets[delta] * heads + head];
+                if (delta > 0)
+                    table[centre + delta] = bias[(16 + Buckets[delta]) * heads + head];
+            }
+        }
+        return table;
+    }
+
     internal unsafe void Run(ReadOnlySpan<float> q, ReadOnlySpan<float> k, ReadOnlySpan<float> v,
         Span<float> output, Span<float> scores, int total, int queries, int heads, int width,
         bool local, ReadOnlySpan<float> bias, CancellationToken ct)

@@ -45,6 +45,16 @@ internal static class KernelChecks
         }
         Console.WriteLine($"PASS {cases} projection cases and {values.Length} half encodings.");
         float[] ArrayOf(int n) => Enumerable.Range(0, n).Select(_ => random.NextSingle() * 2 - 1).ToArray();
+        // Large randomized fixtures can trigger a GC during the per-thread
+        // allocation probe. Keep the original zero-byte and bitwise checks.
+        bool isolated = GC.TryStartNoGCRegion(256L << 20);
+        try { CheckAttention(random); }
+        finally { if (isolated) GC.EndNoGCRegion(); }
+    }
+
+    private static void CheckAttention(Random random)
+    {
+        float[] ArrayOf(int n) => Enumerable.Range(0, n).Select(_ => random.NextSingle() * 2 - 1).ToArray();
         int attentionCases = 0;
         foreach (var cpu in new[] { CpuKernelDispatch.Prepare(), CpuKernelDispatch.Prepare(new() { Fma = FmaMode.Disabled }),
                      CpuKernelDispatch.Prepare(new() { Mode = CpuKernelMode.Scalar }) })
@@ -65,8 +75,9 @@ internal static class KernelChecks
             Run(default);
             long before = GC.GetAllocatedBytesForCurrentThread();
             Run(default);
-            if (GC.GetAllocatedBytesForCurrentThread() != before || !Equal(actual, expected) || !Equal(scores, scratch))
-                throw new InvalidDataException($"Attention mismatch at {cpu.Mode} {width} {rows} {keys} {causal} offset={offset}");
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            if (bytes != 0 || !Equal(actual, expected) || !Equal(scores, scratch))
+                throw new InvalidDataException($"Attention mismatch at {cpu.Mode} {width} {rows} {keys} {causal} offset={offset} allocated={bytes} outputEqual={Equal(actual, expected)} scratchEqual={Equal(scores, scratch)}");
             try { Run(new(true)); throw new InvalidDataException("Missing cancellation."); }
             catch (OperationCanceledException) { }
             v[^1] = float.NaN;

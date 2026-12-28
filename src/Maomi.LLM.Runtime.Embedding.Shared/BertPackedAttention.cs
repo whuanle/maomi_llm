@@ -13,13 +13,16 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads)
     private nint _q, _k, _v, _output;
     private int _next, _heads, _keys, _queries, _width;
     private CancellationToken _token;
+    private float[]? _relativeBias;
 
     internal static void Run(BertPackedAttention? work, ReadOnlySpan<float> q,
         ReadOnlySpan<float> nativeK, ReadOnlySpan<float> nativeV, Span<float> k, Span<float> v,
-        Span<float> output, int heads, int queries, int keys, int width, CancellationToken ct)
+        Span<float> output, int heads, int queries, int keys, int width, CancellationToken ct, float[]? relativeBias = null)
     {
         if (keys is < 1 or > 512 || queries < 1 || queries > keys || width is not (32 or 64) ||
             heads is < 1 or > 16 || q.Length != heads * queries * width || output.Length != q.Length ||
+            (relativeBias != null && (relativeBias.Length % heads != 0 ||
+                (relativeBias.Length / heads & 1) == 0 || relativeBias.Length / heads < 2 * keys - 1)) ||
             nativeK.Length != heads * keys * width || nativeV.Length != nativeK.Length ||
             k.Length != nativeK.Length || v.Length != k.Length ||
             q.Overlaps(output) || k.Overlaps(output) || v.Overlaps(output))
@@ -52,12 +55,12 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads)
                     nativeV.Slice(pos + d, 16).CopyTo(v.Slice(offset + d * keys + t * 16, 16));
             }
         }
-        if (queries >= 32 && work?.TryParallel(q, k, v, output, heads, queries, keys, width, ct) == true) return;
-        for (int i = 0; i < heads; i++) Head(q, k, v, output, i, queries, keys, width, ct);
+        if (queries >= 32 && work?.TryParallel(q, k, v, output, heads, queries, keys, width, ct, relativeBias) == true) return;
+        for (int i = 0; i < heads; i++) Head(q, k, v, output, i, heads, queries, keys, width, ct, relativeBias);
     }
 
     private static void Head(ReadOnlySpan<float> q, ReadOnlySpan<float> k, ReadOnlySpan<float> v,
-        Span<float> output, int head, int queries, int keys, int width, CancellationToken ct)
+        Span<float> output, int head, int heads, int queries, int keys, int width, CancellationToken ct, float[]? relativeBias)
     {
         k = k.Slice(head * keys * width, keys * width);
         v = v.Slice(head * keys * width, keys * width);
@@ -71,6 +74,8 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads)
         }
         Span<float> scores = stackalloc float[6 * pitch];
         float scale = 1f / MathF.Sqrt(width);
+        int biasStride = relativeBias == null ? 0 : relativeBias.Length / heads;
+        int centre = head * biasStride + biasStride / 2;
         for (int j = 0; j < queries; j += 6)
         {
             int count = Math.Min(6, queries - j), start = (head * queries + j) * width;
@@ -83,7 +88,18 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads)
             {
                 var row = scores.Slice(i * pitch, pitch);
                 row[keys..].Fill(float.NegativeInfinity);
-                Normalize(row, scale);
+                if (relativeBias is null) Normalize(row, scale);
+                else
+                {
+                    // Scale QK before adding the learned relative-position bias.
+                    // Leave padded lanes masked, even on the last partial tile.
+                    var bias = relativeBias.AsSpan(centre - j - i, keys);
+                    int col = 0;
+                    for (; col <= keys - 8; col += 8)
+                        (Vector256.Create(row[col..]) * scale + Vector256.Create(bias[col..])).CopyTo(row[col..]);
+                    for (; col < keys; col++) row[col] = row[col] * scale + bias[col];
+                    Normalize(row, 1f);
+                }
                 if (keys != pitch) row[..keys].CopyTo(scores.Slice(i * keys, keys));
             }
             PackedProjection.Project(v, scores[..(count * keys)], output.Slice(start, count * width),
@@ -117,7 +133,7 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads)
     }
 
     private unsafe bool TryParallel(ReadOnlySpan<float> q, ReadOnlySpan<float> k, ReadOnlySpan<float> v,
-        Span<float> output, int heads, int queries, int keys, int width, CancellationToken ct)
+        Span<float> output, int heads, int queries, int keys, int width, CancellationToken ct, float[]? relativeBias)
     {
         int workers = AvailableWorkers;
         if (workers <= 1) return false;
@@ -125,6 +141,7 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads)
         fixed (float* qp = q, kp = k, vp = v, op = output)
         {
             _q = (nint)qp; _k = (nint)kp; _v = (nint)vp; _output = (nint)op;
+            _relativeBias = relativeBias;
             _queries = queries; _keys = keys; _token = ct;
             _next = 0; _heads = heads; _width = width;
             try { RunWorkers(workers); }
@@ -132,6 +149,7 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads)
             {
                 _q = _k = _v = _output = 0;
                 _token = default;
+                _relativeBias = null;
                 Exit();
             }
         }
@@ -147,7 +165,7 @@ internal sealed class BertPackedAttention(CpuScheduler scheduler, int threads)
             if (head >= _heads) return;
             int qLen = _queries * _heads * _width, kvLen = _keys * _heads * _width;
             Head(new((void*)_q, qLen), new((void*)_k, kvLen), new((void*)_v, kvLen),
-                new((void*)_output, qLen), head, _queries, _keys, _width, _token);
+                new((void*)_output, qLen), head, _heads, _queries, _keys, _width, _token, _relativeBias);
         }
     }
 }

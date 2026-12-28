@@ -1,0 +1,97 @@
+PASS caller-source-is-copied-once-and-snapshotted
+PASS vector-is-readonly
+PASS span-source-outlives-stack
+PASS empty-vector-rejected
+PASS nonfinite-vector-rejected
+PASS negative-token-count-rejected
+PASS public-interface-and-options
+PASS contracts-have-no-core-or-model-dependency
+PASS 6 AVX2 MiniLM Q8 projections and scalar fallback.
+PASS 36 FFN activation cases including tails, cancellation, NaN and overflow.
+PASS 165 projection cases and 65536 half encodings.
+PASS 264 attention cases including tails, fallback, cancellation and allocation.
+PASS MPNet relative attention, 11 lengths, serial and scheduled.
+PASS compared=734160 maxAbsGelu=4.768372E-007 maxAbsExp=5.960464E-008
+id,packedAdapter,reservedB,loadMs,coldCheckMs,direct8Ms,batch8Ms,maxAbs,allowFp32,usesFp32Fma,cancelled
+bge-small-zh-v1.5,False,114014976,67.34,116.99,68.63,56.11,0.00000E+000,False,False,False
+bge-small-zh-v1.5,True,164608768,6.66,48.91,47.05,33.68,4.47035E-007,True,True,True
+bge-small-en-v1.5,False,152294656,11.40,39.16,92.56,75.13,0.00000E+000,False,False,False
+bge-small-en-v1.5,True,237491456,11.61,45.73,57.84,39.14,4.60073E-007,True,True,True
+e5-small-v2,False,152294656,11.71,31.57,67.93,48.22,0.00000E+000,False,False,False
+e5-small-v2,True,237491456,12.86,41.08,46.84,25.81,1.42027E-007,True,True,True
+gte-small,False,85570304,11.42,26.07,78.05,39.72,0.00000E+000,False,False,False
+gte-small,True,170767104,18.53,28.49,38.45,20.60,5.43892E-007,True,True,True
+minilm-l6-v2,False,100980968,20.95,45.00,41.35,21.82,0.00000E+000,False,False,False
+minilm-l6-v2,True,143710440,13.41,31.73,21.99,10.35,3.20375E-007,True,True,True
+minilm-l6-v2-f32,False,97564264,40.95,17.14,36.60,19.44,0.00000E+000,False,False,False
+minilm-l6-v2-f32,True,140293736,12.99,18.73,19.67,10.52,3.20375E-007,True,True,True
+minilm-l6-v2-f16,False,52201674,17.67,14.72,36.49,20.15,0.00000E+000,False,False,False
+minilm-l6-v2-f16,True,94931146,13.92,14.91,19.00,10.44,2.68221E-007,True,True,False
+minilm-l6-v2-q8_0,False,30937790,12.73,10.93,28.26,19.23,0.00000E+000,False,False,False
+minilm-l6-v2-q8_0,True,73667262,13.17,13.13,20.12,10.45,2.86847E-007,True,True,False
+id,packedAdapter,reservedB,loadMs,coldCheckMs,direct8Ms,batch8Ms,maxAbs,allowFp32,usesFp32Fma,cancelled
+bge-small-zh-v1.5,False,114014976,58.07,105.39,85.60,76.36,0.00000E+000,False,False,False
+bge-small-zh-v1.5,True,164608768,6.78,36.11,81.23,71.52,0.00000E+000,True,False,True
+bge-small-en-v1.5,False,152294656,11.96,43.22,116.05,98.63,0.00000E+000,False,False,False
+bge-small-en-v1.5,True,237491456,11.72,50.47,113.16,102.45,0.00000E+000,True,False,True
+e5-small-v2,False,152294656,21.63,33.91,76.14,63.73,0.00000E+000,False,False,False
+e5-small-v2,True,237491456,14.09,37.93,81.62,60.01,0.00000E+000,True,False,True
+gte-small,False,85570304,11.26,26.55,89.08,49.14,0.00000E+000,False,False,False
+gte-small,True,170767104,14.99,33.97,83.60,56.06,0.00000E+000,True,False,False
+minilm-l6-v2,False,100980968,20.87,45.77,50.05,25.83,0.00000E+000,False,False,False
+minilm-l6-v2,True,143710440,11.80,19.04,38.07,24.70,0.00000E+000,True,False,False
+minilm-l6-v2-f32,False,97564264,37.96,17.28,37.02,25.16,0.00000E+000,False,False,False
+minilm-l6-v2-f32,True,140293736,13.09,17.38,31.96,24.28,0.00000E+000,True,False,False
+minilm-l6-v2-f16,False,52201674,16.79,15.15,41.25,25.45,0.00000E+000,False,False,False
+minilm-l6-v2-f16,True,94931146,13.25,16.12,41.99,25.17,0.00000E+000,True,False,False
+minilm-l6-v2-q8_0,False,30937790,13.39,11.47,32.63,24.43,0.00000E+000,False,False,False
+minilm-l6-v2-q8_0,True,73667262,24.00,11.95,33.04,24.52,0.00000E+000,True,False,False
+id,packedAdapter,reservedB,loadMs,coldCheckMs,direct8Ms,batch8Ms,maxAbs,allowFp32,usesFp32Fma,cancelled
+bge-small-zh-v1.5,False,114014976,56.65,91.86,72.68,53.02,0.00000E+000,False,False,False
+bge-small-zh-v1.5,True,164608768,6.75,32.99,63.84,52.62,0.00000E+000,False,False,False
+bge-small-en-v1.5,False,152294656,11.77,40.90,92.11,74.74,0.00000E+000,False,False,False
+bge-small-en-v1.5,True,237491456,12.32,45.45,101.63,74.97,0.00000E+000,False,False,True
+e5-small-v2,False,152294656,21.02,33.71,83.27,48.29,0.00000E+000,False,False,False
+e5-small-v2,True,237491456,11.15,34.72,75.10,49.30,0.00000E+000,False,False,True
+gte-small,False,85570304,11.40,25.53,75.11,40.07,0.00000E+000,False,False,False
+gte-small,True,170767104,14.38,27.25,74.29,41.16,0.00000E+000,False,False,True
+minilm-l6-v2,False,100980968,24.12,45.26,44.24,19.87,0.00000E+000,False,False,False
+minilm-l6-v2,True,143710440,11.81,17.42,33.65,19.63,0.00000E+000,False,False,False
+minilm-l6-v2-f32,False,97564264,37.10,15.25,30.13,19.29,0.00000E+000,False,False,False
+minilm-l6-v2-f32,True,140293736,14.15,17.28,30.21,19.07,0.00000E+000,False,False,True
+minilm-l6-v2-f16,False,52201674,16.79,15.10,38.09,20.22,0.00000E+000,False,False,False
+minilm-l6-v2-f16,True,94931146,13.47,15.87,37.93,20.00,0.00000E+000,False,False,False
+minilm-l6-v2-q8_0,False,30937790,13.56,12.15,29.67,18.99,0.00000E+000,False,False,False
+minilm-l6-v2-q8_0,True,73667262,31.19,11.41,29.57,19.02,0.00000E+000,False,False,False
+PASS tokenizer paraphrase-multilingual-MiniLM-L12-v2 independent_cases=267 resources=0
+PASS tokenizer all-mpnet-base-v2 independent_cases=267 resources=0
+PASS tokenizer multilingual-e5-small independent_cases=267 resources=0
+PASS tokenizer nomic-embed-text-v1.5 independent_cases=267 resources=0
+PASS tokenizer granite-embedding-small-english-r2 independent_cases=267 resources=0
+PASS quality paraphrase-multilingual-MiniLM-L12-v2 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=384 max_abs=1.30385160446167E-07 min_cos=0.9999999999997176 hidden_sample_max=5.7220458984375E-06 Recall@1=8/8 resources=0
+PASS quality all-mpnet-base-v2 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=768 max_abs=2.0302832126617432E-07 min_cos=0.9999999999985323 hidden_sample_max=2.682209014892578E-06 Recall@1=8/8 resources=0
+PASS quality multilingual-e5-small requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=384 max_abs=1.564621925354004E-07 min_cos=0.9999999999994822 hidden_sample_max=5.4836273193359375E-06 Recall@1=8/8 resources=0
+PASS quality nomic-embed-text-v1.5 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=768 max_abs=1.2814998626708984E-06 min_cos=0.9999999999968949 hidden_sample_max=2.288818359375E-05 Recall@1=8/8 resources=0
+PASS quality granite-embedding-small-english-r2 requested=Auto actual=Avx2/FMA=True packed=True records=29 dims=384 max_abs=2.980232238769531E-07 min_cos=0.9999999999994474 hidden_sample_max=0.00023651123046875 Recall@1=8/8 resources=0
+PASS lifecycle paraphrase-multilingual-MiniLM-L12-v2 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle all-mpnet-base-v2 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle multilingual-e5-small overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle nomic-embed-text-v1.5 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS lifecycle granite-embedding-small-english-r2 overlap=2 Busy/IDs/cancel/error/recovery/timeout/close/budget/snapshots resources=0
+PASS reload all-mpnet-base-v2 cycle=0 managedHot=428510376 managedAfter=71838752 rssHot=1376833536 rssAfter=1036206080 reserved=0
+PASS reload all-mpnet-base-v2 cycle=1 managedHot=428517968 managedAfter=71850072 rssHot=1387593728 rssAfter=1001123840 reserved=0
+PASS reload all-mpnet-base-v2 cycle=2 managedHot=428521064 managedAfter=71850072 rssHot=1350066176 rssAfter=967647232 reserved=0
+PASS reload nomic-embed-text-v1.5 cycle=0 managedHot=439696488 managedAfter=71846976 rssHot=1441349632 rssAfter=946036736 reserved=0
+PASS reload nomic-embed-text-v1.5 cycle=1 managedHot=439697624 managedAfter=71850072 rssHot=1375232000 rssAfter=846864384 reserved=0
+PASS reload nomic-embed-text-v1.5 cycle=2 managedHot=439692496 managedAfter=71850072 rssHot=1304883200 rssAfter=809570304 reserved=0
+PASS mixed-family shared-budget/shared-runtime MPNet768+Multilingual384 overlap=2 resources=0
+PASS negative family/config/tokenizer/weight-schema/missing-assets/budget/declarations/registry-boundary resources=0
+PASS embedding families suite=all quality_runs=5 dynamic_code=True
+PASS bge-small-zh-v1.5 packed=False EmbeddingCapacity { CpuLimit = 1, ActiveCompute = 0, PeakCompute = 1, Workers = 1, Running = 0, QueueLimit = 16, Queued = 0, QueueTimeoutMs = 10000, BatchLimit = 8, Batches = 2, SubmittedVectors = 9, Rejected = 0, Expired = 0, ControlledBytes = 125591936, PeakControlledBytes = 142380884, ByteLimit = 12884901888 }
+PASS bge-small-zh-v1.5 packed=True EmbeddingCapacity { CpuLimit = 1, ActiveCompute = 0, PeakCompute = 1, Workers = 1, Running = 0, QueueLimit = 16, Queued = 0, QueueTimeoutMs = 10000, BatchLimit = 8, Batches = 2, SubmittedVectors = 9, Rejected = 0, Expired = 0, ControlledBytes = 176185728, PeakControlledBytes = 192974676, ByteLimit = 12884901888 }
+PASS minilm-l6-v2 packed=False EmbeddingCapacity { CpuLimit = 1, ActiveCompute = 0, PeakCompute = 1, Workers = 1, Running = 0, QueueLimit = 16, Queued = 0, QueueTimeoutMs = 10000, BatchLimit = 8, Batches = 2, SubmittedVectors = 9, Rejected = 0, Expired = 0, ControlledBytes = 105339752, PeakControlledBytes = 122128700, ByteLimit = 12884901888 }
+PASS minilm-l6-v2 packed=True EmbeddingCapacity { CpuLimit = 1, ActiveCompute = 0, PeakCompute = 1, Workers = 1, Running = 0, QueueLimit = 16, Queued = 0, QueueTimeoutMs = 10000, BatchLimit = 8, Batches = 2, SubmittedVectors = 9, Rejected = 0, Expired = 0, ControlledBytes = 148069224, PeakControlledBytes = 164858172, ByteLimit = 12884901888 }
+PASS all-mpnet-base-v2 packed=False EmbeddingCapacity { CpuLimit = 1, ActiveCompute = 0, PeakCompute = 1, Workers = 1, Running = 0, QueueLimit = 16, Queued = 0, QueueTimeoutMs = 10000, BatchLimit = 8, Batches = 1, SubmittedVectors = 1, Rejected = 0, Expired = 0, ControlledBytes = 856831888, PeakControlledBytes = 890389432, ByteLimit = 12884901888 }
+PASS all-mpnet-base-v2 packed=True EmbeddingCapacity { CpuLimit = 1, ActiveCompute = 0, PeakCompute = 1, Workers = 1, Running = 0, QueueLimit = 16, Queued = 0, QueueTimeoutMs = 10000, BatchLimit = 8, Batches = 1, SubmittedVectors = 1, Rejected = 0, Expired = 0, ControlledBytes = 856831888, PeakControlledBytes = 890389432, ByteLimit = 12884901888 }
+PASS two workers, alternating model instances, alternating single/batch sessions
+PASS embedding web queue, timeout, fairness, cancellation, unload, retry and failure isolation

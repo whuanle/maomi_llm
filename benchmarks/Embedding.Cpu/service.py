@@ -8,13 +8,13 @@ def oracle(m,mode,r):
     logs=list(csv.DictReader((out/(stem+'.csv')).open()))
     vec=np.fromfile(lab/(stem+'.bin'),'<f4').reshape(len(logs),-1)
     return {x['key']:(v,int(x['tokens']),int(x['truncated']=='True')) for x,v in zip(logs,vec)}
-async def bench(ver,ids,tests,w=4,b=8,t=1,packed=1,queue=32,expiry=5000,probe=False,rate=0,mask=(0,2,4,6),tag=''):
+async def bench(ver,ids,tests,w=4,b=8,t=1,packed=1,queue=32,expiry=5000,probe=False,rate=0,mask=(0,2,4,6),tag='',web_override=None):
     import socket
     with socket.socket() as sock:sock.bind(('127.0.0.1',18576))
     key=secrets.token_hex(24)
     settings=dict(CPU=len(mask),WORKERS=w,BATCH=b,BERT_THREADS=t,PACKED=packed,QUEUE=queue,QUEUE_MS=expiry,MEMORY_MIB=6144 if any(m.startswith('jev') for m in ids) else 2048)
     env=os.environ|{'MAOMI_DATA':str(lab),'MAOMI_ADMIN_KEY':key,'ASPNETCORE_URLS':addr,'Logging__LogLevel__Default':'Warning','DOTNET_PROCESSOR_COUNT':str(len(mask)),'DOTNET_TieredCompilation':'0'}|{'MAOMI_EMBEDDING_'+k:str(v) for k,v in settings.items()}
-    web=Path(os.getenv('EMBED_BASE','G:/maomi-embedding-base') if ver=='base' else '../..')/'src/Maomi.LLM.Web/bin/Release/net11.0/Maomi.LLM.Web.dll'
+    web=web_override or Path(os.getenv('EMBED_BASE','G:/maomi-embedding-base') if ver=='base' else '../..')/'src/Maomi.LLM.Web/bin/Release/net11.0/Maomi.LLM.Web.dll'
     log=(lab/'server.log').open('ab')
     proc=subprocess.Popen([sys.executable,'ort_server.py',ids[0]] if ver=='ort' else ['dotnet',web],env=env,stdout=log,stderr=log)
     p=psutil.Process(proc.pid);p.cpu_affinity(list(mask))
@@ -64,7 +64,10 @@ async def bench(ver,ids,tests,w=4,b=8,t=1,packed=1,queue=32,expiry=5000,probe=Fa
                 if mode=='mixed':random.Random(123+r).shuffle(items)
                 if probe:items=items[:48]
                 if rate and tag.startswith('-soak'):items=items*20
-                if tag=='-steady':items=items*(rate//5)  # 100 different questions per cycle
+                if tag in ('-steady','-minute'):
+                    duration=60 if tag=='-minute' else 20
+                    assert rate>0 and rate*duration%len(items)==0
+                    items=items*(rate*duration//len(items))
                 if tag.startswith('-repeat'):items=[items[0]]*100
                 if tag.startswith('-template'):items=[items[0] if i%2==0 else item for i,item in enumerate(items)]
                 sem=asyncio.Semaphore(c)
@@ -107,7 +110,7 @@ async def bench(ver,ids,tests,w=4,b=8,t=1,packed=1,queue=32,expiry=5000,probe=Fa
                         await asyncio.sleep(.02)
                 sampler=asyncio.create_task(sample())
                 prior=await cap();used=cpu();start=now()
-                if tag=='-steady':
+                if tag in ('-steady','-minute'):
                     # Drive the clock from a dedicated producer. Never spawn a full
                     # window of sleeping tasks before the first request can arrive.
                     pending=[]

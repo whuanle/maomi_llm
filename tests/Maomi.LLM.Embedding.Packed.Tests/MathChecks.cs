@@ -16,12 +16,13 @@ internal static class MathChecks
         var rng = new Random(1226);
         int compared = 0;
         foreach (int width in new[] { 1, 7, 32, 64, 384, 512, 1536, 2048 })
+        foreach (int columns in new[] { 16, 32, 48, 64, 80, 96, 112 })
         {
-            const int columns = 32, stride = 37;
+            int stride = columns + 5;
             var weights = Enumerable.Range(0, columns * width).Select(_ => rng.NextSingle() - .5f).ToArray();
             var packed = new float[weights.Length + 1].AsSpan(1);
             PackedProjection.Pack(weights, packed, width, default);
-            for (int rows = 1; rows <= 13; rows++)
+            for (int rows = 1; rows <= 19; rows++)
             {
                 var input = Enumerable.Range(0, rows * width + 1).Select(_ => rng.NextSingle() - .5f).ToArray().AsSpan(1);
                 var result = Enumerable.Repeat(-999f, rows * stride + 1).ToArray().AsSpan(1);
@@ -33,10 +34,13 @@ internal static class MathChecks
                     if (j < columns)
                         for (int k = 0; k < width; k++)
                             sum = MathF.FusedMultiplyAdd(weights[j * width + k], input[r * width + k], sum);
-                    if (sum != result[r * stride + j]) throw new InvalidDataException("Panel tail or stride mismatch.");
+                    if (BitConverter.SingleToInt32Bits(sum) != BitConverter.SingleToInt32Bits(result[r * stride + j])) throw new InvalidDataException("Panel tail or stride mismatch.");
                     compared++;
                 }
             }
+            try { PackedProjection.Project(packed, new float[2 * width], new float[2 * stride],
+                2, width, stride, new(true)); throw new InvalidDataException("Ignored projection cancellation."); }
+            catch (OperationCanceledException) { }
             try { PackedProjection.Pack(weights, packed, width, new(true)); throw new InvalidDataException("Ignored cancellation."); }
             catch (OperationCanceledException) { }
         }

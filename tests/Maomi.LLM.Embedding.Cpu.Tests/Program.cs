@@ -13,6 +13,7 @@ using Enc = Maomi.LLM.Embedding.Community.Tests.FamilyHost;
 if (args.Length == 0)
 {
     KernelChecks.Run();
+    MpNetChecks.Run();
     return;
 }
 if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("EMBED_CPU_MASK") is string mask)

@@ -11,6 +11,7 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
     private readonly JevEmbedProjection _projection = new(model.CpuScheduler, model.Kernels);
     private static JevHeads Shape(JevEmbedSpec spec) => new(spec.QueryHeads, spec.KvHeads, spec.HeadWidth, spec.Causal);
     private readonly JevHeadWork _attention = new(model.CpuScheduler, model.Kernels, Shape(lease.Profile.Spec));
+    private readonly JevGqaAttention _gqa = new(model.CpuScheduler, Shape(lease.Profile.Spec));
     private JevEmbedSpec Spec => lease.Profile.Spec;
     internal void Forward(Span<byte> arena, ReadOnlySpan<int> ids, JevEmbedConstants constants, IJevEmbedTrace? trace, CancellationToken ct)
     {
@@ -56,7 +57,7 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
                 JevEmbedMath.Heads(kh,k,n,s.KvHeads,s.HeadWidth,false,ct);
             }
             else { JevEmbedMath.Heads(q,qh,n,s.QueryHeads,s.HeadWidth,false,ct); JevEmbedMath.Heads(k,kh,n,s.KvHeads,s.HeadWidth,false,ct); }
-            JevEmbedMath.Heads(v,vh,n,s.KvHeads,s.HeadWidth,false,ct);
+
             // Per-head normalization writes qh/kh first on Qwen3, so its transpose
             // already resides in q/k. Rotate and attend directly from that storage.
             var queries = s.IsQwen3 ? q : qh;
@@ -68,17 +69,27 @@ internal sealed class JevEmbedModel(LoadedModel model, ModelLease<JevEmbedProfil
                 JevEmbedMath.Rope(keys, cos, sin, n, s.KvHeads, s.HeadWidth, ct);
             }
             else Rotate(queries,keys,n,ct);
-            bool packed = n >= 12 && model.Kernels.Mode == CpuKernelMode.Avx2 && Avx2.IsSupported;
-            if (packed)
+            if (n >= 32 && model.Kernels.UsesFp32Fma)
             {
-                DenseHeadAttention.RequireFinite(queries, ct);
-                DenseHeadAttention.RequireFinite(keys, ct);
-                DenseHeadAttention.RequireFinite(vh, ct);
-                JevHeadAttention.Pack(keys, n, ct, s.HeadWidth);
+                // Qwen3 rotated K in place after per-head RMSNorm. Reuse the
+                // opposite K buffer and pack V directly from the projection.
+                _gqa.Run(queries, keys, v, s.IsQwen3 ? kh : k, vh, attention, queryRows, n, ct);
             }
-            if (!packed || !_attention.TryAttention(queries, keys, vh, attention, queryRows, n, ct))
-                JevHeadWork.Attention(model.Kernels, Shape(s), queries, keys, vh, attention, scores,
-                    queryRows, n, 0, s.QueryHeads, packed, ct);
+            else
+            {
+                JevEmbedMath.Heads(v,vh,n,s.KvHeads,s.HeadWidth,false,ct);
+                bool packed = n >= 12 && model.Kernels.Mode == CpuKernelMode.Avx2 && Avx2.IsSupported;
+                if (packed)
+                {
+                    DenseHeadAttention.RequireFinite(queries, ct);
+                    DenseHeadAttention.RequireFinite(keys, ct);
+                    DenseHeadAttention.RequireFinite(vh, ct);
+                    JevHeadAttention.Pack(keys, n, ct, s.HeadWidth);
+                }
+                if (!packed || !_attention.TryAttention(queries, keys, vh, attention, queryRows, n, ct))
+                    JevHeadWork.Attention(model.Kernels, Shape(s), queries, keys, vh, attention, scores,
+                        queryRows, n, 0, s.QueryHeads, packed, ct);
+            }
             JevEmbedMath.Heads(attention,merged,queryRows,s.QueryHeads,s.HeadWidth,true,ct);
             // Only the last position feeds Qwen3 pooling. All K/V and the
             // complete hidden state for diagnostic requests are still computed.
