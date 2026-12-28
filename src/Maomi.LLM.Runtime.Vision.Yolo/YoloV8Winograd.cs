@@ -83,24 +83,20 @@ internal sealed partial class YoloV8Convolution
                 for (int col = 0; col < width; col += 2 * tiles)
                 {
                     int x = Math.Min(col, width - 2 * tiles);
+                    for (int t = 0; t < tiles; t++)
+                        TransformInput(row + (x + 2 * t) * source.Pixel, source.Row, source.Pixel,
+                            patch + t * inputs, inputs);
                     int block = 0;
-                    if (Avx512F.IsSupported && UsesAvx512 && tiles == 5 && inputs % 16 == 0)
+                    if (Avx512F.IsSupported && UsesAvx512)
                     {
-                        TransformInput512(row + x * source.Pixel, source.Row, source.Pixel, patch, inputs);
                         for (; block + 32 <= target.Channels; block += 32)
                         {
                             MultiplyPair512(patch, weights + 16 * block * inputs, product, inputs);
                             float* output = dest + x * target.Pixel + block;
-                            TransformOutput512(product, bias + block, output, target.Row, target.Pixel);
-                            TransformOutput512(product + ProductElements, bias + block + 16, output + 16,
-                                target.Row, target.Pixel);
+                            TransformOutput(product, bias + block, output, target.Row, target.Pixel, tiles);
+                            TransformOutput(product + ProductElements, bias + block + 16, output + 16,
+                                target.Row, target.Pixel, tiles);
                         }
-                    }
-                    else
-                    {
-                        for (int t = 0; t < tiles; t++)
-                            TransformInput(row + (x + 2 * t) * source.Pixel, source.Row, source.Pixel,
-                                patch + t * inputs, inputs);
                     }
                     for (; block < target.Channels; block += 16)
                     {

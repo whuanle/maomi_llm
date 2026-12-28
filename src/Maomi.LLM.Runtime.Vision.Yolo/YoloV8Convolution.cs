@@ -100,14 +100,9 @@ internal sealed partial class YoloV8Convolution
                     CopyRow(output, target, 1);
                     continue;
                 }
-                for (int c = 0; c < target.Channels;)
+                for (int c = 0; c < target.Channels; c += 16)
                 {
                     float* panel = weights + c * blockLength;
-                    // Pair complete, contiguous reductions. A sliced 3x3 filter
-                    // needs the single-panel kernel's per-tap input addressing.
-                    int pairStride = Avx512F.IsSupported && pixels == 10 && c + 32 <= target.Channels &&
-                        (_kernel == 1 || (source.Pixel == source.Channels && blockLength >= 128))
-                        ? blockLength * 16 : 0;
                     for (int x = 0; x < width; x += pixels)
                     {
                         // A short tail recomputes the last full tile within this same row.
@@ -131,14 +126,13 @@ internal sealed partial class YoloV8Convolution
                                 int weightOffset = ky * rowLength + k;
                                 Tile(tile + ky * source.Row + k, inputStep, 0, depth, depth,
                                     panel + weightOffset * 16, weightOffset == 0 ? bias + c : null,
-                                    result, outputStep, 1, pixels, pairStride);
+                                    result, outputStep, 1, pixels);
                             }
                         }
                         else
                             Tile(tile, inputStep, source.Row, source.Pixel, source.Channels,
-                                panel, bias + c, result, outputStep, _kernel, pixels, pairStride);
+                                panel, bias + c, result, outputStep, _kernel, pixels);
                     }
-                    c += pairStride == 0 ? 16 : 32;
                 }
                 if (_activate)
                     Activate(output, skip, width, outputStep, target.Channels);
@@ -178,14 +172,11 @@ internal sealed partial class YoloV8Convolution
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe void Tile(float* input, int step, int row, int pixel, int channels,
-        float* weights, float* bias, float* output, int stride, int kernel, int pixels, int pairStride)
+        float* weights, float* bias, float* output, int stride, int kernel, int pixels)
     {
         if (Avx512F.IsSupported && pixels == 10)
         {
-            if (pairStride != 0)
-                DirectPair512(input, step, channels, weights, weights + pairStride, bias, output, stride);
-            else
-                Direct512(input, step, row, pixel, channels, weights, bias, output, stride, kernel);
+            Direct512(input, step, row, pixel, channels, weights, bias, output, stride, kernel);
             return;
         }
         if (!Avx2.IsSupported || !Fma.IsSupported)
